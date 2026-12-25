@@ -15,7 +15,11 @@ import com.sza.fastmediasorter.ui.keybinding.helpers.KeybindingRowLabelFormatter
 import com.sza.fastmediasorter.ui.keybinding.helpers.remappableDevices
 
 sealed class KeybindingListItem {
-    data class Header(val group: CommandGroup, val isExpanded: Boolean) : KeybindingListItem()
+    data class Header(
+        val group: CommandGroup,
+        val isExpanded: Boolean,
+        val hasOverride: Boolean
+    ) : KeybindingListItem()
     data class Row(val row: KeybindingRow) : KeybindingListItem()
 }
 
@@ -30,6 +34,8 @@ class KeybindingListAdapter(
     companion object {
         const val VIEW_TYPE_HEADER = 0
         const val VIEW_TYPE_ROW = 1
+        private const val ENABLED_ALPHA = 1f
+        private const val DISABLED_ALPHA = 0.3f
     }
 
     override fun getItemViewType(position: Int) = when (getItem(position)) {
@@ -66,6 +72,8 @@ class KeybindingListAdapter(
             header.setExpanded(item.isExpanded, notify = false)
             header.setOnExpandedChangeListener { _ -> onGroupHeaderClick(item.group) }
             resetBtn.setOnClickListener { onGroupResetClick(item.group) }
+            resetBtn.isEnabled = item.hasOverride
+            resetBtn.alpha = if (item.hasOverride) ENABLED_ALPHA else DISABLED_ALPHA
         }
     }
 
@@ -92,7 +100,7 @@ class KeybindingListAdapter(
             }
 
             binding.btnReset.isEnabled = row.hasOverride
-            binding.btnReset.alpha = if (row.hasOverride) 1f else 0.3f
+            binding.btnReset.alpha = if (row.hasOverride) ENABLED_ALPHA else DISABLED_ALPHA
             binding.btnReset.setOnClickListener {
                 onResetClick(row.commandId)
             }

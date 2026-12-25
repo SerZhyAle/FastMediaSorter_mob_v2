@@ -65,7 +65,7 @@ $leakedPatterns = @(
 )
 
 $cutoff = (Get-Date).AddHours(-$MaxAgeHours)
-$all = @(@($Path) + $extraPaths | ForEach-Object { Get-ChildItem -LiteralPath $_ -Force -ErrorAction SilentlyContinue })
+$all = @(@($Path) + $extraPaths | ForEach-Object { Get-FmsFileDoChildItem -LiteralPath $_ -Force -ErrorAction SilentlyContinue })
 
 # Match by the numeric worker-dir shape Gradle uses (<millis>-<n>), then by the leaked-library names.
 $stale = @($all | Where-Object {
@@ -85,7 +85,7 @@ foreach ($entry in $stale) {
     $size = if ($entry.PSIsContainer) { 0L } else { [long]$entry.Length }
     if (-not $PSCmdlet.ShouldProcess($entry.FullName, 'Remove')) { continue }
     try {
-        Remove-FileDoItem -Path $entry.FullName -Permanent
+        Remove-FmsFileDoItem -Path $entry.FullName -Permanent
         $removed++
         $freedBytes += $size
     } catch {

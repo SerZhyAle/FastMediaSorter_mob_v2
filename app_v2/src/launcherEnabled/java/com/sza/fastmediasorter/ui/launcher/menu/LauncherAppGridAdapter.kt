@@ -65,7 +65,7 @@ class LauncherAppGridAdapter(
             groups.forEach { group ->
                 if (group.isSingleApp) {
                     add(DisplayItem.App(group.key, group.apps.single()))
-                } else {
+                } else if (!group.isHeaderless) {
                     add(DisplayItem.Header(group))
                 }
                 if (!group.isSingleApp && (group.isPreview || group.isExpanded)) {
@@ -192,13 +192,14 @@ class LauncherAppGridAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(group: LauncherAppGroupSection) {
-            binding.groupTitle.text = group.title
+            val title = group.title.ifBlank { binding.root.context.getString(R.string.launcher_menu_all_apps) }
+            binding.groupTitle.text = title
             binding.groupCount.text = if (group.isPreview) "" else group.apps.size.toString()
             CollapsibleMarker.apply(binding.groupIndicator, group.isExpanded)
             val caption = if (group.isCategory) {
                 "${group.title}, ${group.apps.size}"
             } else {
-                group.title.ifBlank { binding.root.context.getString(R.string.launcher_menu_all_apps) }
+                title
             }
             CollapsibleMarker.describe(binding.root, caption, group.isExpanded)
             // The resting fill is what sets the header apart from the app cells (COLLAPSIBLE-GROUP section 3
@@ -276,17 +277,6 @@ class LauncherAppGridAdapter(
 
         fun bind(group: LauncherAppGroupSection) {
             binding.groupTitle.text = group.title
-            val isVowel = group.title in VOWEL_GROUPS
-            binding.groupTitle.isActivated = isVowel
-            val titleColor = when {
-                isVowel -> com.google.android.material.R.attr.colorOnPrimaryContainer
-                group.title == SYMBOL_GROUP ||
-                    group.title.singleOrNull()?.let(LauncherAlphabeticalAppGroupManager::isCyrillicLetter) == true -> {
-                    androidx.appcompat.R.attr.colorPrimary
-                }
-                else -> com.google.android.material.R.attr.colorOnSurface
-            }
-            binding.groupTitle.setTextColor(MaterialColors.getColor(binding.groupTitle, titleColor))
             binding.groupCount.text = group.apps.size.toString()
             CollapsibleMarker.apply(binding.groupIndicator, group.isExpanded)
             CollapsibleMarker.describe(binding.root, group.title, group.isExpanded)
@@ -342,11 +332,5 @@ class LauncherAppGridAdapter(
         const val VIEW_TYPE_APP = 2
         const val VIEW_TYPE_CATEGORY_TILE = 3
         const val CATEGORY_TILE_SPAN = 2
-        const val SYMBOL_GROUP = "#"
-
-        val VOWEL_GROUPS = setOf(
-            "A", "E", "I", "O", "U", "Y",
-            "А", "Е", "Ё", "Є", "И", "І", "Ї", "О", "У", "Ы", "Э", "Ю", "Я",
-        )
     }
 }

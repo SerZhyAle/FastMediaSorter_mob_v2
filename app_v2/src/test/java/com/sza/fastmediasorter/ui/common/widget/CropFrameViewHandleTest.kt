@@ -118,6 +118,23 @@ class CropFrameViewHandleTest {
         assertEquals(0.96f, resized.right, TOLERANCE)
     }
 
+    @Test
+    fun `bands mode draws corner handles without crashing on default and edge-flushed frames`() {
+        val view = laidOutView()
+        val bitmap = android.graphics.Bitmap.createBitmap(
+            view.width,
+            view.height,
+            android.graphics.Bitmap.Config.ARGB_8888
+        )
+        val canvas = android.graphics.Canvas(bitmap)
+        view.draw(canvas)
+
+        assertTrue(down(view, dp(INSET_DP), dp(INSET_DP)))
+        moveTo(view, 0f, 0f)
+        view.draw(canvas)
+        bitmap.recycle()
+    }
+
     private companion object {
         const val VIEW_SIDE_DP = 400f
         const val INSET_DP = 12f

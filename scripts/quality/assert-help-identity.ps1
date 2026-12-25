@@ -36,6 +36,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'app_v2'; scope = 'help-identity'; files = 'app_v2/src/main/assets/help,documentation/help' })
@@ -48,7 +50,7 @@ $pages = 0
 foreach ($root in $roots) {
     $dir = Join-Path $repoRoot $root.Path
     if (-not (Test-Path $dir)) { continue }
-    foreach ($file in Get-ChildItem -Path $dir -Filter '*.html' -Recurse) {
+    foreach ($file in Get-FmsFileDoChildItem -Path $dir -Filter '*.html' -Recurse -File) {
         $pages++
         $html = [System.IO.File]::ReadAllText($file.FullName)
         $rel = [System.IO.Path]::GetRelativePath($repoRoot, $file.FullName).Replace('\', '/')

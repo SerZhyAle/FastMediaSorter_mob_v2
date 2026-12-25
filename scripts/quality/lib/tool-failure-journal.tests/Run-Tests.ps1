@@ -27,6 +27,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 # Four levels: scripts/quality/lib/<this suite>/ - one deeper than a suite sitting beside a gate.
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..' '..')).Path
 $subject = Join-Path $repoRoot 'scripts/quality/lib/tool-failure-journal.ps1'
@@ -51,10 +53,10 @@ function Assert-That([string]$Name, [bool]$Ok, [string]$Detail) {
 # journal it derives lands here instead of in the repository's metrics directory.
 function New-Sandbox([string]$Name) {
     $sandbox = Join-Path $scratchRoot $Name
-    if (Test-Path -LiteralPath $sandbox) { Remove-Item -LiteralPath $sandbox -Recurse -Force }
+    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
     $libDir = Join-Path $sandbox 'scripts/quality/lib'
     New-Item -ItemType Directory -Path $libDir -Force | Out-Null
-    Copy-Item -LiteralPath $subject -Destination (Join-Path $libDir 'tool-failure-journal.ps1') -Force
+    Copy-FmsFileDoItem -Source $subject -Destination (Join-Path $libDir 'tool-failure-journal.ps1') -Replace -Permanent
     return $sandbox
 }
 
@@ -87,7 +89,7 @@ function Get-JournalPath([string]$Sandbox) {
 }
 
 try {
-    if (Test-Path -LiteralPath $scratchRoot) { Remove-Item -LiteralPath $scratchRoot -Recurse -Force }
+    if (Test-Path -LiteralPath $scratchRoot) { Remove-FmsFileDoItem -Path $scratchRoot -Permanent }
     New-Item -ItemType Directory -Path $scratchRoot -Force | Out-Null
 }
 catch {
@@ -162,7 +164,7 @@ Assert-That 'an unwritable journal does not throw' ($result.Output -match 'REACH
     "output was: $($result.Output)"
 Assert-That 'an unwritable journal leaves the caller at exit 0' ($result.Code -eq 0) "exit $($result.Code)"
 
-if (Test-Path -LiteralPath $scratchRoot) { Remove-Item -LiteralPath $scratchRoot -Recurse -Force }
+if (Test-Path -LiteralPath $scratchRoot) { Remove-FmsFileDoItem -Path $scratchRoot -Permanent }
 
 Write-Host ""
 Write-Host "tool-failure-journal.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

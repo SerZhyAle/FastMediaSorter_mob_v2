@@ -1,0 +1,553 @@
+{
+  "summary": "Rules 30 to 37: one server, the steps in order. \"answer\" goes to the sender, \"told\" to the devices named. The device names stand for deviceId values, a \"standIn\" for a sealed box, whose size is its compact JSON in UTF-8. The server under test holds at most marksBytesPerAccount bytes of boxes for the account and, in place of the frame limit, two records in one answer.",
+  "marksBytesPerAccount": 200,
+  "recordsPerAnswer": 2,
+  "devices": {
+    "phone": "member, role stream-marks",
+    "pc": "member, role stream-marks",
+    "watch": "member, role stream-marks",
+    "clipboard": "member, without the role",
+    "guest": "guest account"
+  },
+  "steps": [
+    {
+      "name": "an-empty-store",
+      "now": 1798113601000,
+      "from": "phone",
+      "send": {
+        "type": "marks_list",
+        "schemaVersion": 2,
+        "since": 0
+      },
+      "answer": {
+        "type": "marks_changes",
+        "schemaVersion": 2,
+        "marksRevision": 0,
+        "now": 1798113601000,
+        "records": [],
+        "more": false
+      },
+      "closed": false,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "first-record",
+      "now": 1798113602000,
+      "from": "phone",
+      "send": {
+        "type": "marks_put",
+        "schemaVersion": 2,
+        "part": 0,
+        "sealed": {
+          "standIn": "phone-1"
+        }
+      },
+      "answer": {
+        "type": "marks_stored",
+        "schemaVersion": 2,
+        "part": 0,
+        "revision": 1,
+        "storedAt": "2026-12-24T12:00:02Z"
+      },
+      "closed": false,
+      "told": {
+        "devices": [
+          "pc",
+          "watch"
+        ],
+        "frame": {
+          "type": "marks_changed",
+          "schemaVersion": 2,
+          "marksRevision": 1
+        }
+      }
+    },
+    {
+      "name": "second-device",
+      "now": 1798113603000,
+      "from": "pc",
+      "send": {
+        "type": "marks_put",
+        "schemaVersion": 2,
+        "part": 0,
+        "sealed": {
+          "standIn": "pc-1"
+        }
+      },
+      "answer": {
+        "type": "marks_stored",
+        "schemaVersion": 2,
+        "part": 0,
+        "revision": 2,
+        "storedAt": "2026-12-24T12:00:03Z"
+      },
+      "closed": false,
+      "told": {
+        "devices": [
+          "phone",
+          "watch"
+        ],
+        "frame": {
+          "type": "marks_changed",
+          "schemaVersion": 2,
+          "marksRevision": 2
+        }
+      }
+    },
+    {
+      "name": "replaced-by-its-device",
+      "now": 1798113604000,
+      "from": "phone",
+      "send": {
+        "type": "marks_put",
+        "schemaVersion": 2,
+        "part": 0,
+        "sealed": {
+          "standIn": "phone-2"
+        }
+      },
+      "answer": {
+        "type": "marks_stored",
+        "schemaVersion": 2,
+        "part": 0,
+        "revision": 3,
+        "storedAt": "2026-12-24T12:00:04Z"
+      },
+      "closed": false,
+      "told": {
+        "devices": [
+          "pc",
+          "watch"
+        ],
+        "frame": {
+          "type": "marks_changed",
+          "schemaVersion": 2,
+          "marksRevision": 3
+        }
+      }
+    },
+    {
+      "name": "second-part",
+      "now": 1798113605000,
+      "from": "phone",
+      "send": {
+        "type": "marks_put",
+        "schemaVersion": 2,
+        "part": 1,
+        "sealed": {
+          "standIn": "phone-2b"
+        }
+      },
+      "answer": {
+        "type": "marks_stored",
+        "schemaVersion": 2,
+        "part": 1,
+        "revision": 4,
+        "storedAt": "2026-12-24T12:00:05Z"
+      },
+      "closed": false,
+      "told": {
+        "devices": [
+          "pc",
+          "watch"
+        ],
+        "frame": {
+          "type": "marks_changed",
+          "schemaVersion": 2,
+          "marksRevision": 4
+        }
+      }
+    },
+    {
+      "name": "first-page",
+      "now": 1798113606000,
+      "from": "watch",
+      "send": {
+        "type": "marks_list",
+        "schemaVersion": 2,
+        "since": 0
+      },
+      "answer": {
+        "type": "marks_changes",
+        "schemaVersion": 2,
+        "marksRevision": 4,
+        "now": 1798113606000,
+        "records": [
+          {
+            "deviceId": "pc",
+            "part": 0,
+            "revision": 2,
+            "storedAt": "2026-12-24T12:00:03Z",
+            "sealed": {
+              "standIn": "pc-1"
+            }
+          },
+          {
+            "deviceId": "phone",
+            "part": 0,
+            "revision": 3,
+            "storedAt": "2026-12-24T12:00:04Z",
+            "sealed": {
+              "standIn": "phone-2"
+            }
+          }
+        ],
+        "more": true
+      },
+      "closed": false,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "last-page",
+      "now": 1798113607000,
+      "from": "watch",
+      "send": {
+        "type": "marks_list",
+        "schemaVersion": 2,
+        "since": 3
+      },
+      "answer": {
+        "type": "marks_changes",
+        "schemaVersion": 2,
+        "marksRevision": 4,
+        "now": 1798113607000,
+        "records": [
+          {
+            "deviceId": "phone",
+            "part": 1,
+            "revision": 4,
+            "storedAt": "2026-12-24T12:00:05Z",
+            "sealed": {
+              "standIn": "phone-2b"
+            }
+          }
+        ],
+        "more": false
+      },
+      "closed": false,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "own-record-is-listed",
+      "now": 1798113608000,
+      "from": "pc",
+      "send": {
+        "type": "marks_list",
+        "schemaVersion": 2,
+        "since": 1
+      },
+      "answer": {
+        "type": "marks_changes",
+        "schemaVersion": 2,
+        "marksRevision": 4,
+        "now": 1798113608000,
+        "records": [
+          {
+            "deviceId": "pc",
+            "part": 0,
+            "revision": 2,
+            "storedAt": "2026-12-24T12:00:03Z",
+            "sealed": {
+              "standIn": "pc-1"
+            }
+          },
+          {
+            "deviceId": "phone",
+            "part": 0,
+            "revision": 3,
+            "storedAt": "2026-12-24T12:00:04Z",
+            "sealed": {
+              "standIn": "phone-2"
+            }
+          }
+        ],
+        "more": true
+      },
+      "closed": false,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "part-deleted-nobody-told",
+      "now": 1798113609000,
+      "from": "phone",
+      "send": {
+        "type": "marks_put",
+        "schemaVersion": 2,
+        "part": 1,
+        "deleted": true
+      },
+      "answer": {
+        "type": "marks_stored",
+        "schemaVersion": 2,
+        "part": 1,
+        "revision": 5,
+        "storedAt": "2026-12-24T12:00:09Z"
+      },
+      "closed": false,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "absent-part-deleted",
+      "now": 1798113610000,
+      "from": "phone",
+      "send": {
+        "type": "marks_put",
+        "schemaVersion": 2,
+        "part": 7,
+        "deleted": true
+      },
+      "answer": {
+        "type": "marks_stored",
+        "schemaVersion": 2,
+        "part": 7,
+        "revision": 6,
+        "storedAt": "2026-12-24T12:00:10Z"
+      },
+      "closed": false,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "a-deleted-part-is-not-listed",
+      "now": 1798113611000,
+      "from": "watch",
+      "send": {
+        "type": "marks_list",
+        "schemaVersion": 2,
+        "since": 3
+      },
+      "answer": {
+        "type": "marks_changes",
+        "schemaVersion": 2,
+        "marksRevision": 6,
+        "now": 1798113611000,
+        "records": [],
+        "more": false
+      },
+      "closed": false,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "client-ahead-of-a-restored-server",
+      "now": 1798113612000,
+      "from": "watch",
+      "send": {
+        "type": "marks_list",
+        "schemaVersion": 2,
+        "since": 90
+      },
+      "answer": {
+        "type": "marks_changes",
+        "schemaVersion": 2,
+        "marksRevision": 6,
+        "now": 1798113612000,
+        "records": [],
+        "more": false
+      },
+      "closed": false,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "over-the-account-limit",
+      "now": 1798113613000,
+      "from": "watch",
+      "send": {
+        "type": "marks_put",
+        "schemaVersion": 2,
+        "part": 0,
+        "sealed": {
+          "standIn": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
+        }
+      },
+      "answer": {
+        "type": "refused",
+        "schemaVersion": 2,
+        "reason": "limit-reached"
+      },
+      "closed": false,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "the-earlier-record-stays",
+      "now": 1798113614000,
+      "from": "watch",
+      "send": {
+        "type": "marks_list",
+        "schemaVersion": 2,
+        "since": 0
+      },
+      "answer": {
+        "type": "marks_changes",
+        "schemaVersion": 2,
+        "marksRevision": 6,
+        "now": 1798113614000,
+        "records": [
+          {
+            "deviceId": "pc",
+            "part": 0,
+            "revision": 2,
+            "storedAt": "2026-12-24T12:00:03Z",
+            "sealed": {
+              "standIn": "pc-1"
+            }
+          },
+          {
+            "deviceId": "phone",
+            "part": 0,
+            "revision": 3,
+            "storedAt": "2026-12-24T12:00:04Z",
+            "sealed": {
+              "standIn": "phone-2"
+            }
+          }
+        ],
+        "more": false
+      },
+      "closed": false,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "device-without-the-role",
+      "now": 1798113615000,
+      "from": "clipboard",
+      "send": {
+        "type": "marks_list",
+        "schemaVersion": 2,
+        "since": 0
+      },
+      "answer": {
+        "type": "refused",
+        "schemaVersion": 2,
+        "reason": "not-permitted"
+      },
+      "closed": false,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "guest-account",
+      "now": 1798113616000,
+      "from": "guest",
+      "send": {
+        "type": "marks_put",
+        "schemaVersion": 2,
+        "part": 0,
+        "sealed": {
+          "standIn": "guest-1"
+        }
+      },
+      "answer": {
+        "type": "refused",
+        "schemaVersion": 2,
+        "reason": "not-permitted"
+      },
+      "closed": false,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "part-out-of-bounds",
+      "now": 1798113617000,
+      "from": "pc",
+      "send": {
+        "type": "marks_put",
+        "schemaVersion": 2,
+        "part": 16,
+        "sealed": {
+          "standIn": "pc-2"
+        }
+      },
+      "answer": null,
+      "closed": true,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "box-and-deleted-together",
+      "now": 1798113618000,
+      "from": "pc",
+      "send": {
+        "type": "marks_put",
+        "schemaVersion": 2,
+        "part": 0,
+        "sealed": {
+          "standIn": "pc-2"
+        },
+        "deleted": true
+      },
+      "answer": null,
+      "closed": true,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "neither-box-nor-deleted",
+      "now": 1798113619000,
+      "from": "pc",
+      "send": {
+        "type": "marks_put",
+        "schemaVersion": 2,
+        "part": 0
+      },
+      "answer": null,
+      "closed": true,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    },
+    {
+      "name": "since-below-zero",
+      "now": 1798113620000,
+      "from": "pc",
+      "send": {
+        "type": "marks_list",
+        "schemaVersion": 2,
+        "since": -1
+      },
+      "answer": null,
+      "closed": true,
+      "told": {
+        "devices": [],
+        "frame": null
+      }
+    }
+  ]
+}

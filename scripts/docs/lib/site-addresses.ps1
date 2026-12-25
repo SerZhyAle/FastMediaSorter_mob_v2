@@ -10,6 +10,8 @@
 #>
 Set-StrictMode -Version Latest
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script:SiteAddressesRepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 . (Join-Path $script:SiteAddressesRepoRoot 'scripts/utils/ticket-id-grammar.ps1')
 
@@ -122,7 +124,7 @@ function Get-RecipeOutputs {
     foreach ($dir in 'recipes', 'recipes-ru', 'recipes-uk') {
         $contentDir = Join-Path $RepoRoot "docs/content/$dir"
         if (-not (Test-Path -LiteralPath $contentDir)) { continue }
-        foreach ($file in Get-ChildItem -LiteralPath $contentDir -Filter *.md -File) {
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $contentDir -Filter *.md -File) {
             $text = [IO.File]::ReadAllText($file.FullName)
             $pageId = if ($text -match '(?m)^page_id:\s*["'']?([^"''\r\n]+?)["'']?\s*$') { $Matches[1] } else { $null }
             $path = if ($text -match '(?m)^canonical_url:\s*["'']?(documentation/[^"''\s]+\.html)') {
@@ -178,10 +180,10 @@ function Get-PublishedAddresses {
     # alone would count such a file as published.
     $nestedExclude = @($exclude | Where-Object { $_.Contains('/') })
     $addresses = @{}
-    $top = Get-ChildItem -LiteralPath $root -Force | Where-Object { $_.Name -notmatch '^[._]' -and -not $exclude.Contains($_.Name) }
+    $top = Get-FmsFileDoChildItem -LiteralPath $root -Force | Where-Object { $_.Name -notmatch '^[._]' -and -not $exclude.Contains($_.Name) }
     foreach ($entry in $top) {
         $files = if ($entry.PSIsContainer) {
-            Get-ChildItem -LiteralPath $entry.FullName -Recurse -File -Force |
+            Get-FmsFileDoChildItem -LiteralPath $entry.FullName -Recurse -File -Force |
                 Where-Object { $_.FullName.Substring($root.Length) -notmatch '[\\/][._]' }
         } else { @($entry) }
         foreach ($file in $files) {
@@ -214,13 +216,13 @@ function Get-SiteHtmlFiles {
     $files = [System.Collections.Generic.List[object]]::new()
     $docsTree = Join-Path $RepoRoot 'documentation'
     if (Test-Path -LiteralPath $docsTree) {
-        foreach ($f in Get-ChildItem -LiteralPath $docsTree -Recurse -Filter *.html -File) { $files.Add($f) }
+        foreach ($f in Get-FmsFileDoChildItem -LiteralPath $docsTree -Recurse -Filter *.html -File) { $files.Add($f) }
     }
     $docsDir = Join-Path $RepoRoot 'docs'
     if (Test-Path -LiteralPath $docsDir) {
-        foreach ($f in Get-ChildItem -LiteralPath $docsDir -Filter *.html -File) { $files.Add($f) }
+        foreach ($f in Get-FmsFileDoChildItem -LiteralPath $docsDir -Filter *.html -File) { $files.Add($f) }
     }
-    foreach ($f in Get-ChildItem -LiteralPath $RepoRoot -Filter *.html -File) { $files.Add($f) }
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $RepoRoot -Filter *.html -File) { $files.Add($f) }
     return , $files
 }
 
@@ -247,7 +249,7 @@ function Get-HelpPagePaths {
     param([Parameter(Mandatory)][string]$SiteRoot)
     $dir = Join-Path $SiteRoot 'documentation/help'
     if (-not (Test-Path -LiteralPath $dir)) { return , @() }
-    $paths = [string[]]@(Get-ChildItem -LiteralPath $dir -File -Filter '*.html' |
+    $paths = [string[]]@(Get-FmsFileDoChildItem -LiteralPath $dir -File -Filter '*.html' |
             ForEach-Object { 'documentation/help/' + $_.Name })
     # Ordinal, because the rows are compared byte for byte and a culture-aware order differs between machines.
     [Array]::Sort($paths, [StringComparer]::Ordinal)

@@ -153,6 +153,9 @@ internal fun captionSettled(needsStep: Boolean, canStepDown: Boolean, torn: Bool
  * take their size from the one [WearCaptionScale] state below, which is the whole reason this lives
  * here and not in the calling cell: two separate calls would each shrink on their own measurement and
  * the outline would slide off the fill on the first long file name.
+ * @param keepTornLines keeps every line of a word still torn at the floor instead of collapsing to
+ * one. A list row needs it: a file name has no spaces, and one ellipsized line of it reads the same
+ * as its neighbours'.
  */
 @Composable
 fun WearCaptionText(
@@ -161,7 +164,8 @@ fun WearCaptionText(
     maxLines: Int = 1,
     textAlign: TextAlign? = null,
     color: Color = Color.Unspecified,
-    outlineColor: Color = Color.Unspecified
+    outlineColor: Color = Color.Unspecified,
+    keepTornLines: Boolean = false
 ) {
     val group = LocalWearCaptionGroup.current
     var ownSize by remember(text, maxLines) { mutableStateOf(WearCaptionScale.Ceiling) }
@@ -182,10 +186,14 @@ fun WearCaptionText(
         val smaller = if (needsStep) WearCaptionScale.nextSmaller(size) else null
         if (smaller != null) {
             lowerSize(smaller)
-        } else if (needsStep && torn) {
+        } else if (needsStep && torn && !keepTornLines) {
             collapsed = true
         }
-        settled = captionSettled(needsStep = needsStep, canStepDown = smaller != null, torn = torn)
+        settled = captionSettled(
+            needsStep = needsStep,
+            canStepDown = smaller != null,
+            torn = torn && !keepTornLines
+        )
     }
     // Read in the draw phase, so a report flipping it redraws the caption without recomposing it.
     val hideUntilSettled = Modifier.drawWithContent {

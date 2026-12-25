@@ -22,7 +22,7 @@ object LetterboxHaloSettingsStore {
     fun applyTo(settings: AppSettings, preferences: Preferences): AppSettings = settings.copy(
         dynamicBackgroundExtension = preferences[KEY_BARS_ENABLED] ?: false,
         letterboxHalo = LetterboxHaloSettings(
-            enabled = preferences[KEY_ENABLED] ?: false,
+            enabled = preferences[KEY_ENABLED] ?: true,
             growth = preferences[KEY_GROWTH] ?: true,
             speed = LetterboxFillMath.normalizeSpeed(preferences[KEY_SPEED]),
         ),

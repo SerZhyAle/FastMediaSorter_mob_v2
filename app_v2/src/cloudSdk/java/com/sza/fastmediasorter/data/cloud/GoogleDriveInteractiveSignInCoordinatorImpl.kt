@@ -5,8 +5,8 @@ import android.content.Context
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.GmsAvailabilityChecker
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
-import com.sza.fastmediasorter.domain.identity.GoogleScope
 import com.sza.fastmediasorter.domain.identity.IdentityFailureReason
 import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -25,7 +25,8 @@ import javax.inject.Singleton
 class GoogleDriveInteractiveSignInCoordinatorImpl @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val identityRepository: GoogleIdentityRepository,
-    private val browserAuthManager: GoogleDriveBrowserAuthManager
+    private val browserAuthManager: GoogleDriveBrowserAuthManager,
+    private val scopePolicy: GoogleDriveScopePolicy
 ) : GoogleDriveInteractiveSignInCoordinator {
 
     override suspend fun start(activity: Activity): GoogleDriveInteractiveSignInCoordinator.StartResult {
@@ -55,15 +56,15 @@ class GoogleDriveInteractiveSignInCoordinatorImpl @Inject constructor(
             when (
                 val result = identityRepository.signInPrimary(
                     activity,
-                    GoogleDriveAuthPlugin.DRIVE_SIGN_IN_SCOPES,
+                    scopePolicy.signInScopes,
                     preferAccountChooser = true
                 )
             ) {
                 is IdentitySignInResult.Success -> {
                     // S4427: the repository already asked one consent for the whole Drive sign-in set
-                    // and recorded what Google granted; browsing needs at least one Drive scope.
+                    // and recorded what Google granted; validate against the active channel policy.
                     val granted = result.account.grantedScopes
-                    if (GoogleScope.DRIVE in granted || GoogleScope.DRIVE_READONLY in granted) {
+                    if (scopePolicy.hasDriveAccess(granted)) {
                         AuthResult.Success(
                             accountName = result.account.email,
                             credentialsJson = result.account.email

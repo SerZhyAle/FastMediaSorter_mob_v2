@@ -9,12 +9,14 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $scriptDir = $PSScriptRoot
 $sorterScript = Join-Path (Split-Path $scriptDir -Parent) 'format-kotlin-imports.ps1'
 $tempDir = Join-Path $scriptDir 'temp_test_workspace'
 
 if (Test-Path $tempDir) {
-    Remove-Item -Recurse -Force $tempDir
+    Remove-FmsFileDoItem -Path $tempDir -Permanent
 }
 New-Item -ItemType Directory -Path $tempDir | Out-Null
 
@@ -127,6 +129,6 @@ class TestComment
 }
 finally {
     if (Test-Path $tempDir) {
-        Remove-Item -Recurse -Force $tempDir
+        Remove-FmsFileDoItem -Path $tempDir -Permanent
     }
 }

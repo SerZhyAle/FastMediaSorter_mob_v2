@@ -17,6 +17,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $wrapper = Join-Path $repoRoot 'scripts/release/derive-watchface-graphics.ps1'
 $pyScript = Join-Path $repoRoot 'scripts/release/derive-watchface-graphics.py'
@@ -189,7 +191,7 @@ print('fg_corner_clean=%s' % fg_corner_clean)
     Assert-That 'featureGraphic.png tile corners reconstruct background without halo' ($m['fg_corner_clean'] -eq 'True') "actual: $($m['fg_corner_clean'])"
 }
 finally {
-    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $work -Permanent -IgnoreErrors
 }
 
 Write-Host ("derive-watchface-graphics.tests: {0} (run={1} skipped=0)" -f $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }), ($script:pass + $script:fail))

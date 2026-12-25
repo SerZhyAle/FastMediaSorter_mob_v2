@@ -55,7 +55,7 @@ function Remove-PathIfExists {
     $absolutePath = Join-Path $projectRoot $RelativePath
     if (Test-Path -Path $absolutePath) {
         Write-Host "Removing $RelativePath" -ForegroundColor DarkGray
-        Remove-FileDoItem -Path $absolutePath -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $absolutePath -Permanent -IgnoreErrors
         return $true
     }
 
@@ -66,7 +66,7 @@ function Get-LatestGradleVersionDir {
     $gradleDir = Join-Path $projectRoot ".gradle"
     if (-not (Test-Path -Path $gradleDir)) { return $null }
 
-    return Get-ChildItem -Path $gradleDir -Directory -ErrorAction SilentlyContinue |
+    return Get-FmsFileDoChildItem -Path $gradleDir -Directory -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match '^\d+\.\d+(\.\d+)?$' } |
         Sort-Object Name -Descending |
         Select-Object -First 1

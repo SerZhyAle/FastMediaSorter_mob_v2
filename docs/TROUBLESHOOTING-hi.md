@@ -12,7 +12,7 @@ permalink: /docs/TROUBLESHOOTING-hi.html
 
 # समस्या निवारण गाइड
 
-Fast Media Sorter & Organizer के लिए मौजूदा समस्या निवारण गाइड. जब समस्या चुने गए बिल्ड पथ (Standard, Lite, Photos, Legacy, या XR / noLegal) पर निर्भर करती है तो [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) में दी गई कैनोनिकल संस्करण तालिका इस्तेमाल करें.
+Fast Media Sorter & Organizer के लिए मौजूदा समस्या निवारण गाइड. जब समस्या चुने गए बिल्ड पथ (Standard, Lite, Photos, Legacy, या XR / noLegal) पर निर्भर करती है तो [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) में दी गई कैनोनिकल संस्करण तालिका इस्तेमाल करें.
 
 ---
 
@@ -345,7 +345,7 @@ ICY मेटाडेटा के लिए एक ऐसे Icecast/Shoutcast
 
 - ⚠️ **कोई RAW फ़ोटो समर्थन नहीं** (CR2, NEF, ARW)
 - ⚠️ **नेटवर्क पर Undo उपलब्ध नहीं** (फ़ाइलें hard-delete होती हैं)
-- ⚠️ **Lite को छोड़कर हर संस्करण में क्लाउड स्टोरेज बिल्ट-इन है**; किसी दिए गए बिल्ड में कौन से प्रोवाइडर उपलब्ध हैं यह अब भी डिवाइस प्लेटफ़ॉर्म पर निर्भर हो सकता है, और [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) प्रति-संस्करण तालिका है
+- ⚠️ **Lite को छोड़कर हर संस्करण में क्लाउड स्टोरेज बिल्ट-इन है**; किसी दिए गए बिल्ड में कौन से प्रोवाइडर उपलब्ध हैं यह अब भी डिवाइस प्लेटफ़ॉर्म पर निर्भर हो सकता है, और [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) प्रति-संस्करण तालिका है
 - ⚠️ **कोई मल्टी-डिवाइस सिंक नहीं** (पसंदीदा लोकल होते हैं)
 
 ---

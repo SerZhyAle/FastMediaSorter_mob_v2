@@ -314,6 +314,11 @@ internal class TextEditorModeController(
         safeViews.btnTranslateTextCmd.isVisible = false
         safeViews.btnSearchTextCmd.isVisible = false
         safeViews.textEditContainer.isVisible = true
+        // A note screen shows the text, save and delete: file-editing tools stay out of it.
+        val isNote = NotesFolderPolicy.isNotePath(getCurrentFile()?.path.orEmpty())
+        safeViews.btnEditorFind.isVisible = !isNote
+        safeViews.btnEditorFindReplace.isVisible = !isNote
+        if (isNote) safeViews.tvEditorCursorPos.text = ""
         bindImeInsets()
         safeViews.etTextContent.requestFocus()
         onEditorVisibilityChanged()
@@ -365,7 +370,12 @@ internal class TextEditorModeController(
         safeViews.etTextContent.addTextChangedListener(dirtyTextWatcher)
         actionPanelManager.onEnterEditMode()
         // S0189 Phase 07: auto-fit font - uses max of persistent setting; locks on manual swipe.
-        val maxFontSp = defaultTextFontSizeSp * com.sza.fastmediasorter.domain.models.TranslationFontSize.HUGE.multiplier
+        // S0189 asked for the largest font on a note being created; an existing file opens at reader size.
+        val maxFontSp = if (getOriginalTextWithoutNumbers().isBlank()) {
+            defaultTextFontSizeSp * com.sza.fastmediasorter.domain.models.TranslationFontSize.HUGE.multiplier
+        } else {
+            defaultTextFontSizeSp
+        }
         getAutoFitFontManager()?.detach()
         setAutoFitFontManager(
             TextEditorAutoFitFontManager(
@@ -459,12 +469,12 @@ internal class TextEditorModeController(
         safeViews.tvTextContent.text = applyLineNumbers(content, showLineNumbers, 1)
         dirtyTracker.rebaseline(content)
         activeNoteDraftStore?.clearAsync(source.path)
-        if (safeViews.etTextContent.text.toString() != content) return
-        getAutoSaveManager()?.let { autoSave ->
+        getAutoSaveManager()?.takeIf { safeViews.etTextContent.text.toString() == content }?.let { autoSave ->
             autoSave.stopAutoSave()
             autoSave.deleteDraft(source.path)
             if (isCurrent()) autoSave.startAutoSave(safeViews.etTextContent, source.path)
         }
+        if (isCurrent()) onFileSaved(content)
     }
 
     fun saveEditedText(onSuccess: () -> Unit) {

@@ -26,6 +26,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $subject = Join-Path $repoRoot 'scripts/quality/explain-last-failure.ps1'
 $scratch = Join-Path $repoRoot 'temp/scratch/S3288-explain-last-failure'
@@ -48,7 +50,7 @@ function Get-ResolvedHarnessRoot {
     if ($homeDir) {
         $cache = Join-Path $homeDir '.claude/plugins/cache/sza-unified-rules/sza'
         if (Test-Path -LiteralPath $cache) {
-            $versions = @(Get-ChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
+            $versions = @(Get-FmsFileDoChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
                 ForEach-Object {
                     $parsed = $null
                     [void][version]::TryParse($_.Name, [ref]$parsed)
@@ -111,7 +113,7 @@ function Invoke-Subject([string[]]$Arguments) {
 }
 
 try {
-    if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+    if (Test-Path -LiteralPath $scratch) { Remove-FmsFileDoItem -Path $scratch -Permanent }
     New-Item -ItemType Directory -Path $scratch -Force | Out-Null
 }
 catch {
@@ -207,7 +209,7 @@ else {
     # and the live journal of this repository is left alone.
     $fakeProject = Join-Path $scratch 'project'
     New-Item -ItemType Directory -Path $fakeProject -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Destination $fakeProject -Force
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination $fakeProject -Replace -Permanent
 
     $writerScript = @"
 . '$(Join-Path $harnessRoot '_profile.ps1')'
@@ -243,7 +245,7 @@ Assert-That 'no case returned exit 1' (
         Where-Object { $null -ne $_ -and $_.Code -eq 1 }).Count -eq 0
 ) 'a case returned 1, which the hook would catch and re-explain'
 
-if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+if (Test-Path -LiteralPath $scratch) { Remove-FmsFileDoItem -Path $scratch -Permanent }
 
 Write-Host ""
 Write-Host "explain-last-failure.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=$script:skip)"

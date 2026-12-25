@@ -105,7 +105,10 @@ class WearExchangeControlStreams internal constructor(
     suspend fun send(identity: String, envelope: WearExchangeEnvelope): Boolean =
         sessions[identity]?.let { withContext(ioDispatcher) { sendQuietly(it, envelope) } } ?: false
 
-    // The outgoing mark is not a connection property: moving it must not drop the stream a cast may be on.
+    // Neither the outgoing mark nor the marks choice is a connection property: moving one must not drop the stream
+    // a cast may be on.
+    private fun WearExchangeEntry.connectionOnly() = copy(outgoing = false, marksSync = false)
+
     private fun reconcile(
         scope: CoroutineScope,
         loops: MutableMap<String, RunningLoop>,
@@ -114,7 +117,7 @@ class WearExchangeControlStreams internal constructor(
     ) {
         loops.entries.removeAll { (identity, running) ->
             val restartToken = restartTokens[identity] ?: INITIAL_RESTART_TOKEN
-            val stale = wantedEntries[identity]?.copy(outgoing = false) != running.entry.copy(outgoing = false) ||
+            val stale = wantedEntries[identity]?.connectionOnly() != running.entry.connectionOnly() ||
                 restartToken != running.restartToken
             if (stale) {
                 release(identity)

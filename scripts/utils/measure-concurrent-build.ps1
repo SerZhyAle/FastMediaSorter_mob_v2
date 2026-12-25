@@ -101,7 +101,7 @@ function Wait-WithJvmSampling {
     param([Parameter(Mandatory)][System.Diagnostics.Process[]]$Process)
     $peak = 0
     while ($Process | Where-Object { -not $_.HasExited }) {
-        $live = Get-FileDoProcessCount -Name 'java'
+        $live = Get-FmsFileDoProcessCount -Name 'java'
         if ($live -gt $peak) { $peak = $live }
         Start-Sleep -Milliseconds 500
     }

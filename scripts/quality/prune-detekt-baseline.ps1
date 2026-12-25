@@ -171,7 +171,7 @@ foreach ($f in $named) {
 
 # Widen to every same-named file in the module, or a sibling source set's live entries would be
 # read as dead and deleted (see .DESCRIPTION).
-$analysed = @(Get-ChildItem -LiteralPath $sourceRootAbs -Recurse -Filter *.kt -File -ErrorAction SilentlyContinue |
+$analysed = @(Get-FmsFileDoChildItem -LiteralPath $sourceRootAbs -Recurse -Filter *.kt -File -ErrorAction SilentlyContinue |
         Where-Object { $namedNames.Contains($_.Name) } |
         ForEach-Object { $_.FullName } | Sort-Object -Unique)
 if ($analysed.Count -eq 0 -and -not $deletedMode) { Exit-CannotVerify 'the expanded input set is empty - nothing to analyse.' }
@@ -273,7 +273,7 @@ if ($deletedMode) {
         [void]$deletedNames.Add([System.IO.Path]::GetFileName($abs))
     }
 
-    $survivors = @(Get-ChildItem -LiteralPath $sourceRootAbs -Recurse -Filter *.kt -File -ErrorAction SilentlyContinue |
+    $survivors = @(Get-FmsFileDoChildItem -LiteralPath $sourceRootAbs -Recurse -Filter *.kt -File -ErrorAction SilentlyContinue |
             Where-Object { $deletedNames.Contains($_.Name) } |
             ForEach-Object { [System.IO.Path]::GetRelativePath($RepoRoot, $_.FullName) -replace '\\', '/' } | Sort-Object -Unique)
     if ($survivors.Count -gt 0) {
@@ -316,14 +316,14 @@ if (-not $cli.Ok) { Exit-CannotVerify $cli.Reason }
 $workDir = Join-Path $RepoRoot 'temp/detekt-scoped'
 if (-not (Test-Path -LiteralPath $workDir)) { New-Item -ItemType Directory -Path $workDir -Force | Out-Null }
 $freshPath = Join-Path $workDir "prune-$Module-fresh.xml"
-if (Test-Path -LiteralPath $freshPath) { Remove-FileDoItem -Path $freshPath -Permanent }
+if (Test-Path -LiteralPath $freshPath) { Remove-FmsFileDoItem -Path $freshPath -Permanent }
 # The report is the "did it run" observable, and it is load-bearing. detekt writes NO baseline file
 # at all when the input set has zero findings, so an absent baseline is ambiguous between "clean"
 # and "the analyser died in its rule-set wiring under the wrong Kotlin version" - and reading the
 # second as the first would delete every entry the baseline holds for these files. The Checkstyle
 # report is written either way, including as an empty <checkstyle/>, so its presence separates them.
 $freshReport = Join-Path $workDir "prune-$Module-report.xml"
-if (Test-Path -LiteralPath $freshReport) { Remove-FileDoItem -Path $freshReport -Permanent }
+if (Test-Path -LiteralPath $freshReport) { Remove-FmsFileDoItem -Path $freshReport -Permanent }
 
 $argv = @(
     '--input', ($analysed -join ',')

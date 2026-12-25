@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.data.cloud.helpers.GoogleDriveCredentialsManager
 import com.sza.fastmediasorter.data.cloud.helpers.GoogleDriveHttpClient
 import com.sza.fastmediasorter.data.local.db.PendingRevocationDao
 import com.sza.fastmediasorter.data.local.db.PendingRevocationEntity
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -50,6 +51,7 @@ class GoogleDriveRestClient(
     // S0200 Phase 04a - additive plumbing; consumed by Phase 04b token-source switchover.
     private val identityRepository: GoogleIdentityRepository,
     private val browserAuthManager: GoogleDriveBrowserAuthManager,
+    private val scopePolicy: GoogleDriveScopePolicy,
     private val boundAccount: String?,
 ) : CloudStorageClient {
 
@@ -65,6 +67,7 @@ class GoogleDriveRestClient(
         lifecycleBootstrapper: dagger.Lazy<com.sza.fastmediasorter.data.network.lifecycle.NetworkLifecycleBootstrapper>,
         identityRepository: GoogleIdentityRepository,
         browserAuthManager: GoogleDriveBrowserAuthManager,
+        scopePolicy: GoogleDriveScopePolicy,
     ) : this(
         context,
         credentialsManager,
@@ -75,6 +78,7 @@ class GoogleDriveRestClient(
         lifecycleBootstrapper,
         identityRepository,
         browserAuthManager,
+        scopePolicy,
         null
     )
 
@@ -85,6 +89,7 @@ class GoogleDriveRestClient(
         httpClient,
         identityRepository,
         browserAuthManager,
+        scopePolicy,
         boundAccount
     )
 
@@ -595,6 +600,38 @@ class GoogleDriveRestClient(
         }
     }
 
+    override suspend fun updateFileContent(
+        fileId: String,
+        inputStream: InputStream,
+        mimeType: String,
+        fileSize: Long
+    ): CloudResult<CloudFile> = withContext(Dispatchers.IO) {
+        try {
+            val token = currentAccessToken() ?: return@withContext CloudResult.Error(googleDriveReauthRequiredMessage())
+            val session = com.sza.fastmediasorter.data.cloud.helpers.GoogleDriveResumableUploader.initiate(
+                uploadBase = DRIVE_UPLOAD_BASE,
+                token = token,
+                metadata = JSONObject(),
+                size = fileSize,
+                mimeType = mimeType,
+                existingFileId = fileId
+            )
+            val json = com.sza.fastmediasorter.data.cloud.helpers.GoogleDriveResumableUploader.upload(
+                sessionUri = session,
+                token = token,
+                source = inputStream,
+                size = fileSize
+            )
+            val parents = json.optJSONArray("parents")
+            val parentId = if (parents != null && parents.length() > 0) parents.getString(0) else "root"
+            CloudResult.Success(GoogleDriveRestClientUtils.parseItem(json, parentId))
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Timber.e(e, "Failed to update file content")
+            CloudResult.Error(context.getString(R.string.cloud_upload_failed), e)
+        }
+    }
+
     override suspend fun createFolder(
         folderName: String,
         parentFolderId: String?
@@ -1024,7 +1061,7 @@ class GoogleDriveRestClient(
                     if (!GoogleDriveRestClientUtils.shouldDownloadContentAsThumbnail(metadataResult.data)) {
                         return@withContext CloudResult.Error(context.getString(R.string.cloud_thumbnail_failed))
                     }
-                    return@withContext downloadFileAsStream(fileId, token)
+                    return@withContext httpClient.downloadFileAsStream(fileId, DRIVE_API_BASE, token)
                 }
 
                 // Download thumbnail
@@ -1053,11 +1090,6 @@ class GoogleDriveRestClient(
                 CloudResult.Error(context.getString(R.string.cloud_thumbnail_failed), e)
             }
         }
-    }
-
-    // Download file as InputStream (for thumbnails)
-    private suspend fun downloadFileAsStream(fileId: String, token: String): CloudResult<InputStream> {
-        return httpClient.downloadFileAsStream(fileId, DRIVE_API_BASE, token)
     }
 
     override suspend fun signOut(): CloudResult<Boolean> {

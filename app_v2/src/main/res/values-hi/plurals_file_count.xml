@@ -8,4 +8,8 @@
     <plurals name="delete_n_files_confirm_plural"><item quantity="one">%1$d फ़ाइल हटाएं? इस कार्रवाई को पूर्ववत नहीं किया जा सकता.</item><item quantity="other">%1$d फ़ाइलें हटाएं? इस कार्रवाई को पूर्ववत नहीं किया जा सकता.</item></plurals>
     <plurals name="copied_n_files_plural"><item quantity="one">%1$d फ़ाइल कॉपी हुई.</item><item quantity="other">%1$d फ़ाइलें कॉपी हुईं.</item></plurals>
     <plurals name="deleted_n_files_plural"><item quantity="one">%1$d फ़ाइल हटा दी गई।</item><item quantity="other">%1$d फ़ाइलें हटा दी गईं।</item></plurals>
+    <plurals name="msg_copy_success_count_plural">
+        <item quantity="one">%2$s में %1$d फ़ाइलें कॉपी हो गईं.</item>
+        <item quantity="other">%2$s में %1$d फ़ाइलें कॉपी हो गईं.</item>
+    </plurals>
 </resources>

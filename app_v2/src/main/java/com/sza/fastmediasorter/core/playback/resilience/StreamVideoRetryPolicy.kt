@@ -17,10 +17,12 @@ internal data class StreamVideoFailure(
     val isPasswordRefusal: Boolean = false,
     /** A broadcast proxy or relay gave a final refusal (viewer cap, untrusted leaf/cert, ended): never retry. */
     val isFinalBroadcastRefusal: Boolean = false,
+    /** Hardware video decoder failed mid-stream and a software decoder exists (STREAM-BANK 06 §5.3.1). */
+    val canRetryInSoftware: Boolean = false,
 )
 
 /**
- * The three answers the video error ladder can give.
+ * The four answers the video error ladder can give.
  *
  * [ReAnchor] and [Retry] carry their [ReAnchor.attempt] out of the policy rather than let the caller
  * read it back, so the log line keeps naming the attempt number without a second copy of the counter
@@ -33,6 +35,9 @@ internal sealed interface StreamVideoRetryDecision {
 
     /** Re-prepare after [delayMs]; whether the live edge also needs a seek is the caller's read. */
     data class Retry(val delayMs: Long, val attempt: Int) : StreamVideoRetryDecision
+
+    /** Re-prepare once with software video decoders ordered first, with no delay. */
+    object SoftwareDecoder : StreamVideoRetryDecision
 
     /** Nothing left to spend, or nothing observed worth spending it on - show the user the error. */
     object Surface : StreamVideoRetryDecision
@@ -53,8 +58,10 @@ internal sealed interface StreamVideoRetryDecision {
  * ladder does not have. The same reasoning already stands in `StreamStallRule`, whose seeding and
  * clearing entry points take no time either.
  *
- * The counters have exactly one reset entry point, [onReady]. That is the whole of the old rule
- * "reset on a confirmed ready state, never on buffering": a buffering event has nothing to call.
+ * The live-edge and transient counters have exactly one reset entry point, [onReady]. That is the
+ * whole of the old rule "reset on a confirmed ready state, never on buffering": a buffering event has
+ * nothing to call. The software-decoder retry is one per policy instance and is never refilled by
+ * [onReady] (STREAM-BANK 06 §5.3.1).
  */
 internal class StreamVideoRetryPolicy(
     private val maxBehindLiveRecoveries: Int = MAX_BEHIND_LIVE_RECOVERIES,
@@ -63,6 +70,7 @@ internal class StreamVideoRetryPolicy(
 
     private var behindLiveRecoveries = 0
     private var transientRetries = 0
+    private var softwareDecoderTried = false
 
     /** Refill both budgets - playback is confirmed healthy again. */
     fun onReady() {
@@ -76,11 +84,15 @@ internal class StreamVideoRetryPolicy(
      * The two budgets are deliberately separate: a channel whose live window keeps outrunning the
      * playhead must not eat the allowance a genuine network drop will need.
      */
-    fun onFailure(failure: StreamVideoFailure): StreamVideoRetryDecision {
+    fun onFailure(failure: StreamVideoFailure): StreamVideoRetryDecision = when {
         // RTSP reports a refused answer as a plain IO error, which the class below would retry; the dialog that
         // asks for the password or explains a final broadcast refusal must open at once (S4258, FMSAND-5637).
-        if (failure.isPasswordRefusal || failure.isFinalBroadcastRefusal) return StreamVideoRetryDecision.Surface
-        return when (failure.failureClass) {
+        failure.isPasswordRefusal || failure.isFinalBroadcastRefusal -> StreamVideoRetryDecision.Surface
+        failure.canRetryInSoftware && !softwareDecoderTried -> {
+            softwareDecoderTried = true
+            StreamVideoRetryDecision.SoftwareDecoder
+        }
+        else -> when (failure.failureClass) {
             StreamFailureClass.BEHIND_LIVE_WINDOW -> decideBehindLive(failure.isRtsp)
             // The status the classifier read out of the cause chain is the evidence this branch
             // needs; the code adds nothing, being the bad-HTTP-status one by construction.

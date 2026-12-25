@@ -14,7 +14,14 @@ object MediaMimeWhitelist {
         "mp4", "webm", "ogg", "x-matroska", "quicktime", "mpeg", "x-msvideo", "3gpp",
     )
     private val AUDIO_SUBTYPES = setOf(
-        "mpeg", "mp4", "ogg", "x-flac", "x-wav", "x-aac", "opus", "flac", "wav", "aac",
+        "mpeg",
+        "mp4",
+        "ogg",
+        "x-flac",
+        "x-aac",
+        "opus",
+        "flac",
+        "aac",
     )
     private val APPLICATION_WHITELIST = setOf(
         "application/pdf", "application/epub+zip",
@@ -32,7 +39,7 @@ object MediaMimeWhitelist {
         "mov" to "video/quicktime", "mpeg" to "video/mpeg", "avi" to "video/x-msvideo",
         "3gp" to "video/3gpp",
         "mp3" to "audio/mpeg", "m4a" to "audio/mp4", "flac" to "audio/x-flac",
-        "wav" to "audio/x-wav", "aac" to "audio/x-aac", "opus" to "audio/opus",
+        "aac" to "audio/x-aac", "opus" to "audio/opus",
         "pdf" to "application/pdf", "epub" to "application/epub+zip",
         "txt" to "text/plain", "md" to "text/markdown",
     )

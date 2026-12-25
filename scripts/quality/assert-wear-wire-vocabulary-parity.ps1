@@ -88,6 +88,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/wear-vocabulary-parsers.ps1')
 # S2828: the chargeability test, shared with the other fixed-input gates.
 . (Join-Path $PSScriptRoot 'lib/fixed-input-scope.ps1')
@@ -155,6 +157,12 @@ $vocabularies = @(
     @{ Name = 'WearPhoneResourceDeleteOutcome'; Kind = 'Mirrored'; Compare = 'serializedVsPlain'
        PhoneFile = 'domain/model/WearPhoneResourcePayload.kt'; WatchFile = 'domain/model/WearPhoneResourcePayload.kt'
        Type = 'WearPhoneResourceDeleteOutcome' },
+
+    # What the watch did with a question about its own files. The phone reads an unknown member as a
+    # failure, so a value added on the watch alone would hide its reason behind a general text.
+    @{ Name = 'WearWatchFilesStatus'; Kind = 'Mirrored'; Compare = 'enum'
+       PhoneFile = 'domain/model/WearWatchFilesPayload.kt'; WatchFile = 'domain/model/WearWatchFilesPayload.kt'
+       Type = 'WearWatchFilesStatus' },
 
     # S2641: the one row whose two sides are not same-named, and the reason the DISCOVERY half below
     # cannot be the only guard. The phone puts ResourceType.name into a source payload after filtering
@@ -349,7 +357,7 @@ function Get-DeclaredEnumName {
 
     $names = @()
     if (-not (Test-Path $Dir)) { return $names }
-    foreach ($file in Get-ChildItem -Path $Dir -Filter 'Wear*.kt' -File) {
+    foreach ($file in Get-FmsFileDoChildItem -Path $Dir -Filter 'Wear*.kt' -File) {
         $src = Get-Content $file.FullName -Raw
         foreach ($m in [regex]::Matches($src, '(?m)^\s*enum\s+class\s+(?<n>\w+)')) {
             $names += $m.Groups['n'].Value
@@ -391,7 +399,7 @@ if ($problems.Count -gt 0) {
         }) + @(
         (Join-Path $PhoneRoot 'domain/model'), (Join-Path $WatchRoot 'domain/model') |
             Where-Object { Test-Path $_ } |
-            ForEach-Object { (Get-ChildItem -Path $_ -Filter 'Wear*.kt' -File).FullName }
+            ForEach-Object { (Get-FmsFileDoChildItem -Path $_ -Filter 'Wear*.kt' -File).FullName }
     )
     if (-not (Test-FixedInputsChargeable -ChangedFiles $ChangedFiles -InputPaths $declaredInputs)) {
         Write-NotChargedVerdict -GateName 'assert-wear-wire-vocabulary-parity' -Findings @($problems)

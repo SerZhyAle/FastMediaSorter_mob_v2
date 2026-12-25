@@ -34,17 +34,18 @@
 
                 <LinearLayout style="@style/Widget.FastMediaSorter.NetworkMonitor.ToggleRow">
 
-                    <TextView
-                        style="@style/Widget.FastMediaSorter.NetworkMonitor.ToggleLabel"
-                        android:labelFor="@+id/wifiRadioSwitch"
-                        android:text="@string/network_monitor_radio_wifi" />
-
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/wifiRadioSwitch"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/settings_switch_margin_end"
                         android:clickable="true"
                         android:focusable="true" />
+
+                    <TextView
+                        style="@style/Widget.FastMediaSorter.NetworkMonitor.ToggleLabel"
+                        android:labelFor="@+id/wifiRadioSwitch"
+                        android:text="@string/network_monitor_radio_wifi" />
                 </LinearLayout>
 
                 <TextView

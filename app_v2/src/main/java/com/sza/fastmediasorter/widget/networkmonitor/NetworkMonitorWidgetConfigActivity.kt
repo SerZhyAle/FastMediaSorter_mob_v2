@@ -99,8 +99,7 @@ class NetworkMonitorWidgetConfigActivity : BaseActivity<ActivityNetworkMonitorWi
         return super.onKeyDown(keyCode, event)
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun forwardBeforeContent(savedInstanceState: Bundle?): Boolean {
         // The launcher treats anything but RESULT_OK as "the user backed out", which is the correct
         // answer for every path out of here except the confirmation below.
         setResult(RESULT_CANCELED)
@@ -108,9 +107,11 @@ class NetworkMonitorWidgetConfigActivity : BaseActivity<ActivityNetworkMonitorWi
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID
         ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+        if (appWidgetId <= AppWidgetManager.INVALID_APPWIDGET_ID) {
             finish()
+            return true
         }
+        return false
     }
 
     override fun setupViews() {

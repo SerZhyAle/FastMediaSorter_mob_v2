@@ -1,13 +1,20 @@
 package com.sza.fastmediasorter.ui.cameraocr.helpers
 
+import android.graphics.Bitmap
 import android.os.Bundle
+import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.testing.MainDispatcherRule
 import com.sza.fastmediasorter.ui.player.helpers.TranslationManager
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -65,5 +72,52 @@ class CameraOcrFlowManagerTest {
         assertEquals("Translated Result", outBundle.getString("camera_ocr_translated_text"))
         assertEquals(false, outBundle.getBoolean("camera_ocr_only_active"))
         assertEquals(123456789L, outBundle.getLong("camera_ocr_capture_millis"))
+    }
+
+    @Test
+    fun `runRecognition maps auto ocr language to ml kit code while keeping raw auto source`() = runTest {
+        val bitmap: Bitmap = mockk(relaxed = true)
+        val settings = AppSettings(
+            enableTranslation = true,
+            cameraOcrOnly = false,
+            translationSourceLanguage = "auto",
+            translationTargetLanguage = "ru",
+            ocrLanguage = ""
+        )
+        every { settingsRepository.getSettings() } returns flowOf(settings)
+        coEvery {
+            translationManager.recognizeAndTranslate(bitmap, "auto", "ru", "en")
+        } returns ("Hello" to "Привет")
+
+        flowManager.runRecognition(bitmap)
+
+        coVerify(exactly = 1) {
+            translationManager.recognizeAndTranslate(
+                bitmap = bitmap,
+                sourceLang = "auto",
+                targetLang = "ru",
+                ocrLang = "en"
+            )
+        }
+        verify(exactly = 1) { callback.showResults("Hello", "Привет", false) }
+    }
+
+    @Test
+    fun `runRecognition in ocr only mode maps auto ocr language to ml kit code`() = runTest {
+        val bitmap: Bitmap = mockk(relaxed = true)
+        val settings = AppSettings(
+            enableTranslation = true,
+            cameraOcrOnly = true,
+            translationSourceLanguage = "auto",
+            translationTargetLanguage = "ru",
+            ocrLanguage = ""
+        )
+        every { settingsRepository.getSettings() } returns flowOf(settings)
+        coEvery { translationManager.extractTextOnly(bitmap, "en") } returns "Hello"
+
+        flowManager.runRecognition(bitmap)
+
+        coVerify(exactly = 1) { translationManager.extractTextOnly(bitmap, "en") }
+        verify(exactly = 1) { callback.showResults("Hello", "", true) }
     }
 }

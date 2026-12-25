@@ -69,6 +69,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $planRoot = Join-Path $repoRoot 'PLAN'
 $templateRoot = Join-Path $repoRoot '.claude/templates'
@@ -122,9 +124,9 @@ function Get-OffendingRows {
     return , $found
 }
 
-$planFiles = @(Get-ChildItem -LiteralPath $planRoot -Recurse -Filter '*.md' -File -ErrorAction SilentlyContinue |
+$planFiles = @(Get-FmsFileDoChildItem -LiteralPath $planRoot -Recurse -Filter '*.md' -File -ErrorAction SilentlyContinue |
     Where-Object { $_.FullName -notmatch '[\\/](archive|DONE)[\\/]' })
-$templateFiles = @(Get-ChildItem -LiteralPath $templateRoot -Filter '*.md' -File -ErrorAction SilentlyContinue)
+$templateFiles = @(Get-FmsFileDoChildItem -LiteralPath $templateRoot -Filter '*.md' -File -ErrorAction SilentlyContinue)
 $files = @($planFiles) + @($templateFiles)
 
 $findings = [System.Collections.Generic.List[string]]::new()

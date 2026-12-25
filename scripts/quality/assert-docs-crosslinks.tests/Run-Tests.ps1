@@ -16,6 +16,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-docs-crosslinks.ps1'
 $pwshExe = (Get-Process -Id $PID).Path
@@ -65,7 +67,7 @@ function Test-Case([string]$name, [hashtable]$pages, [string[]]$baseline, [int]$
         $ok = $r.Exit -eq $expectedExit -and (-not $expectedText -or $r.Output.Contains($expectedText))
         Assert-That $name $ok "expected exit $expectedExit '$expectedText', got exit $($r.Exit):`n$($r.Output)"
     }
-    finally { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors }
 }
 
 function New-Page([string]$permalink, [string]$body) {

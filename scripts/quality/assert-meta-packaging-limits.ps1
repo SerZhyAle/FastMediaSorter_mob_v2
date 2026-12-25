@@ -110,7 +110,7 @@ if ($PSBoundParameters.ContainsKey('ApkPath')) {
 else {
     # House convention: app_v2/build/outputs/apk/<flavor>/<buildType>/<module>-<flavor>-<buildType>.apk
     $apkRoot = Join-Path $repoRoot 'app_v2/build/outputs/apk'
-    $apk = Get-ChildItem -Path $apkRoot -Recurse -Filter *.apk -File -ErrorAction SilentlyContinue |
+    $apk = Get-FmsFileDoChildItem -Path $apkRoot -Recurse -Filter *.apk -File -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -match '[\\/]vr[\\/]' -and $_.FullName -match '[\\/]release[\\/]' } |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1 -ExpandProperty FullName
@@ -164,7 +164,7 @@ function Resolve-BuildTool([string] $FileName, [string] $CommandName) {
         }
     }
     if ($sdk) {
-        $hit = Get-ChildItem (Join-Path $sdk 'build-tools') -Directory -ErrorAction SilentlyContinue |
+        $hit = Get-FmsFileDoChildItem (Join-Path $sdk 'build-tools') -Directory -ErrorAction SilentlyContinue |
             Sort-Object Name -Descending |
             ForEach-Object { Join-Path $_.FullName $FileName } |
             Where-Object { Test-Path $_ } |
@@ -210,7 +210,7 @@ else {
 # --- Measurement 4: MetaRequiredAbi present under lib/ ------------------------
 $abis = $null
 try {
-    $entries = @(Get-FileDoZipEntries -Archive $apk)
+    $entries = @(Get-FmsFileDoZipEntries -Archive $apk)
     $abis = @($entries |
         Where-Object { $_.FullName -match '^lib/([^/]+)/' } |
         ForEach-Object { $Matches[1] } |

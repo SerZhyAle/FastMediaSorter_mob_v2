@@ -26,6 +26,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $subject = Join-Path $repoRoot 'scripts/release/gen_fastlane_changelog.ps1'
@@ -137,7 +139,7 @@ try {
     Assert-That 'no changelog was written under the real fastlane root' (-not (Test-Path -LiteralPath $realChangelog)) $realChangelog
 }
 finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 Write-Host ''

@@ -82,3 +82,41 @@ internal fun keypadRows(): List<List<CalculatorCell>> = listOf(
         CalculatorKey.Equals.cell(span = 2)
     )
 ).map { row -> row.hugged() }
+
+/**
+ * FMSAND-5953: the five-column keypad of the store calculator (owner ruling 2026-12-24).
+ *
+ * That calculator stands inside the largest whole square of the glass, which on a 192 dp watch leaves
+ * room for three rows under the value row. These three carry every digit, the four operations and `=`,
+ * so entering a sum needs no scroll; the narrower key is the price the owner accepted.
+ */
+@Suppress("MagicNumber")
+internal fun fiveColumnKeypadRows(): List<List<CalculatorCell>> = listOf(
+    listOf(
+        CalculatorKey.Digit(7).cell(),
+        CalculatorKey.Digit(8).cell(),
+        CalculatorKey.Digit(9).cell(),
+        CalculatorKey.Operator(WearCalculatorEngine.Operator.DIVIDE).cell(),
+        CalculatorKey.Operator(WearCalculatorEngine.Operator.TIMES).cell()
+    ),
+    listOf(
+        CalculatorKey.Digit(4).cell(),
+        CalculatorKey.Digit(5).cell(),
+        CalculatorKey.Digit(6).cell(),
+        CalculatorKey.Operator(WearCalculatorEngine.Operator.MINUS).cell(),
+        CalculatorKey.Operator(WearCalculatorEngine.Operator.PLUS).cell()
+    ),
+    listOf(
+        CalculatorKey.Digit(1).cell(),
+        CalculatorKey.Digit(2).cell(),
+        CalculatorKey.Digit(3).cell(),
+        CalculatorKey.Digit(0).cell(),
+        CalculatorKey.Equals.cell()
+    ),
+    listOf(
+        CalculatorKey.Decimal.cell(),
+        CalculatorKey.Sign.cell(),
+        CalculatorKey.Backspace.cell(),
+        CalculatorKey.Menu.cell()
+    )
+).map { row -> row.hugged() }

@@ -16,6 +16,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-stream-facet-values.ps1')).Path
 $passed = 0
 $failed = 0
@@ -60,7 +62,7 @@ try {
             'category,topic,name,url,language', 'Radio,Jazz,A,https://a.test/1,english')) 2
     Invoke-Case 'an absent catalog exits 3' (Join-Path ([System.IO.Path]::GetTempPath()) 'no-such-s4133.csv') 3
 } finally {
-    foreach ($d in $sandboxes) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $sandboxes -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-stream-facet-values.tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

@@ -4,20 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.core.launcher.LauncherMeasuredGrid
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
-import com.sza.fastmediasorter.data.model.DeviceProfile
-import com.sza.fastmediasorter.data.model.DeviceProfileType
-import com.sza.fastmediasorter.domain.repository.DeviceProfileRepository
-import com.sza.fastmediasorter.domain.repository.LauncherDesktopRepository
+import com.sza.fastmediasorter.domain.model.DeviceProfile
+import com.sza.fastmediasorter.domain.model.DeviceProfileType
+import com.sza.fastmediasorter.domain.model.launcher.LauncherStarterPreview
+import com.sza.fastmediasorter.domain.usecase.ApplyProfilePresetUseCase
 import com.sza.fastmediasorter.domain.usecase.launcher.BuildLauncherStarterPreviewUseCase
+import com.sza.fastmediasorter.domain.usecase.launcher.GetLauncherDesktopSeededUseCase
 import com.sza.fastmediasorter.domain.usecase.launcher.ImportSystemShortcutsUseCase
-import com.sza.fastmediasorter.domain.usecase.launcher.LauncherStarterPreview
 import com.sza.fastmediasorter.domain.usecase.launcher.ResetLauncherToDefaultsUseCase
 import com.sza.fastmediasorter.domain.usecase.launcher.ResolveProfileLauncherDensityUseCase
 import com.sza.fastmediasorter.domain.usecase.launcher.SeedLauncherDesktopUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,9 +29,9 @@ class LauncherSettingsViewModel @Inject constructor(
     private val resetLauncherToDefaultsUseCase: ResetLauncherToDefaultsUseCase,
     private val importSystemShortcutsUseCase: ImportSystemShortcutsUseCase,
     private val resolveProfileLauncherDensityUseCase: ResolveProfileLauncherDensityUseCase,
-    private val deviceProfileRepository: DeviceProfileRepository,
+    private val applyProfilePresetUseCase: ApplyProfilePresetUseCase,
     private val buildLauncherStarterPreviewUseCase: BuildLauncherStarterPreviewUseCase,
-    private val launcherDesktopRepository: LauncherDesktopRepository,
+    private val getLauncherDesktopSeededUseCase: GetLauncherDesktopSeededUseCase,
 ) : ViewModel() {
 
     private val _resetResult = Channel<Boolean>(Channel.BUFFERED)
@@ -53,7 +52,7 @@ class LauncherSettingsViewModel @Inject constructor(
 
     /** Returns the currently stored device profile. */
     suspend fun currentProfile(): DeviceProfile =
-        deviceProfileRepository.getCurrentProfile().first()
+        applyProfilePresetUseCase.currentProfile()
 
     /** S1886: the density the reset dialog opens on, taken from the device profile preset. */
     suspend fun presetDensityFactor(type: DeviceProfileType? = null): Float =
@@ -77,10 +76,7 @@ class LauncherSettingsViewModel @Inject constructor(
     ): LauncherStarterPreview? = buildLauncherStarterPreviewUseCase.build(profile, grid, inputs)
 
     /** True when either orientation already has a seeded launcher desktop on disk. */
-    suspend fun hasSeededDesktop(): Boolean {
-        val state = launcherDesktopRepository.state()
-        return state.seededPortrait || state.seededLandscape
-    }
+    suspend fun hasSeededDesktop(): Boolean = getLauncherDesktopSeededUseCase()
 
     /** Imports system desktop shortcuts onto the launcher desktop grid. */
     fun importSystemShortcuts() {

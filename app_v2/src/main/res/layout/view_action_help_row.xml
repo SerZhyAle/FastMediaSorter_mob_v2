@@ -12,8 +12,9 @@
     <com.google.android.material.button.MaterialButton
         android:id="@+id/ahr_button"
         style="@style/Widget.FastMediaSorter.Button.Outlined"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:layout_marginEnd="@dimen/settings_help_icon_margin"
         android:ellipsize="end"
         android:maxLines="2" />

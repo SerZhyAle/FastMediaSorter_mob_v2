@@ -31,6 +31,8 @@ param([switch]$Gate)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $rel = { param($p) $p.Substring($root.Length + 1) -replace '\\', '/' }
 
@@ -44,7 +46,7 @@ $landscapeValues = @('landscape', 'reverseLandscape', 'sensorLandscape', 'userLa
 $portraitLocks = New-Object System.Collections.Generic.List[string]
 $landscapeLocks = New-Object System.Collections.Generic.List[string]
 
-$manifests = Get-ChildItem -Path $srcRoot -Recurse -Filter 'AndroidManifest.xml' -File -ErrorAction SilentlyContinue
+$manifests = Get-FmsFileDoChildItem -Path $srcRoot -Recurse -Filter 'AndroidManifest.xml' -File -ErrorAction SilentlyContinue
 foreach ($m in $manifests) {
     $i = 0
     foreach ($line in [System.IO.File]::ReadAllLines($m.FullName)) {

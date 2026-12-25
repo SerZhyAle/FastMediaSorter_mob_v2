@@ -66,6 +66,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
 # JVMS 4.3.3 and the dex invoke-range encoding share this limit, so one number covers both.
@@ -140,7 +142,7 @@ $filesToMeasure = if ($scoped) {
         ForEach-Object { Get-Item -LiteralPath $_ })
 }
 else {
-    @(foreach ($root in $roots) { Get-ChildItem -LiteralPath $root -Recurse -Filter '*.kt' -File })
+    @(foreach ($root in $roots) { Get-FmsFileDoChildItem -LiteralPath $root -Recurse -Filter '*.kt' -File })
 }
 
 if ($scoped -and $filesToMeasure.Count -eq 0) {

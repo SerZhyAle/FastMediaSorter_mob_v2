@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -75,16 +76,33 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/tvMetadataNotice"
+            <LinearLayout
+                android:id="@+id/layoutMetadataNotice"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/token_spacing_8"
                 android:padding="@dimen/token_spacing_8"
                 android:background="?attr/colorSurfaceVariant"
-                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:visibility="gone" />
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvMetadataNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGrantStorageAccess"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/token_spacing_8"
+                    android:focusable="true"
+                    android:text="@string/grant_permissions"
+                    android:visibility="gone" />
+            </LinearLayout>
 
             <!-- Photo Section: 2-column split in landscape -->
             <LinearLayout
@@ -400,65 +418,66 @@
         </LinearLayout>
     </ScrollView>
 
-    <HorizontalScrollView
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/token_spacing_8"
-        android:scrollbars="none">
+        android:layout_marginTop="@dimen/token_spacing_8">
 
-        <LinearLayout
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancel"
+            style="@style/Widget.FastMediaSorter.Button.DialogCancel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:gravity="end"
-            android:orientation="horizontal">
+            android:focusable="true"
+            android:text="@string/cancel" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCancel"
-                style="@style/Widget.FastMediaSorter.Button.DialogCancel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/token_spacing_8"
-                android:focusable="true"
-                android:text="@string/cancel" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnShareCleanCopy"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:text="@string/metadata_share_clean_copy"
+            android:visibility="gone" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnShareCleanCopy"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/token_spacing_8"
-                android:focusable="true"
-                android:text="@string/metadata_share_clean_copy"
-                android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSaveAsCopy"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:text="@string/metadata_save_as_copy" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSaveAsCopy"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/token_spacing_8"
-                android:focusable="true"
-                android:text="@string/metadata_save_as_copy" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSaveCopyToFolder"
+            style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:text="@string/metadata_save_copy_to_folder"
+            android:visibility="gone" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSaveCopyToFolder"
-                style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/token_spacing_8"
-                android:focusable="true"
-                android:text="@string/metadata_save_copy_to_folder"
-                android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSave"
+            style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:text="@string/save" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSave"
-                style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:focusable="true"
-                android:text="@string/save" />
-        </LinearLayout>
-    </HorizontalScrollView>
+        <androidx.constraintlayout.helper.widget.Flow
+            android:id="@+id/flowMetadataActions"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            app:constraint_referenced_ids="btnCancel,btnShareCleanCopy,btnSaveAsCopy,btnSaveCopyToFolder,btnSave"
+            app:flow_horizontalBias="1"
+            app:flow_horizontalGap="@dimen/token_spacing_8"
+            app:flow_horizontalStyle="packed"
+            app:flow_verticalGap="@dimen/token_spacing_8"
+            app:flow_wrapMode="chain"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </LinearLayout>

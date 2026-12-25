@@ -35,6 +35,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $exporter = Join-Path $RepoRoot 'scripts/docs/export-icon-contract.ps1'
 if (-not (Test-Path -LiteralPath $exporter)) { Write-Error "missing: $exporter" -ErrorAction Continue; exit 2 }
 $utf8 = [System.Text.UTF8Encoding]::new($false)
@@ -59,9 +61,9 @@ function Write-Text([string] $Path, [string] $Text) {
 
 # What the disk holds, as one comparable string: relative path and content hash of every file.
 function Get-Snapshot([string] $Dir) {
-    $rows = foreach ($f in Get-ChildItem -LiteralPath $Dir -Recurse -File | Sort-Object FullName) {
+    $rows = foreach ($f in Get-FmsFileDoChildItem -LiteralPath $Dir -Recurse -File | Sort-Object FullName) {
         $rel = ($f.FullName.Substring($Dir.Length).TrimStart('\', '/')) -replace '\\', '/'
-        $rel + ':' + (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
+        $rel + ':' + (Get-FmsFileDoHash -Path $f.FullName -Upper)
     }
     return ($rows -join "`n")
 }
@@ -130,7 +132,7 @@ try {
     $null = Invoke-Exporter $catalog
 
     Write-Host 'a generated file that is missing'
-    Remove-Item -LiteralPath $glyphTwo -Force
+    Remove-FmsFileDoItem -Path $glyphTwo -Permanent
     $before = Get-Snapshot $domain
     $missing = Invoke-Exporter $catalog -Check
     Assert-That ($missing.Exit -eq 1) '-Check exits 1 when a generated file is missing'
@@ -193,9 +195,9 @@ try {
         Assert-That ($none.Exit -eq 2 -and $none.Output -match 'COULD NOT VERIFY') '-Check on a catalog with no vocabulary is exit 2, could not verify'
         Assert-That (-not (Test-Path -LiteralPath (Join-Path $empty 'iconography'))) '-Check created nothing in a catalog it could not read'
     }
-    finally { Remove-Item -LiteralPath $empty -Recurse -Force -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $empty -Permanent -IgnoreErrors }
 }
-finally { Remove-Item -LiteralPath $catalog -Recurse -Force -ErrorAction SilentlyContinue }
+finally { Remove-FmsFileDoItem -Path $catalog -Permanent -IgnoreErrors }
 
 if ($script:failures) { Write-Host "export-icon-contract.tests: $($script:failures) assertion(s) FAILED"; exit 1 }
 Write-Host 'export-icon-contract.tests: PASS'

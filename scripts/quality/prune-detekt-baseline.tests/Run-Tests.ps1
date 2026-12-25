@@ -22,6 +22,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script:Passed = 0
 $script:Failed = 0
 $runner = Join-Path $RepoRoot 'scripts/quality/prune-detekt-baseline.ps1'
@@ -65,9 +67,9 @@ function Assert-NoMatch([string] $Label, [string] $Pattern, [string] $Text) {
 # $BaselineIds: raw <ID> payloads to seed the operational baseline with.
 function New-FakeRepo([string] $Name, [hashtable] $Sources, [string[]] $BaselineIds) {
     $root = Join-Path $sandbox $Name
-    if (Test-Path $root) { Remove-Item $root -Recurse -Force }
+    if (Test-Path $root) { Remove-FmsFileDoItem -Path $root -Permanent }
     New-Item -ItemType Directory -Path (Join-Path $root 'config/detekt') -Force | Out-Null
-    Copy-Item (Join-Path $RepoRoot 'config/detekt/detekt.yml') (Join-Path $root 'config/detekt/detekt.yml')
+    Copy-FmsFileDoItem -Source (Join-Path $RepoRoot 'config/detekt/detekt.yml') -Destination (Join-Path $root 'config/detekt/detekt.yml') -Replace -Permanent
 
     foreach ($rel in $Sources.Keys) {
         $full = Join-Path $root "app_v2/src/$rel"
@@ -248,7 +250,7 @@ $l = Invoke-DeletedRunner $rootL @($gonePath)
 Assert-Equal 'L1 exit 0' 0 $l.Exit $l.Output
 Assert-Match 'L2 says nothing left behind' 'nothing left behind' $l.Output
 
-if (Test-Path $sandbox) { Remove-Item $sandbox -Recurse -Force }
+if (Test-Path $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 Write-Host 'sandbox removed'
 
 Write-Host ''

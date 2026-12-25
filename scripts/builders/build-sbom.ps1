@@ -31,6 +31,8 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $_fileDoCli = Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1'
 $_hasFileDoCli = Test-Path -LiteralPath $_fileDoCli -PathType Leaf
 if ($_hasFileDoCli) { . $_fileDoCli }
@@ -59,8 +61,8 @@ try {
     # Remove only this task's report, after acquiring its domain. Gradle will rerun the
     # producer when its declared output is missing; other module reports stay untouched.
     if (Test-Path -LiteralPath $report) {
-        if ($_hasFileDoCli) { Remove-FileDoItem -Path $report -Permanent }
-        else { Remove-Item -LiteralPath $report -Force }
+        if ($_hasFileDoCli) { Remove-FmsFileDoItem -Path $report -Permanent }
+        else { Remove-FmsFileDoItem -Path $report -Permanent }
     }
     Write-Host "Producing the CycloneDX SBOM for $Module .." -ForegroundColor Cyan
     & $gradlew ":${Module}:cyclonedxDirectBom" --configuration-cache
@@ -76,8 +78,8 @@ try {
     if ($OutDir) {
         $null = New-Item -ItemType Directory -Path $OutDir -Force
         $destination = Join-Path $OutDir "sbom-$Module.json"
-        if ($_hasFileDoCli) { Copy-FileDoItem -Source $report -Destination $destination -Replace -Permanent }
-        else { Copy-Item -LiteralPath $report -Destination $destination -Force }
+        if ($_hasFileDoCli) { Copy-FmsFileDoItem -Source $report -Destination $destination -Replace -Permanent }
+        else { Copy-FmsFileDoItem -Source $report -Destination $destination -Replace -Permanent }
     }
     Write-Host "SBOM: $destination" -ForegroundColor Green
     exit 0

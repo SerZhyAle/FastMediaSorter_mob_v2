@@ -108,8 +108,6 @@ class OneDriveRestClientImpl(
         // Real Graph item ids contain '!' and are at least this long; a shorter string is a folder name.
         private const val GRAPH_ITEM_ID_MIN_LENGTH = 32
         private const val MAX_LIST_PAGES = 100
-
-        private val HTTP_SUCCESS_CODES = HttpURLConnection.HTTP_OK until HttpURLConnection.HTTP_MULT_CHOICE
     }
 
     /** S0195: trigger network lifecycle bootstrap on first OneDrive use. */
@@ -378,37 +376,21 @@ class OneDriveRestClientImpl(
                 ?: "$GRAPH_API_BASE/me/drive/root:/$encodedName:/content"
             val endpoint = "$baseEndpoint?@microsoft.graph.conflictBehavior=$conflictBehavior"
 
-            val url = URL(endpoint)
-            val connection = url.openConnection() as HttpURLConnection
-            connection.applyTimeouts(HttpTimeouts.uploadReadTimeoutMs(fileSize))
-            connection.requestMethod = "PUT"
-            connection.setRequestProperty("Authorization", "Bearer $token")
-            connection.setRequestProperty("Content-Type", mimeType)
-            connection.doOutput = true
-            // S1361: see GoogleDriveMultipartUploader - a body with no declared length is buffered
-            // whole in memory and drains after the response read has already started counting.
-            if (fileSize > 0L) connection.setFixedLengthStreamingMode(fileSize)
-            try {
-                val outputStream = connection.outputStream
-                transferHelper.copyStreamWithProgress(inputStream, outputStream, fileSize, progressCallback)
-                outputStream.flush()
+            transferHelper.putContent(URL(endpoint), token, inputStream, mimeType, fileSize, progressCallback)
+        }
+    }
 
-                val responseCode = connection.responseCode
-                if (responseCode in HTTP_SUCCESS_CODES) {
-                    val responseData = connection.inputStream.bufferedReader().use { it.readText() }
-                    val json = JSONObject(responseData)
-                    val parentId = json.optJSONObject("parentReference")?.optString("id", "root") ?: "root"
-                    CloudResult.Success(OneDriveRestClientUtils.parseItem(json, parentId))
-                } else if (responseCode == HttpURLConnection.HTTP_CONFLICT) {
-                    CloudResult.Error(context.getString(R.string.error_reason_already_exists))
-                } else {
-                    val error = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: "Unknown error"
-                    Timber.e("Failed to upload file: HTTP $responseCode: $error")
-                    CloudResult.Error(context.getString(R.string.cloud_upload_failed))
-                }
-            } finally {
-                connection.disconnect()
-            }
+    override suspend fun updateFileContent(
+        fileId: String,
+        inputStream: InputStream,
+        mimeType: String,
+        fileSize: Long
+    ): CloudResult<CloudFile> = withContext(Dispatchers.IO) {
+        recoverGraphFailure("Failed to update file content", R.string.cloud_upload_failed) {
+            val token = resolveAccessToken()
+                ?: return@withContext CloudResult.Error(oneDriveReauthRequiredMessage(context))
+            val url = URL("${buildItemUrlFromReference(fileId)}/content")
+            transferHelper.putContent(url, token, inputStream, mimeType, fileSize)
         }
     }
 

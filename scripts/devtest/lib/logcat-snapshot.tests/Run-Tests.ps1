@@ -26,6 +26,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 $lib = Join-Path $PSScriptRoot '..\logcat-snapshot.ps1'
 if (-not (Test-Path -LiteralPath $lib)) {
     Write-Error "declaration not found: $lib" -ErrorAction Continue
@@ -40,7 +42,7 @@ $fakeAdb = Join-Path $fixture 'fake-adb.ps1'
 $argsFile = Join-Path $fixture 'last-args.txt'
 $failures = 0
 
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
 New-Item -ItemType Directory -Path $fixture -Force | Out-Null
 
 # No param block: every argument, `-s` included, lands in $args untouched.
@@ -126,7 +128,7 @@ Assert-Case 'C5 the library starts no background process' {
 
 $env:FMS_FAKE_ADB_ARGS = $null
 $env:FMS_FAKE_ADB_EXIT = $null
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
 
 if ($failures -gt 0) {
     Write-Host "logcat-snapshot: $failures case(s) failed." -ForegroundColor Red

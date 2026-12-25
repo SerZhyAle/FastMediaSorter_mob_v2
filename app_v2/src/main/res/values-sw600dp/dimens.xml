@@ -71,6 +71,8 @@
     <dimen name="dialog_max_width">720dp</dimen>
     <dimen name="dialog_filter_max_width">560dp</dimen>
     <dimen name="dialog_padding_large">32dp</dimen>
+    <dimen name="exchange_directory_list_max_height">480dp</dimen>
+    <dimen name="exchange_directory_landscape_list_max_height">400dp</dimen>
 
     <!-- S5343: field labels stay inside the edge of the group tiles above them, whose margin grows here. -->
     <dimen name="system_info_field_padding_horizontal">16dp</dimen>

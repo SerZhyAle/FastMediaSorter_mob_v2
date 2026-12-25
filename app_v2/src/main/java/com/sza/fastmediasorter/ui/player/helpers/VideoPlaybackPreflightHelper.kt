@@ -20,7 +20,7 @@ import timber.log.Timber
  *  - scenario tag derivation (`audio` vs `video`),
  *  - memory profile entry + audio-scenario Glide memory cache eviction,
  *  - PRE_PLAY MemoryProbe checkpoint,
- *  - per-file mutable state reset (`videoSizeKnown`, `pendingEffectsApply`, `currentFilePath`,
+ *  - per-file mutable state reset (`videoSizeKnown`, `currentFilePath`,
  *    `posterExtractor`, `lastCompletedPath`, `audioUnsupportedShownForPath`),
  *  - one-shot warning toast for previously-failed sources,
  *  - position-saving loop teardown,
@@ -72,10 +72,8 @@ internal class VideoPlaybackPreflightHelper(
         // S0207 Phase 01: PRE_PLAY checkpoint - captures native heap right before ExoPlayer starts.
         manager.memoryProbe.record(MemoryCheckpoint.PRE_PLAY, scenarioTag = scenarioTag)
 
-        // Reset effects-deferral gate for the new file - size will be reported
-        // again via onVideoSizeChanged once the decoder decodes the first frame.
+        // The size is reported again via onVideoSizeChanged once the new file's first frame is decoded.
         manager.videoSizeKnown = false
-        manager.pendingEffectsApply = false
 
         manager.currentFilePath = path
         if (VideoPlaybackFailureSessionCache.hasFailure(path)) {

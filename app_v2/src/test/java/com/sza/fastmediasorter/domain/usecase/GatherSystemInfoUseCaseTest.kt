@@ -21,7 +21,6 @@ import com.sza.fastmediasorter.core.systeminfo.ExtendedDiagnosticsSection
 import com.sza.fastmediasorter.core.systeminfo.MediaAudioDiagnosticsCollector
 import com.sza.fastmediasorter.core.systeminfo.PlatformDetailsCollector
 import com.sza.fastmediasorter.core.systeminfo.REDACTED
-import com.sza.fastmediasorter.core.systeminfo.SYSTEM_INFO_UNAVAILABLE
 import com.sza.fastmediasorter.core.systeminfo.SensorsDiagnosticsCollector
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoGroup
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoReport
@@ -49,6 +48,7 @@ class GatherSystemInfoUseCaseTest {
 
     private val context: Context = RuntimeEnvironment.getApplication()
     private val useCase = gatherWith(context)
+    private val unavailable = context.getString(R.string.sysinfo_value_unavailable)
 
     private fun gatherWith(source: Context) = GatherSystemInfoUseCase(
         source,
@@ -299,7 +299,7 @@ class GatherSystemInfoUseCaseTest {
 
         val mediaSection = report.sections.first { it.group == SystemInfoGroup.MEDIA_AUDIO }
         val mediaTitle = context.getString(R.string.sysinfo_section_media_audio)
-        assertEquals(listOf(mediaTitle to SYSTEM_INFO_UNAVAILABLE), mediaSection.fields)
+        assertEquals(listOf(mediaTitle to unavailable), mediaSection.fields)
         assertTrue("remaining sections must still populate", report.maskedText.contains(BuildConfig.VERSION_NAME))
     }
 
@@ -341,7 +341,7 @@ class GatherSystemInfoUseCaseTest {
         assertEquals("ok", fastSection.fields.toMap()["Flag"])
         assertTrue(
             "timed-out contributor must degrade to unavailable",
-            report.sections.any { section -> section.fields.any { (_, v) -> v == SYSTEM_INFO_UNAVAILABLE } },
+            report.sections.any { section -> section.fields.any { (_, v) -> v == unavailable } },
         )
     }
 
@@ -349,13 +349,13 @@ class GatherSystemInfoUseCaseTest {
     fun `redacted leaves unavailable fallback values unmasked`() {
         val section = SystemInfoSection(
             title = "Network",
-            fields = listOf("Local IP" to SYSTEM_INFO_UNAVAILABLE),
+            fields = listOf("Local IP" to unavailable),
             group = SystemInfoGroup.NETWORK,
         )
 
         val redacted = section.redacted(listOf("Local IP"))
 
-        assertEquals(SYSTEM_INFO_UNAVAILABLE, redacted.fields.single().second)
+        assertEquals(unavailable, redacted.fields.single().second)
     }
 
     private fun collectSensorFields(sensorManager: SensorManager): Map<String, String> =

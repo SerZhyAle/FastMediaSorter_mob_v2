@@ -1368,6 +1368,7 @@
         { "id": "MotionMonitorScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
         { "id": "TouristScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
         { "id": "TouristCounterScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
+        { "id": "TouristSpotsScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
         { "id": "MotionHistoryScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
         { "id": "BloodPressureScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" },
         { "id": "AudioPlayerScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
@@ -1395,7 +1396,8 @@
         { "id": "VideoPlayerScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
         { "id": "WearBroadcastQrScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
         { "id": "WearFolderWalkScreen", "reason": "needs-seeded-content", "disposition": "excluded-upstream" },
-        { "id": "WearRefineMenuScreen", "reason": "not-a-destination", "disposition": "excluded-upstream" }
+        { "id": "WearRefineMenuScreen", "reason": "not-a-destination", "disposition": "excluded-upstream" },
+        { "id": "WearTicketScreen", "reason": "absent-from-this-flavor", "disposition": "excluded-upstream" }
       ],
       "additionalVariants": [
         {

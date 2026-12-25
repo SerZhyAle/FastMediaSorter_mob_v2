@@ -5,6 +5,7 @@ import androidx.fragment.app.Fragment
 import com.sza.fastmediasorter.core.xr.VrMediaSectionContract
 import com.sza.fastmediasorter.data.input.InputBindingRepository
 import com.sza.fastmediasorter.domain.input.BindingSource
+import com.sza.fastmediasorter.domain.input.CommandGroup
 import com.sza.fastmediasorter.domain.input.InputBinding
 import com.sza.fastmediasorter.domain.input.InputTrigger
 import com.sza.fastmediasorter.domain.input.usecase.DetectConflictsUseCase
@@ -32,6 +33,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -92,7 +94,27 @@ class KeybindingRemapViewModelTest {
     }
 
     @Test
+    fun `VR-capable build on a phone hides VR-only commands`() {
+        val viewModel = buildViewModel(vrAvailable = true, bindings = sampleBindings)
+
+        assertTrue(viewModel.state.value.rows.none { it.commandId == "vr.recenter" })
+    }
+
+    @Test
+    fun `only groups holding an override are reported as overridden`() {
+        val overridden = sampleBindings + InputBinding(
+            "navigation.next_file",
+            InputTrigger.Key(KeyEvent.KEYCODE_N, 0),
+            BindingSource.OVERRIDE,
+        )
+        val viewModel = buildViewModel(vrAvailable = false, bindings = overridden)
+
+        assertEquals(setOf(CommandGroup.of("navigation.next_file")), viewModel.state.value.overriddenGroups)
+    }
+
+    @Test
     fun `VR-capable build preserves VR triggers and VR_ONLY rows`() {
+        shadowOf(app.packageManager).setSystemFeature("android.hardware.vr.headtracking", true)
         val viewModel = buildViewModel(vrAvailable = true, bindings = sampleBindings)
         val rowsById = viewModel.state.value.rows.associateBy { it.commandId }
 

@@ -119,7 +119,7 @@ if ($CompressArchivesOlderThanDays -gt 0) {
     }
     else {
         $cutoff = (Get-Date).AddDays(-$CompressArchivesOlderThanDays)
-        $stamps = @(Get-ChildItem -LiteralPath $archiveRoot -Directory -Force -ErrorAction SilentlyContinue |
+        $stamps = @(Get-FmsFileDoChildItem -LiteralPath $archiveRoot -Directory -Force -ErrorAction SilentlyContinue |
                 Where-Object { $_.LastWriteTime -lt $cutoff })
         if ($stamps.Count -eq 0) {
             Write-Host ("  no archive stamp older than {0:yyyy-MM-dd}." -f $cutoff) -ForegroundColor DarkGray
@@ -130,23 +130,23 @@ if ($CompressArchivesOlderThanDays -gt 0) {
                 Write-Host "  $($stamp.Name) - a zip of that name already exists; left alone." -ForegroundColor Yellow
                 continue
             }
-            $before = (Get-ChildItem -LiteralPath $stamp.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
+            $before = (Get-FmsFileDoChildItem -LiteralPath $stamp.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
                     Measure-Object Length -Sum).Sum
             if ($DryRun) {
                 Write-Host ("  would compress {0} ({1:N1} MB)" -f $stamp.Name, ($before / 1MB)) -ForegroundColor Yellow
                 continue
             }
             try {
-                New-FileDoZip -Source $stamp.FullName -Destination $zipPath -Level 6
+                New-FmsFileDoZip -Source $stamp.FullName -Destination $zipPath -Level 6
                 # The directory only goes once the zip exists and is readable. A compression that
                 # half-succeeded must never be the reason an artifact is gone.
-                $null = Get-FileDoZipEntries -Archive $zipPath
+                $null = Get-FmsFileDoZipEntries -Archive $zipPath
                 # Git marks every file under .git/objects/pack read-only, and archive-temp moves whole
                 # directories - so a stamp that swallowed a checkout carries files delete/rmdir
                 # refuses. Clear the flag first, then delete via filedo-cli.
-                Get-ChildItem -LiteralPath $stamp.FullName -Recurse -Force -File |
+                Get-FmsFileDoChildItem -LiteralPath $stamp.FullName -Recurse -Force -File |
                     Where-Object { $_.IsReadOnly } | ForEach-Object { $_.IsReadOnly = $false }
-                Remove-FileDoItem -Path $stamp.FullName -Permanent
+                Remove-FmsFileDoItem -Path $stamp.FullName -Permanent
                 $after = (Get-Item -LiteralPath $zipPath).Length
                 Write-Host ("  {0}: {1:N1} MB -> {2:N1} MB" -f $stamp.Name, ($before / 1MB), ($after / 1MB)) -ForegroundColor Green
             }

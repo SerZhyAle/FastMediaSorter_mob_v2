@@ -14,8 +14,9 @@ import com.sza.fastmediasorter.R
 /**
  * S0940: relocates the streams search/filter/sort control group between two host slots.
  *
- * Portrait keeps the group as a bar under the toolbar; landscape moves it into the in-header
- * host so the list/grid gains the freed vertical space. The streams window handles orientation
+ * Portrait keeps the group under the toolbar as two rows - a full-width search field above the
+ * buttons, because one row leaves the field no room for its placeholder; landscape moves it as one row
+ * into the in-header host so the list/grid gains the freed vertical space. The streams window handles orientation
  * config changes without recreating (S0692, so a live stream is not torn down), therefore the
  * move is done programmatically here rather than via a layout-variant swap.
  *
@@ -84,6 +85,8 @@ class StreamsControlsPlacementManager(
     }
 
     private fun applySearchFieldStyle(isLandscape: Boolean) {
+        (controls as? LinearLayout)?.orientation =
+            if (isLandscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         val lp = searchField.layoutParams as? LinearLayout.LayoutParams ?: return
         if (isLandscape) {
             lp.width = searchField.resources.getDimensionPixelSize(R.dimen.streams_header_search_width)
@@ -97,8 +100,8 @@ class StreamsControlsPlacementManager(
                 )
             )
         } else {
-            lp.width = 0
-            lp.weight = 1f
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+            lp.weight = 0f
             searchField.boxBackgroundColor = portraitSearchBoxColor
             searchField.boxStrokeColor = portraitBoxStrokeColor
         }

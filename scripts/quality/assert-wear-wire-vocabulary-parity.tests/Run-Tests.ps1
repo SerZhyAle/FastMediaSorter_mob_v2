@@ -17,6 +17,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
@@ -354,7 +356,7 @@ $sb = New-FixtureSandbox
 try {
     $code = Invoke-GateOnSandbox $sb
     Assert-That "1. Baseline clean fixture" ($code -eq 0) "expected 0, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 2: constMap value diverges ---
 $sb = New-FixtureSandbox
@@ -369,7 +371,7 @@ object WearDataLayerPaths {
 '@ | Set-Content (Join-Path $sb.Watch 'data/wear/WearDataLayerPaths.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "2. constMap value diverges" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 3: constMap values swapped (ADR-3 test) ---
 $sb = New-FixtureSandbox
@@ -384,7 +386,7 @@ object WearDataLayerPaths {
 '@ | Set-Content (Join-Path $sb.Watch 'data/wear/WearDataLayerPaths.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "3. constMap values swapped (ADR-3)" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 4: Enum member missing on watch ---
 $sb = New-FixtureSandbox
@@ -395,7 +397,7 @@ enum class WearOpenOnPhoneOutcome { SUCCESS }
 '@ | Set-Content (Join-Path $sb.Watch 'domain/model/WearOpenOnPhonePayload.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "4. Enum member missing on watch" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 5: SerializedName changes, member names untouched ---
 $sb = New-FixtureSandbox
@@ -408,7 +410,7 @@ enum class WearPhoneResourceDeleteOutcome { @SerializedName("DELETED") DELETED }
 '@ | Set-Content (Join-Path $sb.Phone 'domain/model/WearPhoneResourcePayload.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "5. SerializedName changes, member names untouched" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 6: Constant moved between two companions in one file ---
 $sb = New-FixtureSandbox
@@ -432,7 +434,7 @@ enum class WearFileReceiveOutcome { SAVED, REFUSED, FAILED }
 '@ | Set-Content (Join-Path $sb.Phone 'domain/model/WearFileTransfer.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "6. Constant moved between companions in one file" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 7: Undeclared mirrored enum ---
 $sb = New-FixtureSandbox
@@ -447,7 +449,7 @@ enum class WearUndeclaredEnum { FOO, BAR }
 '@ | Set-Content (Join-Path $sb.Watch 'domain/model/WearUndeclaredPayload.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "7. Undeclared mirrored enum discovered" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 8: LocalOnly type gains SerializedName ---
 $sb = New-FixtureSandbox
@@ -471,7 +473,7 @@ enum class WearFileReceiveOutcome { @SerializedName("SAVED") SAVED, FAILED }
 '@ | Set-Content (Join-Path $sb.Watch 'domain/model/WearFileTransferMetadata.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "8. LocalOnly type gains SerializedName" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 9: LocalOnly type becomes a field of a serialized class ---
 $sb = New-FixtureSandbox
@@ -498,15 +500,15 @@ data class WearLeakedPayload(
 '@ | Set-Content (Join-Path $sb.Phone 'domain/model/WearFileTransfer.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "9. LocalOnly type becomes field in serialized class" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 10: Declared file missing returns exit 2 ---
 $sb = New-FixtureSandbox
 try {
-    Remove-Item (Join-Path $sb.Phone 'service/WearDataLayerPaths.kt') -Force
+    Remove-FmsFileDoItem -Path (Join-Path $sb.Phone 'service/WearDataLayerPaths.kt') -Permanent
     $code = Invoke-GateOnSandbox $sb
     Assert-That "10. Declared file missing returns exit 2" ($code -eq 2) "expected 2, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 11: phone widens WATCH_TRANSFERABLE alone (S2641) ---
 $sb = New-FixtureSandbox
@@ -527,7 +529,7 @@ enum class ResourceType {
 '@ | Set-Content (Join-Path $sb.Phone 'domain/model/Models.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "11. Phone widens the watch-transferable set alone" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 12: watch drops a parseType branch alone (S2641, the same row from the other side) ---
 $sb = New-FixtureSandbox
@@ -544,7 +546,7 @@ class ImportNetworkSourcesUseCase {
 '@ | Set-Content (Join-Path $sb.Watch 'domain/usecase/ImportNetworkSourcesUseCase.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "12. Watch drops a parseType branch alone" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 13: route value diverges while event vocabulary stays equal ---
 $sb = New-FixtureSandbox
@@ -559,7 +561,7 @@ object WearDataLayerPaths {
 '@ | Set-Content (Join-Path $sb.Watch 'data/wear/WearDataLayerPaths.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "13. Route value diverges while event values match" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 14: watch drops a browse mediaType token alone (S3160) ---
 $sb = New-FixtureSandbox
@@ -576,7 +578,7 @@ object BrowseCategoryCatalog {
 '@ | Set-Content (Join-Path $sb.Watch 'domain/browse/BrowseCategoryCatalog.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "14. Watch drops a browse mediaType token alone" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 15: a browse token is renamed on one side only (S3160) ---
 #
@@ -598,7 +600,7 @@ object BrowseCategoryCatalog {
 '@ | Set-Content (Join-Path $sb.Watch 'domain/browse/BrowseCategoryCatalog.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "15. Browse token value renamed on one side" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 16: the watch respells a favourite source id alone (S3161) ---
 #
@@ -616,7 +618,7 @@ const val SOURCE_ID_VOICE_NOTE = "voice_note"
 '@ | Set-Content (Join-Path $sb.Watch 'domain/model/WearFavoriteRecord.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "16. Favourite source id respelled on the watch alone" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # --- Case 17: a declared phone-only descriptor member disappears from the phone (S4261) ---
 #
@@ -634,7 +636,7 @@ data class BroadcastDescriptorDto(
 '@ | Set-Content (Join-Path $sb.Phone 'data/broadcast/BroadcastDescriptorDto.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "17. PhoneOnly member no longer declared on the phone" ($code -eq 1) "expected 1, got $code"
-} finally { Remove-Item -Recurse -Force $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 Write-Host ''
 if ($script:fail -gt 0) {

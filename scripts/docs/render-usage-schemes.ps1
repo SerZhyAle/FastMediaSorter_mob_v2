@@ -49,12 +49,14 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $labelsDir = Join-Path $repoRoot 'docs/media-exchange-portal/labels'
 . (Join-Path $PSScriptRoot 'usage-schemes/SvgKit.ps1')
 . (Join-Path $PSScriptRoot 'usage-schemes/Diagrams.ps1')
 
-$labelFiles = Get-ChildItem -Path $labelsDir -Filter 'labels.*.json' | Sort-Object Name
+$labelFiles = Get-FmsFileDoChildItem -Path $labelsDir -Filter 'labels.*.json' -File | Sort-Object Name
 if (-not $labelFiles) {
     Write-Host "render-usage-schemes: no label files under $labelsDir"
     exit 2

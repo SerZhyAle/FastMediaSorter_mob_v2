@@ -2,12 +2,15 @@ package com.sza.fastmediasorter.wear.ui.exchange
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sza.fastmediasorter.domain.streams.marks.MarksFailure
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeAccountRepository
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeControlStreams
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEntry
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeLiveStream
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeRemoval
 import com.sza.fastmediasorter.wear.domain.model.WearExchangeMessage
+import com.sza.fastmediasorter.wear.domain.model.WearMarksReport
+import com.sza.fastmediasorter.wear.domain.usecase.WearMarksSwitchUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,6 +33,8 @@ enum class WearExchangeServerState {
 data class WearExchangeServerRow(
     val entry: WearExchangeEntry,
     val state: WearExchangeServerState,
+    val marksFailure: MarksFailure? = null,
+    val marksReport: WearMarksReport? = null,
 )
 
 /** What the screen draws over the list, one at a time; [None] shows the list itself. */
@@ -44,6 +49,14 @@ sealed interface WearExchangeServersOverlay {
     data object Removing : WearExchangeServersOverlay
 
     data class Removed(val removal: WearExchangeRemoval) : WearExchangeServersOverlay
+
+    /** The question before the marks of an entry are switched on (STREAM-MARKS-SYNC rule 24). */
+    data class AskMarks(val entry: WearExchangeEntry) : WearExchangeServersOverlay
+
+    /** After switching off: whether the watch's list leaves the account too (rule 25). */
+    data class AskMarksDelete(val entry: WearExchangeEntry) : WearExchangeServersOverlay
+
+    data class MarksDeleteFailed(val failure: MarksFailure) : WearExchangeServersOverlay
 }
 
 /**
@@ -54,15 +67,24 @@ sealed interface WearExchangeServersOverlay {
 class WearExchangeServersViewModel @Inject constructor(
     private val accounts: WearExchangeAccountRepository,
     streams: WearExchangeControlStreams,
+    private val marks: WearMarksSwitchUseCase,
 ) : ViewModel() {
 
     /** Null until the store was read once, so the screen never flashes the empty state over a full list. */
     val rows: StateFlow<List<WearExchangeServerRow>?> =
-        combine(accounts.entries, streams.live, streams.failures) { entries, live, failures ->
+        combine(
+            accounts.entries,
+            streams.live,
+            streams.failures,
+            marks.failures,
+            marks.reports,
+        ) { entries, live, failures, marksFailures, reports ->
             entries.map { entry ->
                 WearExchangeServerRow(
                     entry = entry,
                     state = resolveServerState(entry.identity, live, failures),
+                    marksFailure = marksFailures[entry.identity],
+                    marksReport = reports[entry.identity],
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
@@ -88,6 +110,28 @@ class WearExchangeServersViewModel @Inject constructor(
         viewModelScope.launch {
             val removal = accounts.remove(entry)
             mutableOverlay.update { WearExchangeServersOverlay.Removed(removal) }
+        }
+    }
+
+    fun switchMarks(entry: WearExchangeEntry, isOn: Boolean) {
+        if (isOn) {
+            mutableOverlay.value = WearExchangeServersOverlay.AskMarks(entry)
+        } else {
+            mutableOverlay.value = WearExchangeServersOverlay.AskMarksDelete(entry)
+            viewModelScope.launch { marks.set(entry.identity, false) }
+        }
+    }
+
+    fun confirmMarks(entry: WearExchangeEntry) {
+        mutableOverlay.value = WearExchangeServersOverlay.None
+        viewModelScope.launch { marks.set(entry.identity, true) }
+    }
+
+    fun deleteMarks(entry: WearExchangeEntry) {
+        mutableOverlay.value = WearExchangeServersOverlay.None
+        viewModelScope.launch {
+            val failure = marks.delete(entry) ?: return@launch
+            mutableOverlay.value = WearExchangeServersOverlay.MarksDeleteFailed(failure)
         }
     }
 

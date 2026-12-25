@@ -57,6 +57,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $AndroidNs = 'http://schemas.android.com/apk/res/android'
 $AppNs = 'http://schemas.android.com/apk/res-auto'
 
@@ -147,7 +149,7 @@ function Measure-MenuLevel([System.Xml.XmlElement] $menu, [string] $file, [strin
     }
 }
 
-$menuFiles = Get-ChildItem -Path $srcRoot -Recurse -Filter '*.xml' -File |
+$menuFiles = Get-FmsFileDoChildItem -Path $srcRoot -Recurse -Filter '*.xml' -File |
     Where-Object { $_.Directory.Name -match '^menu(-|$)' }
 foreach ($mf in $menuFiles) {
     if ($UndrawnMenus.ContainsKey($mf.Name)) { continue }
@@ -166,7 +168,7 @@ function Get-SetOwner([System.Xml.XmlElement] $e, [string] $kind) {
     return $e.OwnerDocument.DocumentElement
 }
 
-$layoutFiles = Get-ChildItem -Path $srcRoot -Recurse -Filter '*.xml' -File |
+$layoutFiles = Get-FmsFileDoChildItem -Path $srcRoot -Recurse -Filter '*.xml' -File |
     Where-Object { $_.Directory.Name -match '^layout(-|$)' }
 foreach ($lf in $layoutFiles) {
     $raw = Get-Content -Raw -LiteralPath $lf.FullName

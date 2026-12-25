@@ -18,6 +18,7 @@ import javax.inject.Inject
  */
 class SendStreamPinsDeltaUseCase @Inject constructor(
     private val pinsRepository: WearStreamPinsRepository,
+    private val way: WearStreamMarksWayUseCase,
     @ApplicationContext private val context: Context,
     private val gson: Gson
 ) {
@@ -27,6 +28,11 @@ class SendStreamPinsDeltaUseCase @Inject constructor(
     suspend operator fun invoke(): Result<Int> = runCatching {
         val delta = pinsRepository.getPendingDelta()
         if (delta.isEmpty()) return Result.success(0)
+        // Rule 28: the own server entry carries these, and the phone must not count them a second time.
+        if (way.isOwnEntryOn()) {
+            pinsRepository.removeSentDelta(delta)
+            return Result.success(0)
+        }
 
         val payload = WearStreamPinsDeltaPayload(items = delta)
         val envelopeBytes = envelopeCodec.encode(

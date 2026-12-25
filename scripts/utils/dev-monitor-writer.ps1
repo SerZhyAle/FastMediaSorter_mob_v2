@@ -67,6 +67,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 $modes = @($Loop, $Once, $Stop, $Status | Where-Object { $_ }).Count
 if ($modes -gt 1) {
     Write-Host 'dev-monitor-writer: pick one of -Loop, -Once, -Stop, -Status.' -ForegroundColor Red
@@ -100,7 +102,7 @@ function Get-DeviceParkRows {
     $registryDir = Get-DeviceStoreDir -RepoRoot $RepoRoot -Store Registry
     $rows = [ordered]@{}
     if (Test-Path -LiteralPath $registryDir) {
-        foreach ($file in (Get-ChildItem -LiteralPath $registryDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
+        foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $registryDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
             try { $record = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction Stop | ConvertFrom-Json }
             catch { continue }
             $serial = [string]$record.id
@@ -144,10 +146,10 @@ function Write-AtomicText {
     $staging = "$Path.tmp-$PID"
     try {
         [System.IO.File]::WriteAllText($staging, $Text, $utf8NoBom)
-        Move-Item -LiteralPath $staging -Destination $Path -Force
+        Move-FmsFileDoItem -Source $staging -Destination $Path -Replace -Permanent -NoUndo
     }
     catch {
-        Remove-Item -LiteralPath $staging -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $staging -Permanent -IgnoreErrors
         throw
     }
 }
@@ -162,8 +164,7 @@ function Test-WriterAlive {
     param($Info)
     if ($null -eq $Info -or -not $Info.pid) { return $false }
     try {
-        $p = Get-Process -Id ([int]$Info.pid) -ErrorAction Stop
-        return ($p.ProcessName -match '^pwsh')
+        return (@(Get-FmsFileDoProcesses -ProcessId ([int]$Info.pid) | Where-Object { $_.Name -match '^pwsh' }).Count -gt 0)
     }
     catch { return $false }
 }
@@ -226,11 +227,13 @@ if ($Stop) {
     $info = Read-WriterPid
     if (-not (Test-WriterAlive -Info $info)) {
         Write-Host 'dev-monitor-writer: no writer is running.' -ForegroundColor DarkYellow
-        Remove-Item -LiteralPath $pidPath -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $pidPath -Permanent -IgnoreErrors
         exit 0
     }
     [System.IO.File]::WriteAllText($stopPath, 'stop', $utf8NoBom)
-    $wait = [math]::Max(3, 3 * [int]$info.intervalSeconds)
+    # A tick was measured at 5 s on a loaded tree; a shorter floor kills a healthy writer mid-tick and
+    # loses its final 'stopped' snapshot.
+    $wait = [math]::Max(15, 3 * [int]$info.intervalSeconds)
     $deadline = (Get-Date).AddSeconds($wait)
     while ((Get-Date) -lt $deadline -and (Test-WriterAlive -Info $info)) { Start-Sleep -Milliseconds 250 }
     if (Test-WriterAlive -Info $info) {
@@ -242,7 +245,7 @@ if ($Stop) {
     else {
         Write-Host ("dev-monitor-writer: writer pid {0} stopped." -f $info.pid) -ForegroundColor Green
     }
-    Remove-Item -LiteralPath $pidPath, $stopPath -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $pidPath, $stopPath -Permanent -IgnoreErrors
     exit 0
 }
 
@@ -283,7 +286,7 @@ if ($Loop) {
         if ($remaining -gt 0) { Start-Sleep -Milliseconds $remaining }
     }
     try { [void](Write-Data -State 'stopped' -Tick $tick -StartedAtUtc $startedAt) } catch { Write-Host ("final snapshot failed: {0}" -f $_) -ForegroundColor DarkYellow }
-    Remove-Item -LiteralPath $pidPath, $stopPath -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $pidPath, $stopPath -Permanent -IgnoreErrors
     Write-Host ("dev-monitor-writer: stopped after {0} tick(s)." -f $tick)
     exit 0
 }
@@ -296,7 +299,7 @@ if (Test-WriterAlive -Info $info) {
     Open-Page
     exit 0
 }
-Remove-Item -LiteralPath $pidPath, $stopPath -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $pidPath, $stopPath -Permanent -IgnoreErrors
 
 $launcher = Join-Path $PSScriptRoot 'start-detached.ps1'
 $childArgs = '-Loop -IntervalSeconds {0} -Tail {1} -NextUp {2} -ChatTail {3} -RepoRoot "{4}" -OutDir "{5}"' -f $IntervalSeconds, $Tail, $NextUp, $ChatTail, $RepoRoot, $outDirFull

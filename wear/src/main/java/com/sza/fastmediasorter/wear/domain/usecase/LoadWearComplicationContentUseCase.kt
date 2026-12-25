@@ -14,6 +14,7 @@ import com.sza.fastmediasorter.wear.domain.model.normalizeWearStreamUrl
 import com.sza.fastmediasorter.wear.domain.repository.NetworkSourceRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearFavoritesRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearNowPlayingRepository
+import com.sza.fastmediasorter.wear.domain.repository.WearStreamChannelRepository
 import dagger.Lazy
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -30,7 +31,9 @@ class LoadWearComplicationContentUseCase @Inject constructor(
     // complication is actually rendered.
     private val networkSourceRepository: Lazy<NetworkSourceRepository>,
     private val wearFavoritesRepository: WearFavoritesRepository,
-    private val wearNowPlayingRepository: WearNowPlayingRepository
+    private val wearNowPlayingRepository: WearNowPlayingRepository,
+    // Lazy so the catalog JSON is read only when a legacy/missing streamUrl record needs title recovery.
+    private val streamChannelRepository: Lazy<WearStreamChannelRepository>
 ) {
     suspend operator fun invoke(kind: WearComplicationKind): WearComplicationContent = when (kind) {
         WearComplicationKind.LAST_RESOURCE -> loadLastResourceContent()
@@ -109,14 +112,16 @@ class LoadWearComplicationContentUseCase @Inject constructor(
         )
     }
 
-    private fun nowPlayingLaunchTarget(nowPlaying: WearNowPlaying): WearLaunchTarget {
+    private suspend fun nowPlayingLaunchTarget(nowPlaying: WearNowPlaying): WearLaunchTarget {
         val streamUrl = nowPlaying.streamUrl?.takeIf { it.isNotBlank() }
         val file = nowPlaying.fileTarget?.takeIf {
             it.uri.isNotBlank() && it.name.isNotBlank() && it.mimeType.isNotBlank()
         }
         return when {
             streamUrl != null -> WearLaunchTarget.Open(WearTileTargetRef.Stream(normalizeWearStreamUrl(streamUrl)))
-            file == null -> WearLaunchTarget.Destination(WearDestinationId.HOME)
+            file == null -> resolveFallbackStreamUrl(nowPlaying)
+                ?.let { WearLaunchTarget.Open(WearTileTargetRef.Stream(it)) }
+                ?: WearLaunchTarget.Destination(WearDestinationId.HOME)
             else -> {
                 val sourceId = file.sourceId?.takeIf {
                     it.isNotBlank() && it != SOURCE_ID_LOCAL && it != SOURCE_ID_STREAM
@@ -128,5 +133,27 @@ class LoadWearComplicationContentUseCase @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * FMSAND-5781: recovers a stream URL for legacy/missing streamUrl now-playing records by matching
+     * the recorded title or subtitle against recent stream entries and then the live channel catalog.
+     */
+    private suspend fun resolveFallbackStreamUrl(nowPlaying: WearNowPlaying): String? {
+        val candidates = listOfNotNull(
+            nowPlaying.title.trim().takeIf { it.isNotBlank() },
+            nowPlaying.subtitle?.trim()?.takeIf { it.isNotBlank() }
+        )
+        if (candidates.isEmpty()) return null
+        val recentMatch = resolveLastUsedResourceUseCase().first()
+            .firstOrNull { entry ->
+                entry.kind == LastUsedKind.STREAM &&
+                    candidates.any { candidate -> entry.name.trim().equals(candidate, ignoreCase = true) }
+            }
+        val matchedUrl = recentMatch?.id ?: streamChannelRepository.get().getAllChannels()
+            .firstOrNull { channel ->
+                candidates.any { candidate -> channel.name.trim().equals(candidate, ignoreCase = true) }
+            }?.url
+        return matchedUrl?.let(::normalizeWearStreamUrl)
     }
 }

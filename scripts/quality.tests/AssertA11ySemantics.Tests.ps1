@@ -27,6 +27,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:pass = 0
 $script:fail = 0
 
@@ -64,7 +66,7 @@ function Initialize-FixtureRepo {
 }
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
+    if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
     New-Item -ItemType Directory -Path $layoutDir -Force | Out-Null
     New-Item -ItemType Directory -Path $kotlinDir -Force | Out-Null
     Initialize-FixtureRepo
@@ -300,13 +302,13 @@ try {
 
     Test-Case 'a missing scan root cannot verify rather than passing' {
         Reset-Fixture
-        Remove-Item -LiteralPath (Join-Path $fixtureRoot 'app_v2') -Recurse -Force
+        Remove-FmsFileDoItem -Path (Join-Path $fixtureRoot 'app_v2') -Permanent
         $r = Invoke-Gate
         Assert-Equal 2 $r.ExitCode 'missing scan root verdict'
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixtureRoot -Permanent -IgnoreErrors
 }
 
 Write-Host "AssertA11ySemantics.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

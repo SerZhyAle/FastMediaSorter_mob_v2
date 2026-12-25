@@ -107,7 +107,6 @@
     <string name="remote_command_verb_schedule_remove_task">निर्धारित कार्य हटाएं: %1$s</string>
     <string name="external_control_program_fms_wear">घड़ी के लिए Fast Media Sorter &amp; Organizer</string>
     <string name="external_control_summary_controllers">%1$d/%2$d को अनुमति - %3$d ऑनलाइन</string>
-    <string name="external_control_summary_targets">%1$d ऑनलाइन - %2$d</string>
     <string name="external_control_class_other">अन्य कमांड</string>
     <string name="remote_command_verb_device_lock">डिवाइस लॉक करें</string>
     <string name="remote_command_verb_device_screen_off">स्क्रीन बंद करें</string>
@@ -253,4 +252,7 @@
     <string name="external_control_t3_empty_channel">अभी कोई और डिवाइस कमांड नहीं भेज सकता। उस पर उसी एक्सचेंज खाते या Google खाते से साइन इन करें।</string>
     <string name="external_control_power_title">%1$s का अनुरोध: %2$s</string>
     <string name="external_control_power_countdown">%1$d सेकंड में चलेगा। रोकने के लिए रद्द करें।</string>
+    <string name="external_control_new_devices">नए डिवाइस (डिफ़ॉल्ट)</string>
+    <string name="external_control_bulk_all_to_all">सभी डिवाइस को सब कुछ करने दें</string>
+    <string name="external_control_bulk_all_to_all_body">सूची के सभी डिवाइस और इस खाते में जुड़ने वाले नए डिवाइस आपसे पूछे बिना इस डिवाइस पर ये कमांड चलाएँगे: %1$s।</string>
 </resources>

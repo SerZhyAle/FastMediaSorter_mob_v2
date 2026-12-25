@@ -29,6 +29,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
@@ -146,14 +148,12 @@ finally {
     Remove-Item Env:FMS_SPEC_CATALOG_DIR -ErrorAction SilentlyContinue
     Remove-Item Env:FMS_SKIP_RELEASE_QUEUE -ErrorAction SilentlyContinue
     Remove-Item Env:FMS_AGENT_CHAT_ROOT -ErrorAction SilentlyContinue
-    foreach ($p in $fixtureFiles) {
-        if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force }
-    }
+    Remove-FmsFileDoItem -Path $fixtureFiles -Permanent
     foreach ($id in $fixtureIds) {
         $lf = Join-Path $repoRoot "temp/SPEC-TICKET.LEASES/$id.json"
-        if (Test-Path -LiteralPath $lf) { Remove-Item -LiteralPath $lf -Force }
+        if (Test-Path -LiteralPath $lf) { Remove-FmsFileDoItem -Path $lf -Permanent }
     }
-    if (Test-Path -LiteralPath $sandbox) { Remove-Item -LiteralPath $sandbox -Recurse -Force }
+    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 }
 
 Write-Host "spec-preamble tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

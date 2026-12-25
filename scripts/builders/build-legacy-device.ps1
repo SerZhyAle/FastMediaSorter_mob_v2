@@ -24,7 +24,7 @@ try {
 $adb = Get-ToolPath -Tool Adb
 
 Write-Host "Building Legacy Debug APK (auto-versioned)..." -ForegroundColor Cyan
-Write-Host "Features: Full (Android 6.0+ compatibility)" -ForegroundColor Yellow
+Write-Host "Features: Full (Android 7.0+ compatibility)" -ForegroundColor Yellow
 
 # S1873: one formula for the whole repository, and it travels as a build property - a build
 # never writes build.gradle.kts, so the working tree stays clean and nothing has to revert it.
@@ -102,7 +102,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host "`nLegacy debug build launched successfully on $targetSerial!" -ForegroundColor Green
-Write-Host "Compatible with Android 6.0+ (API 23+)" -ForegroundColor Yellow
+Write-Host "Compatible with Android 7.0+ (API 24+)" -ForegroundColor Yellow
 
 # Copy to DOWNLOADS folder
 $downloadsDir = "$projectRoot\DOWNLOADS"
@@ -110,7 +110,7 @@ if (!(Test-Path -Path $downloadsDir)) {
     New-Item -ItemType Directory -Path $downloadsDir | Out-Null
 }
 $destName = "FastMediaSorter_legacy_debug.apk"
-Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal

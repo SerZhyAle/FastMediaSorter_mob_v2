@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.widget
 
 import android.content.Context
+import android.widget.Toast
+import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.service.WatchListenStateRenderer
 import com.sza.fastmediasorter.service.WearListenState
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -21,5 +23,10 @@ class RemoteWatchListenStateRenderer @Inject constructor(
 
     override fun render(state: WearListenState) {
         WatchListenWidgetProvider.updateAllWidgets(context, state)
+    }
+
+    override fun announce(messageRes: Int) {
+        val message = LocaleHelper.applyLocale(context).getString(messageRes)
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
     }
 }

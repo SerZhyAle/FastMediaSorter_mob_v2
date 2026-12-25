@@ -221,7 +221,14 @@ class StreamSourceRepository @Inject constructor(
      * means to change the address cannot wipe it by omission.
      */
     suspend fun updateUserFields(id: String, url: String, title: String, mediaKind: String, category: String?) =
-        dao.updateUserFields(id, url, title, mediaKind, category, StreamChannelIdentity.of(url))
+        db.withTransaction {
+            val previousIdentity = dao.identityOf(id)
+            val nextIdentity = StreamChannelIdentity.of(url)
+            dao.updateUserFields(id, url, title, mediaKind, category, nextIdentity)
+            if (previousIdentity != null) {
+                streamUserStateDao.moveState(previousIdentity, nextIdentity, System.currentTimeMillis())
+            }
+        }
 
     /** S0581: find the stored stream behind a playback URL (null if it is not a saved list entry). */
     suspend fun getByUrl(url: String): StreamSourceEntity? = dao.getByUrl(url)
@@ -260,29 +267,7 @@ class StreamSourceRepository @Inject constructor(
             val previousIdentity = dao.identityOf(id) ?: return@withTransaction
             val nextIdentity = StreamChannelIdentity.of(url)
             dao.updateSourceAddress(id, url, nextIdentity)
-            if (nextIdentity == previousIdentity) return@withTransaction
-            val carried = streamUserStateDao.stateFor(previousIdentity) ?: return@withTransaction
-            val now = System.currentTimeMillis()
-            streamUserStateDao.setPin(
-                identityKey = nextIdentity,
-                pinned = carried.pinned,
-                sortIndex = carried.sortIndex,
-                atMillis = now
-            )
-            val outcome = carried.playOutcome
-            if (outcome != null) {
-                streamUserStateDao.setOutcome(
-                    identityKey = nextIdentity,
-                    outcome = outcome,
-                    recordedAt = carried.outcomeAt ?: now,
-                    atMillis = now
-                )
-            }
-            val playedAt = carried.lastPlayedAt
-            if (playedAt != null) {
-                streamUserStateDao.setLastPlayedAt(nextIdentity, playedAt, now)
-            }
-            streamUserStateDao.deleteByIdentity(previousIdentity)
+            streamUserStateDao.moveState(previousIdentity, nextIdentity, System.currentTimeMillis())
         }
 
     /** S0404: resolve a channel a launcher shortcut pinned by id (null once the user removes it). */

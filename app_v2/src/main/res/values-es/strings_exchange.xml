@@ -7,12 +7,12 @@
     <string name="exchange_devices_empty">Aún no hay ningún servidor de intercambio. Añade uno para ver los recursos y las difusiones de todos tus dispositivos.</string>
     <string name="exchange_devices_add_server">Añadir servidor</string>
     <string name="exchange_devices_card_login">Usuario: %1$s</string>
-    <string name="exchange_devices_outgoing">Saliente</string>
+    <string name="exchange_devices_outgoing">Servidor de publicación</string>
     <string name="exchange_devices_status_checking">Comprobando la conexión..</string>
     <string name="exchange_devices_status_online">Conectado, dispositivos: %1$d</string>
     <string name="exchange_devices_card_menu">Más acciones para el servidor</string>
     <string name="exchange_devices_menu_edit_address">Cambiar dirección</string>
-    <string name="exchange_devices_menu_make_outgoing">Hacer saliente</string>
+    <string name="exchange_devices_menu_make_outgoing">Usar para publicar</string>
     <string name="exchange_devices_menu_connect_watch">Conectar reloj</string>
     <string name="exchange_devices_menu_share">Pasar el servidor</string>
     <string name="exchange_devices_menu_auto_attach">Vincular todo automáticamente</string>
@@ -64,9 +64,9 @@
     <string name="exchange_devices_removed_locally">Servidor quitado en este teléfono. No se pudo contactar con el servidor, así que este teléfono permanece en la lista de dispositivos de la cuenta hasta que otro dispositivo lo revoque.</string>
     <string name="exchange_devices_share_message">Escanea este código o envía el texto a otro dispositivo. Contiene la dirección del servidor y sus datos de verificación, nunca tu usuario ni tu contraseña.</string>
     <string name="exchange_devices_share_send">Enviar</string>
-    <string name="exchange_devices_share_unavailable">Esta dirección de servidor no se puede pasar como código</string>
+    <string name="exchange_devices_share_unavailable">La dirección de este servidor no se puede compartir como código</string>
     <string name="exchange_devices_qr_description">Código de conexión del servidor de intercambio</string>
-    <string name="exchange_devices_outgoing_done">%1$s es ahora el servidor saliente</string>
+    <string name="exchange_devices_outgoing_done">%1$s ahora se usa para publicar</string>
     <string name="exchange_devices_left_locally">No se pudo contactar con el servidor anterior. La publicación se detuvo en este teléfono; el recurso compartido puede seguir apareciendo allí durante un tiempo.</string>
     <string name="exchange_devices_watch_progress">Conectando el reloj..</string>
     <string name="exchange_devices_watch_enrolled">El reloj se unió a la cuenta</string>
@@ -89,10 +89,10 @@
     <string name="exchange_signin_fingerprint_absent">Tu teléfono comprobará el servidor automáticamente.</string>
     <string name="exchange_signin_refused">Esto no es una cadena de servidor. Revisa el texto e inténtalo de nuevo.</string>
     <string name="add_resource_my_devices">De mis dispositivos</string>
-    <string name="add_resource_my_devices_description">Recursos que tus otros dispositivos publican a través de tu servidor de intercambio o de Google Drive</string>
-    <string name="exchange_directory_attach">Vincular</string>
-    <string name="exchange_directory_attach_all">Vincular todos los de la lista</string>
-    <string name="exchange_directory_empty">Tus otros dispositivos aún no publican ningún recurso</string>
+    <string name="add_resource_my_devices_description">Carpetas compartidas por tus otros ordenadores, teléfonos y tabletas</string>
+    <string name="exchange_directory_attach">Conectar</string>
+    <string name="exchange_directory_attach_all">Conectar todo</string>
+    <string name="exchange_directory_empty">Tus otros dispositivos aún no han compartido ninguna carpeta</string>
     <string name="exchange_directory_some_unreachable">Algunos de tus servidores no están accesibles ahora mismo, así que la lista puede estar incompleta</string>
     <string name="exchange_directory_resource_attached">Vinculado</string>
     <string name="exchange_directory_resource_offline">El dispositivo está sin conexión</string>
@@ -102,7 +102,7 @@
     <string name="exchange_directory_unavailable">No disponible ahora mismo</string>
     <string name="exchange_directory_attached_result">Vinculados: %1$d</string>
     <string name="exchange_directory_attach_failed">No se pudieron vincular: %1$d</string>
-    <string name="exchange_directory_nothing_selected">Marca los recursos que quieres vincular</string>
+    <string name="exchange_directory_nothing_selected">Selecciona las carpetas que quieres conectar</string>
     <string name="streams_section_device_broadcasts">Difusiones de mis dispositivos</string>
     <string name="streams_device_broadcasts_loading">Buscando difusiones..</string>
     <string name="streams_device_broadcasts_empty">Tus otros dispositivos no están difundiendo ahora</string>
@@ -454,4 +454,8 @@
     <string name="exchange_failure_not_found_schedule">El otro dispositivo no tiene esta programación o esta carpeta.</string>
     <string name="exchange_failure_pin_required_schedule">Una carpeta de esta programación está bloqueada con un PIN que el otro dispositivo no guarda. Abre la carpeta una vez en ese dispositivo e introduce allí el PIN.</string>
     <string name="exchange_failure_timeout_schedule">El otro dispositivo no respondió a tiempo. Si está esperando una confirmación, confírmala en ese dispositivo.</string>
+    <string name="exchange_directory_waiting_keys">Esperando a que tus otros dispositivos compartan el acceso con este dispositivo..</string>
+    <string name="exchange_directory_resource_waiting_keys">Esperando el acceso desde el otro dispositivo..</string>
+    <string name="exchange_directory_include_subfolders">Incluir subcarpetas</string>
+    <string name="exchange_directory_similar_folder_hint">Ruta de la carpeta: %1$s</string>
 </resources>

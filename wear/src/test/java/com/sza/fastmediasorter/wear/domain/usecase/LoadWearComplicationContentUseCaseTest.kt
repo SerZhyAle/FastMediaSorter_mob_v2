@@ -45,6 +45,9 @@ class LoadWearComplicationContentUseCaseTest {
         // S2499: the resolver reads the channel store too. Empty here, so every case in this file keeps
         // describing a watch with no channels rather than one whose channel store was never asked.
         every { mockStreamChannelRepository.observeChannels() } returns flowOf(emptyList())
+        every { mockPrefsRepository.lastUsedResources } returns flowOf(emptyList())
+        every { mockNetworkSourceRepository.observeSources() } returns flowOf(emptyList())
+        coEvery { mockStreamChannelRepository.getAllChannels() } returns emptyList()
 
         resolveLastUsedResourceUseCase = ResolveLastUsedResourceUseCase(
             mockPrefsRepository,
@@ -56,7 +59,8 @@ class LoadWearComplicationContentUseCaseTest {
             resolveLastUsedResourceUseCase,
             dagger.Lazy { mockNetworkSourceRepository },
             mockFavoritesRepository,
-            mockNowPlayingRepository
+            mockNowPlayingRepository,
+            dagger.Lazy { mockStreamChannelRepository }
         )
     }
 
@@ -290,6 +294,87 @@ class LoadWearComplicationContentUseCaseTest {
                 subtitle = null,
                 isPlaying = false,
                 launchTarget = WearLaunchTarget.Destination(WearDestinationId.HOME)
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun nowPlayingWithoutStreamUrlRecoversStreamFromLastUsedResources() = runTest {
+        every { mockNowPlayingRepository.nowPlaying } returns flowOf(
+            WearNowPlaying(
+                title = "Kiss FM",
+                subtitle = null,
+                isPlaying = false,
+                updatedAtEpochMs = 10000L
+            )
+        )
+        every { mockPrefsRepository.lastUsedResources } returns flowOf(
+            listOf(LastUsedResource("https://radio.example/kiss", "Kiss FM", LastUsedKind.STREAM))
+        )
+        every { mockStreamChannelRepository.observeChannels() } returns flowOf(
+            listOf(WearStreamChannel("ch1", "Kiss FM", "https://radio.example/kiss", "AUDIO"))
+        )
+
+        val result = useCase(WearComplicationKind.NOW_PLAYING)
+        assertEquals(
+            WearComplicationContent.NowPlaying(
+                title = "Kiss FM",
+                subtitle = null,
+                isPlaying = false,
+                launchTarget = WearLaunchTarget.Open(WearTileTargetRef.Stream("https://radio.example/kiss"))
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun nowPlayingWithoutStreamUrlRecoversStreamFromChannelCatalog() = runTest {
+        every { mockNowPlayingRepository.nowPlaying } returns flowOf(
+            WearNowPlaying(
+                title = "Kiss FM",
+                subtitle = null,
+                isPlaying = false,
+                updatedAtEpochMs = 10100L
+            )
+        )
+        coEvery { mockStreamChannelRepository.getAllChannels() } returns listOf(
+            WearStreamChannel("ch1", "kiss fm", "HTTPS://Radio.Example:443/kiss/", "AUDIO")
+        )
+
+        val result = useCase(WearComplicationKind.NOW_PLAYING)
+        assertEquals(
+            WearComplicationContent.NowPlaying(
+                title = "Kiss FM",
+                subtitle = null,
+                isPlaying = false,
+                launchTarget = WearLaunchTarget.Open(WearTileTargetRef.Stream("https://radio.example/kiss"))
+            ),
+            result
+        )
+    }
+
+    @Test
+    fun nowPlayingWithoutStreamUrlMatchesSubtitleAgainstStreamCatalog() = runTest {
+        every { mockNowPlayingRepository.nowPlaying } returns flowOf(
+            WearNowPlaying(
+                title = "Morning Show",
+                subtitle = "Kiss FM",
+                isPlaying = true,
+                updatedAtEpochMs = 10200L
+            )
+        )
+        coEvery { mockStreamChannelRepository.getAllChannels() } returns listOf(
+            WearStreamChannel("ch1", "Kiss FM", "https://radio.example/kiss", "AUDIO")
+        )
+
+        val result = useCase(WearComplicationKind.NOW_PLAYING)
+        assertEquals(
+            WearComplicationContent.NowPlaying(
+                title = "Morning Show",
+                subtitle = "Kiss FM",
+                isPlaying = true,
+                launchTarget = WearLaunchTarget.Open(WearTileTargetRef.Stream("https://radio.example/kiss"))
             ),
             result
         )

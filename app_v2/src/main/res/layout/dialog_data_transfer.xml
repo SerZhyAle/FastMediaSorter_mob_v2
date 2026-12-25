@@ -41,6 +41,14 @@
             <include layout="@layout/view_dialog_help_button" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/tvDataTransferScope"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/margin_small"
+            android:text="@string/data_transfer_scope_note"
+            android:textColor="?android:attr/textColorSecondary" />
+
         <LinearLayout
             android:id="@+id/paneKinds"
             android:layout_width="match_parent"
@@ -78,8 +86,26 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:nextFocusUp="@+id/rowKindStreams"
+                android:nextFocusDown="@+id/btnTransferClose"
                 app:ssr_navMode="true"
                 app:ssr_title="@string/data_transfer_kind_resources" />
+
+            <!-- Own match_parent container for the same width reason as btnTransferBack below. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTransferClose"
+                    style="@style/Widget.FastMediaSorter.Button.DialogCancel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/rowKindResources"
+                    android:text="@string/close" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout

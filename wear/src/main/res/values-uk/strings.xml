@@ -1306,4 +1306,23 @@
     <string name="wear_hiking_trip_distance_a11y">Дистанція походу %1$s</string>
     <string name="wear_hiking_no_fix_a11y">%1$s: місце поки невідоме. Натисніть, щоб відкрити Турист.</string>
     <string name="wear_hiking_no_reading_a11y">%1$s: даних поки немає. Натисніть, щоб відкрити Турист.</string>
+    <string name="wear_listen_close">Закрити</string>
+    <string name="wear_marks_switch">Синхронізувати закріплені та обрані канали</string>
+    <string name="wear_marks_ask_server">Назви й адреси цих каналів, зокрема додані вами, зберігаються на вашому сервері обміну й зашифровані для ваших пристроїв. Власник сервера бачить лише розмір і час.</string>
+    <string name="wear_marks_ask_both">Канал, з якого ви зняли позначку, залишається там без позначки, щоб вона зникла й на інших пристроях. Сам канал не видаляється. Канал, в адресі якого є пароль або секретний код, залишається на цьому пристрої.</string>
+    <string name="wear_marks_turn_on">Увімкнути</string>
+    <string name="wear_marks_delete_question">Видалити список цього годинника з облікового запису?</string>
+    <string name="wear_marks_delete">Видалити</string>
+    <string name="wear_marks_keep">Залишити</string>
+    <string name="wear_marks_summary">Синхронізовано %1$s\nЗакріплені: додано %2$d, прибрано %3$d.\nОбрані: додано %4$d, прибрано %5$d.</string>
+    <string name="wear_marks_staying">Каналів залишається лише на цьому пристрої: %1$d.</string>
+    <string name="wear_marks_newer_skipped">Зміни з новішої версії застосунку пропущено. Оновіть застосунок тут.</string>
+    <string name="wear_marks_reason_sign_in">Увійдіть в обліковий запис знову.</string>
+    <string name="wear_marks_reason_offline">Немає з’єднання.</string>
+    <string name="wear_marks_reason_busy">Сервер зайнятий. Повторіть пізніше.</string>
+    <string name="wear_marks_reason_storage_full">В обліковому записі не залишилося місця.</string>
+    <string name="wear_marks_reason_not_permitted">Цей обліковий запис не дозволяє участь цього пристрою.</string>
+    <string name="wear_marks_reason_not_supported">Цей сервер не вміє синхронізувати позначки каналів.</string>
+    <string name="wear_marks_reason_too_long">Забагато позначених каналів для синхронізації.</string>
+    <string name="wear_marks_reason_other">Щось пішло не так. Повторіть пізніше.</string>
 </resources>

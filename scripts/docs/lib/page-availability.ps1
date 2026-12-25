@@ -28,6 +28,8 @@
     Sourced, never executed directly, so it declares no exit codes of its own.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'site-facts.ps1')
 . (Join-Path $PSScriptRoot '../../quality/lib/flavor-source-map.ps1')
 
@@ -180,7 +182,7 @@ function Get-RecipeAvailabilityMap {
     $out = @{}
     $dir = Join-Path $RepoRoot 'docs/content/recipes'
     if (-not (Test-Path -LiteralPath $dir)) { return $out }
-    foreach ($f in Get-ChildItem -LiteralPath $dir -Filter *.md -File) {
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $dir -Filter *.md -File) {
         $fm = Get-RecipeFrontMatterText -Path $f.FullName
         $pageId = Get-RecipeFrontMatterScalar -FrontMatter $fm -Key 'page_id'
         if (-not $pageId) { continue }

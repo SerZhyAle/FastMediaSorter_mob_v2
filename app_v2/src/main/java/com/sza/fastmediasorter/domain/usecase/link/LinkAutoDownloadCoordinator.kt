@@ -394,6 +394,7 @@ class LinkAutoDownloadCoordinator @Inject constructor(
                                     )
                                 }
                             }
+                            is OpenResult.HttpError -> return Result.Failed.HttpError(opened.statusCode)
                             is OpenResult.Error -> return mapIoError(opened.cause)
                         }
                     }
@@ -824,6 +825,7 @@ class LinkAutoDownloadCoordinator @Inject constructor(
             /** S0170 BUG-2: media URL was found but the downloaded bytes are not a usable file. */
             data object DownloadCorrupted : Failed
             data object MimeBlocked : Failed
+            data class HttpError(val statusCode: Int) : Failed
             data object DrmBlocked : Failed
             data object StreamingDisabled : Failed
             data class MuxFailed(val codec: String) : Failed
@@ -891,6 +893,7 @@ class LinkAutoDownloadCoordinator @Inject constructor(
                 else -> "blocked(${opened.reason})"
             }
             is OpenResult.Streaming -> "streaming"
+            is OpenResult.HttpError -> "http-error(${opened.statusCode})"
             is OpenResult.Error -> "error"
         }
     }

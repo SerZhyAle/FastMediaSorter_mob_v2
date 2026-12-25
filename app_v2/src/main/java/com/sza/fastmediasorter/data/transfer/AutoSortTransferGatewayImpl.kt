@@ -120,8 +120,7 @@ class AutoSortTransferGatewayImpl @Inject constructor(
 
     override suspend fun copyFileToPath(sourcePath: String, destPath: String): Result<String> =
         withContext(Dispatchers.IO) {
-            directoryTreeTransferManager.copyFile(sourcePath, destPath, overwrite = false)
-                .map { destPath }
+            copyReportingPath(sourcePath, destPath)
         }
 
     override suspend fun moveFileToPath(sourcePath: String, destPath: String): Result<String> =
@@ -138,7 +137,7 @@ class AutoSortTransferGatewayImpl @Inject constructor(
                     }
                 }
             }
-            val copied = directoryTreeTransferManager.copyFile(sourcePath, destPath, overwrite = false)
+            val copied = copyReportingPath(sourcePath, destPath)
             if (copied.isFailure) {
                 return@withContext Result.failure(
                     copied.exceptionOrNull() ?: IOException("Failed to copy $sourcePath to $destPath")
@@ -151,8 +150,13 @@ class AutoSortTransferGatewayImpl @Inject constructor(
                         ?: IOException("Copied to $destPath, failed to delete source $sourcePath")
                 )
             }
-            Result.success(destPath)
+            copied
         }
+
+    /** Only a document tree renames the address on write; other protocols keep the requested path. */
+    private suspend fun copyReportingPath(sourcePath: String, destPath: String): Result<String> =
+        directoryTreeTransferManager.copyFileReturningPath(sourcePath, destPath, overwrite = false)
+            .map { written -> if (PathUtils.isContentUri(destPath)) written else destPath }
 
     override suspend fun deleteFile(path: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {

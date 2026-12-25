@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.domain.model.WearEventEnvelope
 import com.sza.fastmediasorter.domain.model.WearNode
 import com.sza.fastmediasorter.domain.model.WearStreamPinsPayload
 import com.sza.fastmediasorter.domain.model.programs.ProgramsSettings
+import com.sza.fastmediasorter.domain.repository.FavoritesRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.repository.WearableDataLayerRepository
 import com.sza.fastmediasorter.domain.usecase.streams.ObservePinnedStreamSourcesUseCase
@@ -36,15 +37,24 @@ class PushWearStreamPinsUseCaseTest {
     private val wearRepository = mockk<WearableDataLayerRepository>()
     private val observePinned = mockk<ObservePinnedStreamSourcesUseCase>()
     private val settingsRepository = mockk<SettingsRepository>()
+    private val favoritesRepository = mockk<FavoritesRepository>()
     private val gson = Gson()
 
     @Before
     fun setUp() {
+        every { favoritesRepository.getAllFavorites() } returns flowOf(emptyList())
         every { settingsRepository.getSettings() } returns
             flowOf(AppSettings(programs = ProgramsSettings(enableWearCompanion = true)))
     }
 
-    private fun useCase() = PushWearStreamPinsUseCase(wearRepository, gson, observePinned, settingsRepository)
+    private fun useCase() = PushWearStreamPinsUseCase(
+        wearRepository,
+        gson,
+        observePinned,
+        favoritesRepository,
+        settingsRepository,
+        mockk { every { all() } returns emptySet() }
+    )
 
     private fun source(id: String, url: String, identityKey: String = "") = StreamSourceEntity(
         id = id,
@@ -88,6 +98,14 @@ class PushWearStreamPinsUseCaseTest {
             listOf("web://host.tv/one", "web://host.tv/two"),
             decode(envelopeSlot.captured).identities
         )
+    }
+
+    @Test
+    fun `payload written before stars reads with stars unknown`() {
+        val old = gson.fromJson("""{"identities":["web://host.tv/one"]}""", WearStreamPinsPayload::class.java)
+
+        assertEquals(listOf("web://host.tv/one"), old.identities)
+        assertEquals(null, old.starred)
     }
 
     @Test

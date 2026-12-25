@@ -19,6 +19,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $pass = Join-Path (Split-Path -Parent $PSScriptRoot) 'run-readiness-pass.ps1'
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $pwshExe = (Get-Process -Id $PID).Path
@@ -40,7 +42,7 @@ function Assert-Case([string]$Name, [scriptblock]$Body) {
 }
 
 function New-Fixture([bool]$FreezeHeld) {
-    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
     $utils = Join-Path $fixture 'scripts/utils'
     New-Item -ItemType Directory -Path $utils -Force | Out-Null
     $held = if ($FreezeHeld) { '$true' } else { '$false' }
@@ -94,7 +96,7 @@ try {
     }
 }
 finally {
-    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors }
 }
 
 if ($script:failures -gt 0) {

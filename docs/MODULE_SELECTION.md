@@ -24,7 +24,8 @@ Some features are flavor-scoped. Key examples:
 
 - **Internet Streams** (internet radio, HLS/DASH/RTSP playback, curated catalog): full scope on `standard`, `legacy`, `noLegal`, and `vr`; absent on `lite` and `photos` - the screen has no entry point in either.
 - **VR / OpenXR rendering**: only the `vr` and `noLegal` flavors compile the VR source set, and of those only `noLegal` declares `SUPPORT_VR_PLAYER`, so full headset immersion ships in `noLegal` alone.
-- **Wear OS companion**: `standard` and `noLegal`; excluded from `lite`, `photos`, `legacy`, and `vr`. `legacy` left the list in S1951 - it carries `applicationIdSuffix = ".legacy"`, and Play Services routes the Wear Data Layer by the phone's applicationId, so a legacy phone could never reach the watch app it claimed to pair with.
+- **Wear OS companion**: `standard` and `noLegal`; excluded from `lite`, `photos`, `legacy`, and `vr`. `legacy` ships without it by design (`SUPPORT_WEAR_COMPANION` is `false`), although its release build shares the application id with `standard`.
+- **Legacy (Android 7, API 24-25)**: the second phone bundle of the main Google Play listing. Its release build has the main application id `com.sza.fastmediasorter`, so a phone that moves to Android 8 is updated to `standard` in place. It leaves out the launcher, the Network Monitor, screen capture and the Wear companion. Debug and staging builds keep ids of their own (`.legacy.debug`, `.legacy.staging`) and install beside `standard`. There is no separate APK of it.
 
 See [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) for the generated per-flavor grid and [ALL_FEATURES.jsonl](ALL_FEATURES.jsonl) for the full feature inventory.
 

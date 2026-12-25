@@ -27,6 +27,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $subjectScript = Join-Path $repoRoot 'scripts/quality/assert-allfeatures-sync.ps1'
 $libDir = Join-Path $repoRoot 'scripts/quality/lib'
@@ -147,7 +149,7 @@ function New-Tree {
     foreach ($rel in 'scripts/quality/assert-allfeatures-sync.ps1', 'scripts/quality/lib/allfeatures-ungated-reach.ps1', 'scripts/quality/lib/flavor-matrix.ps1', 'scripts/quality/lib/baseline-set-writer.ps1') {
         $dest = Join-Path $root $rel
         $null = New-Item -ItemType Directory -Path (Split-Path -Parent $dest) -Force
-        Copy-Item -LiteralPath (Join-Path $repoRoot $rel) -Destination $dest
+        Copy-FmsFileDoItem -Source (Join-Path $repoRoot $rel) -Destination $dest -Replace -Permanent
     }
     # Collaborators the rule does not exercise are stubs: the lock library is only called by
     # -UpdateBaseline, and validate.ps1 is the canon schema judge, not this repository's.
@@ -214,7 +216,7 @@ try {
     Invoke-Script 'S5212: a validator that cannot run is could-not-verify' (New-Tree -Ledger @($fullRecord) -Validator 'exit 2') 2 'COULD NOT VERIFY (validate.ps1 could not run)'
 }
 finally {
-    foreach ($f in $fixtures) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue } }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 if ($script:failed -gt 0) {

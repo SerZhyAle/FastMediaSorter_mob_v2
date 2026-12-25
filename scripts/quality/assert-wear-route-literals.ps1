@@ -9,6 +9,8 @@ param([switch]$Gate)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $wearRoot = Join-Path $root 'wear/src'
 $registryFiles = @('WearRoutes.kt', 'SettingsRoutes.kt')
@@ -19,7 +21,7 @@ $patterns = @(
 )
 $violations = @()
 
-Get-ChildItem -LiteralPath $wearRoot -Recurse -Filter '*.kt' | Where-Object {
+Get-FmsFileDoChildItem -LiteralPath $wearRoot -Recurse -Filter '*.kt' -File | Where-Object {
     $_.Name -notin $registryFiles
 } | ForEach-Object {
     $file = $_

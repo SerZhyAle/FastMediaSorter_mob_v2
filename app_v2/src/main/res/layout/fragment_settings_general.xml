@@ -990,13 +990,13 @@
                     <!-- Default User and Password -->
                     <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/margin_tiny">
 
-                        <com.google.android.material.textfield.TextInputLayout android:id="@+id/tilDefaultUser" android:layout_width="@dimen/match_constraint" android:layout_height="wrap_content" android:layout_marginEnd="@dimen/margin_small" android:hint="@string/default_user" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintEnd_toStartOf="@+id/tilDefaultPassword" app:layout_constraintHorizontal_weight="1" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent" app:layout_constraintWidth_max="@dimen/fragment_settings_general_btnShowSessionLog_layout_constraintWidth_max">
+                        <com.google.android.material.textfield.TextInputLayout android:id="@+id/tilDefaultUser" android:layout_width="@dimen/match_constraint" android:layout_height="wrap_content" android:hint="@string/default_user" app:layout_constraintEnd_toStartOf="@+id/iconHelpDefaultCredentials" app:layout_constraintHorizontal_bias="0" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent" app:layout_constraintWidth_max="@dimen/fragment_settings_general_btnShowSessionLog_layout_constraintWidth_max">
 
                             <com.google.android.material.textfield.TextInputEditText android:id="@+id/etDefaultUser" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="text" android:imeOptions="flagNoExtractUi" android:maxWidth="@dimen/layout_settings_text_field_max_width" />
 
                         </com.google.android.material.textfield.TextInputLayout>
 
-                        <com.google.android.material.textfield.TextInputLayout android:id="@+id/tilDefaultPassword" android:layout_width="@dimen/match_constraint" android:layout_height="wrap_content" android:hint="@string/default_password" app:endIconMode="password_toggle" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintEnd_toStartOf="@+id/iconHelpDefaultCredentials" app:layout_constraintHorizontal_weight="1" app:layout_constraintStart_toEndOf="@+id/tilDefaultUser" app:layout_constraintTop_toTopOf="parent" app:layout_constraintWidth_max="@dimen/fragment_settings_general_btnShowSessionLog_layout_constraintWidth_max">
+                        <com.google.android.material.textfield.TextInputLayout android:id="@+id/tilDefaultPassword" android:layout_width="@dimen/match_constraint" android:layout_height="wrap_content" android:hint="@string/default_password" app:endIconMode="password_toggle" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintEnd_toStartOf="@+id/iconHelpDefaultCredentials" app:layout_constraintHorizontal_bias="0" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toBottomOf="@+id/tilDefaultUser" app:layout_constraintWidth_max="@dimen/fragment_settings_general_btnShowSessionLog_layout_constraintWidth_max">
 
                             <com.google.android.material.textfield.TextInputEditText android:id="@+id/etDefaultPassword" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPassword" android:imeOptions="flagNoExtractUi" android:maxWidth="@dimen/layout_settings_text_field_max_width" />
 
@@ -1032,30 +1032,19 @@
 
                 <LinearLayout android:id="@+id/containerAppData" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="@dimen/margin_small" android:paddingEnd="@dimen/margin_small" android:paddingBottom="@dimen/margin_small">
 
-                    <!-- Settings backup group: file export/import + Google Drive backup/restore (all operate on settings, kept adjacent). -->
-                    <!-- Export/Import Settings to/from file. Flow chip group: text-sized buttons wrap to new lines. -->
-                    <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/margin_tiny">
-
-                        <androidx.constraintlayout.helper.widget.Flow android:id="@+id/flowSettingsFile" android:layout_width="0dp" android:layout_height="wrap_content" app:flow_wrapMode="chain" app:flow_horizontalStyle="packed" app:flow_horizontalBias="0" app:flow_verticalBias="0" app:flow_horizontalGap="@dimen/margin_small" app:flow_verticalGap="@dimen/margin_tiny" app:constraint_referenced_ids="btnExportSettings,btnImportSettings,btnHelpExportImport" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" />
-
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnExportSettings" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/export_settings" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_export" />
-
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnImportSettings" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/import_settings" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_import" />
-
-                        <ImageButton android:id="@+id/btnHelpExportImport" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/export_import_file_info" android:src="@drawable/ic_help_outline" android:tooltipText="@string/export_import_file_info" app:tint="@color/text_color_secondary" />
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
+                    <!-- Full backup first, then the per-kind actions; the captions keep the two ways from reading as duplicates. -->
+                    <TextView android:id="@+id/tvFullBackupCaption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/margin_tiny" android:text="@string/app_data_full_backup_caption" android:textAppearance="?attr/textAppearanceTitleSmall" android:textColor="?android:attr/textColorPrimary" />
 
                     <!-- Google Drive Backup/Restore. Flow chip group: text-sized buttons wrap to new lines. -->
                     <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/margin_tiny">
 
-                        <androidx.constraintlayout.helper.widget.Flow android:id="@+id/flowSettingsBackup" android:layout_width="0dp" android:layout_height="wrap_content" app:flow_wrapMode="chain" app:flow_horizontalStyle="packed" app:flow_horizontalBias="0" app:flow_verticalBias="0" app:flow_horizontalGap="@dimen/margin_small" app:flow_verticalGap="@dimen/margin_tiny" app:constraint_referenced_ids="btnBackup,btnRestore,iconHelpBackupInfo" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" />
+                        <androidx.constraintlayout.helper.widget.Flow android:id="@+id/flowSettingsBackup" android:layout_width="0dp" android:layout_height="wrap_content" app:flow_wrapMode="chain" app:flow_horizontalStyle="packed" app:flow_horizontalBias="0" app:flow_verticalBias="0" app:flow_horizontalGap="@dimen/margin_small" app:flow_verticalGap="@dimen/margin_tiny" app:constraint_referenced_ids="btnBackup,btnRestore" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toStartOf="@+id/iconHelpBackupInfo" app:layout_constraintTop_toTopOf="parent" />
 
                         <com.google.android.material.button.MaterialButton android:id="@+id/btnBackup" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/backup_to_google_drive" app:icon="@drawable/ic_cloud_upload" app:iconGravity="start" />
 
                         <com.google.android.material.button.MaterialButton android:id="@+id/btnRestore" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/restore_from_google_drive" app:icon="@drawable/ic_cloud_download" app:iconGravity="start" />
 
-                        <ImageButton android:id="@+id/iconHelpBackupInfo" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/cd_help_backup_info" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
+                        <ImageButton android:id="@+id/iconHelpBackupInfo" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/cd_help_backup_info" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -1076,7 +1065,22 @@
                     </FrameLayout>
 
                     <!-- Favorites + resource-share export/import (S0491): operate on app data, kept in this card. -->
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="@dimen/margin_small" android:layout_marginBottom="@dimen/margin_small" android:background="?attr/colorOutlineVariant" />
+                    <View android:id="@+id/dividerAppDataGroups" android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="@dimen/margin_small" android:layout_marginBottom="@dimen/margin_small" android:background="?attr/colorOutlineVariant" />
+
+                    <TextView android:id="@+id/tvSingleKindCaption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/margin_tiny" android:text="@string/app_data_single_kind_caption" android:textAppearance="?attr/textAppearanceTitleSmall" android:textColor="?android:attr/textColorPrimary" />
+
+                    <!-- Export/Import Settings to/from file. Flow chip group: text-sized buttons wrap to new lines. -->
+                    <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/margin_tiny">
+
+                        <androidx.constraintlayout.helper.widget.Flow android:id="@+id/flowSettingsFile" android:layout_width="0dp" android:layout_height="wrap_content" app:flow_wrapMode="chain" app:flow_horizontalStyle="packed" app:flow_horizontalBias="0" app:flow_verticalBias="0" app:flow_horizontalGap="@dimen/margin_small" app:flow_verticalGap="@dimen/margin_tiny" app:constraint_referenced_ids="btnExportSettings,btnImportSettings" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toStartOf="@+id/btnHelpExportImport" app:layout_constraintTop_toTopOf="parent" />
+
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnExportSettings" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/export_settings" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_export" />
+
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnImportSettings" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/import_settings" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_import" />
+
+                        <ImageButton android:id="@+id/btnHelpExportImport" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/export_import_file_info" android:src="@drawable/ic_help_outline" android:tooltipText="@string/export_import_file_info" app:tint="@color/text_color_secondary" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" />
+
+                    </androidx.constraintlayout.widget.ConstraintLayout>
 
                     <!-- Favorites export/import. Flow chip group: text-sized buttons wrap to new lines. -->
                     <androidx.constraintlayout.widget.ConstraintLayout android:id="@+id/layoutFavoritesImportExport" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/margin_tiny">

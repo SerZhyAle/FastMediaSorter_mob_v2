@@ -401,6 +401,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 # Emit UTF-8 whatever shell launched us, and do it BEFORE the first write - the stdout writer is
 # built on first output and keeps the encoding it was born with, so setting this later fixes
 # nothing. When stdout is redirected, pwsh inherits the OEM codepage (cp866 on a Russian Windows),
@@ -919,9 +921,9 @@ function Invoke-StateRestore {
 
 function Remove-StateJournal {
     param([string]$Path)
-    if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Force }
+    if (Test-Path -LiteralPath $Path) { Remove-FmsFileDoItem -Path $Path -Permanent }
     $savedRoot = [System.IO.Path]::ChangeExtension($Path, '.datastore')
-    if (Test-Path -LiteralPath $savedRoot) { Remove-Item -LiteralPath $savedRoot -Recurse -Force }
+    if (Test-Path -LiteralPath $savedRoot) { Remove-FmsFileDoItem -Path $savedRoot -Permanent }
 }
 
 # ---------- uiautomator node tree ----------

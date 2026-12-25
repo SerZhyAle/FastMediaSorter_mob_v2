@@ -32,6 +32,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $library = Join-Path $repoRoot 'scripts/utils/dev-monitor-snapshot.ps1'
@@ -46,7 +48,7 @@ function Assert-That([string]$name, [bool]$condition, [string]$detail = '') {
 }
 
 function Get-Listing([string]$root) {
-    return (@(Get-ChildItem -LiteralPath $root -Recurse -File -Force | Sort-Object FullName |
+    return (@(Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Force | Sort-Object FullName |
             ForEach-Object { '{0}|{1}|{2}' -f $_.FullName, $_.Length, $_.LastWriteTimeUtc.Ticks }) -join "`n")
 }
 
@@ -235,7 +237,7 @@ finally {
     if ($null -ne $savedChatRoot) { $env:FMS_AGENT_CHAT_ROOT = $savedChatRoot } else { Remove-Item Env:FMS_AGENT_CHAT_ROOT -ErrorAction SilentlyContinue }
     if ($null -ne $savedAgentId) { $env:FMS_AGENT_ID = $savedAgentId } else { Remove-Item Env:FMS_AGENT_ID -ErrorAction SilentlyContinue }
     if ($null -ne $savedAgentName) { $env:FMS_AGENT_NAME = $savedAgentName } else { Remove-Item Env:FMS_AGENT_NAME -ErrorAction SilentlyContinue }
-    Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
 }
 
 Write-Host ''

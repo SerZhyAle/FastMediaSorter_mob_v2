@@ -19,11 +19,14 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/quality/lib/android-string-liveness.ps1')
 
-$sandbox = Join-Path $repoRoot 'temp/S1568/liveness-tests'
-if (Test-Path $sandbox) { Remove-Item -Recurse -Force $sandbox }
+# One folder per run: two runs at once deleted each other's fixture.
+$sandbox = Join-Path $repoRoot "temp/S1568/liveness-tests-$PID"
+if (Test-Path $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 
 $script:pass = 0
 $script:fail = 0
@@ -148,7 +151,7 @@ try { $null = Get-UnreferencedResourceNames -Module 'app_v2' -File 'no-such.xml'
 catch { $threw = $true }
 Assert-Equal 'missing strings file throws'                  $true $threw
 
-Remove-Item -Recurse -Force $sandbox
+Remove-FmsFileDoItem -Path $sandbox -Permanent
 
 Write-Host "android-string-liveness.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -eq 0) { exit 0 } else { exit 1 }

@@ -35,8 +35,8 @@
     <string name="scheduled_ops_enabled">Operação ativada</string>
     <string name="scheduled_ops_error_source_required">Selecione uma fonte</string>
     <string name="scheduled_ops_error_target_required">Selecione um destino</string>
-    <string name="scheduled_ops_every_hours">A cada N horas</string>
-    <string name="scheduled_ops_every_minutes">A cada N minutos</string>
+    <string name="scheduled_ops_hours_hint">Horas</string>
+    <string name="scheduled_ops_minutes_hint">Minutos</string>
     <string name="scheduled_ops_filter_all_files">Todos os arquivos (incluindo arquivos não multimídia)</string>
     <string name="scheduled_ops_filter_audio">Áudio</string>
     <string name="scheduled_ops_filter_documents">Documentos (PDF, EPUB, texto, Office)</string>
@@ -57,9 +57,8 @@
     <string name="scheduled_ops_operation">Operação</string>
     <string name="scheduled_ops_overwrite">Sobrescrever arquivos existentes</string>
     <string name="scheduled_ops_readonly_source">A fonte é somente leitura.</string>
-    <string name="scheduled_ops_save">Salvar operação</string>
     <string name="scheduled_ops_schedule_accuracy_hint">A precisão depende das configurações de economia de energia do dispositivo.</string>
-    <string name="scheduled_ops_section_title">Operações programadas por cronograma</string>
+    <string name="scheduled_ops_section_title">Operações agendadas</string>
     <string name="scheduled_ops_silent_mode">Suprimir notificações</string>
     <string name="scheduled_ops_source">Fonte</string>
     <string name="scheduled_ops_starting_from">Começando em</string>
@@ -75,7 +74,7 @@
     <string name="scheduled_ops_toggle_hint">Copiar, mover e excluir em segundo plano.</string>
     <string name="scheduled_ops_notif_permission_title">A operação programada requer autorização.</string>
     <string name="scheduled_ops_notif_permission_text">Conceda acesso a Todos os arquivos para que a função Mover/Excluir em segundo plano possa remover os arquivos originais.</string>
-    <string name="scheduled_ops_screen_title">Operações de ficheiros agendadas</string>
+    <string name="scheduled_ops_screen_title">Operações programadas</string>
     <string name="scheduled_ops_action_run_all">Executar tudo agora</string>
     <string name="scheduled_ops_action_pause_all">Pausar tudo</string>
     <string name="scheduled_ops_action_resume_all">Retomar tudo</string>

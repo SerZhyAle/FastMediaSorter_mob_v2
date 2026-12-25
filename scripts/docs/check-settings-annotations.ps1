@@ -34,6 +34,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if (-not (Test-Path $ManifestPath)) { Write-Host "Manifest not found: $ManifestPath" -ForegroundColor Red; exit 1 }
 if (-not (Test-Path $AnnotationsPath)) { Write-Host "Annotations not found: $AnnotationsPath" -ForegroundColor Red; exit 1 }
 
@@ -90,7 +92,7 @@ if (($orphan.Count -or $missing.Count) -and $env:FMS_TIER -ne 'Release') {
         $docScopeLayouts = @([regex]::Matches((Get-Content -LiteralPath $docScopeCatalog -Raw), 'R\.layout\.(\w+)') |
             ForEach-Object { "$($_.Groups[1].Value).xml" })
     }
-    $layoutFiles = @(Get-ChildItem -Path $layoutRoot -Recurse -Filter '*.xml' |
+    $layoutFiles = @(Get-FmsFileDoChildItem -Path $layoutRoot -Recurse -Filter '*.xml' -File |
         Where-Object { $_.Name -like 'fragment_settings_*.xml' -or $_.Name -in $docScopeLayouts })
     $layoutText = ($layoutFiles | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
     if ($orphan.Count) {

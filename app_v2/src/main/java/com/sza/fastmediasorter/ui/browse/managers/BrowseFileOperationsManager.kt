@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.domain.model.FileOperationType
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.UndoOperation
+import com.sza.fastmediasorter.domain.transfer.WatchFilePath
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
@@ -896,7 +897,8 @@ class BrowseFileOperationsManager(
                         displayName = mediaFilesMap[path]?.name ?: path.substringAfterLast('/'),
                         size = size,
                     )
-                    path.startsWith("smb://") || path.startsWith("sftp://") || path.startsWith("ftp://") -> {
+                    path.startsWith("smb://") || path.startsWith("sftp://") || path.startsWith("ftp://") ||
+                        WatchFilePath.isWatchFile(path) -> {
                         object : File(path) {
                             override fun getAbsolutePath(): String = path
                             override fun getPath(): String = path
@@ -987,7 +989,8 @@ class BrowseFileOperationsManager(
                     displayName = mediaFilesMap[path]?.name ?: path.substringAfterLast('/'),
                     size = size,
                 )
-                path.startsWith("smb://") || path.startsWith("sftp://") || path.startsWith("ftp://") -> {
+                path.startsWith("smb://") || path.startsWith("sftp://") || path.startsWith("ftp://") ||
+                    WatchFilePath.isWatchFile(path) -> {
                     object : File(path) {
                         override fun getAbsolutePath(): String = path
                         override fun getPath(): String = path

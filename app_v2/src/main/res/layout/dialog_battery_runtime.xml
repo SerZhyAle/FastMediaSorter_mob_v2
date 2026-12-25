@@ -37,7 +37,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="@dimen/margin_small">
+                android:padding="@dimen/margin_medium">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -132,7 +132,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="@dimen/margin_small">
+                android:padding="@dimen/margin_medium">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -227,7 +227,7 @@
                 android:id="@+id/btnClose"
                 style="@style/Widget.FastMediaSorter.Button.DialogCancel"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:focusable="true"
                 android:nextFocusRight="@+id/btnRefresh"
                 android:text="@string/battery_runtime_close" />
@@ -236,7 +236,7 @@
                 android:id="@+id/btnRefresh"
                 style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_marginStart="@dimen/margin_small"
                 android:focusable="true"
                 android:nextFocusLeft="@+id/btnClose"

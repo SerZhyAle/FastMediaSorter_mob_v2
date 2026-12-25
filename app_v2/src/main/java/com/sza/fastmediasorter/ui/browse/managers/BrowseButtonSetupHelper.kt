@@ -277,6 +277,7 @@ class BrowseButtonSetupHelper(
             R.id.actionBrowsePageDown -> scrollByPage(forward = true)
             else -> Timber.w("Unmapped scroll-bar action id=$id")
         }
+        scrollButtonManager.onScrollButtonClicked(adapter.itemCount)
     }
 
     /** GridLayoutManager is a LinearLayoutManager, so one branch covers both list and grid modes. */
@@ -290,7 +291,7 @@ class BrowseButtonSetupHelper(
             else -> binding.rvMediaFiles.scrollToPosition(target)
         }
         Timber.d("Scrolled to position $target")
-        binding.rvMediaFiles.post { scrollButtonManager.updateScrollButtonsVisibility(adapter.itemCount) }
+        scrollButtonManager.scheduleVisibilityUpdate(adapter.itemCount)
     }
 
     private fun scrollByPage(forward: Boolean) {

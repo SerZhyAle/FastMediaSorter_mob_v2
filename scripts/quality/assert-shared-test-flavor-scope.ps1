@@ -66,6 +66,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/flavor-source-map.ps1')
 
 function Write-Progressline([string]$Message) {
@@ -103,7 +105,7 @@ $script:CallableDeclRx = [regex]'^(?:(?:public|internal|private|protected|inline
 function Get-TopLevelDeclarations([string]$Directory) {
     $found = @{}
     if (-not (Test-Path -LiteralPath $Directory)) { return $found }
-    foreach ($file in Get-ChildItem -LiteralPath $Directory -Recurse -Filter '*.kt' -File -ErrorAction SilentlyContinue) {
+    foreach ($file in Get-FmsFileDoChildItem -LiteralPath $Directory -Recurse -Filter '*.kt' -File -ErrorAction SilentlyContinue) {
         $package = $null
         foreach ($line in [System.IO.File]::ReadAllLines($file.FullName)) {
             if ($null -eq $package) {
@@ -183,7 +185,7 @@ if (-not (Test-Path -LiteralPath $sharedTestRoot)) {
 $violations = [System.Collections.Generic.List[object]]::new()
 $scanned = 0
 
-foreach ($file in Get-ChildItem -LiteralPath $sharedTestRoot -Recurse -Filter '*.kt' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $sharedTestRoot -Recurse -Filter '*.kt' -File) {
     $scanned++
     $lines = [System.IO.File]::ReadAllLines($file.FullName)
     $relative = $file.FullName.Substring($RepoRoot.Length).TrimStart('\', '/').Replace('\', '/')
@@ -254,7 +256,7 @@ foreach ($testSet in $map.TestSetMounts.Keys) {
         exit 2
     }
     $homeKey = Get-FlavorSetKey $testHome
-    foreach ($file in Get-ChildItem -LiteralPath $testRoot -Recurse -Filter '*.kt' -File) {
+    foreach ($file in Get-FmsFileDoChildItem -LiteralPath $testRoot -Recurse -Filter '*.kt' -File) {
         $narrowScanned++
         $relative = $file.FullName.Substring($RepoRoot.Length).TrimStart('\', '/').Replace('\', '/')
         $lines = [System.IO.File]::ReadAllLines($file.FullName)

@@ -297,31 +297,43 @@ object TouchZoneConfig {
     }
     
     /**
-     * S0620: tap resolver for the grid-off fullscreen 3-zone fallback (REG-3100 / REG-375).
+     * S0620: tap resolver for the grid-off fullscreen 3-zone layout (REG-3100 / REG-375).
      *
-     * Splits the previous left zone so file operations stay reachable by touch when the
-     * 9-zone grid is disabled: the leftmost edge band opens the command panel (the slot the
-     * 9-zone layout used for COMMAND_PANEL), the remainder of the left zone keeps PREVIOUS.
-     * Center keeps the per-media gesture (PhotoView zoom for images, pause/resume for video),
-     * right keeps NEXT. The command-panel-mode 3-zone resolvers above are left untouched.
+     * Leftmost edge band opens the command panel so file operations stay reachable by touch on
+     * video too; the remainder of the left zone keeps PREVIOUS, right keeps NEXT. Center opens
+     * controls safely for images (double-tap and pinch still zoom via PhotoView) and toggles
+     * pause/resume for video/audio. The command-panel-mode 3-zone resolvers above are untouched.
      *
      * @param xFraction Horizontal touch position as a fraction of screen width (0..1)
-     * @param zoneMap The active fallback map (REG-3100 or REG-375)
+     * @param zoneMap The active 3-zone map (REG-3100 or REG-375)
      */
     fun get3ZoneFullscreenTapAction(xFraction: Float, zoneMap: TouchZoneMap): TouchZoneAction {
         val config = getConfiguration(zoneMap)
         // Reuse the map's own left/right column boundaries (0.25 / 0.75) so the center
-        // gesture zone matches the command-panel layout exactly.
-        val leftBoundary = config.widthRatios.getOrElse(0) { 0.25f }
-        val rightBoundary = leftBoundary + config.widthRatios.getOrElse(1) { 0.50f }
+        // zone matches the command-panel layout exactly.
+        val leftBoundary = config.widthRatios.getOrElse(0) { THREE_ZONE_SIDE_RATIO }
+        val rightBoundary = leftBoundary + config.widthRatios.getOrElse(1) { THREE_ZONE_CENTER_RATIO }
         return when {
             xFraction < COMMAND_PANEL_EDGE_FRACTION -> TouchZoneAction.COMMAND_PANEL
             xFraction < leftBoundary -> TouchZoneAction.PREVIOUS
-            xFraction < rightBoundary ->
-                if (zoneMap == TouchZoneMap.REG_375) TouchZoneAction.PAUSE_RESUME
-                else TouchZoneAction.PHOTOVIEW_GESTURE
+            xFraction < rightBoundary -> {
+                if (zoneMap == TouchZoneMap.REG_375) {
+                    TouchZoneAction.PAUSE_RESUME
+                } else {
+                    TouchZoneAction.COMMAND_PANEL
+                }
+            }
             else -> TouchZoneAction.NEXT
         }
+    }
+
+    /** True when [xFraction] falls in the center band of the fullscreen 3-zone image layout. */
+    fun isThreeZoneImageCenterTap(xFraction: Float, zoneMap: TouchZoneMap): Boolean {
+        if (zoneMap != TouchZoneMap.REG_3100) return false
+        val config = getConfiguration(zoneMap)
+        val leftBoundary = config.widthRatios.getOrElse(0) { THREE_ZONE_SIDE_RATIO }
+        val rightBoundary = leftBoundary + config.widthRatios.getOrElse(1) { THREE_ZONE_CENTER_RATIO }
+        return xFraction >= leftBoundary && xFraction < rightBoundary
     }
 
     /**
@@ -330,6 +342,8 @@ object TouchZoneConfig {
      * not steal too much of the PREVIOUS target.
      */
     const val COMMAND_PANEL_EDGE_FRACTION = 0.08f
+    private const val THREE_ZONE_SIDE_RATIO = 0.25f
+    private const val THREE_ZONE_CENTER_RATIO = 0.50f
 
     /**
      * Get swipe action for a specific zone map and direction.

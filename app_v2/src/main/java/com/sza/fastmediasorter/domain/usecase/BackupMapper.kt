@@ -466,6 +466,7 @@ object BackupMapper {
             slideshowInterval = settings.slideshowInterval,
             enableSlideshowBackgroundMusic = settings.enableSlideshowBackgroundMusic,
             playToEndInSlideshow = settings.playToEndInSlideshow,
+            skipVideosInSlideshow = settings.skipVideosInSlideshow,
             allowRename = settings.allowRename,
             allowDelete = settings.allowDelete,
             useTrash = settings.useTrash,
@@ -523,7 +524,6 @@ object BackupMapper {
             linkDownloadMaxResolution = settings.linkDownloadMaxResolution,
             linkDownloadAudioOnly = settings.linkDownloadAudioOnly,
             linkDownloadLoginWallHeuristicEnabled = settings.linkDownloadLoginWallHeuristicEnabled,
-            vrRenderingMode = settings.vrRenderingMode,
             vrAutoImmersive = settings.vrAutoImmersive,
             disable3dVr = settings.disable3dVr,
             // S0326: global 3D/VR default settings
@@ -611,6 +611,7 @@ object BackupMapper {
                 ?.map { BackupHostPort(host = it.host, port = it.port) },
             exchangeAccount = resource.exchangeAccount,
             exchangeResourceId = resource.exchangeResourceId,
+            exchangeDeviceName = resource.exchangeDeviceName,
             pinRequired = resource.isPinProtected.takeIf { it }
         )
     }
@@ -690,6 +691,7 @@ object BackupMapper {
             slideshowInterval = backup.slideshowInterval,
             enableSlideshowBackgroundMusic = backup.enableSlideshowBackgroundMusic,
             playToEndInSlideshow = backup.playToEndInSlideshow,
+            skipVideosInSlideshow = backup.skipVideosInSlideshow,
             allowRename = backup.allowRename,
             allowDelete = backup.allowDelete,
             useTrash = backup.useTrash,
@@ -757,7 +759,6 @@ object BackupMapper {
             linkDownloadAudioOnly = backup.linkDownloadAudioOnly.orCurrent(current.linkDownloadAudioOnly),
             linkDownloadLoginWallHeuristicEnabled = backup.linkDownloadLoginWallHeuristicEnabled
                 .orCurrent(current.linkDownloadLoginWallHeuristicEnabled),
-            vrRenderingMode = backup.vrRenderingMode.gsonSafe(current.vrRenderingMode),
             // null in older backup files → preserve current setting
             vrAutoImmersive = backup.vrAutoImmersive ?: current.vrAutoImmersive,
             // null in older backup files → preserve current setting (don't force to false on restore)
@@ -872,6 +873,7 @@ object BackupMapper {
                 .map { HostPort(it.host, it.port) },
             exchangeAccount = backup.exchangeAccount,
             exchangeResourceId = backup.exchangeResourceId,
+            exchangeDeviceName = backup.exchangeDeviceName,
             // S5117: the PIN of an older copy is never read; its presence alone keeps the source locked.
             pinRequired = backup.pinRequired == true || !backup.accessPin.isNullOrBlank()
         )

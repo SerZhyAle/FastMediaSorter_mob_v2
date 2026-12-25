@@ -79,6 +79,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ($Help) {
     Get-Help -Full $MyInvocation.MyCommand.Path
     exit 0
@@ -148,7 +150,7 @@ function Get-RetryFinding {
         $full = Join-Path $Root $tree
         if (-not (Test-Path -LiteralPath $full)) { continue }
 
-        foreach ($file in Get-ChildItem -LiteralPath $full -Recurse -File | Where-Object { $_.Extension -in '.kt', '.java' }) {
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File | Where-Object { $_.Extension -in '.kt', '.java' }) {
             $text = Get-Content -LiteralPath $file.FullName -Raw
             if (-not $text) { continue }
             $relative = $file.FullName.Substring($Root.Length).TrimStart('\', '/').Replace('\', '/')

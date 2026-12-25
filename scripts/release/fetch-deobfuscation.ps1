@@ -236,7 +236,7 @@ if (-not $ArchiveRoot -or -not (Test-Path -LiteralPath $ArchiveRoot)) {
 # ----------------------------------------------------------------------
 function Get-Releases {
     $releases = @()
-    foreach ($dir in (Get-ChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue)) {
+    foreach ($dir in (Get-FmsFileDoChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue)) {
         $manifestPath = Join-Path $dir.FullName 'manifest.json'
         if (-not (Test-Path -LiteralPath $manifestPath)) { continue }
         try {
@@ -434,7 +434,7 @@ Write-Host "Release:      $($target.VersionCode) ($($target.VersionName)), varia
 Write-Host "Extracting:   $payloadPath" -ForegroundColor Cyan
 
 try {
-    Expand-FileDoZip -Archive $payloadPath -Destination $outDir -Force
+    Expand-FmsFileDoZip -Archive $payloadPath -Destination $outDir -Force
 }
 catch {
     Exit-Fetch -Message "payload could not be extracted: $payloadPath ($_)" -Code 1

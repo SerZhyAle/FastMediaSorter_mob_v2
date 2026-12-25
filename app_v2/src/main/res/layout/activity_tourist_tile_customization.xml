@@ -85,6 +85,7 @@
             android:layout_marginTop="@dimen/margin_normal"
             android:visibility="gone"
             app:str_subtitle="@string/tourist_customize_sync_watch_desc"
+            app:str_switchEnd="true"
             app:str_title="@string/tourist_customize_sync_watch"
             tools:visibility="visible" />
 

@@ -9,6 +9,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot '..\lib\source-matchers.ps1')
 
 function Assert-UnsafeCollectCount([string]$Name, [string]$Source, [int]$Expected) {
@@ -411,7 +413,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $probePath -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $probePath -Permanent -IgnoreErrors
 }
 if (Test-Path -LiteralPath $probePath) {
     throw "hardcoded-drive-path: probe file survived at $probeRelative - remove it before committing."

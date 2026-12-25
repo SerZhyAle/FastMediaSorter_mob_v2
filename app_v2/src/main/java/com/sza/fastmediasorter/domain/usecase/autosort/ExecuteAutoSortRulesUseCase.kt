@@ -167,6 +167,7 @@ class ExecuteAutoSortRulesUseCase @Inject constructor(
                     destPath = writtenPath,
                     sourceResourceId = source.id,
                     targetResourceId = target.id,
+                    sourceName = item.file.name,
                 )
             )
             when (item.action) {

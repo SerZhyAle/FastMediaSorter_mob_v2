@@ -64,6 +64,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 if (-not $LogDirectory) { $LogDirectory = Join-Path $repoRoot 'temp\isolated-stdout' }
 if (-not (Test-Path -LiteralPath $LogDirectory)) {
@@ -73,9 +75,9 @@ if (-not $WorkingDirectory) { $WorkingDirectory = (Get-Location).Path }
 
 # Every run leaves two files behind and every build goes through here, so the directory would grow
 # without bound. A day is long enough to still hold the log of the build being investigated.
-Get-ChildItem -LiteralPath $LogDirectory -Filter 'run-*.log' -File -ErrorAction SilentlyContinue |
-    Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-1) } |
-    Remove-Item -Force -ErrorAction SilentlyContinue
+$oldLogs = @(Get-FmsFileDoChildItem -LiteralPath $LogDirectory -Filter 'run-*.log' -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-1) } | ForEach-Object FullName)
+Remove-FmsFileDoItem -Path $oldLogs -Permanent -IgnoreErrors
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
 $outPath = Join-Path $LogDirectory "run-$stamp.out.log"

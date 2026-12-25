@@ -52,7 +52,7 @@ if (-not (Test-Path -LiteralPath $cacheRoot)) {
     exit 2
 }
 
-$aar = Get-ChildItem -LiteralPath $cacheRoot -Recurse -Filter "libvlc-all-$Version.aar" | Select-Object -First 1
+$aar = Get-FmsFileDoChildItem -LiteralPath $cacheRoot -Recurse -Filter "libvlc-all-$Version.aar" -File | Select-Object -First 1
 if (-not $aar) {
     Write-Error "No libvlc-all-$Version.aar under $cacheRoot." -ErrorAction Continue
     exit 2
@@ -76,7 +76,7 @@ if (-not $WhatIf) {
 $stagingDir = Join-Path $projectRoot 'temp\S1971\payload'
 New-Item -ItemType Directory -Force -Path $stagingDir | Out-Null
 
-$zipEntries = @(Get-FileDoZipEntries -Archive $aar.FullName)
+$zipEntries = @(Get-FmsFileDoZipEntries -Archive $aar.FullName)
 $extracted = [ordered]@{}
 foreach ($soName in $expected.Keys) {
     $entryPath = "jni/$Abi/$soName"
@@ -86,7 +86,7 @@ foreach ($soName in $expected.Keys) {
         exit 2
     }
     $dest = Join-Path $stagingDir $soName
-    Expand-FileDoZipEntry -Archive $aar.FullName -Entry $entryPath -Destination $dest -Replace
+    Expand-FmsFileDoZipEntry -Archive $aar.FullName -Entry $entryPath -Destination $dest -Replace
     $extracted[$soName] = $dest
 }
 
@@ -94,7 +94,7 @@ $mismatch = $false
 foreach ($soName in $expected.Keys) {
     $path = $extracted[$soName]
     $size = (Get-Item -LiteralPath $path).Length
-    $hash = Get-FileDoSha256 -Path $path
+    $hash = Get-FmsFileDoSha256 -Path $path
     $pin = $expected[$soName]
     Write-Host ("{0,-14} {1,12:N0} bytes  {2}" -f $soName, $size, $hash) -ForegroundColor Cyan
     if ($size -ne $pin.Size) {
@@ -121,7 +121,7 @@ foreach ($soName in $expected.Keys) {
     $bare = [System.IO.Path]::GetFileNameWithoutExtension($soName)
     $assetName = "$Abi-$bare-$Rev.so"
     $assetPath = Join-Path $stagingDir $assetName
-    Copy-FileDoItem -Source $extracted[$soName] -Destination $assetPath -Replace -Permanent
+    Copy-FmsFileDoItem -Source $extracted[$soName] -Destination $assetPath -Replace -Permanent
 
     Write-Host ("Uploading {0} .." -f $assetName) -ForegroundColor Cyan
     # No --clobber: a published revision is permanent, because installs already

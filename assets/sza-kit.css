@@ -310,7 +310,7 @@ details.sec>summary+*{margin-top:var(--ui-inset)}
    Both state words sit in one grid cell, so the button reserves the widest state (BUTTONS section 3 rule 3) and
    Copy -> Copied never moves a neighbouring target. */
 .copybox{display:flex;align-items:center;gap:var(--ui-gap);background:var(--code-bg);border:1px solid var(--border);border-radius:var(--radius-sm);
-  padding:calc(4px*var(--ui-scale)) calc(4px*var(--ui-scale)) calc(4px*var(--ui-scale)) 1rem;font-family:var(--font-mono);font-size:.86rem;color:var(--code-ink)}
+  padding-block:calc(4px*var(--ui-scale));padding-inline:1rem calc(4px*var(--ui-scale));font-family:var(--font-mono);font-size:.86rem;color:var(--code-ink)}
 .copybox .cb-text{flex:1 1 0;min-width:0;overflow-x:auto;white-space:nowrap}
 .copybox .tok{color:var(--code-accent)}
 .copybox .copy{flex:none;background:var(--code-ctl);border-color:var(--code-ctl-border);color:var(--code-ink)}

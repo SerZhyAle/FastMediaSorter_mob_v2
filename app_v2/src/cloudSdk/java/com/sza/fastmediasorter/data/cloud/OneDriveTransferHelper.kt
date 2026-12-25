@@ -29,6 +29,49 @@ internal class OneDriveTransferHelper(
     private val makeAuthenticatedRequest: suspend (URL, String, String, String?) -> OneDriveRestClientUtils.ApiResponse
 ) {
 
+    /** Single-request PUT of file content, for a new item or onto an existing one. */
+    suspend fun putContent(
+        url: URL,
+        token: String,
+        inputStream: InputStream,
+        mimeType: String,
+        fileSize: Long,
+        progressCallback: ((TransferProgress) -> Unit)? = null
+    ): CloudResult<CloudFile> {
+        val connection = url.openConnection() as HttpURLConnection
+        try {
+            connection.applyTimeouts(HttpTimeouts.uploadReadTimeoutMs(fileSize))
+            connection.requestMethod = "PUT"
+            connection.setRequestProperty("Authorization", "Bearer $token")
+            connection.setRequestProperty("Content-Type", mimeType)
+            connection.doOutput = true
+            // S1361: see GoogleDriveMultipartUploader - a body with no declared length is buffered
+            // whole in memory and drains after the response read has already started counting.
+            if (fileSize > 0L) connection.setFixedLengthStreamingMode(fileSize)
+            val outputStream = connection.outputStream
+            copyStreamWithProgress(inputStream, outputStream, fileSize, progressCallback)
+            outputStream.flush()
+
+            val responseCode = connection.responseCode
+            return when (responseCode) {
+                in HttpURLConnection.HTTP_OK until HttpURLConnection.HTTP_MULT_CHOICE -> {
+                    val json = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                    val parentId = json.optJSONObject("parentReference")?.optString("id", "root") ?: "root"
+                    CloudResult.Success(OneDriveRestClientUtils.parseItem(json, parentId))
+                }
+                HttpURLConnection.HTTP_CONFLICT ->
+                    CloudResult.Error(context.getString(R.string.error_reason_already_exists))
+                else -> {
+                    val error = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: "Unknown error"
+                    Timber.e("Failed to upload file: HTTP $responseCode: $error")
+                    CloudResult.Error(context.getString(R.string.cloud_upload_failed))
+                }
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     suspend fun uploadViaSession(
         token: String,
         parentFolderId: String?,

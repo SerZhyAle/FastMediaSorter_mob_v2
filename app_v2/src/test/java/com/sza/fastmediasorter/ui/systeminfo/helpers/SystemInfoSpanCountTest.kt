@@ -6,18 +6,18 @@ import org.junit.Test
 class SystemInfoSpanCountTest {
 
     @Test
-    fun `caption floor takes two thirds of a long word and never drops below the minimum`() {
-        assertEquals(164, systemInfoCaptionFloorPx(captionMinPx = 147, longestWordPx = 245))
-        assertEquals(147, systemInfoCaptionFloorPx(captionMinPx = 147, longestWordPx = 210))
+    fun `caption floor keeps the longest word whole and never drops below the minimum`() {
+        assertEquals(245, systemInfoCaptionFloorPx(captionMinPx = 147, longestWordPx = 245))
+        assertEquals(210, systemInfoCaptionFloorPx(captionMinPx = 147, longestWordPx = 210))
         assertEquals(147, systemInfoCaptionFloorPx(captionMinPx = 147, longestWordPx = 0))
     }
 
     @Test
-    fun `portrait keeps two columns in Russian at 411 dp and 360 dp at default scale`() {
+    fun `portrait takes one column for a long Russian title word at 411 dp and 360 dp`() {
         // 411 dp at 2.625 density (1080 px): 116 dp fixed chrome = 305 px, 56 sp floor = 147 px,
-        // longest Russian title word ~93.3 dp = 245 px -> 164 px caption floor -> 469 px min tile.
+        // longest Russian title word ~93.3 dp = 245 px -> 245 px caption floor -> 550 px min tile.
         assertEquals(
-            2,
+            1,
             resolveSystemInfoSpanCount(
                 usableWidthPx = 1080,
                 fixedPartsPx = 305,
@@ -28,9 +28,9 @@ class SystemInfoSpanCountTest {
         )
 
         // 360 dp at 3.0 density (1080 px): 116 dp fixed chrome = 348 px, 56 sp floor = 168 px,
-        // longest Russian title word ~93.3 dp = 280 px -> 187 px caption floor -> 535 px min tile.
+        // longest Russian title word ~93.3 dp = 280 px -> 280 px caption floor -> 628 px min tile.
         assertEquals(
-            2,
+            1,
             resolveSystemInfoSpanCount(
                 usableWidthPx = 1080,
                 fixedPartsPx = 348,
@@ -81,7 +81,7 @@ class SystemInfoSpanCountTest {
             ),
         )
         assertEquals(
-            3,
+            2,
             resolveSystemInfoSpanCount(
                 usableWidthPx = 1600,
                 fixedPartsPx = 305,

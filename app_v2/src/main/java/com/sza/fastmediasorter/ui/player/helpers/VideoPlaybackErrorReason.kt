@@ -34,7 +34,7 @@ enum class VideoPlaybackErrorReason {
         private const val MEDIA_PLAYER_EXTRA_UNSUPPORTED = -1010
 
         private val AUDIO_EXTENSIONS = setOf(
-            ".mp3", ".flac", ".wav", ".ogg", ".opus", ".aac", ".m4a",
+            ".mp3", ".flac", ".ogg", ".opus", ".aac", ".m4a",
             ".wma", ".ac3", ".eac3", ".wv", ".ape", ".alac", ".mid",
             ".midi", ".amr", ".aiff", ".aif",
         )

@@ -181,6 +181,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/test-count-contract.ps1')
 . (Join-Path $PSScriptRoot 'lib/runner-wrapper-contract.ps1')
 
@@ -410,7 +412,7 @@ $files = @(foreach ($root in $scanRoots) {
         # verbatim as a fixture, and the scan is line-based, so it cannot tell a here-string fixture from
         # live code. Found by this gate's own harness on its first run. An explicit -Path still scans a
         # test file when one is aimed at deliberately.
-        Get-ChildItem -LiteralPath $root -Recurse -File -Filter *.ps1 -ErrorAction SilentlyContinue |
+        Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter *.ps1 -ErrorAction SilentlyContinue |
             Where-Object { $_.DirectoryName -notmatch '\.tests($|[\\/])' }
     }
 })
@@ -433,7 +435,7 @@ $oldSpelling = @()
 $spellingFiles = @($files)
 if (-not $Path) {
     $spellingFiles += @(foreach ($root in $scanRoots) {
-        Get-ChildItem -LiteralPath $root -Recurse -File -Filter *.ps1 -ErrorAction SilentlyContinue |
+        Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter *.ps1 -ErrorAction SilentlyContinue |
             Where-Object { $_.DirectoryName -match '\.tests($|[\/])' }
     })
 }
@@ -464,7 +466,7 @@ if (-not $Path) { $testCountRoots += @((Join-Path $repoRoot 'maestro') | Where-O
 try {
     $testCountFiles = @(foreach ($root in $testCountRoots) {
         if (Test-Path -LiteralPath $root -PathType Leaf) { Get-Item -LiteralPath $root }
-        else { Get-ChildItem -LiteralPath $root -Recurse -File -Filter *.ps1 }
+        else { Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter *.ps1 }
     })
     $legacyTestCounts = @(Get-LegacyTestCountWriter -Files @($testCountFiles.FullName) -RepoRoot $repoRoot)
     $testCountResidue = Get-TestCountResidue -Writers $legacyTestCounts -Baseline $testCountBaseline

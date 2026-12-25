@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.io.IOException
@@ -106,7 +107,7 @@ class ExchangeReceiverControlStreams internal constructor(
     }
 
     /** Holds a stream for every entry [entries] lists; returns only when the caller is cancelled. */
-    suspend fun run(entries: Flow<List<DeviceExchangeAccountEntry>>) = coroutineScope {
+    suspend fun run(entries: Flow<List<DeviceExchangeAccountEntry>>) = withContext(ioDispatcher) {
         onLoopStart()
         val loops = mutableMapOf<String, Pair<StreamKey, Job>>()
         try {
@@ -429,7 +430,15 @@ class ExchangeReceiverControlStreams internal constructor(
                 }
             }
         } catch (e: IOException) {
-            Timber.i(e, "ExchangeReceiverControlStreams: control stream ended")
+            if (e.isExpectedOfflineIo()) {
+                Timber.i(
+                    "ExchangeReceiverControlStreams: control stream ended (%s: %s)",
+                    e.javaClass.simpleName,
+                    e.message,
+                )
+            } else {
+                Timber.i(e, "ExchangeReceiverControlStreams: control stream ended")
+            }
         }
         return outcome
     }

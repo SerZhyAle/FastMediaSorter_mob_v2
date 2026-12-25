@@ -89,6 +89,21 @@ class FocusTargetResolverTest {
     }
 
     @Test
+    fun isFocusTrapContainer_clickableCardWithChildControl_isNotTrap() {
+        val card = FrameLayout(context).apply {
+            isFocusable = true
+            isClickable = true
+            addView(Button(context))
+        }
+        RecyclerView(context).apply {
+            layoutManager = LinearLayoutManager(context)
+            addView(card)
+        }
+        assertSame(card, FocusTargetResolver.resolveToLeafFocusable(card))
+        assertFalse(FocusTargetResolver.isFocusTrapContainer(card))
+    }
+
+    @Test
     fun isFocusTrapContainer_nullFocus_isTrap() {
         assertTrue(FocusTargetResolver.isFocusTrapContainer(null))
     }

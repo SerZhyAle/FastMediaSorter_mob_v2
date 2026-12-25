@@ -75,6 +75,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 
 $queueDir = Join-Path $Root 'temp/spec-queue'
@@ -124,7 +126,7 @@ $allRuns = @()
 # Kept for every parsable row, window or not: a policy with no runs IN the window is only readable
 # as starved rather than unused if the instance carrying it can be dated outside the window too.
 $lastRunByInstance = @{}
-foreach ($file in @(Get-ChildItem -LiteralPath $queueDir -Filter 'runs-*.jsonl' -File -ErrorAction SilentlyContinue)) {
+foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $queueDir -Filter 'runs-*.jsonl' -File -ErrorAction SilentlyContinue)) {
     $instance = ($file.BaseName -replace '^runs-', '')
     foreach ($line in (Get-Content -LiteralPath $file.FullName)) {
         if (-not $line.Trim()) { continue }
@@ -253,7 +255,7 @@ $holdRows = @()
 if ($null -ne $holdThreshold) {
     $lockEvents = @()
     $progressDir = Join-Path $Root 'temp/AGENT-CHAT/progress'
-    foreach ($file in @(Get-ChildItem -LiteralPath $progressDir -Filter '*_lock_*.json' -File -ErrorAction SilentlyContinue)) {
+    foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $progressDir -Filter '*_lock_*.json' -File -ErrorAction SilentlyContinue)) {
         try { $record = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { continue }
         $at = ConvertTo-LocalMoment $record.at
         if ($null -eq $at) { continue }
@@ -271,7 +273,7 @@ if ($null -ne $holdThreshold) {
     }
 
     $waits = @()
-    foreach ($file in @(Get-ChildItem -LiteralPath (Join-Path $Root 'temp/LOCK-HANDOFF') -Filter 'HANDOFF-*.json' -File -ErrorAction SilentlyContinue)) {
+    foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $Root 'temp/LOCK-HANDOFF') -Filter 'HANDOFF-*.json' -File -ErrorAction SilentlyContinue)) {
         try { $record = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { continue }
         foreach ($domain in @($record.tickets.PSObject.Properties.Name)) {
             $waits += [pscustomobject]@{
@@ -339,7 +341,7 @@ if ($datasheetRow.Count -eq 1 -and $datasheetRow[0] -match '^\|\s*`a\.ps1 fk`\s*
 }
 
 $fastDurations = @()
-foreach ($log in @(Get-ChildItem -LiteralPath $fastLogDir -Filter 'check_fast_app_v2_Code_*.log' -File -ErrorAction SilentlyContinue)) {
+foreach ($log in @(Get-FmsFileDoChildItem -LiteralPath $fastLogDir -Filter 'check_fast_app_v2_Code_*.log' -File -ErrorAction SilentlyContinue)) {
     $head = Get-Content -LiteralPath $log.FullName -TotalCount 12 -ErrorAction SilentlyContinue
     $dateLine = $head | Where-Object { $_.StartsWith('Date: ') } | Select-Object -First 1
     # A run refused for queue reasons writes `Queued:` where an acquired run writes `Date:`; it held

@@ -32,4 +32,9 @@
     <string name="filler_estimate_calculating">%1$d%% done, time left: calculating..</string>
     <string name="filler_reserve_slider_description">Space kept free for the system</string>
     <string name="filler_confirm_reserve_lowered">This is less than the usual %1$s, so the system and other apps have less room while the run lasts.</string>
+    <string name="filler_volume_internal">Internal shared storage</string>
+    <string name="filler_location_app">App folder on %1$s</string>
+    <string name="filler_confirm_message_app">About %1$s of temporary files will be written to the app folder on %2$s, and %3$s stays free. The files are deleted when filling finishes or stops.</string>
+    <string name="filler_estimate_with_speed">%1$d%% done, %2$s/s, time left: %3$s</string>
+    <string name="filler_keep_open_warning">Keep the app open while filling. Leaving the screen stops the run and deletes the temporary files; if the app is closed abruptly, you can delete any leftover files here next time.</string>
 </resources>

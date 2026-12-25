@@ -1,0 +1,1027 @@
+{
+  "summary": "Rule 12: the same state from any order of the documents, also when one is read twice.",
+  "cases": [
+    {
+      "name": "two-devices-add",
+      "files": [
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "11111111-1111-4111-8111-111111111111",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 100,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ]
+        },
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "22222222-2222-4222-8222-222222222222",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "http://radio.example.org/folk",
+              "title": "Folk",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 200,
+                "by": "22222222-2222-4222-8222-222222222222"
+              }
+            },
+            {
+              "url": "https://tv.example.org/news/index.m3u8",
+              "title": "News",
+              "mediaKind": "video",
+              "favorite": {
+                "on": true,
+                "at": 150,
+                "by": "22222222-2222-4222-8222-222222222222"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "channels": [
+          {
+            "url": "http://radio.example.org/folk",
+            "title": "Folk",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 200,
+              "by": "22222222-2222-4222-8222-222222222222"
+            }
+          },
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "Jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 100,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://tv.example.org/news/index.m3u8",
+            "title": "News",
+            "mediaKind": "video",
+            "favorite": {
+              "on": true,
+              "at": 150,
+              "by": "22222222-2222-4222-8222-222222222222"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "later-removal-wins",
+      "files": [
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "11111111-1111-4111-8111-111111111111",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 100,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ]
+        },
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "22222222-2222-4222-8222-222222222222",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": false,
+                "at": 200,
+                "by": "22222222-2222-4222-8222-222222222222"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "channels": [
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "Jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": false,
+              "at": 200,
+              "by": "22222222-2222-4222-8222-222222222222"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "pinned-again-after-removal",
+      "files": [
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "11111111-1111-4111-8111-111111111111",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 300,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ]
+        },
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "22222222-2222-4222-8222-222222222222",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": false,
+                "at": 200,
+                "by": "22222222-2222-4222-8222-222222222222"
+              }
+            }
+          ]
+        },
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "33333333-3333-4333-8333-333333333333",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 100,
+                "by": "33333333-3333-4333-8333-333333333333"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "channels": [
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "Jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 300,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "marks-are-independent",
+      "files": [
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "11111111-1111-4111-8111-111111111111",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": false,
+                "at": 300,
+                "by": "11111111-1111-4111-8111-111111111111"
+              },
+              "favorite": {
+                "on": true,
+                "at": 100,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ]
+        },
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "22222222-2222-4222-8222-222222222222",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 200,
+                "by": "22222222-2222-4222-8222-222222222222"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "channels": [
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "Jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": false,
+              "at": 300,
+              "by": "11111111-1111-4111-8111-111111111111"
+            },
+            "favorite": {
+              "on": true,
+              "at": 100,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "http-and-https-are-one-channel",
+      "files": [
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "11111111-1111-4111-8111-111111111111",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "http://radio.example.org/jazz.mp3",
+              "title": "Old name",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 100,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ]
+        },
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "22222222-2222-4222-8222-222222222222",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "New name",
+              "mediaKind": "audio",
+              "favorite": {
+                "on": true,
+                "at": 200,
+                "by": "22222222-2222-4222-8222-222222222222"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "channels": [
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "New name",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 100,
+              "by": "11111111-1111-4111-8111-111111111111"
+            },
+            "favorite": {
+              "on": true,
+              "at": 200,
+              "by": "22222222-2222-4222-8222-222222222222"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "same-time-higher-id-wins",
+      "files": [
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "11111111-1111-4111-8111-111111111111",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Phone jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 100,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ]
+        },
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "22222222-2222-4222-8222-222222222222",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "PC jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": false,
+                "at": 100,
+                "by": "22222222-2222-4222-8222-222222222222"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "channels": [
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "PC jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": false,
+              "at": 100,
+              "by": "22222222-2222-4222-8222-222222222222"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "same-stamp-on-wins",
+      "files": [
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "11111111-1111-4111-8111-111111111111",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "B",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 100,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ]
+        },
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "22222222-2222-4222-8222-222222222222",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "A",
+              "mediaKind": "audio",
+              "pin": {
+                "on": false,
+                "at": 100,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "channels": [
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "B",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 100,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "later-order-wins",
+      "files": [
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "11111111-1111-4111-8111-111111111111",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 100,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            },
+            {
+              "url": "http://radio.example.org/folk",
+              "title": "Folk",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 90,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ],
+          "order": {
+            "at": 200,
+            "by": "11111111-1111-4111-8111-111111111111",
+            "ids": [
+              "9maq1tM-dRYF0dto1nC01Q",
+              "_ygHjc7ol6mm-dou4tkZ_w"
+            ]
+          }
+        },
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "22222222-2222-4222-8222-222222222222",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 100,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            },
+            {
+              "url": "http://radio.example.org/folk",
+              "title": "Folk",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 90,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ],
+          "order": {
+            "at": 300,
+            "by": "22222222-2222-4222-8222-222222222222",
+            "ids": [
+              "_ygHjc7ol6mm-dou4tkZ_w",
+              "9maq1tM-dRYF0dto1nC01Q"
+            ]
+          }
+        }
+      ],
+      "state": {
+        "channels": [
+          {
+            "url": "http://radio.example.org/folk",
+            "title": "Folk",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 90,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "Jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 100,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          }
+        ],
+        "order": {
+          "at": 300,
+          "by": "22222222-2222-4222-8222-222222222222",
+          "ids": [
+            "_ygHjc7ol6mm-dou4tkZ_w",
+            "9maq1tM-dRYF0dto1nC01Q"
+          ]
+        }
+      }
+    },
+    {
+      "name": "one-stamp-two-orders",
+      "files": [
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "11111111-1111-4111-8111-111111111111",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 100,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            },
+            {
+              "url": "http://radio.example.org/folk",
+              "title": "Folk",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 90,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ],
+          "order": {
+            "at": 200,
+            "by": "11111111-1111-4111-8111-111111111111",
+            "ids": [
+              "9maq1tM-dRYF0dto1nC01Q",
+              "_ygHjc7ol6mm-dou4tkZ_w"
+            ]
+          }
+        },
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "11111111-1111-4111-8111-111111111111",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 100,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            },
+            {
+              "url": "http://radio.example.org/folk",
+              "title": "Folk",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 90,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ],
+          "order": {
+            "at": 200,
+            "by": "11111111-1111-4111-8111-111111111111",
+            "ids": [
+              "_ygHjc7ol6mm-dou4tkZ_w",
+              "9maq1tM-dRYF0dto1nC01Q"
+            ]
+          }
+        }
+      ],
+      "state": {
+        "channels": [
+          {
+            "url": "http://radio.example.org/folk",
+            "title": "Folk",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 90,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "Jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 100,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          }
+        ],
+        "order": {
+          "at": 200,
+          "by": "11111111-1111-4111-8111-111111111111",
+          "ids": [
+            "_ygHjc7ol6mm-dou4tkZ_w",
+            "9maq1tM-dRYF0dto1nC01Q"
+          ]
+        }
+      }
+    },
+    {
+      "name": "two-parts-of-one-installation",
+      "files": [
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "11111111-1111-4111-8111-111111111111",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 100,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            },
+            {
+              "url": "http://radio.example.org/folk",
+              "title": "Folk",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 90,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ],
+          "order": {
+            "at": 200,
+            "by": "11111111-1111-4111-8111-111111111111",
+            "ids": [
+              "_ygHjc7ol6mm-dou4tkZ_w",
+              "9maq1tM-dRYF0dto1nC01Q"
+            ]
+          }
+        },
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "11111111-1111-4111-8111-111111111111",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://tv.example.org/news/index.m3u8",
+              "title": "News",
+              "mediaKind": "video",
+              "favorite": {
+                "on": true,
+                "at": 80,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "channels": [
+          {
+            "url": "http://radio.example.org/folk",
+            "title": "Folk",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 90,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "Jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 100,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://tv.example.org/news/index.m3u8",
+            "title": "News",
+            "mediaKind": "video",
+            "favorite": {
+              "on": true,
+              "at": 80,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          }
+        ],
+        "order": {
+          "at": 200,
+          "by": "11111111-1111-4111-8111-111111111111",
+          "ids": [
+            "_ygHjc7ol6mm-dou4tkZ_w",
+            "9maq1tM-dRYF0dto1nC01Q"
+          ]
+        }
+      }
+    },
+    {
+      "name": "three-way",
+      "files": [
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "11111111-1111-4111-8111-111111111111",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/jazz.mp3",
+              "title": "Jazz",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 100,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            },
+            {
+              "url": "https://tv.example.org/news/index.m3u8",
+              "title": "News",
+              "mediaKind": "video",
+              "pin": {
+                "on": true,
+                "at": 110,
+                "by": "11111111-1111-4111-8111-111111111111"
+              }
+            }
+          ],
+          "order": {
+            "at": 120,
+            "by": "11111111-1111-4111-8111-111111111111",
+            "ids": [
+              "nOZbQwFtsbKIHK1MHoDEbg",
+              "9maq1tM-dRYF0dto1nC01Q"
+            ]
+          }
+        },
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "22222222-2222-4222-8222-222222222222",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "https://radio.example.org/rock.aac",
+              "title": "Rock",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 130,
+                "by": "22222222-2222-4222-8222-222222222222"
+              }
+            },
+            {
+              "url": "http://radio.example.org/folk",
+              "title": "Folk",
+              "mediaKind": "audio",
+              "pin": {
+                "on": false,
+                "at": 140,
+                "by": "22222222-2222-4222-8222-222222222222"
+              }
+            }
+          ]
+        },
+        {
+          "format": "sza-stream-marks",
+          "version": {
+            "major": 1,
+            "minor": 0
+          },
+          "installId": "33333333-3333-4333-8333-333333333333",
+          "producer": "vectors",
+          "writtenAt": "2026-12-24T12:00:00Z",
+          "channels": [
+            {
+              "url": "http://radio.example.org/folk",
+              "title": "Folk",
+              "mediaKind": "audio",
+              "pin": {
+                "on": true,
+                "at": 90,
+                "by": "33333333-3333-4333-8333-333333333333"
+              }
+            },
+            {
+              "url": "rtsp://cam.example.org/yard",
+              "title": "Yard",
+              "mediaKind": "rtsp",
+              "favorite": {
+                "on": true,
+                "at": 80,
+                "by": "33333333-3333-4333-8333-333333333333"
+              }
+            }
+          ]
+        }
+      ],
+      "state": {
+        "channels": [
+          {
+            "url": "rtsp://cam.example.org/yard",
+            "title": "Yard",
+            "mediaKind": "rtsp",
+            "favorite": {
+              "on": true,
+              "at": 80,
+              "by": "33333333-3333-4333-8333-333333333333"
+            }
+          },
+          {
+            "url": "http://radio.example.org/folk",
+            "title": "Folk",
+            "mediaKind": "audio",
+            "pin": {
+              "on": false,
+              "at": 140,
+              "by": "22222222-2222-4222-8222-222222222222"
+            }
+          },
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "Jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 100,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://radio.example.org/rock.aac",
+            "title": "Rock",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 130,
+              "by": "22222222-2222-4222-8222-222222222222"
+            }
+          },
+          {
+            "url": "https://tv.example.org/news/index.m3u8",
+            "title": "News",
+            "mediaKind": "video",
+            "pin": {
+              "on": true,
+              "at": 110,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          }
+        ],
+        "order": {
+          "at": 120,
+          "by": "11111111-1111-4111-8111-111111111111",
+          "ids": [
+            "nOZbQwFtsbKIHK1MHoDEbg",
+            "9maq1tM-dRYF0dto1nC01Q"
+          ]
+        }
+      }
+    }
+  ]
+}

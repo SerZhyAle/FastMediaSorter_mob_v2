@@ -27,6 +27,7 @@ import javax.inject.Inject
 private const val MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024L // 10 MB
 private const val SUPPORTED_MAJOR_VERSION = "1"
 private const val SQLITE_IN_CLAUSE_LIMIT = 900
+private const val PREVIEW_NAME_LIMIT = 5
 
 class ImportFavoritesUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -52,7 +53,8 @@ class ImportFavoritesUseCase @Inject constructor(
                     exportDate = model.exportDate,
                     totalInFile = model.totalCount,
                     alreadyExisting = alreadyExisting,
-                    willBeAdded = willBeAdded.coerceAtLeast(0)
+                    willBeAdded = willBeAdded.coerceAtLeast(0),
+                    sampleNames = model.favorites.take(PREVIEW_NAME_LIMIT).map { it.displayName }
                 )
             )
         } catch (e: Exception) {

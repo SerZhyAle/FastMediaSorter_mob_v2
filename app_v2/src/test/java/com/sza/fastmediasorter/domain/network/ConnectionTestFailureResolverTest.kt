@@ -42,6 +42,12 @@ class ConnectionTestFailureResolverTest {
     )
 
     @Test
+    fun `refused connection points at the port`() = assertResolves(
+        R.string.addresource_connection_refused,
+        JSchException("failed to connect", ConnectException("failed to connect: ECONNREFUSED (Connection refused)"))
+    )
+
+    @Test
     fun `jsch socket timeout reads as unreachable`() = assertResolves(
         R.string.addresource_connection_unreachable,
         JSchException("timeout: socket is not established")

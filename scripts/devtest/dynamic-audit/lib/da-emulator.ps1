@@ -22,6 +22,8 @@
     kernel property that only the emulator kernel sets is read as well.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot '..\..\lib\target-device.ps1')
 
 function Assert-DaEmulatorTarget {
@@ -184,7 +186,7 @@ function Stop-DaEmulator {
     }
     if (-not $proc -or -not $sameStart) {
         Release-FmsDeviceLease -Keys $leaseKeys
-        Remove-Item -LiteralPath $recordPath -Force
+        Remove-FmsFileDoItem -Path $recordPath -Permanent
         return "recorded pid $($record.pid) is gone or was recycled; nothing stopped"
     }
     if ($record.serial) {
@@ -194,7 +196,7 @@ function Stop-DaEmulator {
         $proc.Kill($true)
         $proc.WaitForExit()
     }
-    Remove-Item -LiteralPath $recordPath -Force
+    Remove-FmsFileDoItem -Path $recordPath -Permanent
     Release-FmsDeviceLease -Keys $leaseKeys
     return "stopped emulator pid $($record.pid) ($($record.avd))"
 }
@@ -229,7 +231,7 @@ function Get-DaSubject {
     # The watch build shares the debug application id, so its artifact is looked up beside the phone's.
     $apkRoots = @(@('app_v2/build/outputs/apk', 'wear/build/outputs/apk') | ForEach-Object { Join-Path (Get-DaPaths).RepoRoot $_ } | Where-Object { Test-Path -LiteralPath $_ })
     if ($deviceSha -and $apkRoots.Count) {
-        foreach ($apk in (Get-ChildItem -LiteralPath $apkRoots -Recurse -Filter '*.apk' -File)) {
+        foreach ($apk in (Get-FmsFileDoChildItem -LiteralPath $apkRoots -Recurse -Filter '*.apk' -File)) {
             if ((Get-DaFileSha256 -Path $apk.FullName) -eq $deviceSha) {
                 $hostMatch = [System.IO.Path]::GetRelativePath((Get-DaPaths).RepoRoot, $apk.FullName) -replace '\\', '/'
                 break

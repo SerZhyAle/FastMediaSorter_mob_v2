@@ -22,6 +22,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -126,7 +128,7 @@ try {
     Assert-Equal -Label 'report: names errored test' -Expected 'com.sza.fastmediasorter.wear.data.db.WearVoiceNoteDatabaseMigrationChainTest.erroredMigration' -Actual $savedReport.FailedTests[1]
 }
 finally {
-    Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $scratch -Permanent -IgnoreErrors
 }
 
 Write-Host ""

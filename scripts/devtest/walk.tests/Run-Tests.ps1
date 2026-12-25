@@ -24,6 +24,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -65,7 +67,7 @@ function Invoke-Walk {
 # invocation refusals - all of them answered before a device is touched
 # ---------------------------------------------------------------------------------------------------
 
-$scenarioFiles = @(Get-ChildItem -LiteralPath $walksDir -Filter '*.md' -File | Where-Object { $_.BaseName -ne 'README' })
+$scenarioFiles = @(Get-FmsFileDoChildItem -LiteralPath $walksDir -Filter '*.md' -File | Where-Object { $_.BaseName -ne 'README' })
 Assert-True ($scenarioFiles.Count -ge 1) 'the walks folder holds at least one scenario'
 
 $list = Invoke-Walk @('list')
@@ -151,11 +153,11 @@ try {
         Assert-Equal 0 @($cut.Flags | Where-Object { $_ -like 'small-target:*' }).Count 'a row sliced by the scroll edge is not reported as a small button'
     }
     finally {
-        Remove-Item -LiteralPath $sliverFile -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $sliverFile -Permanent -IgnoreErrors
     }
 }
 finally {
-    Remove-Item -LiteralPath $treeFile -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $treeFile -Permanent -IgnoreErrors
 }
 
 $thin = Format-Digest -Nodes @() -Density 420 -Header 'STEP 00 empty'
@@ -214,7 +216,7 @@ try {
     Assert-True (@($sDigest.Flags | Where-Object { $_ -like 'clipped-edge:*btnEdge*6x80px*' }).Count -eq 1) '6 px edge node is flagged as clipped-edge'
 }
 finally {
-    Remove-Item -LiteralPath $s5321File -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $s5321File -Permanent -IgnoreErrors
 }
 
 # ---- S5475: own labels, breadcrumbs, scrolled-off text, noise, -ShotAt ----
@@ -241,7 +243,7 @@ try {
     Assert-True (@($d.Flags | Where-Object { $_ -like 'clipped-edge:*half_title*' }).Count -eq 0) 'text half scrolled out of a list is not flagged clipped-edge'
 }
 finally {
-    Remove-Item -LiteralPath $s5475File -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $s5475File -Permanent -IgnoreErrors
 }
 Assert-True (Test-WalkLogNoiseLine '12-10 10:39:19.332  1506  4582 E Backup  : java.lang.SecurityException: GoogleCertificatesRslt: not allowed') 'filters the Backup certificate refusal'
 Assert-True (Test-WalkLogNoiseLine '12-10 10:39:19.332  4000  4000 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE') 'filters emulator EGL noise'
@@ -267,7 +269,7 @@ try {
     Assert-True ($gText -match '\.\. \+5 more ivThumb \(total 25') 'large grid reports remaining count and -Near hint'
 }
 finally {
-    Remove-Item -LiteralPath $gridFile -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $gridFile -Permanent -IgnoreErrors
 }
 
 # S5519: opt-in -WithDocs fixture helpers produce valid 2-page PDF and 2-chapter EPUB
@@ -288,7 +290,7 @@ try {
     } finally { $zip.Dispose() }
 }
 finally {
-    Remove-Item -LiteralPath $docsTmp -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $docsTmp -Permanent -IgnoreErrors
 }
 
 # ---------------------------------------------------------------------------------------------------

@@ -35,6 +35,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
 function Write-Fail([string]$message) {
@@ -51,7 +53,7 @@ if (-not (Test-Path -LiteralPath $recordDir)) {
     exit 3
 }
 
-$files = @(Get-ChildItem -LiteralPath $recordDir -Filter '*.json' -File -ErrorAction SilentlyContinue)
+$files = @(Get-FmsFileDoChildItem -LiteralPath $recordDir -Filter '*.json' -File -ErrorAction SilentlyContinue)
 if ($files.Count -eq 0) {
     Write-Fail "compare-routes: no records under $recordDir - run record-run.ps1 first"
     exit 2

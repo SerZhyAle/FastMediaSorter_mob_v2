@@ -117,6 +117,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $InventoryPath = Join-Path $RepoRoot 'docs/AGENT_HOOKS.md'
 $ProjectSettings = Join-Path $RepoRoot '.claude/settings.json'
 $ProjectHookDir = Join-Path $RepoRoot '.claude/hooks'
@@ -556,7 +558,7 @@ if ($mcpServers.Count -gt 0 -and -not $mcpTable.SectionSeen) {
 # --- advisory: a hook file that nothing registers ------------------------------
 
 if (Test-Path -LiteralPath $ProjectHookDir) {
-    foreach ($f in (Get-ChildItem -LiteralPath $ProjectHookDir -Filter '*.ps1' -File)) {
+    foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $ProjectHookDir -Filter '*.ps1' -File)) {
         if (-not $registered.Contains($f.BaseName)) {
             $advisories.Add("'.claude/hooks/$($f.Name)' is registered in no settings file - dead hook")
         }

@@ -26,6 +26,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
@@ -79,7 +81,7 @@ function Get-Row([object]$Report, [string]$Gate) {
 }
 
 try {
-    if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+    if (Test-Path -LiteralPath $scratch) { Remove-FmsFileDoItem -Path $scratch -Permanent }
     [void](New-Item -ItemType Directory -Path $scratch -Force)
 
     # expensive-with-catches: 40 runs, 2 FAIL, 40 000 s total -> 20 000 s per finding.
@@ -213,7 +215,7 @@ Assert-That 'the frequency view still exits 0' ($frequency.Code -eq 0) "exit $($
 $absent = & $pwshExe -NoProfile -File $subject -Journal (Join-Path $scratch 'no-such-journal.jsonl') 2>&1
 Assert-That 'an absent journal is could-not-verify, not a finding' ([int]$LASTEXITCODE -eq 2) "exit $LASTEXITCODE"
 
-if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+if (Test-Path -LiteralPath $scratch) { Remove-FmsFileDoItem -Path $scratch -Permanent }
 
 Write-Host ""
 Write-Host "measure-gate-frequency.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

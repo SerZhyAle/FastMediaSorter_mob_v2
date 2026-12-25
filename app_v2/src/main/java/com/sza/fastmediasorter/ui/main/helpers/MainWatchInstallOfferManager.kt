@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.main.helpers
 
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.view.ViewTreeObserver
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
@@ -20,6 +21,7 @@ import com.sza.fastmediasorter.ui.common.support.SupportIntentFactory
 import com.sza.fastmediasorter.ui.wear.companion.helpers.WatchFaceNudgeManager
 import com.sza.fastmediasorter.util.launchBoundToHost
 import com.sza.fastmediasorter.util.showBoundToHost
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,9 +59,25 @@ class MainWatchInstallOfferManager(
             val alreadyShown = withContext(ioDispatcher) { prefs.getBoolean(KEY_OFFER_SHOWN, false) }
             if (alreadyShown) return@launch
             val offer = findOffer() ?: return@launch
+            awaitWindowFocus()
             activity.withResumed {
                 if (!prefs.getBoolean(KEY_OFFER_SHOWN, false)) show(offer)
             }
+        }
+    }
+
+    // Another dialog (the first-launch permission ask) holds the window focus while it is up, so
+    // waiting for focus keeps the offer from being stacked on top of it.
+    private suspend fun awaitWindowFocus() {
+        val decor = activity.window.decorView
+        if (decor.hasWindowFocus()) return
+        val focused = CompletableDeferred<Unit>()
+        val listener = ViewTreeObserver.OnWindowFocusChangeListener { if (it) focused.complete(Unit) }
+        decor.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+        try {
+            focused.await()
+        } finally {
+            decor.viewTreeObserver.removeOnWindowFocusChangeListener(listener)
         }
     }
 

@@ -40,6 +40,7 @@ internal object VrLaunchPlaylistFactory {
                 fileUriString = file.toLaunchUriString(),
                 mediaType = file.toVrMediaType(),
                 displayTitle = file.name,
+                sourcePath = file.path,
             )
         }
         return entries to index

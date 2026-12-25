@@ -1,12 +1,12 @@
 ---
-source_sha256: a2b91ea64fb112f5c0f8597263e084a752c7e3e4ef3a3c2851088cd96d63c98b
+source_sha256: 1d58e6b3a79deeff8d7c3ae06440fc31b420c2a71086842acfc5e6d8f477ad69
 layout: doc
 title: "Обмен медиа между вашими устройствами"
 description: "Фото, видео и музыка одного вашего устройства открываются на других ваших устройствах, буфер передаётся между ними, а трансляции идут вживую."
 category: "Обмен медиа"
 permalink: /docs/media-exchange-portal/index-ru.html
 ---
-<sub class="doc-stamp">26.12.06 06:22</sub>
+<sub class="doc-stamp">26.12.21 09:59</sub>
 
 <a id="обмен-медиа-между-вашими-устройствами"></a>
 # Ваши файлы на всех ваших устройствах
@@ -49,6 +49,12 @@ permalink: /docs/media-exchange-portal/index-ru.html
 - **ПК с Windows** - [STREAMS Player](https://serzhyale.github.io/StreamsPlayer/) воспроизводит живые трансляции с телефона или часов. [Руководство по обмену медиа в STREAMS Player](streamsplayer-ru.html).
 - **Телефон Android и часы Wear OS** - [StreamsPlayer](https://serzhyale.github.io/StreamsPlayer_Android/) воспроизводит живые трансляции и ведёт вещание с микрофона или камеры телефона и с микрофона часов.
 - **Браузер** - [FastMediaSorter for Web](https://serzhyale.github.io/FastMediaSorter_WEB/) подключается к той же учётной записи обмена как ещё одно устройство в браузере и использует тот же протокол обмена, что и установленные программы.
+
+<a id="filedo-commander-и-fms-a"></a>
+<a id="filedo-commander-и-fast-media-sorter"></a>
+## FileDO Commander и Fast Media Sorter
+
+[FileDO Commander](https://serzhyale.github.io/FileDO/commander/) - двухпанельный файловый менеджер, входящий в FileDO для Windows, а Fast Media Sorter & Organizer (Android) и Fast Media Sorter & Sharing (Windows) отвечают за просмотр медиа, раздачу папок и обмен между вашими устройствами. Вместе эти программы связывают ваши устройства и доступные на них файлы через домашнюю сеть, ваш собственный сервер обмена или Google Диск (о необязательных виртуальных дисках FileDO см. [Серверы Windows](windows-servers-ru.html)). В приложении Android также есть внешнее управление (по умолчанию выключено): устройство принимает команду, только если на нём включён приём команд и разрешены этот контроллер и тип команды. О программах и способах подключения читайте в [пошаговых инструкциях](#пошаговые-инструкции-по-сценариям).
 
 <a id="пошаговые-инструкции-по-сценариям"></a>
 ## Пошаговые инструкции по сценариям

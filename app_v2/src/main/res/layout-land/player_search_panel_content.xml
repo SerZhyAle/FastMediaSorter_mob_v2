@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.sza.fastmediasorter.ui.player.views.ReaderTopStrip xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/searchPanel"
     android:layout_width="0dp"
@@ -85,4 +85,4 @@
         android:scaleType="fitCenter"
         android:padding="@dimen/player_search_panel_padding"
         android:contentDescription="@string/close_search" />
-</LinearLayout>
+</com.sza.fastmediasorter.ui.player.views.ReaderTopStrip>

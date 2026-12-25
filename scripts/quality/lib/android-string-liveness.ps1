@@ -42,6 +42,8 @@
 
 Set-StrictMode -Version Latest
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 # 'string-array' precedes 'string' in the alternation on purpose: "string" followed by "-" is a word
 # boundary, so a leading `<string\b` alternative would claim `<string-array` and mislabel its kind.
 $script:AndroidResourceDeclarationPattern =
@@ -115,7 +117,7 @@ function Get-AndroidReferenceScanFiles {
         if (Test-Path -LiteralPath $candidate) { $roots.Add($candidate) }
     }
     $files = foreach ($root in $roots) {
-        Get-ChildItem -LiteralPath $root -Recurse -File -Include $script:AndroidReferenceScanExtensions -ErrorAction SilentlyContinue
+        Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Include $script:AndroidReferenceScanExtensions -ErrorAction SilentlyContinue
     }
     return @($files)
 }

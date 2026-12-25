@@ -65,8 +65,10 @@ class BrowseVrCinemaLaunchManager @Inject constructor(
      * Cold-launch the immersive player on [file] (video only). The use-case preflights XR
      * availability and URI locality; a non-local (network/cloud) URI resolves to Unavailable and
      * surfaces a short toast rather than opening the flat player.
+     *
+     * @param resourceId the resource whose stored playback order the session follows.
      */
-    fun launch(file: MediaFile, siblings: List<MediaFile> = emptyList()) {
+    fun launch(file: MediaFile, siblings: List<MediaFile> = emptyList(), resourceId: Long? = null) {
         val owner = context as? LifecycleOwner ?: return
 
         owner.lifecycleScope.launch {
@@ -79,6 +81,7 @@ class BrowseVrCinemaLaunchManager @Inject constructor(
                 mediaType = VrMediaType.VIDEO,
                 source = VrLaunchPoint.BROWSE_TILE,
                 snapshot = null,
+                resourceId = resourceId,
                 playlist = playlist,
                 playlistIndex = playlistIndex,
                 displayTitle = file.name,

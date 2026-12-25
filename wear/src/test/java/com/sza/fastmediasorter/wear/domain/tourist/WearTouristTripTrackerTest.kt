@@ -125,6 +125,37 @@ class WearTouristTripTrackerTest {
         assertNotNull(inner.touristTripValue)
     }
 
+    @Test
+    fun `the first reading after a gap only anchors the elevation`() = runTest {
+        val stored = WearTripSnapshot(
+            elevationSource = WearElevationSource.BAROMETER,
+            lastElevationMeters = 100.0,
+        )
+        val preferences = FakeWearPreferencesRepository().apply {
+            setTouristTrip(WearTripSnapshotCodec.encode(stored))
+        }
+        val tracker = WearTouristTripTracker(preferences)
+        tracker.ensureLoaded()
+
+        tracker.onElevation(198.0, WearElevationSource.BAROMETER, atMillis = T0 + STEP_MS)
+        tracker.onElevation(208.0, WearElevationSource.BAROMETER, atMillis = T0 + STEP_MS * 2)
+        tracker.onElevation(300.0, WearElevationSource.BAROMETER, atMillis = T0 + GAP_MS)
+
+        assertEquals(10.0, tracker.snapshot.value.gainMeters, DELTA)
+    }
+
+    @Test
+    fun `standing gps altitude noise is not climbing`() = runTest {
+        val tracker = WearTouristTripTracker(FakeWearPreferencesRepository())
+
+        tracker.onElevation(100.0, WearElevationSource.GPS, atMillis = T0 + STEP_MS, moving = false)
+        tracker.onElevation(198.0, WearElevationSource.GPS, atMillis = T0 + STEP_MS * 2, moving = false)
+        tracker.onElevation(186.0, WearElevationSource.GPS, atMillis = T0 + STEP_MS * 3, moving = false)
+
+        assertEquals(0.0, tracker.snapshot.value.gainMeters, DELTA)
+        assertEquals(0.0, tracker.snapshot.value.lossMeters, DELTA)
+    }
+
     /** Holds the first write on [gate]; every later write goes straight through. */
     private class GatedFirstWritePreferences(
         private val inner: FakeWearPreferencesRepository,
@@ -155,6 +186,8 @@ class WearTouristTripTrackerTest {
 
     private companion object {
         const val T0 = 1_000_000L
+        const val STEP_MS = 1_000L
+        const val GAP_MS = 60_000L
         const val PERSIST_MS = 15_000L
         const val DELTA = 0.001
     }

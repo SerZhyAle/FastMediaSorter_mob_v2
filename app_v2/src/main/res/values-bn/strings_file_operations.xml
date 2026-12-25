@@ -158,4 +158,13 @@
     <string name="addresource_connection_auth_failed">সার্ভার সাইন-ইন গ্রহণ করেনি। ব্যবহারকারীর নাম এবং পাসওয়ার্ড বা কী পরীক্ষা করুন।</string>
     <string name="addresource_connection_unreachable">সার্ভারে পৌঁছানো যাচ্ছে না। ঠিকানা ও পোর্ট পরীক্ষা করুন এবং দেখুন সার্ভার চালু আছে কি না।</string>
     <string name="addresource_connection_host_not_found">সার্ভারের নাম পাওয়া যায়নি। ঠিকানার বানান পরীক্ষা করুন।</string>
+    <string name="file_info_type_image">ছবি</string>
+    <string name="file_info_type_video">ভিডিও</string>
+    <string name="file_info_type_audio">অডিও</string>
+    <string name="file_info_type_text">টেক্সট</string>
+    <string name="file_info_type_archive">আর্কাইভ</string>
+    <string name="file_info_type_disk_image">ডিস্ক ইমেজ</string>
+    <string name="file_info_type_binary">অন্য ফাইল</string>
+    <string name="file_info_type_office">অফিস ডকুমেন্ট</string>
+    <string name="file_info_type_program">প্রোগ্রাম</string>
 </resources>

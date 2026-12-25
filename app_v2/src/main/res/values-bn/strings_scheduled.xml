@@ -35,8 +35,8 @@
     <string name="scheduled_ops_enabled">অপারেশন সক্রিয় করা হয়েছে</string>
     <string name="scheduled_ops_error_source_required">একটি উৎস নির্বাচন করুন</string>
     <string name="scheduled_ops_error_target_required">একটি গন্তব্য নির্বাচন করুন</string>
-    <string name="scheduled_ops_every_hours">প্রতি N ঘন্টায়</string>
-    <string name="scheduled_ops_every_minutes">প্রতি N মিনিটে</string>
+    <string name="scheduled_ops_hours_hint">ঘণ্টা</string>
+    <string name="scheduled_ops_minutes_hint">মিনিট</string>
     <string name="scheduled_ops_filter_all_files">সমস্ত ফাইল (মিডিয়া-বহির্ভূত ফাইল সহ)</string>
     <string name="scheduled_ops_filter_audio">অডিও</string>
     <string name="scheduled_ops_filter_documents">ডকুমেন্ট (পিডিএফ, ইপাব, টেক্সট, অফিস)</string>
@@ -57,9 +57,8 @@
     <string name="scheduled_ops_operation">অপারেশন</string>
     <string name="scheduled_ops_overwrite">বিদ্যমান ফাইলগুলি ওভাররাইট করুন</string>
     <string name="scheduled_ops_readonly_source">উৎসটি শুধুমাত্র পঠনযোগ্য।</string>
-    <string name="scheduled_ops_save">অপারেশন সংরক্ষণ করুন</string>
     <string name="scheduled_ops_schedule_accuracy_hint">নির্ভুলতা ডিভাইসের বিদ্যুৎ সাশ্রয় সেটিংসের উপর নির্ভর করে।</string>
-    <string name="scheduled_ops_section_title">সময়সূচী অনুযায়ী নির্ধারিত কার্যক্রম</string>
+    <string name="scheduled_ops_section_title">নির্ধারিত কার্যক্রম</string>
     <string name="scheduled_ops_silent_mode">বিজ্ঞপ্তি দমন করুন</string>
     <string name="scheduled_ops_source">উৎস</string>
     <string name="scheduled_ops_starting_from">শুরু হচ্ছে</string>
@@ -75,7 +74,7 @@
     <string name="scheduled_ops_toggle_hint">ব্যাকগ্রাউন্ডে কপি, মুভ, ডিলিট করুন।</string>
     <string name="scheduled_ops_notif_permission_title">নির্ধারিত কার্যক্রমের জন্য অনুমতি প্রয়োজন।</string>
     <string name="scheduled_ops_notif_permission_text">সমস্ত ফাইলে অ্যাক্সেস দিন যাতে ব্যাকগ্রাউন্ডে মুভ/ডিলিট অপারেশন মূল ফাইলগুলো মুছে ফেলতে পারে।</string>
-    <string name="scheduled_ops_screen_title">নির্ধারিত ফাইল কার্যক্রম</string>
+    <string name="scheduled_ops_screen_title">নির্ধারিত কার্যক্রম</string>
     <string name="scheduled_ops_action_run_all">সব এখন চালান</string>
     <string name="scheduled_ops_action_pause_all">সব বিরতি দিন</string>
     <string name="scheduled_ops_action_resume_all">সব পুনরায় চালু করুন</string>

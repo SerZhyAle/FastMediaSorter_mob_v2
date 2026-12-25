@@ -57,6 +57,8 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
 
     override fun setupViews() {
         setSupportActionBar(binding.toolbar)
+        // Three toolbar actions leave a narrow phone too little room for a long localized title on one line.
+        binding.toolbar.wrapTitle(TITLE_MAX_LINES)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         val sections = CollapsibleSectionsManager(this).also { manager ->
             manager.onAnyExpandedChanged = { binding.btnCollapseAllGroups.isVisible = it }
@@ -109,6 +111,7 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
         const val ACTION_OPEN_EXTERNAL_CONTROL = "com.sza.fastmediasorter.action.OPEN_EXTERNAL_CONTROL"
 
         private const val EXTRA_OPEN_CONTROLLERS = "open_controllers"
+        private const val TITLE_MAX_LINES = 2
 
         fun intent(context: Context, openControllers: Boolean = false): Intent =
             Intent(context, ExternalControlActivity::class.java).putExtra(EXTRA_OPEN_CONTROLLERS, openControllers)

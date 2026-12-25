@@ -37,7 +37,7 @@ $indexedPages = [System.Collections.Generic.List[object]]::new()
 $processedPageIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 
 if (Test-Path $docRoot) {
-    $htmlFiles = Get-ChildItem -Path $docRoot -Recurse -File -Filter *.html | Where-Object { $_.FullName -notmatch '[\\/](temp|design-system)[\\/]' -and $_.Name -notmatch '^sample-' }
+    $htmlFiles = Get-FmsFileDoChildItem -Path $docRoot -Recurse -File -Filter *.html | Where-Object { $_.FullName -notmatch '[\\/](temp|design-system)[\\/]' -and $_.Name -notmatch '^sample-' }
     
     foreach ($file in $htmlFiles) {
         $content = Get-Content $file.FullName -Raw
@@ -195,7 +195,7 @@ if ($Check) {
         }
     }
     if (Test-Path -LiteralPath $targetDir -PathType Container) {
-        Get-ChildItem -LiteralPath $targetDir -Filter 'search-pages-*.json' |
+        Get-FmsFileDoChildItem -LiteralPath $targetDir -Filter 'search-pages-*.json' -File |
             Where-Object { $_.Name -notin $names } |
             ForEach-Object { $drift.Add("Stale shard: $($_.Name)") }
     }
@@ -213,7 +213,7 @@ foreach ($name in $expectedFiles.Keys) {
 }
 # Remove only stale files owned by this generator, not arbitrary assets.
 $names = @($chunkManifest | ForEach-Object { $_.file })
-Get-ChildItem -LiteralPath $targetDir -Filter 'search-pages-*.json' | Where-Object { $_.Name -notin $names } | ForEach-Object { Remove-FileDoItem -Path $_.FullName -Permanent }
+Get-FmsFileDoChildItem -LiteralPath $targetDir -Filter 'search-pages-*.json' -File | Where-Object { $_.Name -notin $names } | ForEach-Object { Remove-FmsFileDoItem -Path $_.FullName -Permanent }
 [System.IO.File]::WriteAllText($targetOut, $json, [Text.UTF8Encoding]::new($false))
 Write-Host "generate-docs-search-index: Written search index ($($indexedPages.Count) pages) to $targetOut" -ForegroundColor Green
 exit 0

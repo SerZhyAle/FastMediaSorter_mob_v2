@@ -23,7 +23,7 @@ object InternalRouteCatalog {
      * routes with a runtime on/off toggle, e.g. the game) is used when the feature is compiled in but
      * disabled by a setting, so the tile opens the relevant setting instead of dead-launching (§6.1).
      *
-     * [captionRes] (S5068) is the wording a launcher desktop cell draws when [labelRes] cannot wrap into
+     * [captionRes] (S5068) is the wording a launcher cell or quick-launch tile draws when [labelRes] cannot wrap into
      * the cell's two caption lines. It stays null where the label already fits, so the shared label
      * remains the one wording; it must read as the route's whole name, because nothing else is spoken.
      */

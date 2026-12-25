@@ -26,6 +26,7 @@ import com.sza.fastmediasorter.domain.usecase.NetworkImageEditUseCase
 import com.sza.fastmediasorter.domain.usecase.SaveGifFirstFrameUseCase
 import com.sza.fastmediasorter.ui.dialog.FileOperationDestinationDialog
 import com.sza.fastmediasorter.ui.dialog.RenameDialog
+import com.sza.fastmediasorter.ui.player.helpers.SleepTimerManager
 import com.sza.fastmediasorter.ui.player.helpers.TextViewerManager
 import dagger.Lazy
 import kotlinx.coroutines.flow.first
@@ -405,9 +406,17 @@ class PlayerDialogHelper(
             },
             onCopySaved = dialogCallback::onImageCopySaved,
             initialPlan = initialPlan,
+            writeConsentManager = (activity as? com.sza.fastmediasorter.ui.player.contracts.PlayerActionHost)
+                ?.imageWriteConsentManager,
         )
         imageEditDialog = currentFile.path to dialog
         safeShow(dialog)
+    }
+
+    /** Dismisses the active image edit dialog after an external write-consent flow finishes. */
+    fun dismissImageEditDialog() {
+        imageEditDialog?.second?.takeIf { it.isShowing }?.dismiss()
+        imageEditDialog = null
     }
 
     /** Path and unsaved edits of the image editor while it is on screen, else null. */
@@ -518,14 +527,8 @@ class PlayerDialogHelper(
 
     fun showSleepTimerDialog() {
         val manager = sleepTimerManagerProvider?.invoke() ?: return
-        val options = com.sza.fastmediasorter.ui.player.helpers.SleepTimerManager.SLEEP_TIMER_OPTIONS
-        val labels = options.map { minutes ->
-            if (minutes >= 60) {
-                activity.getString(R.string.sleep_timer_hours, minutes / 60, minutes % 60)
-            } else {
-                activity.getString(R.string.sleep_timer_minutes, minutes)
-            }
-        }.toTypedArray()
+        val options = SleepTimerManager.SLEEP_TIMER_OPTIONS
+        val labels = options.map { SleepTimerManager.formatDuration(activity, it) }.toTypedArray()
         val items = if (manager.isSleepTimerActive) {
             arrayOf(activity.getString(R.string.sleep_timer_off)) + labels
         } else {

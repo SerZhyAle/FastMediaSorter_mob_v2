@@ -70,6 +70,8 @@ class TouristTileConfigAdapter(
             parent,
             false,
         )
+        // Collapse SettingsToggleRow's weighted text group so sibling tvTileLabel keeps its width.
+        binding.switchTileVisible.setHugsTextContent(true)
         return TileRowViewHolder(binding)
     }
 

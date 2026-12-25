@@ -38,7 +38,10 @@
     <item
         android:id="@+id/action_exchange_remove"
         android:title="@string/exchange_devices_menu_sign_out" />
-    <item
-        android:id="@+id/action_exchange_delete_account"
-        android:title="@string/exchange_devices_menu_delete_account" />
+    <!-- A group of its own draws a divider above the irreversible entry. -->
+    <group android:id="@+id/group_exchange_delete">
+        <item
+            android:id="@+id/action_exchange_delete_account"
+            android:title="@string/exchange_devices_menu_delete_account" />
+    </group>
 </menu>

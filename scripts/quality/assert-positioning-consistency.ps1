@@ -63,6 +63,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ($Help) {
     Get-Help $PSCommandPath
     exit 0
@@ -121,7 +123,7 @@ $landingDir = Join-Path $Root '_data/landing'
 $catalogPath = Join-Path $landingDir 'en.json'
 $landingFiles = @()
 if (Test-Path -LiteralPath $landingDir -PathType Container) {
-    $landingFiles = @(Get-ChildItem -LiteralPath $landingDir -Filter '*.json' -File | Where-Object Name -ne 'en.json' | Sort-Object Name)
+    $landingFiles = @(Get-FmsFileDoChildItem -LiteralPath $landingDir -Filter '*.json' -File | Where-Object Name -ne 'en.json' | Sort-Object Name)
 }
 if ($landingFiles.Count -gt 0) {
     if (-not (Test-Path -LiteralPath $catalogPath -PathType Leaf)) { Stop-CannotVerify 'landing source catalog not found: _data/landing/en.json' }

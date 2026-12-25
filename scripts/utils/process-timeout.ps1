@@ -21,6 +21,8 @@
     background job as it does at the top level.
 #>
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'spawn-handle-isolation.ps1')
 
 <#
@@ -84,7 +86,7 @@ function Invoke-ProcessWithTimeout {
         if (Test-Path -LiteralPath $f) {
             $text = Get-Content -LiteralPath $f -Raw -ErrorAction SilentlyContinue
             if ($text) { $out += $text }
-            Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $f -Permanent -IgnoreErrors
         }
     }
 

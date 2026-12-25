@@ -124,6 +124,7 @@ class DeviceProfilePresetApplier @Inject constructor(
             "cameraOcrOnly" -> settings.copy(cameraOcrOnly = raw.toBool())
             "enableSlideshowBackgroundMusic" -> settings.copy(enableSlideshowBackgroundMusic = raw.toBool())
             "playToEndInSlideshow" -> settings.copy(playToEndInSlideshow = raw.toBool())
+            "skipVideosInSlideshow" -> settings.copy(skipVideosInSlideshow = raw.toBool())
             "allowRename" -> settings.copy(allowRename = raw.toBool())
             "allowDelete" -> settings.copy(allowDelete = raw.toBool())
             "useTrash" -> settings.copy(useTrash = raw.toBool())
@@ -518,7 +519,6 @@ class DeviceProfilePresetApplier @Inject constructor(
             "ocrDefaultFontFamily" -> settings.copy(ocrDefaultFontFamily = raw.trim())
             "ocrEngineType" -> settings.copy(ocrEngineType = raw.trim())
             "paddleOcrModel" -> settings.copy(paddleOcrModel = raw.trim())
-            "vrRenderingMode" -> settings.copy(vrRenderingMode = raw.trim())
             "linkDownloadMaxResolution" -> settings.copy(linkDownloadMaxResolution = raw.trim())
             // S2571: no "language" branch. LocaleHelper owns the interface language, and applying it
             // means saveLanguage, which restarts the activity stack - unacceptable mid-onboarding,

@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Persistent unreachable-folder surface above the Browse list: expanded red alert until dismissed
+     or refreshed, collapsing into a quiet stale-list strip with Try again. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Expanded persistent red alert: stays visible until the user closes it or refreshes again. -->
+    <LinearLayout
+        android:id="@+id/layoutUnreachableAlert"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/error_color"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/padding_normal"
+        android:paddingTop="@dimen/padding_normal"
+        android:paddingBottom="@dimen/padding_small"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="@dimen/icon_size_small"
+                android:layout_height="@dimen/icon_size_small"
+                android:layout_marginEnd="@dimen/padding_small"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_error_outline"
+                app:tint="@color/white" />
+
+            <TextView
+                android:id="@+id/tvUnreachableAlertMessage"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Subtitle"
+                android:textColor="@color/white"
+                tools:text="Couldn't reach the shared folder on the PC." />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_small"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUnreachableAlertRetry"
+                style="@style/Widget.FastMediaSorter.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/focus_button_background"
+                android:nextFocusDown="@id/rvMediaFiles"
+                android:nextFocusRight="@id/btnUnreachableAlertClose"
+                android:nextFocusUp="@id/btnBack"
+                android:text="@string/retry"
+                android:textColor="@color/white" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUnreachableAlertClose"
+                style="@style/Widget.FastMediaSorter.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/focus_button_background"
+                android:nextFocusDown="@id/rvMediaFiles"
+                android:nextFocusLeft="@id/btnUnreachableAlertRetry"
+                android:nextFocusUp="@id/btnBack"
+                android:text="@string/close"
+                android:textColor="@color/white" />
+        </LinearLayout>
+
+        <!-- Separate Google Drive recovery advice, shown only when Drive recovery can actually help. -->
+        <LinearLayout
+            android:id="@+id/layoutUnreachableDriveAdvice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_small"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/item_divider_height"
+                android:alpha="0.35"
+                android:background="@color/white" />
+
+            <TextView
+                android:id="@+id/tvUnreachableDriveAdvice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/padding_small"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Subtitle"
+                android:textColor="@color/white"
+                tools:text="Sign in to Google Drive in Settings." />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnUnreachableDriveSignIn"
+                style="@style/Widget.FastMediaSorter.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/focus_button_background"
+                android:nextFocusDown="@id/rvMediaFiles"
+                android:nextFocusUp="@id/btnUnreachableAlertClose"
+                android:text="@string/browse_unreachable_drive_sign_in"
+                android:textColor="@color/white" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Quiet stale-list strip: shown after the red alert is closed (or on cached unreachable reopen). -->
+    <LinearLayout
+        android:id="@+id/layoutStaleListStrip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/colorSurfaceVariant"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/padding_normal"
+        android:paddingTop="@dimen/margin_small"
+        android:paddingEnd="@dimen/padding_small"
+        android:paddingBottom="@dimen/margin_small"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <ImageView
+            android:layout_width="@dimen/icon_size_small"
+            android:layout_height="@dimen/icon_size_small"
+            android:layout_marginEnd="@dimen/padding_small"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_error_outline"
+            app:tint="?attr/colorOnSurfaceVariant" />
+
+        <TextView
+            android:id="@+id/tvStaleListNotice"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:contentDescription="@string/browse_unreachable_details_cd"
+            android:focusable="true"
+            android:foreground="@drawable/focus_button_background"
+            android:nextFocusDown="@id/rvMediaFiles"
+            android:nextFocusRight="@id/btnStaleListRetry"
+            android:nextFocusUp="@id/btnBack"
+            android:paddingVertical="@dimen/margin_small"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Subtitle"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            tools:text="PC can't be reached - showing the list from your last visit" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStaleListRetry"
+            style="@style/Widget.FastMediaSorter.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="@drawable/focus_button_background"
+            android:nextFocusDown="@id/rvMediaFiles"
+            android:nextFocusLeft="@id/tvStaleListNotice"
+            android:nextFocusUp="@id/btnBack"
+            android:text="@string/retry" />
+    </LinearLayout>
+
+</LinearLayout>

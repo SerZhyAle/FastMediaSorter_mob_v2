@@ -23,7 +23,7 @@ Every resource list also has its own help page: press the `?` button or F1 insid
 
 ## Note: Feature Availability by Flavor
 
-Some features are only available in specific flavors. The table below is derived from [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md), which is generated from the build itself.
+Some features are only available in specific flavors. The table below is derived from [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md), which is generated from the build itself.
 
 | Feature | Standard | Lite | Photos | Legacy | VR / XR | noLegal | FOSS |
 |---------|----------|------|--------|--------|---------|---------|------|
@@ -1230,7 +1230,7 @@ Fast Media Sorter & Organizer runs on any Android TV box or set-top box (Xiaomi 
 
 **What you need:**
 
-- Android TV box running Android 8.0+ (Standard/Lite/Photos) or Android 6.0+ (Legacy flavor)
+- Android TV box running Android 8.0+ (Standard/Lite/Photos) or Android 7.0+ (Legacy flavor)
 - TV remote with D-pad, or a Bluetooth keyboard
 - Optional: home NAS (SMB), USB drive, or SD card with media
 

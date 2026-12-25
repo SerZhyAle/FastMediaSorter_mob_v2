@@ -152,6 +152,7 @@ class StreamsViewModelProjectionTest {
         every { atlasStore.atlasFile() } returns null
         val streamPinsRepository = mockk<WearStreamPinsRepository>(relaxed = true)
         every { streamPinsRepository.observeWatchPins() } returns MutableStateFlow(emptySet())
+        every { streamPinsRepository.observeWatchPinOrder() } returns MutableStateFlow(emptyList())
         every { streamPinsRepository.getWatchPins() } returns emptySet()
         val phonePins = mockk<WearPhonePinsRepository>()
         every { phonePins.observe() } returns MutableStateFlow(emptySet())

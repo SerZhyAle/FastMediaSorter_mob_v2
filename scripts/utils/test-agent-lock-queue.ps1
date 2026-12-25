@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Scenario check for the agent-lock queue: fairness, ticket retirement, liveness, compatibility.
 
@@ -39,6 +39,8 @@
 #>
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 . "$PSScriptRoot\agent-lock.ps1"
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -125,6 +127,7 @@ $sessionB = 'sandbox-session-B'
 # seconds after the victim's eviction. Judged live off the lock's own acquire time, so the case
 # checks the exemption rather than a stale-lock path.
 $thirdHolder = 'sandbox-session-third-holder'
+$missingTranscript = Join-Path $sandbox 'no-such-transcript\missing.jsonl'
 $failures = 0
 $passes = 0
 $skips = 0
@@ -163,9 +166,9 @@ function Reset-Sandbox {
     # next case as a live holder.
     foreach ($name in @('Build.Phone', 'Build.Wear', 'Code.Phone', 'Code.Wear', 'Code.Scripts', 'Build', 'Code')) {
         $lockPath = Join-Path $sandbox "temp/$($name.ToUpper()).LOCK"
-        if (Test-Path -LiteralPath $lockPath) { Remove-Item -LiteralPath $lockPath -Force }
+        if (Test-Path -LiteralPath $lockPath) { Remove-FmsFileDoItem -Path $lockPath -Permanent }
         $queueDir = Join-Path $sandbox "temp/$($name.ToUpper()).QUEUE"
-        if (Test-Path -LiteralPath $queueDir) { Get-ChildItem -LiteralPath $queueDir -Filter '*.json' | Remove-Item -Force }
+        if (Test-Path -LiteralPath $queueDir) { Remove-FmsFileDoItem -Path @(Get-FmsFileDoChildItem -LiteralPath $queueDir -Filter '*.json' -File | ForEach-Object FullName) -Permanent }
     }
 }
 
@@ -250,7 +253,7 @@ try {
     Reset-Sandbox
     $staleByTranscript = $timings.SessionStaleMinutes + 2
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-quiet' -AgeMinutes $staleByTranscript `
-            -HeartbeatAgeMinutes 0 -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $survivors = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'heartbeat survival: a quietly waiting ticket with a fresh lastSeenAt is not evicted' `
@@ -262,7 +265,7 @@ try {
     Reset-Sandbox
     $pastCeiling = $timings.TicketCeilingMinutes + 5
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-long-wait' -AgeMinutes $pastCeiling `
-            -HeartbeatAgeMinutes 0 -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $afterCeiling = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'live long-wait survival: a fresh heartbeat preserves a ticket past TicketCeilingMinutes' `
@@ -274,7 +277,7 @@ try {
     Reset-Sandbox
     $staleHeartbeat = $timings.SessionStaleMinutes + 2
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-abandoned' -AgeMinutes 1 `
-            -HeartbeatAgeMinutes $staleHeartbeat -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes $staleHeartbeat -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $afterStaleOwner = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'stale-owner eviction: an expired heartbeat removes a ticket before it blocks the queue' `
@@ -494,7 +497,7 @@ try {
     #      inspector about who is waiting.
     Reset-Sandbox
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-forfeiting' -AgeMinutes $forfeited `
-            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $afterForfeit = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'forfeit: a head granted its turn more than ReservationMinutes ago and never entered is dropped' `
@@ -505,7 +508,7 @@ try {
     #      so removing it there would hand the lock to a session that arrived later.
     Reset-Sandbox
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-just-granted' -AgeMinutes 1 `
-            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $withinReservation -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $withinReservation -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $insideWindow = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'forfeit boundary: a head still inside its reservation window is kept' `
@@ -518,7 +521,7 @@ try {
     Reset-Sandbox
     $longWait = $timings.TicketCeilingMinutes + 10
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-never-granted' -AgeMinutes $longWait `
-            -HeartbeatAgeMinutes 0 -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $neverGranted = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'forfeit boundary: a ticket with no turnGrantedAt is never dropped, however long it waits' `
@@ -529,7 +532,7 @@ try {
     #      delete the very turn it came to take.
     Reset-Sandbox
     [void](New-SyntheticTicket -Seq 1 -SessionId $sessionA -AgeMinutes $forfeited `
-            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $ownHead = @(Get-AgentLockQueue -Name $domain)
     Write-Verdict -Label 'forfeit safety: the caller own expired head is not dropped by its own sweep' `
@@ -541,7 +544,7 @@ try {
     #      other waiter got at the same moment, which is a race rather than a queue.
     Reset-Sandbox
     [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-forfeiting' -AgeMinutes $forfeited `
-            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+            -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath $missingTranscript)
     $env:CLAUDE_CODE_SESSION_ID = $sessionB
     $bTicket = New-AgentLockTicket -Name $domain -Reason 'B waits behind a forfeited head'
     $bTurn = Test-AgentLockTurn -Name $domain -Ticket $bTicket
@@ -584,7 +587,7 @@ try {
             exit 2
         }
         [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-victim' -AgeMinutes $forfeited `
-                -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+                -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath $missingTranscript)
         $env:CLAUDE_CODE_SESSION_ID = $sessionA
         $underForeignLock = @(Get-AgentLockQueue -Name $domain)
         Write-Verdict -Label 'held lock: an expired head is not forfeited while a third session holds the lock' `
@@ -598,9 +601,9 @@ try {
         $env:CLAUDE_CODE_SESSION_ID = $thirdHolder
         [void](Enter-AgentLock -Name $domain -Reason 'a third session holds it, never queued')
         [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-victim' -AgeMinutes $forfeited `
-                -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+                -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath $missingTranscript)
         [void](New-SyntheticTicket -Seq 2 -SessionId 'sandbox-session-behind' -AgeMinutes 2 `
-                -HeartbeatAgeMinutes 0 -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+                -HeartbeatAgeMinutes 0 -TranscriptPath $missingTranscript)
         $env:CLAUDE_CODE_SESSION_ID = $sessionA
         $bothKeepPlace = @(Get-AgentLockQueue -Name $domain)
         Write-Verdict -Label 'held lock: the head and the waiter behind it both keep their place' `
@@ -615,7 +618,7 @@ try {
         $env:CLAUDE_CODE_SESSION_ID = $thirdHolder
         [void](Enter-AgentLock -Name $domain -Reason 'a third session holds it, never queued')
         [void](New-SyntheticTicket -Seq 1 -SessionId 'sandbox-session-victim' -AgeMinutes $forfeited `
-                -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath 'Z:\no-such-transcript\missing.jsonl')
+                -HeartbeatAgeMinutes 0 -TurnGrantedMinutesAgo $forfeited -TranscriptPath $missingTranscript)
         $env:CLAUDE_CODE_SESSION_ID = $sessionA
         $observedHeld = Test-AgentLockTurn -Name $domain
         $env:CLAUDE_CODE_SESSION_ID = $thirdHolder
@@ -786,7 +789,7 @@ try {
     Reset-Sandbox
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $twoDomainTickets = New-AgentLockTicketSet -Name 'Code' -Reason 'S2403 case 35 intent'
-    Remove-Item -LiteralPath $twoDomainTickets['Code.Phone'].path -Force
+    Remove-FmsFileDoItem -Path $twoDomainTickets['Code.Phone'].path -Permanent
     $twoHandoffPath = Save-AgentLockTicketHandoff -Tickets $twoDomainTickets -Reason 'S2403 case 35 intent'
     $env:CLAUDE_CODE_SESSION_ID = $sessionB
     $partialAdopt = Read-AgentLockTicketHandoff -Path $twoHandoffPath -Domains @('Code.Phone', 'Code.Scripts')
@@ -884,7 +887,7 @@ finally {
 
 Write-Host ""
 if ($failures -eq 0) {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
     # S2421: the skip count rides in the green line rather than a separate one, because the summary
     # is the part that gets quoted - a run that observed three fewer behaviours must not be
     # quotable as if it had observed them all.

@@ -1306,4 +1306,23 @@
     <string name="wear_hiking_trip_distance_a11y">Дистанция похода %1$s</string>
     <string name="wear_hiking_no_fix_a11y">%1$s: место пока неизвестно. Нажмите, чтобы открыть Турист.</string>
     <string name="wear_hiking_no_reading_a11y">%1$s: данных пока нет. Нажмите, чтобы открыть Турист.</string>
+    <string name="wear_listen_close">Закрыть</string>
+    <string name="wear_marks_switch">Синхронизировать закреплённые и избранные каналы</string>
+    <string name="wear_marks_ask_server">Названия и адреса этих каналов, включая добавленные вами, хранятся на вашем сервере обмена и зашифрованы для ваших устройств. Владелец сервера видит только размер и время.</string>
+    <string name="wear_marks_ask_both">Канал, с которого вы сняли отметку, остаётся там без отметки, чтобы она исчезла и на других устройствах. Сам канал не удаляется. Канал, в адресе которого есть пароль или секретный код, остаётся на этом устройстве.</string>
+    <string name="wear_marks_turn_on">Включить</string>
+    <string name="wear_marks_delete_question">Удалить список этих часов из аккаунта?</string>
+    <string name="wear_marks_delete">Удалить</string>
+    <string name="wear_marks_keep">Оставить</string>
+    <string name="wear_marks_summary">Синхронизировано %1$s\nЗакреплённые: добавлено %2$d, убрано %3$d.\nИзбранные: добавлено %4$d, убрано %5$d.</string>
+    <string name="wear_marks_staying">Каналов остаётся только на этом устройстве: %1$d.</string>
+    <string name="wear_marks_newer_skipped">Изменения из более новой версии приложения пропущены. Обновите приложение здесь.</string>
+    <string name="wear_marks_reason_sign_in">Войдите в аккаунт снова.</string>
+    <string name="wear_marks_reason_offline">Нет соединения.</string>
+    <string name="wear_marks_reason_busy">Сервер занят. Повторите позже.</string>
+    <string name="wear_marks_reason_storage_full">В аккаунте не осталось места.</string>
+    <string name="wear_marks_reason_not_permitted">Этот аккаунт не разрешает участие этого устройства.</string>
+    <string name="wear_marks_reason_not_supported">Этот сервер не умеет синхронизировать отметки каналов.</string>
+    <string name="wear_marks_reason_too_long">Слишком много отмеченных каналов для синхронизации.</string>
+    <string name="wear_marks_reason_other">Что-то пошло не так. Повторите позже.</string>
 </resources>

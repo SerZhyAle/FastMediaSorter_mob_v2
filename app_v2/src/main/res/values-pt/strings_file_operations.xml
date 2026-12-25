@@ -158,4 +158,13 @@
     <string name="addresource_connection_auth_failed">O servidor não aceitou o login. Verifique o nome de usuário e a senha ou a chave.</string>
     <string name="addresource_connection_unreachable">Servidor inacessível. Verifique o endereço e a porta e se o servidor está ligado.</string>
     <string name="addresource_connection_host_not_found">Nome do servidor não encontrado. Verifique como o endereço está escrito.</string>
+    <string name="file_info_type_image">Imagem</string>
+    <string name="file_info_type_video">Vídeo</string>
+    <string name="file_info_type_audio">Áudio</string>
+    <string name="file_info_type_text">Texto</string>
+    <string name="file_info_type_archive">Arquivo compactado</string>
+    <string name="file_info_type_disk_image">Imagem de disco</string>
+    <string name="file_info_type_binary">Outro arquivo</string>
+    <string name="file_info_type_office">Documento do Office</string>
+    <string name="file_info_type_program">Programa</string>
 </resources>

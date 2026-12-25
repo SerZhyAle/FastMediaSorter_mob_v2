@@ -26,6 +26,7 @@ data class ClipTrimMetadata(
     val videoMimeType: String? = null,
     val audioMimeType: String? = null,
     val outputExtension: String,
+    val hasSubtitleTracks: Boolean = false,
 )
 
 data class ClipTrimSource(

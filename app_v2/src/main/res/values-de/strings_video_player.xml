@@ -75,7 +75,7 @@
     <string name="playback_control_no_balance">Mono-Audio - keine Kanäle zum Ausbalancieren</string>
     <string name="playback_control_balance_value">Balance: %1$s</string>
     <string name="playback_control_balance_description">Balance %1$d Prozent links, %2$d Prozent rechts</string>
-    <string name="player_file_grid">Miniaturansicht als Raster</string>
+    <string name="player_file_grid">Dateirasteransicht</string>
     <string name="player_file_list">Dateiliste</string>
     <string name="player_file_jump">Zur Datei springen</string>
     <string name="player_file_number_hint">Dateinummer (1..%1$d)</string>

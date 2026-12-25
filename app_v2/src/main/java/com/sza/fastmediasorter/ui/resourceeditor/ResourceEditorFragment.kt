@@ -13,6 +13,7 @@ import androidx.core.view.isVisible
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputLayout
@@ -28,6 +29,8 @@ import com.sza.fastmediasorter.domain.model.ResourceFieldKey
 import com.sza.fastmediasorter.domain.model.ResourceFormData
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.strategy.ResourceFieldSchema
+import com.sza.fastmediasorter.ui.addresource.helpers.CreatedResourcePinManager
+import com.sza.fastmediasorter.ui.addresource.helpers.CreatedResourcePlacementManager
 import com.sza.fastmediasorter.ui.common.ResourceProfileDialog
 import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
@@ -42,6 +45,7 @@ import com.sza.fastmediasorter.utils.PermissionChecker
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.widget.ResourceShortcutPinManager
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -55,9 +59,15 @@ class ResourceEditorFragment : Fragment() {
 
     @Inject lateinit var resourceShortcutPinManager: ResourceShortcutPinManager
 
+    @Inject lateinit var createdResourcePlacementManager: CreatedResourcePlacementManager
+
+    @Inject lateinit var createdResourcePinManager: CreatedResourcePinManager
+
     private var mode: ResourceEditorMode = ResourceEditorMode.CREATE
     private var resourceId: Long? = null
     private var resourceType: ResourceType? = null
+    private var pinShortcutOnCreate: Boolean = false
+    private var closingAfterSave: Boolean = false
     private val shownWarnings = mutableSetOf<ResourceEditorWarning>()
     private var credentialsDialogShown = false
     private var pendingSaveAfterPermissionGrant = false
@@ -93,6 +103,7 @@ class ResourceEditorFragment : Fragment() {
             mode = ResourceEditorMode.valueOf(it.getString(ARG_MODE, ResourceEditorMode.CREATE.name))
             resourceId = it.getLong(ARG_RESOURCE_ID, -1L).takeIf { id -> id != -1L }
             resourceType = it.getString(ARG_RESOURCE_TYPE)?.let { type -> ResourceType.valueOf(type) }
+            pinShortcutOnCreate = it.getBoolean(ARG_PIN_SHORTCUT_ON_CREATE, false)
         }
         savedInstanceState?.getStringArrayList(STATE_SHOWN_WARNINGS)?.forEach { name ->
             ResourceEditorWarning.entries.firstOrNull { it.name == name }?.let(shownWarnings::add)
@@ -160,8 +171,9 @@ class ResourceEditorFragment : Fragment() {
         updateToolbarTypeSubtitle(resourceType ?: ResourceType.LOCAL)
     }
 
-    private fun updateToolbarTypeSubtitle(type: ResourceType) {
-        val typeLabel = when (type) {
+    private fun updateToolbarTypeSubtitle(type: ResourceType, exchangeDeviceName: String? = null) {
+        val friendlyDevice = exchangeDeviceName?.takeIf { it.isNotBlank() }
+        val typeLabel = friendlyDevice ?: when (type) {
             ResourceType.LOCAL -> getString(R.string.resource_type_local)
             ResourceType.SMB -> getString(R.string.resource_type_smb)
             ResourceType.SFTP -> getString(R.string.resource_type_sftp)
@@ -253,22 +265,22 @@ class ResourceEditorFragment : Fragment() {
         }
 
         // Scanning & behavior checkboxes
-        binding.cbScanSubdirectories.setOnCheckedChangeListener { _, isChecked ->
+        binding.cbScanSubdirectories.setOnCheckedChangeListener { isChecked ->
             viewModel.onFieldChanged(ResourceFieldKey.SCAN_SUBDIRECTORIES, isChecked)
         }
 
-        binding.cbAllFiles.setOnCheckedChangeListener { _, isChecked ->
+        binding.cbAllFiles.setOnCheckedChangeListener { isChecked ->
             viewModel.onFieldChanged(ResourceFieldKey.ALL_FILES, isChecked)
         }
 
-        binding.cbDisableThumbnails.setOnCheckedChangeListener { _, isChecked ->
+        binding.cbDisableThumbnails.setOnCheckedChangeListener { isChecked ->
             viewModel.onFieldChanged(ResourceFieldKey.DISABLE_THUMBNAILS, isChecked)
         }
-        binding.cbShowHiddenFiles.setOnCheckedChangeListener { _, isChecked ->
+        binding.cbShowHiddenFiles.setOnCheckedChangeListener { isChecked ->
             viewModel.onFieldChanged(ResourceFieldKey.SHOW_HIDDEN_FILES, isChecked)
         }
 
-        binding.cbShowSubfoldersAsItems.setOnCheckedChangeListener { _, isChecked ->
+        binding.cbShowSubfoldersAsItems.setOnCheckedChangeListener { isChecked ->
             viewModel.onFieldChanged(ResourceFieldKey.SHOW_SUBFOLDERS_AS_ITEMS, isChecked)
         }
 
@@ -574,8 +586,8 @@ class ResourceEditorFragment : Fragment() {
     }
 
     private fun renderFormData(formData: ResourceFormData) {
-        // Always keep toolbar subtitle in sync with type
-        updateToolbarTypeSubtitle(formData.type)
+        // Always keep toolbar subtitle in sync with type (or friendly exchange device name)
+        updateToolbarTypeSubtitle(formData.type, formData.exchangeDeviceName)
 
         if (binding.etName.text.toString() != formData.name) {
             binding.etName.setText(formData.name)
@@ -658,31 +670,31 @@ class ResourceEditorFragment : Fragment() {
         binding.cbShowHiddenFiles.isChecked = formData.showHiddenFiles
         binding.cbShowSubfoldersAsItems.isChecked = formData.showSubfoldersAsItems
         binding.cbRememberFileList.isChecked = formData.rememberFileList
-        binding.cbScanSubdirectories.setOnCheckedChangeListener { _, isChecked ->
+        binding.cbScanSubdirectories.setOnCheckedChangeListener { isChecked ->
             viewModel.onFieldChanged(
                 ResourceFieldKey.SCAN_SUBDIRECTORIES,
                 isChecked
             )
         }
-        binding.cbAllFiles.setOnCheckedChangeListener { _, isChecked ->
+        binding.cbAllFiles.setOnCheckedChangeListener { isChecked ->
             viewModel.onFieldChanged(
                 ResourceFieldKey.ALL_FILES,
                 isChecked
             )
         }
-        binding.cbDisableThumbnails.setOnCheckedChangeListener { _, isChecked ->
+        binding.cbDisableThumbnails.setOnCheckedChangeListener { isChecked ->
             viewModel.onFieldChanged(
                 ResourceFieldKey.DISABLE_THUMBNAILS,
                 isChecked
             )
         }
-        binding.cbShowHiddenFiles.setOnCheckedChangeListener { _, isChecked ->
+        binding.cbShowHiddenFiles.setOnCheckedChangeListener { isChecked ->
             viewModel.onFieldChanged(
                 ResourceFieldKey.SHOW_HIDDEN_FILES,
                 isChecked
             )
         }
-        binding.cbShowSubfoldersAsItems.setOnCheckedChangeListener { _, isChecked ->
+        binding.cbShowSubfoldersAsItems.setOnCheckedChangeListener { isChecked ->
             viewModel.onFieldChanged(
                 ResourceFieldKey.SHOW_SUBFOLDERS_AS_ITEMS,
                 isChecked
@@ -952,11 +964,34 @@ class ResourceEditorFragment : Fragment() {
                     Snackbar.make(binding.root, message, Snackbar.LENGTH_SHORT).show()
                 }
                 is ResourceEditorUiEvent.Saved -> {
-                    Snackbar.make(binding.root, getString(R.string.resource_saved), Snackbar.LENGTH_SHORT).show()
-                    requireActivity().setResult(android.app.Activity.RESULT_OK)
-                    requireActivity().finish()
+                    handleSaved(event.resourceId)
                 }
             }
+        }
+    }
+
+    private fun handleSaved(savedResourceId: Long) {
+        if (closingAfterSave) return
+        closingAfterSave = true
+        val hostActivity = requireActivity()
+        Toast.makeText(hostActivity, getString(R.string.resource_saved), Toast.LENGTH_SHORT).show()
+        if (mode == ResourceEditorMode.EDIT) {
+            hostActivity.setResult(android.app.Activity.RESULT_OK)
+            hostActivity.finish()
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val pinMessage = createdResourcePlacementManager.completeResourceCreation(
+                context = hostActivity,
+                resourceIds = listOf(savedResourceId),
+                pinShortcutOnCreate = pinShortcutOnCreate,
+                pinManager = createdResourcePinManager,
+            )
+            if (pinMessage != null) {
+                Toast.makeText(hostActivity, pinMessage, Toast.LENGTH_LONG).show()
+            }
+            hostActivity.setResult(android.app.Activity.RESULT_OK)
+            hostActivity.finish()
         }
     }
 
@@ -981,18 +1016,23 @@ class ResourceEditorFragment : Fragment() {
         private const val ARG_MODE = "mode"
         private const val ARG_RESOURCE_ID = "resource_id"
         private const val ARG_RESOURCE_TYPE = "resource_type"
+        private const val ARG_PIN_SHORTCUT_ON_CREATE = "pin_shortcut_on_create"
         private const val STATE_SHOWN_WARNINGS = "shown_warnings"
 
         fun newInstance(
             mode: ResourceEditorMode,
             resourceType: ResourceType? = null,
-            resourceId: Long? = null
+            resourceId: Long? = null,
+            pinShortcutOnCreate: Boolean = false,
         ): ResourceEditorFragment {
             return ResourceEditorFragment().apply {
                 arguments = Bundle().apply {
                     putString(ARG_MODE, mode.name)
                     resourceId?.let { putLong(ARG_RESOURCE_ID, it) }
                     resourceType?.let { putString(ARG_RESOURCE_TYPE, it.name) }
+                    if (pinShortcutOnCreate) {
+                        putBoolean(ARG_PIN_SHORTCUT_ON_CREATE, true)
+                    }
                 }
             }
         }

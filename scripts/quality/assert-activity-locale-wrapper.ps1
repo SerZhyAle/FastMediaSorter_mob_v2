@@ -43,6 +43,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $srcRoot = Join-Path $repoRoot 'app_v2/src'
 $baselinePath = Join-Path $PSScriptRoot 'activity-locale-wrapper-baseline.txt'
@@ -101,7 +103,7 @@ if ($ChangedFiles) {
         ForEach-Object { Join-Path $repoRoot $_ } |
         Where-Object { Test-Path -LiteralPath $_ }
 } else {
-    $candidates = Get-ChildItem -LiteralPath $srcRoot -Recurse -Filter '*.kt' -File |
+    $candidates = Get-FmsFileDoChildItem -LiteralPath $srcRoot -Recurse -Filter '*.kt' -File |
         ForEach-Object { $_.FullName } |
         Where-Object { Test-InScope (($_.Substring($repoRoot.Length + 1)) -replace '\\', '/') }
 }

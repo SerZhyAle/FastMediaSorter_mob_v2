@@ -164,8 +164,9 @@ class TouchZoneGestureManager(
                 Timber.d("TOUCH_DEBUG: imageTouchGestureDetector.onSingleTapConfirmed - FIRED! x=${e.x.toInt()}, y=${e.y.toInt()}")
                 val currentFile = viewModel.state.value.currentFile
                 val state = viewModel.state.value
-                // CRITICAL: During photo slideshow, always use fullscreen mode (9 zones) even if command panel is enabled
-                val isInFullscreenMode = !state.showCommandPanel || state.isPhotoSlideshowActive
+                // Fullscreen mode follows command-panel visibility; starting a photo slideshow
+                // already calls enterFullscreenMode(), while revealing the panel switches to 3-zone nav.
+                val isInFullscreenMode = !state.showCommandPanel
                 val isImage = currentFile?.type == MediaType.IMAGE || currentFile?.type == MediaType.GIF
                 
                 Timber.d("SingleTap: pos=(${e.x.toInt()},${e.y.toInt()}), duration=${e.eventTime - e.downTime}ms, image=$isImage, fullscreen=$isInFullscreenMode, slideshow=${state.isSlideShowActive}")
@@ -345,8 +346,9 @@ class TouchZoneGestureManager(
      */
     fun handleImageSingleTap(e: MotionEvent): Boolean {
         val currentFile = viewModel.state.value.currentFile
-        // The command panel is hidden during a photo show, so its 3-zone map must not apply either.
-        val isInFullscreenMode = !viewModel.state.value.showCommandPanel || viewModel.state.value.isPhotoSlideshowActive
+        // Fullscreen mode follows command-panel visibility so an explicitly opened command panel
+        // uses its 3-zone navigation map even while a photo slideshow stays active.
+        val isInFullscreenMode = !viewModel.state.value.showCommandPanel
         val isImage = currentFile?.type == MediaType.IMAGE || currentFile?.type == MediaType.GIF
 
         Timber.d("handleImageSingleTap: pos=(${e.x.toInt()},${e.y.toInt()}), image=$isImage, fullscreen=$isInFullscreenMode")
@@ -579,16 +581,18 @@ class TouchZoneGestureManager(
         )
 
         val isThreeZoneFallback = zoneMap == TouchZoneMap.REG_3100 || zoneMap == TouchZoneMap.REG_375
+        var isThreeZoneImageCenterTap = false
         val action = if (isThreeZoneFallback) {
-            // S0620: fullscreen 3-zone fallback (grid off) - left-edge band opens the command
-            // panel so file operations stay reachable by touch. Respect the reserved bottom
-            // area for video (REG-375 = top 75%) the same way TouchZoneDetector does.
+            // S0620: fullscreen 3-zone layout (grid off) - center toggles controls on images and
+            // left-edge band keeps controls reachable on video. Respect the reserved bottom area
+            // for video (REG-375 = top 75%) the same way TouchZoneDetector does.
             val config = TouchZoneConfig.getConfiguration(zoneMap)
             val effectiveHeight = (screenHeight * config.heightPercent).toInt()
             if (y > effectiveHeight) {
                 TouchZoneAction.NONE
             } else {
                 val xFraction = (x / screenWidth).coerceIn(0f, 1f)
+                isThreeZoneImageCenterTap = TouchZoneConfig.isThreeZoneImageCenterTap(xFraction, zoneMap)
                 TouchZoneConfig.get3ZoneFullscreenTapAction(xFraction, zoneMap)
             }
         } else {
@@ -600,16 +604,20 @@ class TouchZoneGestureManager(
         val actionDesc = TouchZoneConfig.getActionDescription(action)
         Timber.d("9-zone: $actionDesc, pos=($x,$y)")
         
-        // During a photo show the centre pauses instead of opening Move, and the side zones keep the
-        // show running (MEDIA-VIEWER 1 rule 5); the slideshow zone is the toggle itself, so it must not
-        // be stopped first - stopping and then toggling restarted the flag without its timer.
+        // During a photo show the centre pauses instead of opening Move or controls, and the side
+        // zones keep the show running (MEDIA-VIEWER 1 rule 5); the slideshow zone is the toggle
+        // itself, so it must not be stopped first - stopping and then toggling restarted the flag.
         val photoShow = viewModel.state.value.isPhotoSlideshowActive
-        if (photoShow && (action == TouchZoneAction.MOVE || action == TouchZoneAction.PHOTOVIEW_GESTURE)) {
+        val isCenterPauseTap = action == TouchZoneAction.MOVE ||
+            action == TouchZoneAction.PHOTOVIEW_GESTURE ||
+            isThreeZoneImageCenterTap
+        if (photoShow && isCenterPauseTap) {
             callback.onSlideshowCenterTap()
             return
         }
         val keepsShow = action == TouchZoneAction.NEXT || action == TouchZoneAction.PREVIOUS ||
-            action == TouchZoneAction.SLIDESHOW || action == TouchZoneAction.NONE
+            action == TouchZoneAction.SLIDESHOW || action == TouchZoneAction.COMMAND_PANEL ||
+            action == TouchZoneAction.NONE
         if (!keepsShow && viewModel.state.value.isSlideShowActive) {
             callback.onStopSlideshow()
         }

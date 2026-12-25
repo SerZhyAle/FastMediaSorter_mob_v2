@@ -131,5 +131,10 @@ data class ResourceEntity(
     // S5115, SOURCE-PIN 0.1 rule 3: protected state stored apart from accessPin.
     // defaultValue="0" matches MIGRATION_64_65.
     @ColumnInfo(name = "pin_required", defaultValue = "0")
-    val pinRequired: Boolean = false
+    val pinRequired: Boolean = false,
+
+    // FMSAND-5755: friendly peer device name (e.g. "SZAMEDIA") persisted from the exchange directory so Browse,
+    // Resource Editor, and resource cards do not fall back to raw sftp:// URLs or protocol labels.
+    @ColumnInfo(name = "exchange_device_name", defaultValue = "NULL")
+    val exchangeDeviceName: String? = null
 )

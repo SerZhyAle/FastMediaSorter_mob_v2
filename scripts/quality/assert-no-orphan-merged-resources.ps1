@@ -83,7 +83,7 @@ if (-not (Test-Path -LiteralPath $mergedRoot)) {
 }
 
 $resRoots = @(
-    Get-ChildItem -LiteralPath (Join-Path $modulePath 'src') -Directory -ErrorAction SilentlyContinue |
+    Get-FmsFileDoChildItem -LiteralPath (Join-Path $modulePath 'src') -Directory -ErrorAction SilentlyContinue |
         ForEach-Object { Join-Path $_.FullName 'res' } |
         Where-Object { Test-Path -LiteralPath $_ }
 )
@@ -112,8 +112,8 @@ function Test-IsGenerated {
 
 $orphans = [System.Collections.Generic.List[object]]::new()
 
-foreach ($variantDir in (Get-ChildItem -LiteralPath $mergedRoot -Directory)) {
-    foreach ($flat in (Get-ChildItem -LiteralPath $variantDir.FullName -Recurse -Filter '*.flat' -ErrorAction SilentlyContinue)) {
+foreach ($variantDir in (Get-FmsFileDoChildItem -LiteralPath $mergedRoot -Directory)) {
+    foreach ($flat in (Get-FmsFileDoChildItem -LiteralPath $variantDir.FullName -Recurse -Filter '*.flat' -ErrorAction SilentlyContinue -File)) {
         $name = $flat.Name -replace '\.flat$', ''
         $split = $name.IndexOf('_')
         if ($split -lt 1) { continue }
@@ -161,7 +161,7 @@ if (-not $Quiet) {
 
 if ($Fix) {
     foreach ($orphan in $orphans) {
-        Remove-FileDoItem -Path $orphan.Path -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $orphan.Path -Permanent -IgnoreErrors
     }
     # The merge state lists the artifacts it wrote, so it goes with them - a state that still names a
     # deleted artifact is what makes the next incremental merge inconsistent rather than corrective.
@@ -173,7 +173,7 @@ if ($Fix) {
         $packageTask = $orphan.MergeTask -replace '^merge', 'package'
         foreach ($task in @($orphan.MergeTask, $packageTask)) {
             $stateDir = Join-Path $incremental (Join-Path $orphan.Variant $task)
-            Remove-FileDoItem -Path $stateDir -Permanent -IgnoreErrors
+            Remove-FmsFileDoItem -Path $stateDir -Permanent -IgnoreErrors
         }
     }
     Write-Host "assert-no-orphan-merged-resources: removed $($orphans.Count) artifact(s) and the incremental merge state - rebuild to re-merge." -ForegroundColor Yellow

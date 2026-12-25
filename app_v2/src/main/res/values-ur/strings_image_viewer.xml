@@ -22,7 +22,7 @@
     <string name="image_resolution_label">ریزولیوشن: %1$dx%2$d</string>
     <string name="image_scroll_too_fast">براہ کرم تھوڑا سا سست کریں۔</string>
     <string name="image_size_limit">تصویر کے سائز کی حد</string>
-    <string name="image_size_limits">تصویر کے سائز کی حد (MB)</string>
+    <string name="image_size_limits">تصویر کے سائز کی حد (KB)</string>
     <string name="images">امیجز</string>
     <string name="images_i">تصاویر (I)</string>
     <string name="gif_animations">GIF متحرک تصاویر</string>

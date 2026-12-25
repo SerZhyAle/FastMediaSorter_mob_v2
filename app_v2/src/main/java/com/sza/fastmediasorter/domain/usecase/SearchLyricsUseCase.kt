@@ -62,18 +62,15 @@ class SearchLyricsUseCase @Inject constructor(
             //   Cyrillic: Musixmatch first (international), then Genius; AZLyrics skipped (ASCII-only)
             //   Latin:    AZLyrics first (fastest), then Musixmatch, then Genius
             // Dead sources removed: Lyrics.ovh (502), Megalyrics (became WordPress blog, no lyrics)
-            val sources: List<Pair<String, suspend (String) -> String?>> = if (isCyrillic) {
-                listOf(
-                    "Musixmatch" to { query -> searchMusixmatch(query) },
-                    "Genius" to { query -> searchGeniusApi(query) }
-                )
-            } else {
-                listOf(
-                    "AZLyrics" to { query -> searchAZLyrics(query) },
-                    "Musixmatch" to { query -> searchMusixmatch(query) },
-                    "Genius" to { query -> searchGeniusApi(query) }
-                )
-            }
+            val sources = buildSources(
+                filename = mediaFile.name,
+                artist = artist,
+                title = title,
+                resolvedArtist = filteredResolvedArtist,
+                resolvedTitle = filteredResolvedTitle,
+                dirArtist = dirArtist,
+                isCyrillic = isCyrillic
+            )
             
             var lastError: Throwable? = null
             
@@ -518,7 +515,11 @@ class SearchLyricsUseCase @Inject constructor(
     // NOTE: searchLyricsOvhApi removed - api.lyrics.ovh returns 502 permanently (server dead since 2024).
     
     /** Search Genius API and scrape lyrics from the returned song page. */
-    private suspend fun searchGeniusApi(query: String): String? = withContext(Dispatchers.IO) {
+    private suspend fun searchGeniusApi(
+        query: String,
+        expectedArtist: String? = null,
+        expectedTitle: String? = null
+    ): String? = withContext(Dispatchers.IO) {
         try {
             val searchQuery = URLEncoder.encode(query, "UTF-8")
             val searchUrl = "https://genius.com/api/search/multi?q=$searchQuery"
@@ -535,21 +536,18 @@ class SearchLyricsUseCase @Inject constructor(
                 
                 val responseBody = response.body?.string() ?: return@withContext null
 
-                // Pick a real song hit, not the first link: multi-search also returns artist pages
-                // (/artists/..) and annotated articles, which previously matched and produced
-                // garbage "lyrics". Genius song pages always end in "-lyrics".
+                // Pick the first real song hit (-lyrics) that matches expected artist and title.
+                // Multi-search also returns artist pages (/artists/..), articles, and loosely
+                // similar songs that previously produced unrelated lyrics.
                 val urlRegex = """"url"\s*:\s*"(https://genius\.com/[^"]+)"""".toRegex()
                 val songUrl = urlRegex.findAll(responseBody)
                     .map { it.groupValues[1] }
-                    .firstOrNull { it.endsWith("-lyrics") }
+                    .firstOrNull { url ->
+                        url.endsWith("-lyrics") &&
+                            isRelevantGeniusMatch(query, url, expectedArtist, expectedTitle)
+                    }
                 if (songUrl == null) {
-                    Timber.d("Genius API: no song (-lyrics) URL found in response for '$query'")
-                    return@withContext null
-                }
-
-                // Guard against an unrelated top hit: the song slug must share a token with the query.
-                if (!isRelevantGeniusMatch(query, songUrl)) {
-                    Timber.d("Genius API: '$songUrl' not relevant to query '$query', skipping")
+                    Timber.d("Genius API: no relevant song (-lyrics) URL found for '$query'")
                     return@withContext null
                 }
 
@@ -595,12 +593,7 @@ class SearchLyricsUseCase @Inject constructor(
                     sb.append(container.text().replace("\\n", "\n"))
                 }
                 val rawLyrics = sb.toString().trim()
-                val lyrics = rawLyrics
-                    .replace(Regex("^\\d+\\s+Contributors.*", RegexOption.IGNORE_CASE), "")
-                    .replace(Regex("^Translations.*", RegexOption.IGNORE_CASE), "")
-                    .replace(Regex("^.*Lyrics\\s*$", RegexOption.MULTILINE), "") // Remove title lines like "Song Name Lyrics"
-                    .replace(Regex("^[\\s\\S]*?Lyrics\\s*\\n", RegexOption.IGNORE_CASE), "") // Aggressive cleanup: remove everything up to "Lyrics" line if header persists
-                    .trim()
+                val lyrics = cleanGeniusLyrics(rawLyrics)
                 
                 Timber.d("Genius extracted lyrics length: ${lyrics.length}, first 200 chars: ${lyrics.take(200)}")
                 lyrics.takeIf { it.length > 50 }
@@ -685,25 +678,87 @@ class SearchLyricsUseCase @Inject constructor(
         }
     }
 
+    private fun buildSources(
+        filename: String,
+        artist: String?,
+        title: String?,
+        resolvedArtist: String?,
+        resolvedTitle: String?,
+        dirArtist: String?,
+        isCyrillic: Boolean
+    ): List<Pair<String, suspend (String) -> String?>> {
+        val (filenameArtist, filenameTitle) = parseFilename(filename)
+        val expectedArtist = normalizeText(
+            listOfNotNull(resolvedArtist, artist, filenameArtist, dirArtist)
+                .firstOrNull { it.isNotBlank() }
+        )
+        val expectedTitle = normalizeText(
+            listOfNotNull(resolvedTitle, title, filenameTitle)
+                .firstOrNull { it.isNotBlank() }
+        )
+        val musixmatch: Pair<String, suspend (String) -> String?> =
+            "Musixmatch" to { query -> searchMusixmatch(query) }
+        val genius: Pair<String, suspend (String) -> String?> =
+            "Genius" to { query -> searchGeniusApi(query, expectedArtist, expectedTitle) }
+        return if (isCyrillic) {
+            listOf(musixmatch, genius)
+        } else {
+            listOf("AZLyrics" to { query -> searchAZLyrics(query) }, musixmatch, genius)
+        }
+    }
+
     /**
-     * True when the Genius song slug shares a meaningful token with the query, i.e. the top hit is
-     * plausibly the requested song. Latin-only check: queries with no ASCII token (e.g. Cyrillic)
+     * True when the Genius song slug matches the expected artist (when known) and title using
+     * whole-word token matching. Latin-only check: values with no ASCII token (e.g. Cyrillic)
      * cannot be matched against the transliterated slug, so they pass through unvalidated.
      */
-    private fun isRelevantGeniusMatch(query: String, songUrl: String): Boolean {
-        val slug = songUrl.substringAfterLast('/').lowercase()
-        val tokens = query.lowercase()
+    internal fun isRelevantGeniusMatch(
+        query: String,
+        songUrl: String,
+        expectedArtist: String? = null,
+        expectedTitle: String? = null
+    ): Boolean {
+        val slugTokens = songUrl.substringAfterLast('/')
+            .lowercase()
+            .removeSuffix("-lyrics")
+            .split(Regex("[^a-z0-9]+"))
+            .filter { it.isNotEmpty() }
+            .toSet()
+        val artistTokens = asciiMatchTokens(expectedArtist)
+        val titleTokens = asciiMatchTokens(expectedTitle)
+        return when {
+            artistTokens.isNotEmpty() || titleTokens.isNotEmpty() ->
+                (artistTokens.isEmpty() || slugTokens.containsAll(artistTokens)) &&
+                    (titleTokens.isEmpty() || slugTokens.containsAll(titleTokens))
+            else -> {
+                val queryTokens = asciiMatchTokens(query)
+                queryTokens.isEmpty() || slugTokens.containsAll(queryTokens)
+            }
+        }
+    }
+
+    /** Strip Genius page chrome (singular/plural Contributor header, Translations, title lines). */
+    internal fun cleanGeniusLyrics(rawLyrics: String): String =
+        rawLyrics
+            .trim()
+            .replace(GENIUS_CONTRIBUTOR_HEADER_WITH_LYRICS, "")
+            .replace(GENIUS_CONTRIBUTOR_HEADER_LINE, "")
+            .replace(GENIUS_TRANSLATIONS_LINE, "")
+            .replace(GENIUS_TRAILING_LYRICS_TITLE_LINE, "")
+            .trim()
+
+    private fun asciiMatchTokens(text: String?): List<String> =
+        text.orEmpty()
+            .lowercase()
             .replace(Regex("[^a-z0-9\\s]"), " ")
             .split(Regex("\\s+"))
-            .filter { it.length >= 4 && it !in GENIUS_STOP_TOKENS }
-        if (tokens.isEmpty()) return true
-        return tokens.any { slug.contains(it) }
-    }
+            .filter { it.length >= MIN_MATCH_TOKEN_LENGTH && it !in GENIUS_STOP_TOKENS }
 
     // NOTE: searchMegalyrics removed - megalyrics.ru migrated to WordPress blog, no longer serves lyrics (March 2026).
 
     private companion object {
         const val LYRICS_TEMP_PREFIX = "lyrics_tags_"
+        const val MIN_MATCH_TOKEN_LENGTH = 2
 
         /** Generic library/storage folders that must never be treated as an artist. */
         val GENERIC_FOLDER_NAMES = setOf(
@@ -715,6 +770,25 @@ class SearchLyricsUseCase @Inject constructor(
         )
 
         /** Query words that carry no artist/title signal for the Genius relevance check. */
-        val GENIUS_STOP_TOKENS = setOf("lyrics", "document", "official", "audio", "video", "track")
+        val GENIUS_STOP_TOKENS = setOf("lyrics", "document", "official", "audio", "video", "track", "the")
+
+        // When Genius header and first verse share one line (e.g. "1 Contributor Foo Lyrics [Chorus]"),
+        // drop only up to "Lyrics" first so the verse survives.
+        val GENIUS_CONTRIBUTOR_HEADER_WITH_LYRICS = Regex(
+            "^\\s*\\d+\\s+Contributors?\\b[\\s\\S]*?\\bLyrics\\b\\s*",
+            RegexOption.IGNORE_CASE
+        )
+        val GENIUS_CONTRIBUTOR_HEADER_LINE = Regex(
+            "^\\s*\\d+\\s+Contributors?\\b[^\\n]*",
+            RegexOption.IGNORE_CASE
+        )
+        val GENIUS_TRANSLATIONS_LINE = Regex(
+            "^\\s*Translations\\b[^\\n]*",
+            RegexOption.IGNORE_CASE
+        )
+        val GENIUS_TRAILING_LYRICS_TITLE_LINE = Regex(
+            "^.*\\bLyrics\\s*$",
+            RegexOption.MULTILINE
+        )
     }
 }

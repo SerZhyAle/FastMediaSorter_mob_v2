@@ -20,6 +20,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:pass = 0
 $script:fail = 0
 
@@ -49,7 +51,7 @@ $packageDir = Join-Path $fixtureRoot $packageRelative
 $registry = Join-Path $fixtureRoot 'registry.txt'
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
+    if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
     foreach ($sub in @('worker', 'ui/browse/managers', 'domain/usecase')) {
         New-Item -ItemType Directory -Path (Join-Path $packageDir $sub) -Force | Out-Null
     }
@@ -245,7 +247,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixtureRoot -Permanent -IgnoreErrors
 }
 
 Write-Host "AssertMutationProducerRegistration.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

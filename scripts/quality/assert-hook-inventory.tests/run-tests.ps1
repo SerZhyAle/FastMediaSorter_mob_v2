@@ -17,6 +17,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-hook-inventory.ps1')).Path
 $passed = 0
 $failed = 0
@@ -221,7 +223,7 @@ function Invoke-Case {
             Write-Host "        output:   $($text.Trim())"
         }
     } finally {
-        Remove-Item -LiteralPath $fx.Root -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $fx.Root -Permanent -IgnoreErrors
     }
 }
 

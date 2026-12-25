@@ -7,12 +7,12 @@
     <string name="exchange_devices_empty">ابھی کوئی تبادلہ سرور نہیں۔ اپنے تمام آلات کے وسائل اور نشریات دیکھنے کے لیے ایک شامل کریں۔</string>
     <string name="exchange_devices_add_server">سرور شامل کریں</string>
     <string name="exchange_devices_card_login">لاگ ان: %1$s</string>
-    <string name="exchange_devices_outgoing">جانے والا</string>
+    <string name="exchange_devices_outgoing">اشاعتی سرور</string>
     <string name="exchange_devices_status_checking">کنکشن جانچا جا رہا ہے..</string>
     <string name="exchange_devices_status_online">منسلک، آلات: %1$d</string>
     <string name="exchange_devices_card_menu">سرور کے لیے مزید اعمال</string>
     <string name="exchange_devices_menu_edit_address">پتہ تبدیل کریں</string>
-    <string name="exchange_devices_menu_make_outgoing">جانے والا بنائیں</string>
+    <string name="exchange_devices_menu_make_outgoing">اشاعت کے لیے استعمال کریں</string>
     <string name="exchange_devices_menu_connect_watch">گھڑی منسلک کریں</string>
     <string name="exchange_devices_menu_share">سرور آگے بھیجیں</string>
     <string name="exchange_devices_menu_auto_attach">سب کچھ خودکار طور پر جوڑیں</string>
@@ -64,9 +64,9 @@
     <string name="exchange_devices_removed_locally">اس فون پر سرور ہٹا دیا گیا۔ سرور تک رسائی نہیں ہو سکی، اس لیے جب تک کوئی دوسرا آلہ اس کی رسائی واپس نہیں لیتا، یہ فون اکاؤنٹ کے آلات کی فہرست میں رہے گا۔</string>
     <string name="exchange_devices_share_message">یہ کوڈ اسکین کریں یا متن دوسرے آلے پر بھیجیں۔ اس میں سرور کا پتہ اور اس کی تصدیقی معلومات ہوتی ہیں، آپ کا لاگ ان یا پاس ورڈ کبھی نہیں۔</string>
     <string name="exchange_devices_share_send">بھیجیں</string>
-    <string name="exchange_devices_share_unavailable">اس سرور کا پتہ کوڈ کی شکل میں آگے نہیں بھیجا جا سکتا</string>
+    <string name="exchange_devices_share_unavailable">اس سرور کا پتہ کوڈ کے طور پر شیئر نہیں کیا جا سکتا</string>
     <string name="exchange_devices_qr_description">تبادلہ سرور کا کنکشن کوڈ</string>
-    <string name="exchange_devices_outgoing_done">%1$s اب جانے والا سرور ہے</string>
+    <string name="exchange_devices_outgoing_done">%1$s اب اشاعت کے لیے استعمال ہوتا ہے</string>
     <string name="exchange_devices_left_locally">پچھلے سرور تک رسائی نہیں ہو سکی۔ اس فون پر اشاعت رک گئی ہے؛ شیئر وہاں کچھ دیر تک فہرست میں رہ سکتا ہے۔</string>
     <string name="exchange_devices_watch_progress">گھڑی منسلک کی جا رہی ہے..</string>
     <string name="exchange_devices_watch_enrolled">گھڑی اکاؤنٹ میں شامل ہو گئی</string>
@@ -89,10 +89,10 @@
     <string name="exchange_signin_fingerprint_absent">آپ کا فون سرور کی خودکار جانچ کرے گا۔</string>
     <string name="exchange_signin_refused">یہ سرور کا متن نہیں ہے۔ متن چیک کریں اور دوبارہ کوشش کریں۔</string>
     <string name="add_resource_my_devices">میرے آلات سے</string>
-    <string name="add_resource_my_devices_description">وہ وسائل جو آپ کے دوسرے آلات آپ کے تبادلہ سرور یا Google Drive کے ذریعے شائع کرتے ہیں</string>
-    <string name="exchange_directory_attach">جوڑیں</string>
-    <string name="exchange_directory_attach_all">فہرست کے سب جوڑیں</string>
-    <string name="exchange_directory_empty">آپ کے دوسرے آلات نے ابھی کوئی وسائل شائع نہیں کیے</string>
+    <string name="add_resource_my_devices_description">آپ کے دوسرے کمپیوٹرز، فونز اور ٹیبلیٹس کے شیئر کردہ فولڈرز</string>
+    <string name="exchange_directory_attach">منسلک کریں</string>
+    <string name="exchange_directory_attach_all">سب منسلک کریں</string>
+    <string name="exchange_directory_empty">آپ کے دوسرے آلات نے ابھی تک کوئی فولڈر شیئر نہیں کیا</string>
     <string name="exchange_directory_some_unreachable">آپ کے کچھ سرورز تک اس وقت رسائی نہیں ہو رہی، اس لیے فہرست نامکمل ہو سکتی ہے</string>
     <string name="exchange_directory_resource_attached">جڑا ہوا</string>
     <string name="exchange_directory_resource_offline">آلہ آف لائن ہے</string>
@@ -102,7 +102,7 @@
     <string name="exchange_directory_unavailable">اس وقت دستیاب نہیں</string>
     <string name="exchange_directory_attached_result">جوڑے گئے: %1$d</string>
     <string name="exchange_directory_attach_failed">جوڑے نہیں جا سکے: %1$d</string>
-    <string name="exchange_directory_nothing_selected">جوڑنے کے لیے وسائل نشان زد کریں</string>
+    <string name="exchange_directory_nothing_selected">منسلک کرنے کے لیے فولڈرز منتخب کریں</string>
     <string name="streams_section_device_broadcasts">میرے آلات کی نشریات</string>
     <string name="streams_device_broadcasts_loading">نشریات تلاش کی جا رہی ہیں..</string>
     <string name="streams_device_broadcasts_empty">آپ کے دوسرے آلات اس وقت نشر نہیں کر رہے</string>
@@ -454,4 +454,8 @@
     <string name="exchange_failure_not_found_schedule">دوسرے آلے میں یہ شیڈول یا یہ فولڈر موجود نہیں ہے۔</string>
     <string name="exchange_failure_pin_required_schedule">اس شیڈول کا ایک فولڈر ایسے PIN سے مقفل ہے جسے دوسرا آلہ محفوظ نہیں رکھتا۔ اس آلے پر فولڈر ایک بار کھولیں اور وہیں PIN درج کریں۔</string>
     <string name="exchange_failure_timeout_schedule">دوسرے آلے نے وقت پر جواب نہیں دیا۔ اگر وہ تصدیق کا انتظار کر رہا ہے تو اس آلے پر تصدیق کریں۔</string>
+    <string name="exchange_directory_waiting_keys">آپ کے دوسرے آلات کی طرف سے اس آلے کو رسائی دیے جانے کا انتظار ہے..</string>
+    <string name="exchange_directory_resource_waiting_keys">دوسرے آلے سے رسائی کا انتظار ہے..</string>
+    <string name="exchange_directory_include_subfolders">ذیلی فولڈرز شامل کریں</string>
+    <string name="exchange_directory_similar_folder_hint">فولڈر کا راستہ: %1$s</string>
 </resources>

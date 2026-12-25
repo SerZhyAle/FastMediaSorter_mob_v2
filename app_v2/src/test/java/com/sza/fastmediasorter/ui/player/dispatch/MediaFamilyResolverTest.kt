@@ -44,5 +44,8 @@ class MediaFamilyResolverTest {
         assertNull(MediaFamilyResolver.resolve("application/zip", "test.zip"))
         assertNull(MediaFamilyResolver.resolve("application/octet-stream", "test.bin"))
         assertNull(MediaFamilyResolver.resolve(null, "test.unknown"))
+        assertNull(MediaFamilyResolver.resolve("audio/wav", "test.wav"))
+        assertNull(MediaFamilyResolver.resolve("audio/x-wav", "test.wav"))
+        assertNull(MediaFamilyResolver.resolve("audio/*", "test.wav"))
     }
 }

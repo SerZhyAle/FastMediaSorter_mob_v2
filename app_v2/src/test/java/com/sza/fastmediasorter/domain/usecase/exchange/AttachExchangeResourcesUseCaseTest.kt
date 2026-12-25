@@ -77,6 +77,7 @@ class AttachExchangeResourcesUseCaseTest {
 
         assertEquals(1, result.attached)
         val made = resources.resources.single()
+        assertEquals(listOf(made.id), result.createdResourceIds)
         assertEquals(ResourceType.SFTP, made.type)
         assertEquals("sftp://192.168.1.5:2222/Photos", made.path)
         assertTrue(made.scanSubdirectories)
@@ -307,6 +308,7 @@ class AttachExchangeResourcesUseCaseTest {
 
         assertEquals(1, result.attached)
         val made = resources.resources.single()
+        assertEquals(listOf(made.id), result.createdResourceIds)
         val tunnelHost = SftpTunnelAddress.host(SHARE_ID, entry.host)
         assertEquals("sftp://$tunnelHost:${entry.port}/Photos", made.path)
         assertTrue(made.altAccessPaths.isEmpty())
@@ -338,9 +340,50 @@ class AttachExchangeResourcesUseCaseTest {
 
         assertEquals(1, result.attached)
         val made = resources.resources.single()
+        assertEquals(listOf(made.id), result.createdResourceIds)
         val tunnelHost = SftpTunnelAddress.host(SHARE_ID, entry.host)
         assertEquals("sftp://$tunnelHost:${entry.port}/", made.path)
         coVerify { credentials.saveSftpCredentials(tunnelHost, entry.port, "fms", "secret", null) }
+    }
+
+    @Test
+    fun `attach with includeSubfolders false disables subfolder scanning and listing`() = runTest {
+        val result = useCase.attach(listingOf(record("r13")).devices.single().resources, includeSubfolders = false)
+
+        assertEquals(1, result.attached)
+        val made = resources.resources.single()
+        assertTrue(!made.scanSubdirectories)
+        assertTrue(!made.showSubfoldersAsItems)
+    }
+
+    @Test
+    fun `attach persists deviceName and sync backfills null exchangeDeviceName`() = runTest {
+        val device = SftpRendezvousDevice(
+            deviceId = "pc",
+            deviceName = "SZAMEDIA",
+            product = "fms-windows",
+            productVersion = null,
+            platform = "windows",
+            roles = emptyList(),
+            presence = SftpRendezvousDevice.PRESENCE_ONLINE,
+            updatedAtMs = 0L,
+            writtenAtMs = 0L,
+            ttlSeconds = 0L,
+        )
+        val listing = ExchangeDirectoryRules.listing(
+            listOf(ExchangeDirectorySource(entry.identity, listOf(device), listOf(record("r14")), emptyList())),
+            null,
+            setOf(entry.deviceId),
+            emptySet(),
+        )
+
+        useCase.attach(listing.devices.single().resources)
+        val created = resources.resources.single()
+        assertEquals("SZAMEDIA", created.exchangeDeviceName)
+
+        resources.setResources(listOf(created.copy(exchangeDeviceName = null)))
+        useCase.sync(listing)
+        assertEquals("SZAMEDIA", resources.resources.single().exchangeDeviceName)
     }
 
     private fun protectedRecord(id: String) =

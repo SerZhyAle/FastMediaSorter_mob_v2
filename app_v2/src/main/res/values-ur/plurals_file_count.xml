@@ -8,4 +8,8 @@
     <plurals name="delete_n_files_confirm_plural"><item quantity="one">%1$d فائل حذف کریں؟ یہ عمل واپس نہیں ہو سکتا۔</item><item quantity="other">%1$d فائلیں حذف کریں؟ یہ عمل واپس نہیں ہو سکتا۔</item></plurals>
     <plurals name="copied_n_files_plural"><item quantity="one">%1$d فائل کاپی ہو گئی۔</item><item quantity="other">%1$d فائلیں کاپی ہو گئیں۔</item></plurals>
     <plurals name="deleted_n_files_plural"><item quantity="one">%1$d فائل حذف ہو گئی۔</item><item quantity="other">%1$d فائلیں حذف ہو گئیں۔</item></plurals>
+    <plurals name="msg_copy_success_count_plural">
+        <item quantity="one">%1$d فائلیں %2$s میں کاپی ہو گئیں۔</item>
+        <item quantity="other">%1$d فائلیں %2$s میں کاپی ہو گئیں۔</item>
+    </plurals>
 </resources>

@@ -66,6 +66,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $buildFile = if ($BuildFile) { $BuildFile } else { Join-Path $repoRoot 'app_v2\build.gradle.kts' }
 $srcRoot = Join-Path $repoRoot 'app_v2\src'
@@ -210,7 +212,13 @@ $nonQualifierAnnotations = [System.Collections.Generic.HashSet[string]]::new(
 # Key: source set name -> set of simple type names it provides through a single (non-multibound)
 # @Provides / @Binds.
 $providedBy = @{}
-$sourceSetDirs = Get-ChildItem -LiteralPath $srcRoot -Directory -ErrorAction SilentlyContinue
+$sourceSetDirs = Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory -ErrorAction SilentlyContinue
+
+# One listing for every source set; each file is handed back to its set by the root it sits under.
+$javaRoots = @(foreach ($dir in $sourceSetDirs) { $r = Join-Path $dir.FullName 'java'; if (Test-Path -LiteralPath $r) { $r } })
+$sourceFiles = @(if ($javaRoots.Count -gt 0) {
+        Get-FmsFileDoChildItem -LiteralPath $javaRoots -Recurse -Filter '*.kt' -File -ErrorAction SilentlyContinue
+    })
 
 foreach ($dir in $sourceSetDirs) {
     $javaRoot = Join-Path $dir.FullName 'java'
@@ -219,7 +227,8 @@ foreach ($dir in $sourceSetDirs) {
 
     # Pre-filter to the files that carry a binding annotation at all. Reading every .kt under
     # app_v2/src cost 5.6 s, a third of the whole fast batch, to look at a few hundred module files.
-    $candidateFiles = @(Get-ChildItem -LiteralPath $javaRoot -Recurse -Filter '*.kt' -File -ErrorAction SilentlyContinue |
+    $prefix = $javaRoot + '\'
+    $candidateFiles = @($sourceFiles | Where-Object { $_.FullName.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) } |
         Select-String -Pattern '^\s*@(Provides|Binds)\b' -List | Select-Object -ExpandProperty Path)
 
     foreach ($filePath in $candidateFiles) {
@@ -261,7 +270,7 @@ foreach ($dir in $sourceSetDirs) {
 # --- 4. Types src/main injects unconditionally ----------------------------------------------------
 $injectedInMain = [System.Collections.Generic.HashSet[string]]::new()
 $mainJava = Join-Path $srcRoot 'main\java'
-$mainCandidates = @(Get-ChildItem -LiteralPath $mainJava -Recurse -Filter '*.kt' -File -ErrorAction SilentlyContinue |
+$mainCandidates = @(Get-FmsFileDoChildItem -LiteralPath $mainJava -Recurse -Filter '*.kt' -File -ErrorAction SilentlyContinue |
     Select-String -Pattern '@Inject\b' -List | Select-Object -ExpandProperty Path)
 
 foreach ($filePath in $mainCandidates) {

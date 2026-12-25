@@ -137,7 +137,7 @@
     <string name="setting_confirm_delete_desc">Запрашивать подтверждение перед удалением файлов</string>
     <string name="setting_confirm_delete_player_desc">Запрашивать подтверждение перед удалением файлов в плеере</string>
     <string name="setting_confirm_move_desc">Запрашивать подтверждение перед перемещением файлов</string>
-    <string name="setting_crop_images_to_fullscreen_desc">Заполняет весь экран, но обрезая края изображения</string>
+    <string name="setting_crop_images_to_fullscreen_desc">Заполняет весь экран, обрезая края изображения</string>
     <string name="setting_default_grid_mode_desc">Браузер файлов открывается в режиме сетки вместо списка</string>
     <string name="setting_default_remember_file_list_desc">Кэшировать списки файлов локально для ускорения загрузки новых ресурсов</string>
     <string name="setting_detailed_errors_desc">Показывать полные детали ошибок вместо упрощённых сообщений</string>
@@ -180,7 +180,7 @@
     <string name="setting_show_video_thumbnails_desc">Создаёт превью-кадры для видеофайлов в браузере файлов</string>
     <string name="setting_skip_camera_filename_dialog">Не спрашивать имя файла для результата съёмки</string>
     <string name="setting_skip_camera_filename_dialog_summary">Использовать имя по времени съёмки без диалога</string>
-    <string name="setting_slideshow_background_music_desc">Список аудио во время просмотра (выбираешь изображения - слушаешь аудио)</string>
+    <string name="setting_slideshow_background_music_desc">Тихо воспроизводить фоновую музыку во время слайд-шоу из фото</string>
     <string name="setting_small_controls_desc">Уменьшает кнопки управления внизу плеера для экономии места</string>
     <string name="setting_support_audio_desc">Воспроизведение MP3, FLAC, AAC, OGG и других аудиоформатов</string>
     <string name="setting_support_epub_desc">Читает EPUB-книги с закладками и оглавлением</string>
@@ -306,4 +306,8 @@
     <string name="setting_video_recording_destination_default_camera">По умолчанию: если текущий ресурс недоступен, папка камеры устройства</string>
     <string name="setting_translation_desc_without_ocr">Переводит текст в документах и книгах. Перевод с камеры на этом устройстве недоступен.</string>
     <string name="settings_category_statistics_logs">Статистика и логи</string>
+    <string name="skip_videos_in_slideshow">Пропускать видео во время слайдшоу</string>
+    <string name="setting_skip_videos_in_slideshow_desc">Автоматически пропускать видеозаписи при переходе в слайдшоу</string>
+    <string name="settings_category_sorting_slideshow_summary">Порядок, интервал и музыка слайд-шоу</string>
+    <string name="background_audio_group_summary">Продолжать звук при свёрнутом приложении</string>
 </resources>

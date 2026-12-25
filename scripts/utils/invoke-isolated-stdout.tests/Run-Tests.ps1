@@ -49,6 +49,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $helper = Join-Path $repoRoot 'scripts\utils\invoke-isolated-stdout.ps1'
 if (-not (Test-Path -LiteralPath $helper)) {
@@ -57,7 +59,7 @@ if (-not (Test-Path -LiteralPath $helper)) {
 }
 
 $scratch = Join-Path $repoRoot 'temp\S2412\tests-scratch'
-if (Test-Path -LiteralPath $scratch) { Remove-Item -LiteralPath $scratch -Recurse -Force }
+if (Test-Path -LiteralPath $scratch) { Remove-FmsFileDoItem -Path $scratch -Permanent }
 New-Item -ItemType Directory -Path $scratch -Force | Out-Null
 
 $pwshExe = (Get-Process -Id $PID).Path
@@ -246,7 +248,7 @@ exit 0
 }
 finally {
     if (Test-Path -LiteralPath $scratch) {
-        Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $scratch -Permanent -IgnoreErrors
     }
 }
 

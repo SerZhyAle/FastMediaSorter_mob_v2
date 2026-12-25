@@ -52,7 +52,7 @@ class TouristHikeSummaryActivity : BaseActivity<ActivityTouristHikeSummaryBindin
         binding.toolbar.setUpNavigation(this)
         HelpToolbarEntryManager.install(binding.toolbar, this, getHelpSurfaceId(), null)
         val valueFormatter = TouristTileValueFormatter(this, quantityFormatter) { unitSystemProvider.value }
-        renderer = TouristHikeTextRenderer(this, valueFormatter, quantityFormatter)
+        renderer = TouristHikeTextRenderer(this, valueFormatter)
         dialogs = TouristHikeDialogsManager(this)
         binding.btnShareHike.setOnClickListener { currentHike()?.let(::share) }
         binding.btnSaveHikeFile.setOnClickListener { currentHike()?.let(::saveToFile) }
@@ -100,8 +100,13 @@ class TouristHikeSummaryActivity : BaseActivity<ActivityTouristHikeSummaryBindin
     }
 
     private fun saveToFile(hike: TouristHike) {
-        // A fixed label: the walk title is free text, and the file namer does not clean path characters.
-        textExportManager.export(renderer.toText(hike), EXPORT_LABEL, R.string.tourist_hike_export_failed)
+        // The namer does not clean path characters, so the title is reduced to a safe label here.
+        val label = hike.title.replace(UNSAFE_LABEL_CHARS, "").trim().replace(' ', '-').take(LABEL_MAX_LENGTH)
+        textExportManager.export(
+            renderer.toText(hike),
+            label.ifEmpty { EXPORT_LABEL_FALLBACK },
+            R.string.tourist_hike_export_failed,
+        )
     }
 
     override fun onDestroy() {
@@ -111,7 +116,9 @@ class TouristHikeSummaryActivity : BaseActivity<ActivityTouristHikeSummaryBindin
 
     companion object {
         const val EXTRA_HIKE_ID = "com.sza.fastmediasorter.extra.TOURIST_HIKE_ID"
-        private const val EXPORT_LABEL = "hike"
+        private const val EXPORT_LABEL_FALLBACK = "hike"
+        private const val LABEL_MAX_LENGTH = 40
+        private val UNSAFE_LABEL_CHARS = Regex("[^\\p{L}\\p{N} -]")
 
         fun createIntent(context: Context, hikeId: String): Intent =
             Intent(context, TouristHikeSummaryActivity::class.java).putExtra(EXTRA_HIKE_ID, hikeId)

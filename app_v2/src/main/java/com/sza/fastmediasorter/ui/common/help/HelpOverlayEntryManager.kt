@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import androidx.appcompat.widget.AppCompatImageButton
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.FragmentActivity
@@ -52,7 +53,7 @@ class HelpOverlayEntryManager(
                 setImageResource(R.drawable.ic_help_outline)
                 imageTintList = ColorStateList.valueOf(Color.WHITE)
                 contentDescription = activity.getString(R.string.help)
-                tooltipText = contentDescription
+                TooltipCompat.setTooltipText(this, contentDescription)
                 isFocusable = true
                 isClickable = true
                 setPadding(dp(ICON_PADDING_DP), dp(ICON_PADDING_DP), dp(ICON_PADDING_DP), dp(ICON_PADDING_DP))

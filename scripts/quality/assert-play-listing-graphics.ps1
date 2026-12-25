@@ -129,13 +129,13 @@ foreach ($set in $mirrorSets) {
         if (Test-Path -LiteralPath $full) {
             $parentDir = Split-Path -Parent $full
             if (-not $dirHashCache.ContainsKey($parentDir)) {
-                $dirHashCache[$parentDir] = Get-FileDoDirSha256Map -Path $parentDir -Upper
+                $dirHashCache[$parentDir] = Get-FmsFileDoDirSha256Map -Path $parentDir -Upper
             }
             $absKey = [IO.Path]::GetFullPath($full)
             $fileHash = if ($dirHashCache[$parentDir].ContainsKey($absKey)) {
                 $dirHashCache[$parentDir][$absKey]
             } else {
-                Get-FileDoSha256 -Path $full -Upper
+                Get-FmsFileDoSha256 -Path $full -Upper
             }
             $present += [pscustomobject]@{
                 Path = $relative

@@ -74,6 +74,7 @@ class PlayerUiStateCoordinator(
 
         fun getUseTouchZones(): Boolean
         fun isCurrentAnimatedContent(): Boolean = false
+        fun isInPipMode(): Boolean = false
 
         fun displayImage(path: String)
         fun playVideo(path: String)
@@ -103,7 +104,6 @@ class PlayerUiStateCoordinator(
         fun startSlideshow(intervalSeconds: Int)
         fun getLatestState(): PlayerViewModel.PlayerState
         fun enterAudioSlideshowPhotoModeIfNeeded()
-        fun updateTouchZonesHelpButtonVisibility(visible: Boolean)
 
         /** Called after a new file is displayed and panel visibility is set. */
         fun onFilenameOverlayFileShown(type: MediaType)
@@ -298,37 +298,15 @@ class PlayerUiStateCoordinator(
         previousIsPaused = state.isPaused
 
         val canShowControlsOverlay = !callback.getUseTouchZones() || callback.isCurrentAnimatedContent()
-        val shouldShowControls = !state.showCommandPanel && state.showControls && canShowControlsOverlay
+        val shouldShowControls =
+            !callback.isInPipMode() && !state.showCommandPanel && state.showControls && canShowControlsOverlay
         binding.controlsOverlay.isVisible = shouldShowControls
 
-        val currentFile = state.currentFile
         syncTouchZonesOverlay(state, callback.getCurrentSettings())
 
         callback.updatePlayPauseButton()
         callback.updateSlideShowButton()
         callback.updateVolumeButtonsVisibility()
-
-        // Touch Zones Help button (?) - visible for first 3 IMAGE/GIF files since app launch.
-        // Counter resets on process death (in-memory only).
-        val isImageGif = currentFile != null &&
-            (currentFile.type == MediaType.IMAGE || currentFile.type == MediaType.GIF)
-        // A running slideshow draws its countdown in the same top-end corner, so the button stays
-        // hidden there and those views do not use up the hint quota.
-        val isFullscreenTouchZone = !state.showCommandPanel && callback.getUseTouchZones() &&
-            !state.isSlideShowActive
-
-        if (isFullscreenTouchZone && isImageGif) {
-            val path = currentFile!!.path
-            if (path != lastTrackedFilePath) {
-                lastTrackedFilePath = path
-                imageViewCount++
-                Timber.d("TouchZonesHelpButton: imageViewCount=$imageViewCount (max=$touchZonesHelpMaxViews)")
-            }
-        }
-
-        val showTouchZonesHelpButton = isFullscreenTouchZone && isImageGif &&
-            imageViewCount <= touchZonesHelpMaxViews
-        callback.updateTouchZonesHelpButtonVisibility(showTouchZonesHelpButton)
 
         // Note: updateAudioTouchZonesVisibility() is invoked inside updatePanelVisibility()
     }
@@ -363,25 +341,5 @@ class PlayerUiStateCoordinator(
                     currentFile?.type, isFullscreen = true, nineZoneGridEnabled = true
                 )
         }
-    }
-
-    /**
-     * Determine the current hint type based on latest state (for manual help button trigger).
-     * S0620: pass the live grid flag so the manual help overlay matches the active layout.
-     */
-    fun getCurrentHintType(
-        state: PlayerViewModel.PlayerState,
-        nineZoneGridEnabled: Boolean
-    ): TouchZoneHintType? {
-        return determineTouchZoneHintType(state.showCommandPanel, state.currentFile, nineZoneGridEnabled)
-    }
-
-    companion object {
-        // S4910: process lifetime. The coordinator is rebuilt on every player open, so instance
-        // fields restarted the "first images since app launch" counter each time.
-        /** Counts distinct IMAGE/GIF files shown since app launch. Resets on process death. */
-        private var imageViewCount = 0
-        private var lastTrackedFilePath: String? = null
-        private const val touchZonesHelpMaxViews = 2
     }
 }

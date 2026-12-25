@@ -143,7 +143,7 @@
                 android:paddingHorizontal="12dp"
                 android:text="@string/playback_control_tab_hue"
                 android:textAllCaps="false"
-                app:icon="@drawable/ic_settings"
+                app:icon="@drawable/ic_color_palette"
                 app:iconGravity="textStart"
                 app:iconPadding="6dp" />
 
@@ -158,7 +158,7 @@
                 android:paddingHorizontal="12dp"
                 android:text="@string/playback_control_tab_brightness"
                 android:textAllCaps="false"
-                app:icon="@drawable/ic_night_mode"
+                app:icon="@drawable/ic_gesture_action_brightness_high"
                 app:iconGravity="textStart"
                 app:iconPadding="6dp" />
 
@@ -656,14 +656,29 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:gravity="end"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnResetSpeed"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:focusable="true"
+                            android:focusableInTouchMode="false"
+                            android:text="@string/reset" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnSpeed05"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
                             android:focusable="true"
                             android:focusableInTouchMode="false"
                             android:text="@string/playback_control_speed_0_5x" />
@@ -688,16 +703,6 @@
                             android:focusableInTouchMode="false"
                             android:text="@string/playback_control_speed_2x" />
                     </LinearLayout>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnResetSpeed"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:focusable="true"
-                        android:focusableInTouchMode="false"
-                        android:text="@string/reset" />
                 </LinearLayout>
 
             </LinearLayout>

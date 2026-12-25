@@ -32,6 +32,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $helper = Join-Path $repoRoot 'scripts/utils/devlog-mutex.ps1'
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
@@ -59,7 +61,7 @@ function Resolve-CanonDevLogWriter {
     if ($env:SZA_HARNESS_ROOT) { $candidates += $env:SZA_HARNESS_ROOT }
     $cache = Join-Path $env:USERPROFILE '.claude\plugins\cache\sza-unified-rules\sza'
     if (Test-Path -LiteralPath $cache) {
-        $candidates += @(Get-ChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
+        $candidates += @(Get-FmsFileDoChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
             ForEach-Object {
                 $parsed = $null
                 [void][version]::TryParse($_.Name, [ref]$parsed)
@@ -172,7 +174,7 @@ try {
     Assert-That 'D1 no throw' (-not $threw) 'Exit-DevLogWriteLock threw on an unheld lock'
 }
 finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 Write-Host ''

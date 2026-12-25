@@ -28,6 +28,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $script:publish = Join-Path $repoRoot 'scripts/utils/publish-artifact.ps1'
 $script:sandbox = Join-Path $repoRoot 'temp/S2332/publish-artifact.tests'
@@ -48,7 +50,7 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 
 function New-Case([string]$slug) {
     $root = Join-Path $script:sandbox $slug
-    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
+    if (Test-Path -LiteralPath $root) { Remove-FmsFileDoItem -Path $root -Permanent }
     $src = Join-Path $root 'src'
     New-Item -ItemType Directory -Path $src -Force | Out-Null
     [pscustomobject]@{
@@ -172,7 +174,7 @@ $c = New-Case 'empty-version-stamp'
 $apk = New-Artifact $c 'App.apk'
 $r = Invoke-Publish @{ Path = $apk; VersionStamp = ''; DriveDir = $c.Drive; CommanderDir = $c.Commander; NoZip = $true }
 Assert-That 'empty stamp - exit 0' ($r.Exit -eq 0) "exit $($r.Exit): $($r.Output)"
-Assert-That 'empty stamp - only the stable name on Drive' (@(Get-ChildItem -LiteralPath $c.Drive -File).Count -eq 1) 'extra file written'
+Assert-That 'empty stamp - only the stable name on Drive' (@(Get-FmsFileDoChildItem -LiteralPath $c.Drive -File).Count -eq 1) 'extra file written'
 
 Write-Host ''
 Write-Host "publish-artifact.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

@@ -20,7 +20,7 @@
     where the value came from, not about what it is. `n/a` means the field is absent from that
     flavor's BuildConfig entirely, so the capability has no entry point there at all.
 
-Exit codes: none - this file is a library and exits nothing. Get-FlavorMatrixFlags returns an empty
+Exit codes: none - this file is a library and exits nothing. Get-FmsFlavorMatrixFlags returns an empty
 hashtable when the matrix cannot be read, so the caller decides what absence means instead of having
 a guess made for it here.
 #>
@@ -85,7 +85,7 @@ function Get-FlavorMatrixTable {
     return [pscustomobject]@{ Flags = $flags; Flavors = $columns; Path = $MatrixPath }
 }
 
-function Get-FlavorMatrixFlags {
+function Get-FmsFlavorMatrixFlags {
     <#
     .SYNOPSIS
         flag name -> string[] of the flavors it is ON in. Empty when the matrix cannot be read.

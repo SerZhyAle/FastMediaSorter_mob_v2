@@ -43,3 +43,13 @@ fun MediaResource.allowsWriteOperations(): Boolean {
         ResourceType.HTTP_STREAM, ResourceType.RTSP_STREAM -> false
     }
 }
+
+/**
+ * Whether a file listed in this resource may be moved, renamed, edited or deleted there.
+ *
+ * Differs from [allowsWriteOperations] for the paired watch alone: files can be sent to it, while the
+ * bridge has no way to change one that is already there. The browse rows, menus, swipes and the
+ * selection bar ask this question; destinations keep asking the other one.
+ */
+fun MediaResource.allowsChangingListedFiles(): Boolean =
+    type != ResourceType.WEAR_WATCH && allowsWriteOperations()

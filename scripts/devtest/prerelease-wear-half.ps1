@@ -69,6 +69,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -186,7 +188,7 @@ $large = $shapes[1]
 # files a failed walk leaves the verdict at "walk results not found", exit 2.
 foreach ($s in $shapes) {
     foreach ($stale in 'walk.json', 'wear_session.log', 'verdict.json') {
-        Remove-Item -LiteralPath (Join-Path $s.Out $stale) -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path (Join-Path $s.Out $stale) -Permanent -IgnoreErrors
     }
 }
 

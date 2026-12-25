@@ -36,8 +36,22 @@ class FillerProgressEstimator(private val windowMillis: Long = WINDOW_MILLIS) {
         }
     }
 
+    /** Recent-window write speed in bytes per second, or null until the span is wide enough. */
+    fun bytesPerSecond(): Long? {
+        val first = samples.firstOrNull() ?: return null
+        val last = samples.last()
+        val span = last.atMillis - first.atMillis
+        val bytes = last.writtenBytes - first.writtenBytes
+        return if (span < MIN_SPAN_MILLIS || bytes <= 0) {
+            null
+        } else {
+            bytes * MILLIS_PER_SECOND / span
+        }
+    }
+
     private companion object {
         const val WINDOW_MILLIS = 15_000L
         const val MIN_SPAN_MILLIS = 2_000L
+        const val MILLIS_PER_SECOND = 1_000L
     }
 }

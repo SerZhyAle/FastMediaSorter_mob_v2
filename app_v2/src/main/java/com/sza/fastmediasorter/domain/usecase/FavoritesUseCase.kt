@@ -2,10 +2,9 @@ package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.data.local.db.FavoritesEntity
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
+import com.sza.fastmediasorter.data.local.db.toStreamFavorite
 import com.sza.fastmediasorter.data.util.StreamChannelIdentity
 import com.sza.fastmediasorter.domain.model.MediaFile
-import com.sza.fastmediasorter.domain.model.MediaType
-import com.sza.fastmediasorter.domain.model.SyntheticResourceIds
 import com.sza.fastmediasorter.domain.repository.FavoritesRepository
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
@@ -110,23 +109,8 @@ class FavoritesUseCase @Inject constructor(
             favoritesRepository.removeFavorite(stored.uri)
             statsSink.record(StatsEvent.Favorite(added = false))
         } else {
-            val entity = FavoritesEntity(
-                uri = source.url,
-                resourceId = SyntheticResourceIds.STREAM,
-                displayName = source.title,
-                mediaType = streamFavoriteMediaType(source.mediaKind).ordinal,
-                size = 0L,
-                lastKnownPath = source.url,
-                dateModified = source.addedAt,
-                kind = FavoritesEntity.KIND_STREAM,
-                streamMediaKind = source.mediaKind,
-            )
-            favoritesRepository.addFavorite(entity)
+            favoritesRepository.addFavorite(source.toStreamFavorite())
             statsSink.record(StatsEvent.Favorite(added = true))
         }
     }
-
-    // Audio channels map to AUDIO; VIDEO and RTSP both render/open as video.
-    private fun streamFavoriteMediaType(mediaKind: String): MediaType =
-        if (mediaKind == "AUDIO") MediaType.AUDIO else MediaType.VIDEO
 }

@@ -15,6 +15,7 @@ import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
+import com.sza.fastmediasorter.domain.model.MediaExtensions
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.SortMode
@@ -40,6 +41,18 @@ import java.io.File
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/**
+ * What a host of a slideshow wants to hear beside the current slide.
+ *
+ * @property resourceId the music source, null when the show has no music.
+ */
+data class SlideshowMusicRequest(
+    val slideshowActive: Boolean,
+    val resourceId: Long?,
+    val paused: Boolean,
+    val slideType: MediaType?,
+)
 
 /**
  * Slideshow background music (MEDIA-VIEWER section 1 rule 7): the Android side of
@@ -99,8 +112,9 @@ class BackgroundMusicManager @Inject constructor(
     }
 
     /**
-     * Acquire this singleton for one host (PlayerActivity). Every call must be paired with exactly
-     * one [release] - internal rebuilds go through [ensurePlayer] instead, which does not count.
+     * Acquire this singleton for one host (PlayerActivity, the immersive session). Every call must be
+     * paired with exactly one [release] - internal rebuilds go through [ensurePlayer] instead, which
+     * does not count.
      */
     fun initialize() {
         // ExoPlayer MUST be created on Main thread
@@ -113,22 +127,42 @@ class BackgroundMusicManager @Inject constructor(
     }
 
     fun updateState(state: PlayerViewModel.PlayerState) {
+        update(
+            SlideshowMusicRequest(
+                slideshowActive = state.isSlideShowActive,
+                resourceId = state.slideshowMusicResourceId.takeIf { state.enableSlideshowBackgroundMusic },
+                paused = state.isPaused,
+                slideType = state.currentFile?.type,
+            ),
+        )
+    }
+
+    /** The same for any host of a slideshow; the immersive session is the second one. */
+    fun update(request: SlideshowMusicRequest) {
         onMain {
             // The host guard keeps a late state emission (after the last host released) from building
             // an unowned player (S1293).
             val wantedSource = SlideshowMusicRules.wantedSource(
-                slideshowActive = state.isSlideShowActive,
-                musicEnabled = state.enableSlideshowBackgroundMusic,
-                resourceId = state.slideshowMusicResourceId,
+                slideshowActive = request.slideshowActive,
+                musicEnabled = request.resourceId != null,
+                resourceId = request.resourceId,
                 audioSupported = mediaCapabilities.supportsAudio,
                 photosBehindAudio = isAudioSlideshowPhotoMode,
             ).takeIf { activeHostCount > 0 }
             if (wantedSource != null) ensurePlayer()
-            session.update(wantedSource, SlideshowMusicRules.maySound(state.isPaused, state.currentFile?.type))
+            session.update(wantedSource, SlideshowMusicRules.maySound(request.paused, request.slideType))
         }
     }
 
-    /** Skip to another track of the same source; called when the user taps the track label. */
+    /** True when the user explicitly paused background music from the track pill. */
+    val isMusicPausedByUser: Boolean get() = session.isUserPaused
+
+    /** Toggle user pause for background music without stopping or pausing the slideshow. */
+    fun toggleMusicPause() {
+        onMain { session.toggleUserPause() }
+    }
+
+    /** Skip to another track of the same source; called from the track pill menu. */
     fun skipToNextRandomTrack() {
         onMain { session.skip() }
     }
@@ -248,7 +282,11 @@ class BackgroundMusicManager @Inject constructor(
             } else {
                 getMediaFilesUseCase(resource = resource, sortMode = SortMode.NAME_ASC, showHiddenFiles = false)
                     .first()
-                    .filter { it.type == MediaType.AUDIO }
+                    .filter {
+                        it.type == MediaType.AUDIO &&
+                            !MediaExtensions.isUnsupportedAudioPath(it.path) &&
+                            !MediaExtensions.isUnsupportedAudioPath(it.name)
+                    }
             }
         } catch (e: Exception) {
             e.errorUnlessCancellation("BackgroundMusic: Failed to scan music resource $resourceId")
@@ -285,11 +323,26 @@ class BackgroundMusicManager @Inject constructor(
     }
 
     private suspend fun cachedNetworkCopy(file: MediaFile): Uri? {
-        val cacheFile = fileCache.getCacheFile(file.path, file.size)
-        val ready = (cacheFile.exists() && cacheFile.length() == file.size) ||
-            downloadNetworkFileUseCase.execute(remotePath = file.path, targetFile = cacheFile)
-        if (!ready) Timber.w("BackgroundMusic: Failed to download ${file.name}")
-        return if (ready) Uri.fromFile(cacheFile) else null
+        if (file.size > 0L) {
+            fileCache.getCachedFile(file.path, file.size)?.let { return Uri.fromFile(it) }
+        }
+        val stagingFile = fileCache.createStagingFile(file.path, file.size)
+        var committed = false
+        return try {
+            val ready = downloadNetworkFileUseCase.execute(remotePath = file.path, targetFile = stagingFile)
+            if (!ready) {
+                Timber.w("BackgroundMusic: Failed to download ${file.name}")
+                null
+            } else {
+                val finalFile = fileCache.commitStagingFile(file.path, file.size, stagingFile)
+                committed = true
+                Uri.fromFile(finalFile)
+            }
+        } finally {
+            if (!committed) {
+                stagingFile.delete()
+            }
+        }
     }
 
     // S0908: single consolidated teardown so every release path detaches the tracked listener before

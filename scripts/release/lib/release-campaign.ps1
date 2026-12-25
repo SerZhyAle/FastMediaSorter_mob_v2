@@ -21,7 +21,7 @@
     Exit codes: none - this is a library; it returns values and throws, the CLI maps them to codes.
 #>
 
-if (-not (Get-Command Move-FileDoItem -ErrorAction SilentlyContinue)) {
+if (-not (Get-Command Move-FmsFileDoItem -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 }
 
@@ -55,7 +55,7 @@ function Write-ReleaseCampaignRecord($Record) {
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     $tmp = "$path.tmp"
     [System.IO.File]::WriteAllText($tmp, ($Record | ConvertTo-Json -Depth 4), [System.Text.UTF8Encoding]::new($false))
-    Move-FileDoItem -Source $tmp -Destination $path -Replace -Permanent
+    Move-FmsFileDoItem -Source $tmp -Destination $path -Replace -Permanent
 }
 
 function Get-ActiveReleaseCampaign {

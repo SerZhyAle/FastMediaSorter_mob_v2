@@ -25,7 +25,7 @@
     <string name="translation_model_prewarm_ready">نموذج الترجمة جاهز.</string>
     <string name="translation_model_prewarm_retry">إعادة المحاولة</string>
     <string name="translation_no_text_found">لم يتم العثور على نص للترجمة</string>
-    <string name="translation_settings">إعدادات النص</string>
+    <string name="translation_settings">إعدادات الترجمة</string>
     <string name="translation_source_language">اللغة الأصلية</string>
     <string name="translation_source_language_and_ocr">اللغة الأصلية والتعرف الضوئي على الأحرف</string>
     <string name="translation_started">بدأت الترجمة..</string>

@@ -26,6 +26,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path $RepoRoot 'scripts/docs/carry-program-name.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Error "missing: $script" -ErrorAction Continue
@@ -108,7 +110,7 @@ try {
     & pwsh -NoProfile -File $script -Paths (Join-Path $scratch 'missing.md') 2>$null | Out-Null
     Assert-That ($LASTEXITCODE -eq 2) 'missing path exits 2'
 } finally {
-    Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $scratch -Permanent -IgnoreErrors
 }
 
 if ($failures.Count -gt 0) {

@@ -99,7 +99,7 @@ function Remove-BuildPathIfExists {
     $targetPath = Join-Path $projectRoot $RelativePath
     if (Test-Path -Path $targetPath) {
         Write-Host "Removing locked build path: $targetPath" -ForegroundColor DarkGray
-        Remove-FileDoItem -Path $targetPath -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $targetPath -Permanent -IgnoreErrors
     }
 }
 
@@ -110,7 +110,7 @@ function Get-GradleExecutionHistoryRelativePath {
         return $null
     }
 
-    $versionDir = Get-ChildItem -Path $gradleDir -Directory -ErrorAction SilentlyContinue |
+    $versionDir = Get-FmsFileDoChildItem -Path $gradleDir -Directory -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match '^\d+\.\d+(\.\d+)?$' } |
         Sort-Object Name -Descending |
         Select-Object -First 1
@@ -361,7 +361,7 @@ if ($script:AutoVersion) {
     }
 }
 
-Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal

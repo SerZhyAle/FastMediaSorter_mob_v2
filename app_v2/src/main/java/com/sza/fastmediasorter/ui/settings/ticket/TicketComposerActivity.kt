@@ -13,6 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -53,7 +54,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * S4554: files a ticket into the SZA ticket inbox on the owner's Google Drive (INBOX-PACKET v1).
+ * S4554: files a ticket into the SZA ticket inbox of the owner's computer (INBOX-PACKET v1).
  *
  * S4914: a full-screen form instead of the dialog it was - the floating window cut the rows short on
  * a phone. The composer and this phone's outbox with each packet's state share the screen, and Close
@@ -145,6 +146,7 @@ class TicketComposerActivity : AppCompatActivity() {
             binding.target.spinnerTicketDestination,
             binding.target.tvTicketDestinationAddHint,
             binding.target.tvTicketDirectStatus,
+            viewModel.driveOffered,
             viewModel::chooseDestination,
         )
 
@@ -384,7 +386,22 @@ class TicketComposerActivity : AppCompatActivity() {
             selectProjectKey(pendingRestoredProject)
             pendingRestoredProject = null
             hasPendingRestoredProject = false
+        } else {
+            selectProjectKey(viewModel.state.value.lastProjectKey)
         }
+        binding.target.spinnerTicketProject.onItemSelectedListener =
+            object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(
+                    parent: android.widget.AdapterView<*>?,
+                    view: android.view.View?,
+                    position: Int,
+                    id: Long,
+                ) {
+                    viewModel.onProjectSelected(position)
+                }
+
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            }
         renderOutbox(viewModel.outbox.value)
     }
 
@@ -433,9 +450,7 @@ class TicketComposerActivity : AppCompatActivity() {
         val entries = all.filter { it.destination == TicketDestination.Drive || it.origin == TicketOrigin.TICKET }
         binding.outbox.tvTicketOutboxEmpty.isVisible = entries.isEmpty()
         // Only finished packets are history; queued, waiting and in-flight ones still carry undelivered work.
-        finishedPacketIds = entries
-            .filter { it.state == TicketOutboxState.PROCESSED || it.state == TicketOutboxState.FAILED }
-            .map { it.packetId }
+        finishedPacketIds = entries.filter { it.isFinished }.map { it.packetId }
         binding.outbox.btnTicketClearHistory.isVisible = finishedPacketIds.isNotEmpty()
         outboxAdapter?.submitList(
             entries.map { entry ->
@@ -454,7 +469,10 @@ class TicketComposerActivity : AppCompatActivity() {
                 }
                 val title = listOfNotNull(destination, projectLabel, entry.title.ifBlank { null })
                     .joinToString(" - ")
-                val showRetry = entry.state == TicketOutboxState.FAILED &&
+                // A resent copy keeps its destination, so without the Drive route it could only wait again.
+                val routeOffered = viewModel.driveOffered || entry.destination != TicketDestination.Drive
+                val showRetry = routeOffered &&
+                    entry.state == TicketOutboxState.FAILED &&
                     !TicketRefusalTextManager.isAlreadyFiled(entry.failure)
                 TicketRow(
                     id = entry.packetId,
@@ -540,7 +558,7 @@ class TicketComposerActivity : AppCompatActivity() {
             setIconResource(if (recording) R.drawable.ic_stop else R.drawable.ic_microphone)
             setText(if (recording) R.string.stop else R.string.ticket_inbox_voice_caption)
             contentDescription = label
-            tooltipText = label
+            TooltipCompat.setTooltipText(this, label)
         }
     }
 

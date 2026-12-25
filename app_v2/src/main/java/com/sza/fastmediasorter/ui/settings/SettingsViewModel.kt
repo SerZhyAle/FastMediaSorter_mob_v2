@@ -610,13 +610,15 @@ class SettingsViewModel @Inject constructor(
                 enableSlideshowBackgroundMusic = defaults.enableSlideshowBackgroundMusic,
                 slideshowMusicResourceId = defaults.slideshowMusicResourceId,
                 playToEndInSlideshow = defaults.playToEndInSlideshow,
+                skipVideosInSlideshow = defaults.skipVideosInSlideshow,
                 allowRename = defaults.allowRename,
                 allowDelete = defaults.allowDelete,
                 fileOpsOverflowMenuHintShown = defaults.fileOpsOverflowMenuHintShown,
                 hideSystemUiInFullscreen = defaults.hideSystemUiInFullscreen,
                 defaultShowCommandPanel = defaults.defaultShowCommandPanel,
                 showPlayerHintOnFirstRun = defaults.showPlayerHintOnFirstRun,
-                alwaysShowTouchZonesOverlay = defaults.alwaysShowTouchZonesOverlay
+                alwaysShowTouchZonesOverlay = defaults.alwaysShowTouchZonesOverlay,
+                nineZoneGridEnabled = defaults.nineZoneGridEnabled
             )
         }
         // Touch zone hints live outside AppSettings; explicit repo calls are required to reset them

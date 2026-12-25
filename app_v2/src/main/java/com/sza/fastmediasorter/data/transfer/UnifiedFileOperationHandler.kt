@@ -320,13 +320,17 @@ class UnifiedFileOperationHandler @Inject constructor(
         return if (needed == null || freeBytes == null || needed <= freeBytes) {
             null
         } else {
+            // Second lookup, but only on the refusal path: naming the medium is worth one more
+            // registry read when the operation is already stopping. Carry volume identity so UI
+            // consumers localize primary and generic removable labels in the active app locale.
+            val volume = getDestinationFreeSpace.volumeFor(destPath)
             DirectoryOperationRefusal(
                 DirectoryOperationRefusal.Reason.INSUFFICIENT_SPACE,
                 "Destination $destPath holds $freeBytes free bytes, the operation needs $needed",
-                // Second lookup, but only on the refusal path: naming the medium is worth one more
-                // registry read when the operation is already stopping.
-                destinationLabel = getDestinationFreeSpace.volumeFor(destPath)?.displayName,
+                destinationLabel = volume?.displayName,
                 missingBytes = needed - freeBytes,
+                destinationVolumeId = volume?.id,
+                destinationIsRemovable = volume?.isRemovable == true,
             )
         }
     }
@@ -385,6 +389,8 @@ class DirectoryOperationRefusal(
     // because only the space refusal measures anything; the other reasons name no quantity.
     val destinationLabel: String? = null,
     val missingBytes: Long? = null,
+    val destinationVolumeId: String? = null,
+    val destinationIsRemovable: Boolean = false,
 ) : Exception(message) {
     enum class Reason {
         DESTINATION_INSIDE_SOURCE,

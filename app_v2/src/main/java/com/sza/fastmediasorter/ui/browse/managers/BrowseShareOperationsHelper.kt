@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.transfer.WatchFilePath
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
@@ -68,13 +69,10 @@ internal class BrowseShareOperationsHelper(
                 for (mediaFile in selectedFiles) {
                     val fileToShare = when (resource.type) {
                         ResourceType.LOCAL -> File(mediaFile.path)
-                        ResourceType.SMB, ResourceType.SFTP, ResourceType.FTP, ResourceType.CLOUD -> {
+                        ResourceType.SMB, ResourceType.SFTP, ResourceType.FTP, ResourceType.CLOUD,
+                        ResourceType.WEAR_WATCH -> {
                             downloadNetworkFileToCacheWithProgress(mediaFile, resource)
                         }
-                        // S1861: sharing needs the bytes on this device, and pulling them from the
-                        // watch is the receiving half of the bridge - null keeps the item out of the
-                        // share intent instead of handing FileProvider a path that is not here.
-                        ResourceType.WEAR_WATCH -> null
                         ResourceType.HTTP_STREAM, ResourceType.RTSP_STREAM -> null
                     }
 
@@ -259,11 +257,7 @@ internal class BrowseShareOperationsHelper(
 
     // FileOperation uses File handles end-to-end, so remote sources keep their original protocol path here.
     private fun createNetworkAwareFile(path: String, name: String?, size: Long): File {
-        return if (path.startsWith("smb://") ||
-            path.startsWith("sftp://") ||
-            path.startsWith("ftp://") ||
-            path.startsWith("cloud://")
-        ) {
+        return if (REMOTE_SCHEMES.any { path.startsWith(it) } || WatchFilePath.isWatchFile(path)) {
             object : File(path) {
                 override fun getAbsolutePath(): String = path
                 override fun getPath(): String = path
@@ -273,5 +267,9 @@ internal class BrowseShareOperationsHelper(
         } else {
             File(path)
         }
+    }
+
+    private companion object {
+        val REMOTE_SCHEMES = listOf("smb://", "sftp://", "ftp://", "cloud://")
     }
 }

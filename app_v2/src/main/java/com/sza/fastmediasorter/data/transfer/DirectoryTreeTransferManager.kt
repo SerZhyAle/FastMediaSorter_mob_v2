@@ -49,13 +49,23 @@ class DirectoryTreeTransferManager @Inject constructor(
 
     /** Copies one file between any two protocols, same-protocol remote pairs included. */
     suspend fun copyFile(sourcePath: String, destinationPath: String, overwrite: Boolean = true): Result<Unit> =
-        withContext(Dispatchers.IO) {
-            val sourceStrategy = strategyFor(sourcePath)
-                ?: return@withContext Result.failure(noStrategy(sourcePath))
-            val destinationStrategy = strategyFor(destinationPath)
-                ?: return@withContext Result.failure(noStrategy(destinationPath))
-            copyEntry(sourcePath, destinationPath, sourceStrategy, destinationStrategy, overwrite)
-        }
+        copyFileReturningPath(sourcePath, destinationPath, overwrite).map { }
+
+    /**
+     * [copyFile] that also reports the address the destination strategy wrote. A document tree assigns
+     * its own document URI, which differs from the requested `dir/name` form.
+     */
+    suspend fun copyFileReturningPath(
+        sourcePath: String,
+        destinationPath: String,
+        overwrite: Boolean = true,
+    ): Result<String> = withContext(Dispatchers.IO) {
+        val sourceStrategy = strategyFor(sourcePath)
+            ?: return@withContext Result.failure(noStrategy(sourcePath))
+        val destinationStrategy = strategyFor(destinationPath)
+            ?: return@withContext Result.failure(noStrategy(destinationPath))
+        copyEntry(sourcePath, destinationPath, sourceStrategy, destinationStrategy, overwrite)
+    }
 
     private suspend fun transferTree(
         sourcePath: String,
@@ -138,13 +148,13 @@ class DirectoryTreeTransferManager @Inject constructor(
         sourceStrategy: FileOperationStrategy,
         destinationStrategy: FileOperationStrategy,
         overwrite: Boolean = true,
-    ): Result<Unit> {
+    ): Result<String> {
         val sourceIsLocal = sourceStrategy.getProtocolName() == LOCAL_PROTOCOL
         val destinationIsLocal = destinationStrategy.getProtocolName() == LOCAL_PROTOCOL
 
         return if (sourceIsLocal || destinationIsLocal) {
             val strategy = if (sourceIsLocal) destinationStrategy else sourceStrategy
-            strategy.copyFile(sourceFilePath, destinationFilePath, overwrite).map { }
+            strategy.copyFile(sourceFilePath, destinationFilePath, overwrite)
         } else {
             copyThroughTempFile(sourceFilePath, destinationFilePath, sourceStrategy, destinationStrategy, overwrite)
         }
@@ -157,7 +167,7 @@ class DirectoryTreeTransferManager @Inject constructor(
         sourceStrategy: FileOperationStrategy,
         destinationStrategy: FileOperationStrategy,
         overwrite: Boolean,
-    ): Result<Unit> {
+    ): Result<String> {
         val tempFile = tempFileManager.createTempFileFromName(
             sourceFilePath.trimEnd('/').substringAfterLast('/')
         )
@@ -170,7 +180,6 @@ class DirectoryTreeTransferManager @Inject constructor(
                 }
                 // mapCatching also catches a cancellation of the upload; it must not become an entry failure.
                 .onFailure { it.rethrowIfCancellation() }
-                .map { }
         } finally {
             tempFileManager.cleanupTempFile(tempFile)
         }

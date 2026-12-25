@@ -23,6 +23,8 @@
     "ic_sysinfo_memory": "system.memory",
     "ic_page_previous": "media.previous",
     "ic_page_next": "media.next",
+    "ic_frame_back": "media.frame-back",
+    "ic_frame_forward": "media.frame-forward",
     "ic_next_circle_red": "media.next",
     "ic_next_circle_red_pressed": "media.next",
     "ic_next_circle_selector": "media.next",
@@ -214,6 +216,9 @@
     "action.email": { "ru": ["эл. почте"], "uk": ["ел. поштою"] },
     "content.map": { "ru": ["карте"], "uk": ["карті"] }
   },  "exceptions": [
+    { "key": "accessible-name|app_v2|app_v2/src/main/java/com/sza/fastmediasorter/ui/main/helpers/MainLayoutChromeManager.kt|ic_apps|programs", "why": "\"Programs\" is this product's term for content.apps (terms.program) - FMSAND-5826" },
+    { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/activity_main.xml|ic_apps|programs", "why": "\"Programs\" is this product's term for content.apps (terms.program) - FMSAND-5826" },
+    { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/menu_tourist_info.xml|ic_straighten|tourist_unit_toggle_celsius", "why": "the unit switch is titled by the unit it shows - FMSAND-5826" },
     { "key": "accessible-name|app_v2|app_v2/src/launcherEnabled/res/layout/gadget_launcher_youtube_music.xml|ic_open_in_browse|launcher_gadget_open_external", "why": "nav.open-external is named \"Open in new window\", which misnames opening a browser on Android - S3484, catalog proposal iconography/PROPOSAL-2026-09-24-fms-accessible-names.md" },
     { "key": "accessible-name|app_v2|app_v2/src/launcherEnabled/res/layout/gadget_launcher_youtube.xml|ic_open_in_browse|launcher_gadget_open_external", "why": "nav.open-external is named \"Open in new window\", which misnames opening a browser on Android - S3484, catalog proposal iconography/PROPOSAL-2026-09-24-fms-accessible-names.md" },
     { "key": "accessible-name|app_v2|app_v2/src/launcherEnabled/res/layout/launcher_taskbar.xml|ic_launcher_mode|launcher_taskbar_start", "why": "the taskbar start button, named \"Start\" by the launcher convention - S3484" },
@@ -240,6 +245,7 @@
     { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/custom_player_controls.xml|ic_loop_list|playback_order_menu_title", "why": "the glyph shows the current playback order and the name names the menu - S3484" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/custom_player_controls.xml|ic_vr_headset|action_open_in_vr_cinema", "why": "no \"play in VR\" meaning in the vocabulary; the headset picture stands in - S3484, catalog proposal iconography/PROPOSAL-2026-09-24-fms-accessible-names.md" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/dialog_data_transfer.xml|ic_folder|data_transfer_medium_file_desc", "why": "the folder glyph pictures the local medium the file comes from - S3484" },
+    { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/dialog_remote_scheduled_operation.xml|ic_schedule|scheduled_ops_starting_from", "why": "a field title beside a clock, not an action - same pairing as dialog_scheduled_operation.xml (S3484)" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/dialog_scheduled_operation.xml|ic_schedule|scheduled_ops_col_schedule", "why": "a field title beside a clock, not an action - S3484" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/dialog_scheduled_operation.xml|ic_schedule|scheduled_ops_starting_from", "why": "a field title beside a clock, not an action - S3484" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/fragment_resource_editor.xml|ic_restore_defaults|btn_reset_changes", "why": "discards unsaved edits, not settings; the vocabulary has no \"revert changes\" meaning - S3484, catalog proposal iconography/PROPOSAL-2026-09-24-fms-accessible-names.md" },
@@ -247,6 +253,7 @@
     { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/player_draw_overlay_toolbar_content.xml|ic_send_note_brush|draw_tool_selector_cd", "why": "the selector shows the current tool glyph and names the selection - S3484" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/toolbar_icon_action.xml|ic_folder|cd_pick_resource_icon", "why": "the glyph previews the chosen resource icon - S3484" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/widget_google_maps_live_frame.xml|ic_map|launcher_gadget_google_maps_live", "why": "a third-party product name carries its own word for map - S3484" },
+    { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/menu_streams.xml|ic_live_broadcast|broadcast_entry_start", "why": "menu entry opens BroadcastControlActivity; concise label 'Start broadcast' avoids repeating 'live' beside ic_live_broadcast (FMSAND-5692)" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/menu_streams.xml|ic_restore_defaults|streams_hidden_channels_title", "why": "opens the list of hidden channels to restore them; the vocabulary meaning for that list, source.hidden, is still proposed with no drawable, and the Streams overflow renders no icons - S5508" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/overflow_menu_player.xml|ic_view_list|pdf_scroll_mode", "why": "the toggle previews the page layout it switches to - S3484" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/overflow_menu_player.xml|ic_view_list|pdf_thumbnails", "why": "the toggle previews the page layout it switches to - S3484" },
@@ -257,6 +264,14 @@
     { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/resource_item_actions.xml|ic_open_in_browse|resource_menu_open", "why": "nav.open-external is named \"Open in new window\", which misnames opening a resource on Android - S3484, catalog proposal iconography/PROPOSAL-2026-09-24-fms-accessible-names.md" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/resource_item_actions.xml|ic_vr_headset|action_open_in_vr_cinema", "why": "no \"play in VR\" meaning in the vocabulary; the headset picture stands in - S3484, catalog proposal iconography/PROPOSAL-2026-09-24-fms-accessible-names.md" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/resource_item_actions.xml|ic_widget_resource_launch|widget_add_to_home_screen", "why": "the widget preview picture of the resource shortcut - S3484" },
-    { "key": "accessible-name|wear|wear/src/main/java/com/sza/fastmediasorter/wear/ui/common/WearBackAffordance.kt|ic_double_arrow_down|wear_minimize_to_background", "why": "no \"minimise to background\" meaning in the vocabulary; the down arrow stands in - S3484" }
+    { "key": "accessible-name|wear|wear/src/main/java/com/sza/fastmediasorter/wear/ui/common/WearBackAffordance.kt|ic_double_arrow_down|wear_minimize_to_background", "why": "no \"minimise to background\" meaning in the vocabulary; the down arrow stands in - S3484" },
+    { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/activity_player_unified.xml|ic_text_settings|translation_settings", "why": "the action is named by the feature it opens, \"Translation settings\", beside the text-settings glyph - FMSAND-5973" },
+    { "key": "accessible-name|app_v2|app_v2/src/main/res/layout-land/activity_player_unified.xml|ic_text_settings|translation_settings", "why": "the action is named by the feature it opens, \"Translation settings\", beside the text-settings glyph - FMSAND-5973" },
+    { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/overflow_menu_player.xml|ic_text_settings|translation_settings", "why": "the action is named by the feature it opens, \"Translation settings\", beside the text-settings glyph - FMSAND-5973" },
+    { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/overflow_menu_standalone_player.xml|ic_text_settings|translation_settings", "why": "the action is named by the feature it opens, \"Translation settings\", beside the text-settings glyph - FMSAND-5973" },
+    { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/player_epub_read_aloud_bar_content.xml|ic_pause|epub_read_aloud_pause", "why": "the label names what is paused, reading aloud; the glyph is the plain pause - FMSAND-5973" },
+    { "key": "accessible-name|app_v2|app_v2/src/main/res/layout-land/player_epub_read_aloud_bar_content.xml|ic_pause|epub_read_aloud_pause", "why": "the label names what is paused, reading aloud; the glyph is the plain pause - FMSAND-5973" },
+    { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/overflow_menu_player.xml|ic_settings|epub_reader_settings", "why": "the entry opens the book appearance settings and is named by what they change - FMSAND-5973" },
+    { "key": "unmapped|app_v2|ic_rotate_90_ccw", "why": "anticlockwise turn; action.rotate-left is still proposed in the vocabulary, catalog proposal iconography/PROPOSAL-2026-12-17-fms-web-viewer-and-player-meanings.md - FMSAND-5973" }
   ]
 }

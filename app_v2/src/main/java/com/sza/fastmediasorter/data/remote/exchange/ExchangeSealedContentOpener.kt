@@ -225,7 +225,10 @@ class ExchangeSealedContentOpener @Inject constructor(
             access != null -> withAccess(resource, access)
             result == E2eOpenResult.Failed(E2eOpenFailure.UNTRUSTED_SENDER) ->
                 resource.unusable(ExchangeSealIssue.KEY_CHANGED)
-            else -> resource.unusable(ExchangeSealIssue.SEALED_FAILED)
+            else -> resource.unusable(
+                ExchangeSealIssue.SEALED_FAILED,
+                notAddressed = result == E2eOpenResult.Failed(E2eOpenFailure.NO_ENTRY),
+            )
         }
     }
 
@@ -242,8 +245,9 @@ class ExchangeSealedContentOpener @Inject constructor(
         )
         val payload = (result as? E2eOpenResult.Opened)?.payload
         return if (payload == null) {
-            Timber.w("Exchange sealed access did not open (%s)", (result as? E2eOpenResult.Failed)?.reason)
-            resource.unusable(ExchangeSealIssue.SEALED_FAILED)
+            val failure = (result as? E2eOpenResult.Failed)?.reason
+            Timber.w("Exchange sealed access did not open (%s)", failure)
+            resource.unusable(ExchangeSealIssue.SEALED_FAILED, notAddressed = failure == E2eOpenFailure.NO_ENTRY)
         } else {
             withAccess(resource, payload)
         }
@@ -261,7 +265,7 @@ class ExchangeSealedContentOpener @Inject constructor(
                 Timber.w("Exchange sealed access names another host key than its record; not used")
                 resource.unusable(ExchangeSealIssue.SEALED_FAILED)
             }
-            else -> resource.copy(descriptor = descriptor, root = root, sealedAccess = null)
+            else -> resource.copy(descriptor = descriptor, root = root, sealedAccess = null, sealNotAddressed = false)
         }
     }
 
@@ -273,8 +277,8 @@ class ExchangeSealedContentOpener @Inject constructor(
         return opened == null || listed == null || listed == opened
     }
 
-    private fun SftpRendezvousResource.unusable(issue: ExchangeSealIssue) =
-        copy(descriptor = null, root = null, sealedAccess = null, sealIssue = issue)
+    private fun SftpRendezvousResource.unusable(issue: ExchangeSealIssue, notAddressed: Boolean = false) =
+        copy(descriptor = null, root = null, sealedAccess = null, sealIssue = issue, sealNotAddressed = notAddressed)
 
     private companion object {
         const val KEY_USER = "user"

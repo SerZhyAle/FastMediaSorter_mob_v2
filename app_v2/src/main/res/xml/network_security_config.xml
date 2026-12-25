@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
+    <!-- Read on Android 7 (API 24-25) only; xml-v26/network_security_config.xml serves every newer version.
+         The two files differ in one thing: this one also trusts the bundled ISRG Root X1 (Let's Encrypt),
+         which the system store lacks before Android 7.1.1. It must not move into the other file: an inline
+         anchor turns off Certificate Transparency checks on Android 17+. Change any other rule in both. -->
     <!-- S0565: cleartext permitted app-wide so the Трансляции feature can play arbitrary
          public http:// radio/stream hosts (most internet radio is plain HTTP and the source
          list is user-supplied, so a static allowlist cannot cover it). Owner-approved
          security trade-off. SMB (445)/FTP (21)/SFTP (22) use their own ports, unaffected. -->
-    <base-config cleartextTrafficPermitted="true" />
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+        </trust-anchors>
+    </base-config>
     
     <!-- Allow cleartext (HTTP) traffic for local network only -->
     <!-- This is needed for potential local HTTP APIs (if any) -->
@@ -30,6 +39,7 @@
         <domain includeSubdomains="true">login.microsoftonline.com</domain>
         <trust-anchors>
             <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
             <certificates src="user" />
         </trust-anchors>
     </domain-config>

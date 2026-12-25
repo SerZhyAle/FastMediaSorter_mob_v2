@@ -88,6 +88,8 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/changed-files.ps1')
 
 function Stop-BadInvocation([string]$Reason) {
@@ -133,7 +135,7 @@ function Invoke-WithPrivateIndex([scriptblock]$Body) {
     $tempIndex = Join-Path ([System.IO.Path]::GetTempPath()) "trivial-scope-index-$PID-$([guid]::NewGuid().ToString('N'))"
     $previousIndex = $env:GIT_INDEX_FILE
     try {
-        Copy-Item -LiteralPath $indexPath -Destination $tempIndex -Force
+        Copy-FmsFileDoItem -Source $indexPath -Destination $tempIndex -Replace -Permanent
         $env:GIT_INDEX_FILE = $tempIndex
         return @{ Ok = $true; Reason = ''; Value = (& $Body) }
     }
@@ -141,7 +143,7 @@ function Invoke-WithPrivateIndex([scriptblock]$Body) {
     finally {
         if ($null -eq $previousIndex) { Remove-Item Env:GIT_INDEX_FILE -ErrorAction SilentlyContinue }
         else { $env:GIT_INDEX_FILE = $previousIndex }
-        Remove-Item -LiteralPath $tempIndex -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $tempIndex -Permanent -IgnoreErrors
     }
 }
 

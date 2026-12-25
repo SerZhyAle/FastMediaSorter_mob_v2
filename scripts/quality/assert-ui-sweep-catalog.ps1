@@ -81,6 +81,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/absent-input.ps1')
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..' '..')
@@ -131,7 +133,7 @@ catch {
 $problems = [System.Collections.Generic.List[string]]::new()
 
 # --- strings: name -> value, over every values/*.xml in the module ---
-$stringXml = Get-ChildItem (Join-Path $ResRoot 'values') -Filter '*.xml' -ErrorAction SilentlyContinue
+$stringXml = Get-FmsFileDoChildItem (Join-Path $ResRoot 'values') -Filter '*.xml' -ErrorAction SilentlyContinue -File
 $stringBlob = ($stringXml | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
 $strings = @{}
 foreach ($m in [regex]::Matches($stringBlob, '<string\s+name="([A-Za-z0-9_]+)"[^>]*>(.*?)</string>', 'Singleline')) {
@@ -144,7 +146,7 @@ foreach ($m in [regex]::Matches($stringBlob, '<string\s+name="([A-Za-z0-9_]+)"[^
 # watch side; a string referenced only by another string or by an array in res/values is the same
 # fault wearing different clothes, and leaving values/ in would have let it pass.
 $valuesDir = Join-Path $ResRoot 'values'
-$renderFiles = Get-ChildItem $SourceRoot -Recurse -Include '*.xml', '*.kt', '*.java' -ErrorAction SilentlyContinue |
+$renderFiles = Get-FmsFileDoChildItem $SourceRoot -Recurse -Include '*.xml', '*.kt', '*.java' -ErrorAction SilentlyContinue -File |
     Where-Object { $_.Name -ne 'AndroidManifest.xml' -and $_.DirectoryName -notlike "$valuesDir*" }
 $renderBlob = ($renderFiles | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
 $rendered = [System.Collections.Generic.HashSet[string]]::new()

@@ -31,6 +31,8 @@
     still records every hash, so a host whose encoder differs is detected rather than assumed equal.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 function Get-DaFixtureSetNames {
     <#
     .SYNOPSIS
@@ -113,7 +115,7 @@ function Get-DaLocalTreeHash {
     #>
     param([Parameter(Mandatory)][string]$Path)
     $root = (Resolve-Path -LiteralPath $Path).Path
-    $entries = foreach ($f in (Get-ChildItem -LiteralPath $root -Recurse -File -Force)) {
+    $entries = foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Force)) {
         [pscustomobject]@{
             path   = ([System.IO.Path]::GetRelativePath($root, $f.FullName) -replace '\\', '/')
             size   = [long]$f.Length
@@ -289,7 +291,7 @@ function New-DaFixtureSet {
         $now = Get-DaLocalTreeHash -Path $filesDir
         if ($existing -and $existing.treeSha256 -eq $now.TreeSha256) { return $existing }
     }
-    if (Test-Path -LiteralPath $setDir) { Remove-Item -LiteralPath $setDir -Recurse -Force }
+    if (Test-Path -LiteralPath $setDir) { Remove-FmsFileDoItem -Path $setDir -Permanent }
     New-Item -ItemType Directory -Path $filesDir -Force | Out-Null
     $seed = (Get-DaFixtureSetNames)[$Name]
     $rng = [System.Random]::new($seed)
@@ -343,7 +345,7 @@ function New-DaFixtureSet {
         $donor = Join-Path $setDir 'donor.jpg'
         New-DaFixtureJpeg -Path $donor -Width 300 -Height 200 -Random $rng
         $donorBytes = [System.IO.File]::ReadAllBytes($donor)
-        Remove-Item -LiteralPath $donor -Force
+        Remove-FmsFileDoItem -Path $donor -Permanent
         [System.IO.File]::WriteAllBytes((& $add 'corrupt_truncated.jpg' 'corrupt'), [byte[]]$donorBytes[0..299])
         $garbage = [byte[]]::new(2048); $rng.NextBytes($garbage)
         $png = [byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + $garbage

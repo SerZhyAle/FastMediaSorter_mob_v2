@@ -8,17 +8,27 @@
     android:paddingHorizontal="0dp"
     android:paddingVertical="0dp">
 
-    <!-- S3247: rootLayout paints no surface of its own, so the row root's state-list (selected / focused /
-         pressed) reaches the pixels. An opaque inner surface is what previously hid it and lost the focus
-         ring on selected rows. -->
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/rootLayout"
+    <!-- S3247: layoutRowContent and rootLayout paint no surface of their own, so the row root's state-list
+         (selected / focused / pressed) reaches the pixels. An opaque inner surface is what previously hid it
+         and lost the focus ring on selected rows. -->
+    <!-- FMSAND-5784: stack footer lines below ResourceRowLayout in a LinearLayout rather than via a ConstraintLayout
+         Barrier; ConstraintLayout 2.2.2 excluded tvResourceType from barrierTextBottom when tvResourcePath was GONE,
+         causing tvResourceComment to overlap the source chip on wrapped two-line titles. -->
+    <LinearLayout
+        android:id="@+id/layoutRowContent"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:orientation="vertical"
         android:paddingStart="@dimen/item_row_padding_horizontal"
         android:paddingTop="@dimen/item_row_padding_vertical"
         android:paddingEnd="@dimen/item_row_padding_horizontal"
         android:paddingBottom="@dimen/item_row_padding_vertical">
+
+    <com.sza.fastmediasorter.ui.main.helpers.ResourceRowLayout
+        android:id="@+id/rootLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:layout_optimizationLevel="none">
 
         <!-- S4040: the icon spans the name and address lines, so it adds no height of its own. -->
         <ImageView
@@ -59,6 +69,8 @@
             android:layout_marginTop="@dimen/margin_tiny"
             android:layout_marginEnd="@dimen/margin_normal"
             android:background="@drawable/bg_resource_type_chip"
+            android:ellipsize="end"
+            android:maxLines="1"
             android:paddingStart="6dp"
             android:paddingTop="2dp"
             android:paddingEnd="6dp"
@@ -167,11 +179,14 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="@dimen/margin_small"
+            android:ellipsize="end"
+            android:maxLines="2"
             android:text="@string/item_resource_tvAvailabilityIndicator_text"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="@dimen/item_detail_text_size"
             android:textStyle="bold"
             android:visibility="gone"
+            app:layout_constrainedWidth="true"
             app:layout_constraintEnd_toStartOf="@+id/layoutInlineActions"
             app:layout_constraintTop_toTopOf="@+id/tvResourceName"
             tools:visibility="visible" />
@@ -284,22 +299,6 @@
             app:barrierDirection="start"
             app:constraint_referenced_ids="tvFileCount,tvMediaTypes,tvDestinationBadge,tvDestinationMark,ivPinProtected,tvWritableIndicator,tvAvailabilityIndicator,layoutInlineActions,ivDragHandle,btnMoreActions" />
 
-        <!-- S4354: the comment and last-sync lines start below the lowest of the icon, the address, the source
-             chip and the right-hand cluster, so they can use the whole row width instead of the strip left of
-             barrierRight.
-             ivDragHandle and layoutInlineActions are left out on purpose: both are pinned top and bottom to the
-             parent, so referencing them would make the row height depend on a barrier that depends on it.
-             tvResourceName is included on purpose (S5412): a row without an address or a source chip hides both,
-             so without the name the barrier would end above a wrapped name and the comment would be drawn over
-             its last line. -->
-        <androidx.constraintlayout.widget.Barrier
-            android:id="@+id/barrierTextBottom"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:barrierAllowsGoneWidgets="false"
-            app:barrierDirection="bottom"
-            app:constraint_referenced_ids="ivResourceTypeIcon,tvResourceName,tvResourcePath,tvFileCount,tvResourceType,tvMediaTypes,tvDestinationBadge,tvDestinationMark,ivPinProtected,tvWritableIndicator,tvAvailabilityIndicator,btnMoreActions" />
-
         <!-- S5070: the address drops below the metadata column when the width beside that column cannot hold it
              (ResourceRowPathPlacementManager); these two barriers are its top and end there. -->
         <androidx.constraintlayout.widget.Barrier
@@ -308,7 +307,7 @@
             android:layout_height="wrap_content"
             app:barrierAllowsGoneWidgets="false"
             app:barrierDirection="bottom"
-            app:constraint_referenced_ids="tvResourceName,tvFileCount,tvMediaTypes" />
+            app:constraint_referenced_ids="tvResourceName,tvFileCount,tvMediaTypes,tvDestinationBadge,tvDestinationMark,ivPinProtected,tvWritableIndicator,tvAvailabilityIndicator" />
 
         <androidx.constraintlayout.widget.Barrier
             android:id="@+id/barrierSideActionsStart"
@@ -334,41 +333,37 @@
             app:layout_constraintTop_toBottomOf="@+id/tvResourceName"
             tools:text="/storage/emulated/0/Download" />
 
-        <TextView
-            android:id="@+id/tvResourceComment"
-            android:layout_width="@dimen/match_constraint"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_tiny"
-            android:ellipsize="end"
-            android:includeFontPadding="true"
-            android:maxLines="2"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="@dimen/text_size_tiny"
-            android:textStyle="italic"
-            android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/barrierTextBottom"
-            tools:text="My backup folder"
-            tools:visibility="visible" />
+    </com.sza.fastmediasorter.ui.main.helpers.ResourceRowLayout>
 
-        <TextView
-            android:id="@+id/tvLastSync"
-            android:layout_width="@dimen/match_constraint"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_tiny"
-            android:includeFontPadding="true"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="@dimen/item_detail_text_size_small"
-            android:textStyle="italic"
-            android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/tvResourceComment"
-            tools:text="Last sync: 2 hours ago"
-            tools:visibility="visible" />
+    <TextView
+        android:id="@+id/tvResourceComment"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_tiny"
+        android:ellipsize="end"
+        android:includeFontPadding="true"
+        android:maxLines="2"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="@dimen/text_size_tiny"
+        android:textStyle="italic"
+        android:visibility="gone"
+        tools:text="My backup folder"
+        tools:visibility="visible" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+    <TextView
+        android:id="@+id/tvLastSync"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_tiny"
+        android:includeFontPadding="true"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="@dimen/item_detail_text_size_small"
+        android:textStyle="italic"
+        android:visibility="gone"
+        tools:text="Last sync: 2 hours ago"
+        tools:visibility="visible" />
+
+    </LinearLayout>
 
     <!-- S4040: a thin divider replaces the card border and shadow that used to separate rows. -->
     <View

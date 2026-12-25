@@ -11,7 +11,7 @@
     <string name="playback_control_no_subtitles">No subtitles available</string>
     <string name="playback_control_speed_value">Speed: %1$.2fx</string>
     <string name="playback_control_tab_audio">Audio track</string>
-    <string name="playback_control_tab_brightness">Light</string>
+    <string name="playback_control_tab_brightness">Brightness</string>
     <string name="playback_control_tab_hue">HUE</string>
     <string name="playback_control_tab_speed">Speed</string>
     <string name="playback_control_tab_subtitles">Subs</string>
@@ -88,7 +88,7 @@
     <string name="playback_control_no_balance">Mono audio - no channels to balance</string>
     <string name="playback_control_balance_value">Balance: %1$s</string>
     <string name="playback_control_balance_description">Balance %1$d percent left, %2$d percent right</string>
-    <string name="player_file_grid">Thumbnail grid view</string>
+    <string name="player_file_grid">File grid view</string>
     <string name="player_file_list">File list view</string>
     <string name="player_file_jump">Go to file</string>
     <string name="player_file_number_hint">File number (1..%1$d)</string>

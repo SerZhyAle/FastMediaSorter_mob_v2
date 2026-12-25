@@ -24,6 +24,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $watcher = Join-Path $repoRoot 'scripts/utils/watch-agent-progress.ps1'
 if (-not (Test-Path -LiteralPath $watcher)) {
@@ -232,7 +234,7 @@ P2 L1 - `app_v2/src/main/java/com/x/ui/widget/RowGroup.kt:69` - `onMeasure` re-m
     Assert-Case 'a broken record does not end the pass' ($outD -match 'S4444') $outD
 }
 finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 Write-Host ''

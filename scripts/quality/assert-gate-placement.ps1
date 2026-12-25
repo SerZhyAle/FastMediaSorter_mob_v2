@@ -121,6 +121,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ($Help) {
     Get-Help -Full $MyInvocation.MyCommand.Path
     exit 0
@@ -184,7 +186,7 @@ $knownScopes = @(Get-GatePlacementPrecedence) + @('hand-run', 'stage', 'runner')
 $knownKinds = @('gate', 'runner', 'forwarder', 'stage', 'closure-step')
 
 $gateDir = Join-Path $RepoRoot 'scripts/quality'
-$onDisk = @(Get-ChildItem -LiteralPath $gateDir -Filter 'assert-*.ps1' -File -Depth 1 | Sort-Object Name | ForEach-Object { $_.Name })
+$onDisk = @(Get-FmsFileDoChildItem -LiteralPath $gateDir -Filter 'assert-*.ps1' -File -Depth 1 | Sort-Object Name | ForEach-Object { $_.Name })
 
 $findings = [System.Collections.Generic.List[string]]::new()
 

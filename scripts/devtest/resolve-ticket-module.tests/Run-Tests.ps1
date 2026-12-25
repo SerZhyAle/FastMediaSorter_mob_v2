@@ -28,6 +28,8 @@
 #>
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $suiteDir = $PSScriptRoot
@@ -68,8 +70,8 @@ function Assert-Match {
 
 # ---------- the throwaway tree (Rule 10.1: scratch under temp/) ----------
 $runDir = Join-Path $repoRoot ("temp/scratch/resolve-ticket-module-suite-{0}" -f $PID)
-Get-ChildItem -Path (Join-Path $repoRoot 'temp/scratch') -Filter 'resolve-ticket-module-suite-*' -Directory -ErrorAction SilentlyContinue |
-    ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+Get-FmsFileDoChildItem -Path (Join-Path $repoRoot 'temp/scratch') -Filter 'resolve-ticket-module-suite-*' -Directory -ErrorAction SilentlyContinue |
+    ForEach-Object { Remove-FmsFileDoItem -Path $_.FullName -Permanent -IgnoreErrors }
 
 # The scan roots are the module directories the profile names, so the fake tree mirrors them.
 $phoneDir = Join-Path $runDir 'app_v2/src/main/java'
@@ -136,7 +138,7 @@ try {
     Assert-Match '^([1-9]\d*)$' "$LASTEXITCODE" 'a malformed ticket id is refused with a non-zero exit'
 }
 finally {
-    Remove-Item -LiteralPath $runDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $runDir -Permanent -IgnoreErrors
 }
 
 Write-Host ''

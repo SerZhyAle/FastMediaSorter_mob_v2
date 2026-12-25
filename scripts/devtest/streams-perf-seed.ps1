@@ -52,6 +52,7 @@ $DebugPackage = 'com.sza.fastmediasorter.debug'
 $DbName       = 'fastmediasorter_v2.db'
 $CatalogCsv   = Join-Path $RepoRoot 'delivery/stream-catalog/streams.csv'
 $WorkDir      = Join-Path $RepoRoot 'temp/S1502/seed'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 # Fixed so a re-seed produces byte-identical rows; a wall-clock value would make two baseline runs
 # differ in a column the sort mode reads.
@@ -171,7 +172,7 @@ Set-Content -Path $sqlPath -Value $sb.ToString() -Encoding UTF8
 # rows that were never checkpointed into the main file.
 & $adb @adbTarget shell am force-stop $DebugPackage *> $null
 
-Remove-Item -Path "$localDb*" -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path @(Get-FmsFileDoChildItem -LiteralPath $WorkDir -Filter "$DbName*" -File | ForEach-Object FullName) -Permanent -IgnoreErrors
 foreach ($suffix in @('', '-wal', '-shm')) {
     $remote = "databases/$DbName$suffix"
     $exists = "$(& $adb @adbTarget shell "run-as $DebugPackage test -f $remote && echo YES || echo NO" 2>&1)".Trim()

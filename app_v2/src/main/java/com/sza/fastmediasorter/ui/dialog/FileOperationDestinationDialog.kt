@@ -264,6 +264,7 @@ class FileOperationDestinationDialog(
             if (rowCount > 0) {
                 val buttonRow = LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
+                    isBaselineAligned = false
                     layoutParams = LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT
@@ -283,7 +284,8 @@ class FileOperationDestinationDialog(
                             // Equal weight for buttons in this row
                             layoutParams = LinearLayout.LayoutParams(
                                 0, // width 0 with weight for equal distribution
-                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                // A wrapped name grows one button; its row neighbours must match it.
+                                ViewGroup.LayoutParams.MATCH_PARENT,
                                 1f // each button gets equal weight
                             ).apply {
                                 setMargins(marginSize, 8, marginSize, 8)

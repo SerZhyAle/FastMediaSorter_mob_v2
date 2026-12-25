@@ -7,12 +7,12 @@
     <string name="exchange_devices_empty">Aucun serveur d\'échange pour l\'instant. Ajoutez-en un pour voir les ressources et les diffusions de tous vos appareils.</string>
     <string name="exchange_devices_add_server">Ajouter un serveur</string>
     <string name="exchange_devices_card_login">Identifiant : %1$s</string>
-    <string name="exchange_devices_outgoing">Sortant</string>
+    <string name="exchange_devices_outgoing">Serveur de publication</string>
     <string name="exchange_devices_status_checking">Vérification de la connexion..</string>
     <string name="exchange_devices_status_online">Connecté, appareils : %1$d</string>
     <string name="exchange_devices_card_menu">Plus d\'actions pour le serveur</string>
     <string name="exchange_devices_menu_edit_address">Modifier l\'adresse</string>
-    <string name="exchange_devices_menu_make_outgoing">Définir comme sortant</string>
+    <string name="exchange_devices_menu_make_outgoing">Utiliser pour la publication</string>
     <string name="exchange_devices_menu_connect_watch">Connecter la montre</string>
     <string name="exchange_devices_menu_share">Transmettre le serveur</string>
     <string name="exchange_devices_menu_auto_attach">Tout rattacher automatiquement</string>
@@ -64,9 +64,9 @@
     <string name="exchange_devices_removed_locally">Serveur retiré sur ce téléphone. Le serveur n\'a pas été joint, donc ce téléphone reste dans la liste des appareils du compte jusqu\'à ce qu\'un autre appareil le révoque.</string>
     <string name="exchange_devices_share_message">Scannez ce code ou envoyez le texte à un autre appareil. Il contient l\'adresse du serveur et ses données de vérification, jamais votre identifiant ni votre mot de passe.</string>
     <string name="exchange_devices_share_send">Envoyer</string>
-    <string name="exchange_devices_share_unavailable">Cette adresse de serveur ne peut pas être transmise sous forme de code</string>
+    <string name="exchange_devices_share_unavailable">L\'adresse de ce serveur ne peut pas être partagée sous forme de code</string>
     <string name="exchange_devices_qr_description">Code de connexion du serveur d\'échange</string>
-    <string name="exchange_devices_outgoing_done">%1$s est maintenant le serveur sortant</string>
+    <string name="exchange_devices_outgoing_done">%1$s est désormais utilisé pour la publication</string>
     <string name="exchange_devices_left_locally">Le serveur précédent n\'a pas été joint. La publication s\'est arrêtée sur ce téléphone ; le partage peut y rester listé un moment.</string>
     <string name="exchange_devices_watch_progress">Connexion de la montre..</string>
     <string name="exchange_devices_watch_enrolled">La montre a rejoint le compte</string>
@@ -89,10 +89,10 @@
     <string name="exchange_signin_fingerprint_absent">Votre téléphone vérifiera le serveur automatiquement.</string>
     <string name="exchange_signin_refused">Ce n\'est pas une chaîne de serveur. Vérifiez le texte et réessayez.</string>
     <string name="add_resource_my_devices">Depuis mes appareils</string>
-    <string name="add_resource_my_devices_description">Ressources que vos autres appareils publient via votre serveur d\'échange ou Google Drive</string>
-    <string name="exchange_directory_attach">Rattacher</string>
-    <string name="exchange_directory_attach_all">Rattacher toute la liste</string>
-    <string name="exchange_directory_empty">Vos autres appareils ne publient encore aucune ressource</string>
+    <string name="add_resource_my_devices_description">Dossiers partagés par vos autres ordinateurs, téléphones et tablettes</string>
+    <string name="exchange_directory_attach">Connecter</string>
+    <string name="exchange_directory_attach_all">Tout connecter</string>
+    <string name="exchange_directory_empty">Vos autres appareils n\'ont pas encore partagé de dossiers</string>
     <string name="exchange_directory_some_unreachable">Certains de vos serveurs sont injoignables pour le moment, la liste peut donc être incomplète</string>
     <string name="exchange_directory_resource_attached">Rattachée</string>
     <string name="exchange_directory_resource_offline">L\'appareil est hors ligne</string>
@@ -102,7 +102,7 @@
     <string name="exchange_directory_unavailable">Indisponible pour le moment</string>
     <string name="exchange_directory_attached_result">Rattachées : %1$d</string>
     <string name="exchange_directory_attach_failed">Rattachement impossible : %1$d</string>
-    <string name="exchange_directory_nothing_selected">Cochez les ressources à rattacher</string>
+    <string name="exchange_directory_nothing_selected">Sélectionnez les dossiers à connecter</string>
     <string name="streams_section_device_broadcasts">Diffusions de mes appareils</string>
     <string name="streams_device_broadcasts_loading">Recherche de diffusions..</string>
     <string name="streams_device_broadcasts_empty">Vos autres appareils ne diffusent rien en ce moment</string>
@@ -451,4 +451,8 @@
     <string name="exchange_failure_not_found_schedule">L\'autre appareil ne possède pas cette planification ou ce dossier.</string>
     <string name="exchange_failure_pin_required_schedule">Un dossier de cette planification est verrouillé par un code PIN que l\'autre appareil ne conserve pas. Ouvrez une fois le dossier sur cet appareil et saisissez-y le code PIN.</string>
     <string name="exchange_failure_timeout_schedule">L\'autre appareil n\'a pas répondu à temps. S\'il attend une confirmation, confirmez-la sur cet appareil.</string>
+    <string name="exchange_directory_waiting_keys">En attente que vos autres appareils partagent l\'accès avec cet appareil..</string>
+    <string name="exchange_directory_resource_waiting_keys">En attente de l\'accès depuis l\'autre appareil..</string>
+    <string name="exchange_directory_include_subfolders">Inclure les sous-dossiers</string>
+    <string name="exchange_directory_similar_folder_hint">Chemin du dossier : %1$s</string>
 </resources>

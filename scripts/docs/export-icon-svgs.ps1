@@ -110,7 +110,7 @@ try {
             $missing.Add($name + ' (raster source: ' + $src + ')')
             continue
         }
-        Copy-FileDoItem -Source $src -Destination (Join-Path $svgDir ($name + '.png')) -Replace -Permanent
+        Copy-FmsFileDoItem -Source $src -Destination (Join-Path $svgDir ($name + '.png')) -Replace -Permanent
         [void]$expected.Add($name + '.png')
         $copied++
     }
@@ -118,8 +118,8 @@ try {
     # Prune assets no longer backed by the inventory (e.g. an icon dropped or made
     # non-public) so the generated tree is exactly the expected set and a re-run is
     # byte-identical.
-    Get-ChildItem -LiteralPath $svgDir -File | Where-Object { -not $expected.Contains($_.Name) } | ForEach-Object {
-        Remove-FileDoItem -Path $_.FullName -Permanent
+    Get-FmsFileDoChildItem -LiteralPath $svgDir -File | Where-Object { -not $expected.Contains($_.Name) } | ForEach-Object {
+        Remove-FmsFileDoItem -Path $_.FullName -Permanent
         $pruned++
     }
 }

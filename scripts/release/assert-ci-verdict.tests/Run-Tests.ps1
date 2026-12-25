@@ -18,6 +18,8 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path $PSScriptRoot '..\assert-ci-verdict.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Host "assert-ci-verdict tests: script under test missing: $script" -ForegroundColor Yellow
@@ -148,7 +150,7 @@ try {
     Assert-Case 'a comma list in -DispatchWorkflows is split and limits the dispatch' ($listedDispatch.Text -match 'nothing sent\): Static Gates' -and $listedDispatch.Text -match 'nothing sent\): Security scan' -and $listedDispatch.Text -notmatch 'nothing sent\): Maestro') $listedDispatch.Text
 }
 finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 if ($failures.Count -gt 0) {

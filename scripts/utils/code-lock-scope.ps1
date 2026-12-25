@@ -366,5 +366,8 @@ function Exit-CodeLockScope {
     param($Scope)
 
     if (-not $Scope -or @($Scope.Acquired).Count -eq 0) { return }
+    # The harness release reads $global:LASTEXITCODE; under strict mode a caller that has run no
+    # native command yet would crash here and leak the domain.
+    if (-not (Test-Path Variable:global:LASTEXITCODE)) { $global:LASTEXITCODE = 0 }
     Exit-AgentLock -Name 'Code' -Domains @($Scope.Acquired)
 }

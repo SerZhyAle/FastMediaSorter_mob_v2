@@ -472,7 +472,6 @@ class SftpConnectionPool(
             sweepJob = cleanupScope.launch {
                 while (isActive) {
                     delay(IDLE_TIMEOUT_MS)
-                    Timber.d("SftpConnectionPool.periodicSweep: tick")
                     runCatching { cleanupIdleConnections() }
                         .onFailure { Timber.w(it, "SftpConnectionPool.periodicSweep: cleanup failed") }
                 }

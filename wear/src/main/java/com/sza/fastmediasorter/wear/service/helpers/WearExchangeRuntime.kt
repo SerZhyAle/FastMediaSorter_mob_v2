@@ -21,6 +21,7 @@ class WearExchangeRuntime @Inject constructor(
     private val presence: WearExchangePresence,
     private val announcer: WearExchangeBroadcastAnnouncer,
     private val coordinator: WearExchangeCastCoordinator,
+    private val marks: WearStreamMarksSyncCoordinator,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
 
@@ -31,5 +32,6 @@ class WearExchangeRuntime @Inject constructor(
         scope.launch { streams.run(presence.wanted(coordinator.playing)) }
         scope.launch { announcer.follow() }
         scope.launch { coordinator.follow() }
+        scope.launch { marks.follow() }
     }
 }

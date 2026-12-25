@@ -83,6 +83,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 . (Join-Path $PSScriptRoot 'lib/baseline-set-writer.ps1')
@@ -151,7 +153,7 @@ if (-not $registryRecord) { Stop-CannotRun "no 'user-guides' record in docs/DOCU
 $guideFiles = [System.Collections.Generic.List[string]]::new()
 foreach ($glob in $registryRecord.paths) {
     $full = Join-Path $repoRoot ($glob -replace '/', [IO.Path]::DirectorySeparatorChar)
-    foreach ($file in (Get-ChildItem -Path $full -File -ErrorAction SilentlyContinue)) {
+    foreach ($file in (Get-FmsFileDoChildItem -Path $full -File -ErrorAction SilentlyContinue)) {
         # The inventory is EN-only; a translated guide would be matched against the wrong vocabulary.
         if ($file.Name -match '-(ru|uk)\.md$') { continue }
         $guideFiles.Add($file.FullName)

@@ -34,16 +34,31 @@ class WearPhonePinsRepository @Inject constructor(
     private val dir: File get() = File(context.filesDir, "streams")
     private val pinsFile: File get() = File(dir, "phone_pins.json")
 
+    private val starsFile: File get() = File(dir, "phone_stars.json")
+
     private val _pins = MutableStateFlow<Set<String>>(emptySet())
+    private val _pinOrder = MutableStateFlow<List<String>>(emptyList())
 
     init {
         // Read here rather than on first collect for the same reason the neighbouring channel store
         // does: the projection asks for this set while composing, and an empty first emission would
         // draw the list once without the top group and then reshuffle it under the reader.
-        _pins.value = readFromFile()
+        val stored = readFromFile(pinsFile).orEmpty()
+        _pins.value = stored.toSet()
+        _pinOrder.value = stored
     }
 
     fun observe(): StateFlow<Set<String>> = _pins.asStateFlow()
+
+    /** The phone's pins topmost first; a reorder changes this flow and not [observe]. */
+    fun observeOrder(): StateFlow<List<String>> = _pinOrder.asStateFlow()
+
+    /** The stars the phone sent last, or null when it never sent any. */
+    suspend fun getStars(): Set<String>? = withContext(Dispatchers.IO) { readFromFile(starsFile)?.toSet() }
+
+    suspend fun replaceStars(identities: List<String>) = withContext(Dispatchers.IO) {
+        write(starsFile, identities)
+    }
 
     /**
      * Replaces the whole set. An empty list is a real value - it is how an unpin of the last channel
@@ -51,27 +66,30 @@ class WearPhonePinsRepository @Inject constructor(
      */
     suspend fun replaceAll(identities: List<String>) = withContext(Dispatchers.IO) {
         val received = identities.toSet()
-        dir.mkdirs()
-        val json = gson.toJson(identities.toTypedArray())
-        writeAtomically(pinsFile, json.toByteArray(Charsets.UTF_8))
+        write(pinsFile, identities)
         _pins.value = received
+        _pinOrder.value = identities
         Timber.d("WearPhonePinsRepository: stored ${received.size} phone-pinned identities")
     }
 
-    private fun readFromFile(): Set<String> {
-        val file = pinsFile
-        if (!file.isFile) return emptySet()
+    private fun write(target: File, identities: List<String>) {
+        dir.mkdirs()
+        writeAtomically(target, gson.toJson(identities.toTypedArray()).toByteArray(Charsets.UTF_8))
+    }
+
+    private fun readFromFile(file: File): List<String>? {
+        if (!file.isFile) return null
         return try {
             val json = file.readText(Charsets.UTF_8)
             // A plain string array, not a generic collection type token: the persisted shape carries
             // no model, so there are no wire names to pin against minification.
-            gson.fromJson(json, Array<String>::class.java).orEmpty().toSet()
+            gson.fromJson(json, Array<String>::class.java)?.toList()
         } catch (e: IOException) {
-            Timber.w(e, "WearPhonePinsRepository: failed to read phone pins")
-            emptySet()
+            Timber.w(e, "WearPhonePinsRepository: failed to read a phone set")
+            null
         } catch (e: JsonSyntaxException) {
-            Timber.w(e, "WearPhonePinsRepository: failed to read phone pins")
-            emptySet()
+            Timber.w(e, "WearPhonePinsRepository: failed to read a phone set")
+            null
         }
     }
 

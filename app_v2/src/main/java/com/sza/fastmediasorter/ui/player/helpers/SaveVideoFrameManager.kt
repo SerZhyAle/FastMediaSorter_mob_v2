@@ -165,10 +165,11 @@ class SaveVideoFrameManager(
 
     private fun captureFrame(): Bitmap? {
         val playerView = activity.activityBinding.playerView
-        val bitmap = PlayerTextureFrameCapture.capture(playerView) { failure ->
+        // Without explicit dimensions TextureView returns the on-screen size, not the video's resolution.
+        val size = PlayerTextureFrameCapture.nativeFrameSize(playerView.player?.videoSize)
+        val bitmap = PlayerTextureFrameCapture.capture(playerView, size?.first, size?.second) { failure ->
             Timber.e(failure, "SaveVideoFrameManager: getBitmap() failed")
-            val t = failure
-            if (t is OutOfMemoryError) {
+            if (failure is OutOfMemoryError) {
                 showToast(activity.getString(R.string.save_frame_error), Toast.LENGTH_LONG)
             }
         }

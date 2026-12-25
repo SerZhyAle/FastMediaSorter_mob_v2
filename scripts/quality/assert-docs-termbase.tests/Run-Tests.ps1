@@ -17,6 +17,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-docs-termbase.ps1'
 $pwshExe = (Get-Process -Id $PID).Path
@@ -213,7 +215,7 @@ foreach ($case in $cases) {
             $(if ($case.ContainsKey('Expect')) { " and output '$($case.Expect)'" } else { '' }), $code, $text)
     }
     finally {
-        if (Test-Path -LiteralPath $tree) { Remove-Item -LiteralPath $tree -Recurse -Force }
+        if (Test-Path -LiteralPath $tree) { Remove-FmsFileDoItem -Path $tree -Permanent }
     }
 }
 

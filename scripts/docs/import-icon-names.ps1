@@ -54,6 +54,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 
 function Stop-Verdict([int] $code, [string] $word, [string[]] $reasons) {
@@ -90,7 +92,7 @@ function Read-Strings([string] $dir) {
     $map = @{}
     $path = Join-Path $resDir $dir
     if (-not (Test-Path -LiteralPath $path)) { return $map }
-    foreach ($f in Get-ChildItem -LiteralPath $path -Filter 'strings*.xml' | Sort-Object Name) {
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $path -Filter 'strings*.xml' -File | Sort-Object Name) {
         try { [xml] $x = [System.IO.File]::ReadAllText($f.FullName, $utf8) }
         catch { Stop-Verdict 1 'FAIL' @("cannot parse $($f.FullName): $($_.Exception.Message)") }
         foreach ($s in @($x.resources.string)) {

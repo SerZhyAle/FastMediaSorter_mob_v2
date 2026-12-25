@@ -9,6 +9,8 @@
       1 - at least one case failed.
 #>
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $gate = Join-Path $PSScriptRoot '..\assert-internal-doc-links.ps1'
 $sandbox = Join-Path ([IO.Path]::GetTempPath()) ("internal-doc-links-" + [guid]::NewGuid().ToString('N'))
 $script:pass = 0
@@ -65,7 +67,7 @@ Assert-That 'S4653 a .html link to a sibling .md page resolves' ($r.Code -eq 0) 
 $r = Invoke-Gate (New-Tree @{ 'docs/A.md' = "[w](https://example.org/x) [s](/docs/site.html)" })
 Assert-That 'S4653 scheme and site-absolute links are not judged' ($r.Code -eq 0) $r.Text
 
-Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 Write-Host ''
 Write-Host "assert-internal-doc-links.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 exit $(if ($script:fail -eq 0) { 0 } else { 1 })

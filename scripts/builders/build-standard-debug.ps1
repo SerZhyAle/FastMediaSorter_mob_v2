@@ -109,7 +109,7 @@ if ($AutoVersion) {
     }
 }
 
-Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal

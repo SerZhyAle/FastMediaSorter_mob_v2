@@ -26,6 +26,7 @@ import com.sza.fastmediasorter.data.transfer.UnifiedFileOperationHandler
 import com.sza.fastmediasorter.domain.model.FileOperationType
 import com.sza.fastmediasorter.domain.model.UndoOperation
 import com.sza.fastmediasorter.domain.transfer.TransferProgressReporter
+import com.sza.fastmediasorter.domain.transfer.WatchFilePath
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationProgress
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
@@ -486,7 +487,8 @@ class BrowseFileTransferWorker @AssistedInject constructor(
             displayName = displayName,
             size = size,
         )
-        path.startsWith("smb://") || path.startsWith("sftp://") || path.startsWith("ftp://") -> {
+        path.startsWith("smb://") || path.startsWith("sftp://") || path.startsWith("ftp://") ||
+            WatchFilePath.isWatchFile(path) -> {
             // Capture the source fields into locals first: inside `object : File(..)` the bare name
             // `path` resolves to the File.getPath() member being overridden - not this receiver's
             // property - so returning `path` from getPath()/getAbsolutePath() recurses forever

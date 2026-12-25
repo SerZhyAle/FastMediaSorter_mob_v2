@@ -162,6 +162,31 @@ class TicketRefusalTextManagerTest {
     }
 
     @Test
+    fun `Drive packets of an earlier edition say what happened instead of waiting`() {
+        val context = mockk<Context> {
+            every { getString(any()) } answers { firstArg<Int>().toString() }
+        }
+        val waiting = TicketOutboxEntry(
+            packetId = "pkt-drive",
+            createdAtEpochMs = 0L,
+            title = "note",
+            project = null,
+            state = TicketOutboxState.WAITING,
+            failure = TicketOutboxEntry.DRIVE_ROUTE_UNAVAILABLE_FAILURE,
+            destination = TicketDestination.Drive,
+        )
+        val sent = waiting.copy(state = TicketOutboxState.SENT)
+        val manager = TicketRefusalTextManager(context)
+
+        assertEquals(R.string.ticket_inbox_state_drive_unavailable.toString(), manager.stateLine(waiting))
+        assertEquals(R.string.ticket_inbox_state_drive_no_answer.toString(), manager.stateLine(sent))
+        assertEquals(R.string.ticket_inbox_state_sent.toString(), manager.stateLine(sent.copy(failure = null)))
+        assertTrue(waiting.isUserBlocked)
+        assertFalse(waiting.isFinished)
+        assertTrue(sent.isFinished)
+    }
+
+    @Test
     fun `every button named in ticket refusal texts exists as a button string of the same screen`() {
         val resRoot = listOf(File("src/main/res"), File("app_v2/src/main/res")).first { it.isDirectory }
         val screenButtonKeys = setOf(

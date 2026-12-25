@@ -191,7 +191,7 @@ data class FileFilter(
     val minSizeMb: Float? = null,
     val maxSizeMb: Float? = null,
     val mediaTypes: Set<MediaType>? = null
-) {
+) : java.io.Serializable {
     fun isEmpty(): Boolean = nameContains.isNullOrBlank() && minDate == null && maxDate == null && minSizeMb == null && maxSizeMb == null && mediaTypes == null
 
     /**
@@ -297,6 +297,7 @@ data class MediaResource(
     // producer's resourceId. Both null = not attached from a directory; an edit must carry them through.
     val exchangeAccount: String? = null,
     val exchangeResourceId: String? = null,
+    val exchangeDeviceName: String? = null,
     // S5115, SOURCE-PIN 0.1 rule 3: the protected state, kept apart from the PIN so that a record
     // which lost its PIN stays locked instead of reading as open.
     val pinRequired: Boolean = false,
@@ -359,6 +360,15 @@ data class MediaResource(
     fun supportsImages(): Boolean {
         if (allFiles) return true
         return MediaType.IMAGE in supportedMediaTypes
+    }
+
+    /**
+     * True when the resource can surface audio files in Browse or background playback
+     * (either `MediaType.AUDIO` is enabled or the catch-all `allFiles` mode is enabled).
+     */
+    fun supportsAudio(): Boolean {
+        if (allFiles) return true
+        return MediaType.AUDIO in supportedMediaTypes
     }
 }
 

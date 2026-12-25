@@ -64,6 +64,19 @@ private class CompassGadgetView(
 
     init {
         setOnClickListener { openMapsApp(context) }
+        showAwaitingReading()
+    }
+
+    /** Without it the tile is a bare needle pointing up until the sensor delivers its first reading. */
+    private fun showAwaitingReading() {
+        binding.gadgetCompassHeading.text = HEADING_PLACEHOLDER
+        binding.gadgetCompassAltitude.setText(
+            if (hasLocationPermission()) {
+                R.string.launcher_gadget_sensor_no_fix
+            } else {
+                R.string.launcher_gadget_sensor_no_permission
+            },
+        )
     }
 
     /**
@@ -84,25 +97,28 @@ private class CompassGadgetView(
     }
 
     private fun render(reading: CompassReading, altitudeMeters: Double?, locationGranted: Boolean) {
+        val azimuthInt = reading.azimuthDegrees.roundToInt()
         val cardinal = context.getString(cardinalRes(reading.azimuthDegrees))
-        val heading = context.getString(
+        val spokenHeading = context.getString(
             R.string.launcher_gadget_compass_heading,
-            reading.azimuthDegrees.roundToInt(),
+            azimuthInt,
             cardinal,
         )
+        // Put degrees and cardinal on separate lines so narrow tiles shrink text instead of wrapping mid-word.
+        val displayHeading = "$azimuthInt°\n$cardinal"
         val altitude = when {
             !locationGranted -> context.getString(R.string.launcher_gadget_sensor_no_permission)
             altitudeMeters == null -> context.getString(R.string.launcher_gadget_sensor_no_fix)
             else -> context.getString(R.string.launcher_gadget_compass_altitude, altitudeMeters.roundToInt())
         }
 
-        binding.gadgetCompassHeading.text = heading
+        binding.gadgetCompassHeading.text = displayHeading
         binding.gadgetCompassAltitude.text = altitude
         // Negative: the needle turns against the device so it keeps pointing at north.
         binding.gadgetCompassNeedle.rotation = -reading.azimuthDegrees
         binding.gadgetCompassCalibrate.isVisible = reading.accuracy == SensorAccuracy.UNRELIABLE
         contentDescription =
-            context.getString(R.string.launcher_gadget_compass_description, heading, altitude)
+            context.getString(R.string.launcher_gadget_compass_description, spokenHeading, altitude)
     }
 
     private fun cardinalRes(azimuthDegrees: Float): Int {
@@ -131,6 +147,7 @@ private class CompassGadgetView(
 
     private companion object {
         const val GEO_URI = "geo:0,0"
+        const val HEADING_PLACEHOLDER = "--\u00B0"
         const val FULL_TURN = 360f
         const val SECTOR = 45f
         const val HALF_SECTOR = 22.5f

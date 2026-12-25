@@ -62,6 +62,8 @@ except ImportError as exc:  # pragma: no cover - environment failure, not a list
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, '..', '..'))
+sys.path.insert(0, os.path.join(SCRIPT_DIR, '..', 'utils'))
+from filedo_cli import list_files, list_folders  # noqa: E402
 DEFAULT_LISTING_ROOT = os.path.join(REPO_ROOT, 'play', 'listing')
 DEFAULT_COMPOSER = os.path.join(REPO_ROOT, 'scripts', 'release', 'compose-play-screenshots.py')
 
@@ -187,20 +189,17 @@ def frame_ring(image):
 def measure_tree(listing_root, band_color):
     """One record per PNG under <locale>/images/<type>/, sorted for a stable report."""
     records = []
-    for locale in sorted(os.listdir(listing_root)):
+    for locale_dir in list_folders(listing_root):
+        locale = os.path.basename(locale_dir)
         images_dir = os.path.join(listing_root, locale, 'images')
         if not os.path.isdir(images_dir):
             continue
         # Only the subdirectories: the single images (feature graphic, icon) sit directly in
         # images/ and carry no caption band, so they are not this measurement's subject.
-        for shot_type in sorted(os.listdir(images_dir)):
-            type_dir = os.path.join(images_dir, shot_type)
-            if not os.path.isdir(type_dir):
-                continue
-            for name in sorted(os.listdir(type_dir)):
-                if not name.lower().endswith('.png'):
-                    continue
-                path = os.path.join(type_dir, name)
+        for type_dir in list_folders(images_dir):
+            shot_type = os.path.basename(type_dir)
+            for path in list_files(type_dir, '*.png', depth=1):
+                name = os.path.basename(path)
                 # A file named .png that will not decode is a broken input, not a listing defect:
                 # let it raise and CPython exits 1, which is the code the gate above reserves for
                 # "found a defect" and would send an operator off to recompose 24 screenshots.

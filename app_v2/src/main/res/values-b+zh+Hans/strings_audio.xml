@@ -35,7 +35,7 @@
     <string name="audio_replaygain_track_label">重放增益（音轨）：%1$.2f dB</string>
     <string name="audio_sample_rate_label">采样率：%1$d Hz</string>
     <string name="audio_size_limit">音频文件大小限制</string>
-    <string name="audio_size_limits">音频大小限制（KB）</string>
+    <string name="audio_size_limits">音频大小限制（MB）</string>
     <string name="audio_title_label">标题：%1$s</string>
     <string name="audio_track">音频轨道</string>
 </resources>

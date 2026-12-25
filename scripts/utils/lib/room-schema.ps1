@@ -28,6 +28,8 @@
     2 (this derivation cannot prove the answer).
 #>
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 if ($MyInvocation.InvocationName -ne '.') {
     $roomSchemaGuardMessage = @(
         'room-schema.ps1 is a dot-source library and has no command-line interface.',
@@ -202,14 +204,14 @@ function Get-KotlinStringArgument([string]$Body, [string]$Name) {
 function Find-KotlinClassSource([string]$ClassName, [string]$PreferredDir, [string]$ModuleSourceDir) {
     $declares = "\b(?:class|object)\s+$ClassName\b"
     $paths = @(Join-Path $PreferredDir "$ClassName.kt" | Where-Object { Test-Path -LiteralPath $_ })
-    $paths += @(Get-ChildItem -LiteralPath $PreferredDir -Filter '*.kt' -File | ForEach-Object FullName)
+    $paths += @(Get-FmsFileDoChildItem -LiteralPath $PreferredDir -Filter '*.kt' -File | ForEach-Object FullName)
     foreach ($path in $paths) {
         $text = [System.IO.File]::ReadAllText($path)
         if ($text -cnotmatch $declares) { continue }
         $code = Remove-KotlinComment $text
         if ($code -cmatch $declares) { return $code }
     }
-    foreach ($file in @(Get-ChildItem -LiteralPath $ModuleSourceDir -Filter "$ClassName.kt" -File -Recurse)) {
+    foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $ModuleSourceDir -Filter "$ClassName.kt" -File -Recurse)) {
         $code = Remove-KotlinComment ([System.IO.File]::ReadAllText($file.FullName))
         if ($code -cmatch $declares) { return $code }
     }

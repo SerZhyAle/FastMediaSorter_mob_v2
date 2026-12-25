@@ -68,6 +68,8 @@ class PlayerViewModel @Inject constructor(
     @param:ApplicationContext private val appContext: Context,
     val getResourcesUseCase: GetResourcesUseCase,
     private val getMediaFilesUseCase: GetMediaFilesUseCase,
+    private val resolveScanFilterUseCase: com.sza.fastmediasorter.domain.usecase.ResolveScanFilterUseCase,
+    private val mediaScannerFactory: com.sza.fastmediasorter.domain.usecase.MediaScannerFactory,
     val fileOperationUseCase: FileOperationUseCase,
     val getDestinationsUseCase: GetDestinationsUseCase,
     private val settingsRepository: SettingsRepository,
@@ -128,6 +130,7 @@ class PlayerViewModel @Inject constructor(
         val slideshowMusicResourceId: Long? = null,
         val enableSlideshowBackgroundMusic: Boolean = false,
         val playToEndInSlideshow: Boolean = true,
+        val skipVideosInSlideshow: Boolean = false,
         val enablePhotosDuringAudio: Boolean = false,
         val audioBackgroundPhotosResourceId: String? = null,
         val enablePersistentAudioPlayback: Boolean = false,
@@ -218,7 +221,13 @@ class PlayerViewModel @Inject constructor(
         // S2151: a media file failed to load for a recognised network reason. [gone] separates the
         // terminal outcome - the server answered that the file does not exist - from a resource
         // that is merely silent, because only the first one may offer to drop the favorite.
-        data class ShowMediaUnavailable(val fileName: String, val gone: Boolean) : PlayerEvent()
+        // [folderUnreachable] is true when the folder was already known out of reach and the file
+        // missed the local cache, so the dialog offers an immediate way back.
+        data class ShowMediaUnavailable(
+            val fileName: String,
+            val gone: Boolean,
+            val folderUnreachable: Boolean = false,
+        ) : PlayerEvent()
     }
 
     override fun getInitialState(): PlayerState {
@@ -265,6 +274,7 @@ class PlayerViewModel @Inject constructor(
 
     val stereoMode: StateFlow<StereoMode> = stereoCoordinator.stereoMode
     val detectedStereoMode: StateFlow<StereoMode> = stereoCoordinator.detectedStereoMode
+    val detectedStereoForFile: StateFlow<Pair<String?, StereoMode>> = stereoCoordinator.detectedForFile
 
     private val deleteUndoCoordinator = com.sza.fastmediasorter.ui.player.helpers.PlayerDeleteUndoCoordinator(
         context = appContext,
@@ -322,6 +332,11 @@ class PlayerViewModel @Inject constructor(
         return true
     }
 
+    /** Surfaces an immediate unreachable-folder notice when an uncached file is tapped on an offline folder. */
+    fun onFolderKnownUnreachable(fileName: String) {
+        sendEvent(PlayerEvent.ShowMediaUnavailable(fileName = fileName, gone = false, folderUnreachable = true))
+    }
+
     /**
      * S0581: a stream URL failed to play. If it is a saved list entry, surface the friendly
      * "stream unavailable" dialog (retry / remove); otherwise fall back to the generic error so the
@@ -338,7 +353,10 @@ class PlayerViewModel @Inject constructor(
                 // S1509: one connectivity sample feeds both the recorded outcome and the dialog, so the
                 // row bullet and the buttons cannot disagree about what just failed.
                 // S0593/S1509: red when the channel is to blame, amber when the device had no link.
-                recordStreamPlayOutcomeUseCase.recordPlayFailure(source.id, hasNetwork)
+                // A decoder error is this device's, so it leaves no mark.
+                if (detail?.reason?.isChannelFault != false) {
+                    recordStreamPlayOutcomeUseCase.recordPlayFailure(source.id, hasNetwork)
+                }
                 sendEvent(
                     PlayerEvent.ShowStreamUnavailable(
                         source = source,
@@ -507,6 +525,8 @@ class PlayerViewModel @Inject constructor(
         enterFullscreenOnLaunch = savedStateHandle.get<Boolean>(PlayerActivity.EXTRA_ENTER_FULLSCREEN) ?: false,
         getResourcesUseCase = getResourcesUseCase,
         getMediaFilesUseCase = getMediaFilesUseCase,
+        resolveScanFilterUseCase = resolveScanFilterUseCase,
+        mediaScannerFactory = mediaScannerFactory,
         settingsRepository = settingsRepository,
         favoritesUseCase = favoritesUseCase,
         googleDriveClient = googleDriveClient,
@@ -647,6 +667,8 @@ class PlayerViewModel @Inject constructor(
     fun accelerateRunningSlideShow(interval: Long) = preferencesCoordinator.accelerateRunningSlideShow(interval)
 
     fun setPlayToEndInSlideshow(playToEnd: Boolean) = preferencesCoordinator.setPlayToEndInSlideshow(playToEnd)
+
+    fun setSkipVideosInSlideshow(skipVideos: Boolean) = preferencesCoordinator.setSkipVideosInSlideshow(skipVideos)
 
     fun setSlideshowMusicEnabled(enabled: Boolean) = preferencesCoordinator.setSlideshowMusicEnabled(enabled)
 

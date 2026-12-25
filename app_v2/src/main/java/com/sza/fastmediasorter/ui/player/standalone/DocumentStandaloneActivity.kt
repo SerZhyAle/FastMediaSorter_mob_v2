@@ -124,6 +124,22 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
             callback = object : TranslationManager.TranslationCallback {
                 override fun showError(message: String) = showToastError(message)
 
+                override fun showExtensionsRequiredError(message: String) = runOnUiThread {
+                    com.sza.fastmediasorter.util.AppErrorNotifier.showWithAction(
+                        activity = this@DocumentStandaloneActivity,
+                        message = message,
+                        severity = com.sza.fastmediasorter.core.error.ErrorSeverity.CRITICAL,
+                        actionLabel = getString(R.string.action_open),
+                        onAction = {
+                            startActivity(
+                                com.sza.fastmediasorter.ui.settings.SettingsActivity.openExtensionsIntent(
+                                    this@DocumentStandaloneActivity
+                                )
+                            )
+                        }
+                    )
+                }
+
                 // S0393 wave-C: real download prompt so first-use translation doesn't silently no-op.
                 override fun showModelDownloadPrompt(
                     languageName: String,

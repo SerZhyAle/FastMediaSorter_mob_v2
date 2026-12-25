@@ -68,6 +68,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = if ($RepoRoot) { $RepoRoot } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 . (Join-Path $PSScriptRoot 'lib/changed-files-delta.ps1')
@@ -163,7 +165,7 @@ $hits = [System.Collections.Generic.List[string]]::new()
 foreach ($module in @('app_v2', 'wear')) {
     $root = Join-Path $repoRoot "$module/src/main/java"
     if (-not (Test-Path -LiteralPath $root)) { continue }
-    foreach ($file in (Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue)) {
+    foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue)) {
         $rel = ($file.FullName.Substring($repoRoot.Length).TrimStart('\', '/') -replace '\\', '/')
         $text = Get-Content -LiteralPath $file.FullName -Raw
         foreach ($finding in (Get-CredentialEncryptionFindings -Text $text -Relative $rel)) {

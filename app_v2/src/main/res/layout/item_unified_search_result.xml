@@ -59,7 +59,7 @@
                 android:id="@+id/tvSourceLocation"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="start"
+                android:ellipsize="middle"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Subtitle"
                 android:textColor="?android:attr/textColorSecondary"

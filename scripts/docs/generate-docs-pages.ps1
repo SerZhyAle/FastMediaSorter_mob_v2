@@ -11,6 +11,8 @@ param (
     [string]$OutputDir = "documentation"
 )
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if (-not $ContentDir) {
     if ($Lang -eq 'ru') {
         $ContentDir = "docs/content/recipes-ru"
@@ -39,7 +41,7 @@ if (-not (Test-Path $contentRoot)) {
     exit 1
 }
 
-$recipeFiles = Get-ChildItem -Path $contentRoot -Filter *.md | Sort-Object Name
+$recipeFiles = Get-FmsFileDoChildItem -Path $contentRoot -Filter *.md -File | Sort-Object Name
 
 # A double-quoted YAML scalar escapes its inner quote and backslash; stripping the outer quotes
 # alone left a literal \" in the published HTML (S3503). Plain and single-quoted values pass through.
@@ -1066,7 +1068,7 @@ if (Test-Path $shotManifestPath) {
 # Map both the published address and the source-name alias to the published one - the same
 # first-12-lines read the canon sitemap generator uses (S2972).
 $script:DocsAddressMap = @{}
-foreach ($doc in (Get-ChildItem (Join-Path $repoRoot 'docs') -Filter *.md -File)) {
+foreach ($doc in (Get-FmsFileDoChildItem (Join-Path $repoRoot 'docs') -Filter *.md -File)) {
     $head = (Get-Content $doc.FullName -TotalCount 12) -join "`n"
     if ($head -notmatch '(?m)^permalink:\s*(\S+)') { continue }
     $published = $Matches[1].Trim().TrimStart('/').TrimEnd('/')
@@ -1129,7 +1131,7 @@ foreach ($lCode in $knownContentDirs.Keys) {
     } else {
         $otherRoot = Join-Path $repoRoot $dirRel
         if (Test-Path $otherRoot) {
-            foreach ($md in (Get-ChildItem $otherRoot -Filter *.md -File)) {
+            foreach ($md in (Get-FmsFileDoChildItem $otherRoot -Filter *.md -File)) {
                 $parsed = Parse-Frontmatter (Get-Content $md.FullName -Raw -Encoding utf8)
                 $pageId = [string]$parsed.Meta['page_id']
                 $canonical = [string]$parsed.Meta['canonical_url']

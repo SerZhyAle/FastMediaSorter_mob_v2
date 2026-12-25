@@ -50,6 +50,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = "portal-pages:$Dimension"; files = 'scripts/docs/portal-sections.json,docs/media-exchange-portal' })
 
@@ -77,7 +79,7 @@ $sectionPages = @($manifest.sections | ForEach-Object { [string]$_.page })
 
 # A page file's section and language: '<base>-<lang>.md' for a translated language, '<base>.md' for English.
 # README.md is the picture brief, excluded from the site by _config.yml.
-$pageFiles = @(Get-ChildItem -LiteralPath $portalDir -Filter *.md -File | Where-Object { $_.Name -ne 'README.md' })
+$pageFiles = @(Get-FmsFileDoChildItem -LiteralPath $portalDir -Filter *.md -File | Where-Object { $_.Name -ne 'README.md' })
 $langPattern = if ($translated.Count -gt 0) { '^(?<base>.+?)-(?<lang>' + (($translated | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')\.md$' } else { '^$' }
 function Get-PageKey([string]$FileName) {
     if ($FileName -match $langPattern) { return [pscustomobject]@{ Base = $Matches.base; Lang = $Matches.lang } }
@@ -126,7 +128,7 @@ function Test-Variants {
     $diagramDir = Join-Path $portalDir 'diagrams'
     $pictures = @{}
     if (Test-Path -LiteralPath $diagramDir) {
-        foreach ($svg in Get-ChildItem -LiteralPath $diagramDir -Filter *.svg -File) {
+        foreach ($svg in Get-FmsFileDoChildItem -LiteralPath $diagramDir -Filter *.svg -File) {
             if ($svg.Name -notmatch ('^(?<name>.+)-(?<lang>' + (($languages | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')\.svg$')) {
                 $findings.Add("variants: diagrams/$($svg.Name) carries no language suffix; one picture exists per language (item I).")
                 continue
@@ -177,7 +179,7 @@ function Test-Freshness {
         release-scope runner passes.
     #>
     . (Join-Path $PSScriptRoot '../docs/lib/portal-fingerprint.ps1')
-    foreach ($page in @(Get-ChildItem -LiteralPath $portalDir -File -Filter *.md | Where-Object { $_.BaseName -match '-[a-z]{2}$' })) {
+    foreach ($page in @(Get-FmsFileDoChildItem -LiteralPath $portalDir -File -Filter *.md | Where-Object { $_.BaseName -match '-[a-z]{2}$' })) {
         $original = Join-Path $portalDir ($page.Name -replace '-[a-z]{2}\.md$', '.md')
         if (-not (Test-Path -LiteralPath $original)) { continue }
         if ((Get-PortalSourceStamp -Path $page.FullName) -eq (Get-PortalBodyFingerprint -Path $original)) { continue }

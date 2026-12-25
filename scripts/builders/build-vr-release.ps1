@@ -104,7 +104,7 @@ if (-not (Test-Path -LiteralPath $downloadsDir)) {
 
 $destName = "FastMediaSorter_vr_release.apk"
 $destPath = Join-Path $downloadsDir $destName
-Copy-FileDoItem -Source $apkPath -Destination $destPath -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination $destPath -Replace -Permanent
 Write-Host "APK copied to $destPath" -ForegroundColor Green
 
 $journalPath = Join-Path $downloadsDir "builds_versions.lst"

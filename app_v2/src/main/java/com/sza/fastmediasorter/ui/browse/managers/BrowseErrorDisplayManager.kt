@@ -204,7 +204,12 @@ class BrowseErrorDisplayManager(
             }
             FileOperationType.COPY -> {
                 val destination = operation.destinationFolder?.substringAfterLast('/') ?: "destination"
-                activity.getString(R.string.msg_copy_success_count, count, destination)
+                activity.resources.getQuantityString(
+                    R.plurals.msg_copy_success_count_plural,
+                    count,
+                    count,
+                    destination
+                )
             }
             FileOperationType.MOVE -> {
                 val destination = operation.destinationFolder?.substringAfterLast('/') ?: "destination"

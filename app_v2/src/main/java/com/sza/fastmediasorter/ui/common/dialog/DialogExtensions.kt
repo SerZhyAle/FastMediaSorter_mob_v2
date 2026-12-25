@@ -56,9 +56,12 @@ fun Dialog.keepActionRowWhole() {
             // than it. One raise is enough: the bar keeps its height for the life of the dialog.
             if (wanted > panel.height && wanted > panel.minimumHeight) {
                 bar.removeOnLayoutChangeListener(this)
+                panel.removeOnLayoutChangeListener(this)
                 panel.post { panel.minimumHeight = wanted }
             }
         }
     }
+    // Observe panel too: inside ScrollView, bar keeps its measured height when async content shrinks panel.
     bar.addOnLayoutChangeListener(raiseOnOverflow)
+    panel.addOnLayoutChangeListener(raiseOnOverflow)
 }

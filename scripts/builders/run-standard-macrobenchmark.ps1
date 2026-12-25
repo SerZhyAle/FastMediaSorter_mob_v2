@@ -16,6 +16,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
 . "$PSScriptRoot\gradle-run-verdict.ps1"
 # S2170: Build.Phone, not the full set. The :benchmark module builds against app_v2's release
@@ -46,7 +48,7 @@ $startedAt = Get-Date
 & "$projectRoot\gradlew.bat" @gradleCommand
 $gradleExit = $LASTEXITCODE
 
-$reports = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'benchmark\build\outputs\androidTest-results\connected') `
+$reports = @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $projectRoot 'benchmark\build\outputs\androidTest-results\connected') `
         -Filter 'TEST-*.xml' -File -Recurse -ErrorAction SilentlyContinue |
         Where-Object { $_.LastWriteTime -ge $startedAt })
 $counts = Get-JUnitRunCount -ReportPath @($reports | ForEach-Object { $_.FullName })

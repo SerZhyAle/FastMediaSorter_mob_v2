@@ -136,6 +136,19 @@ object StoragePermissionRule {
     }
 
     /**
+     * Whether a MediaStore query can return anything at all. ANY one media grant is enough: the
+     * platform filters the rows per permission, so demanding the whole set would hide videos and
+     * images from a user who only declined music. What a particular resource is missing is answered
+     * by [isMediaReadMissing].
+     */
+    fun canReadSharedMedia(context: Context): Boolean {
+        val allFilesHeld = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && isAllFilesAccessHeld(context)
+        return allFilesHeld || requiredPermissions().any { permission ->
+            ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+
+    /**
      * Whether every storage permission this SDK level needs is currently held. The platform check
      * is written against `Build.VERSION_CODES.R` rather than [requiresAllFilesAccess] because
      * `Environment.isExternalStorageManager()` is an API 30 call lint resolves only through the

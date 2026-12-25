@@ -4,18 +4,16 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
-import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import com.sza.fastmediasorter.core.ui.SelfManagedScreenOrientation
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.databinding.ActivityBroadcastControlBinding
 import com.sza.fastmediasorter.ui.broadcast.helpers.BroadcastCastManager
 import com.sza.fastmediasorter.ui.broadcast.helpers.BroadcastControlManager
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
-import com.sza.fastmediasorter.ui.common.help.HelpOverlayEntryManager
+import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
+import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import com.sza.fastmediasorter.utils.matchSystemBarIconsToBackground
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -35,7 +33,6 @@ class BroadcastControlActivity : AppCompatActivity(), SelfManagedScreenOrientati
     lateinit var castManager: BroadcastCastManager
 
     private lateinit var binding: ActivityBroadcastControlBinding
-    private var helpEntry: HelpOverlayEntryManager? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,22 +42,18 @@ class BroadcastControlActivity : AppCompatActivity(), SelfManagedScreenOrientati
         // platform's light icons vanish on the day theme.
         matchSystemBarIconsToBackground()
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
-            val sysBars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            view.setPadding(sysBars.left, sysBars.top, sysBars.right, sysBars.bottom)
-            insets
-        }
+        // Landscape fullscreen live video hides system bars itself, so skip the status-bar fallback band.
+        binding.root.applySystemBarInsetPadding(useStatusBarHeightFallback = false)
+        binding.toolbar.setUpNavigation(this)
+        HelpToolbarEntryManager.install(
+            binding.toolbar,
+            this,
+            javaClass.simpleName.takeIf { HelpOpenManager.hasHelp(this, it) },
+            null,
+        )
 
         controlManager.setup(this, binding)
         castManager.setup(this, binding.btnCastToDevices)
-        helpEntry = HelpOverlayEntryManager(
-            this, binding.root.parent as ViewGroup, javaClass.simpleName, null,
-            // The landscape column (the only layout with `controlsScroll`) keeps clear of the button by its
-            // end padding; pushing the title down there would cost the height the start actions need.
-            reserveSpaceFor = binding.tvControlTitle.takeIf { binding.controlsScroll == null },
-        )
     }
 
     override fun onResume() {
@@ -80,8 +73,6 @@ class BroadcastControlActivity : AppCompatActivity(), SelfManagedScreenOrientati
     }
 
     override fun onDestroy() {
-        helpEntry?.release()
-        helpEntry = null
         controlManager.onDetach()
         super.onDestroy()
     }

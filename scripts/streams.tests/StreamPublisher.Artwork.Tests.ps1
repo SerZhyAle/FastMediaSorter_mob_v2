@@ -1,3 +1,5 @@
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $modulePath = Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Artwork.ps1'
 $MaxAtlasBytes = 1024
 $LogoCacheDir = $TestDrive
@@ -131,7 +133,7 @@ Describe 'export-artwork-vectors' {
     It 'generates all 18 deterministic conformance vectors and self-verifies' {
         & $exportScript -OutDir $vecDir
         $LASTEXITCODE | Should Be 0
-        (Get-ChildItem -LiteralPath $vecDir -File).Count | Should Be 18
+        (Get-FmsFileDoChildItem -LiteralPath $vecDir -File).Count | Should Be 18
     }
 
     It 'covers the manifest positive and negative cases' {
@@ -202,7 +204,7 @@ Describe 'export-artwork-vectors' {
         $provLines.Count | Should Be 17
         foreach ($line in $provLines) {
             $parts = $line -split '\s+'
-            $actual = (Get-FileHash -LiteralPath (Join-Path $vecDir $parts[1]) -Algorithm SHA256).Hash.ToLowerInvariant()
+            $actual = (Get-FmsFileDoHash -Path (Join-Path $vecDir $parts[1]))
             $actual | Should Be $parts[2]
         }
     }

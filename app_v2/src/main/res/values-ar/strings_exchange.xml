@@ -7,12 +7,12 @@
     <string name="exchange_devices_empty">لا يوجد خادم تبادل بعد. أضف خادمًا لعرض موارد جميع أجهزتك وإذاعاتها.</string>
     <string name="exchange_devices_add_server">إضافة خادم</string>
     <string name="exchange_devices_card_login">اسم الدخول: %1$s</string>
-    <string name="exchange_devices_outgoing">الصادر</string>
+    <string name="exchange_devices_outgoing">خادم النشر</string>
     <string name="exchange_devices_status_checking">جارٍ التحقق من الاتصال..</string>
     <string name="exchange_devices_status_online">متصل، الأجهزة: %1$d</string>
     <string name="exchange_devices_card_menu">المزيد من الإجراءات للخادم</string>
     <string name="exchange_devices_menu_edit_address">تغيير العنوان</string>
-    <string name="exchange_devices_menu_make_outgoing">جعله الخادم الصادر</string>
+    <string name="exchange_devices_menu_make_outgoing">استخدامه للنشر</string>
     <string name="exchange_devices_menu_connect_watch">توصيل الساعة</string>
     <string name="exchange_devices_menu_share">تمرير الخادم</string>
     <string name="exchange_devices_menu_auto_attach">ربط كل شيء تلقائيًا</string>
@@ -68,9 +68,9 @@
     <string name="exchange_devices_removed_locally">أُزيل الخادم على هذا الهاتف. لم يتم الوصول إلى الخادم، لذا يبقى هذا الهاتف في قائمة أجهزة الحساب إلى أن يسحب جهاز آخر وصوله.</string>
     <string name="exchange_devices_share_message">امسح هذا الرمز أو أرسل النص إلى جهاز آخر. يحمل عنوان الخادم وبيانات التحقق منه، ولا يحمل أبدًا اسم دخولك أو كلمة مرورك.</string>
     <string name="exchange_devices_share_send">إرسال</string>
-    <string name="exchange_devices_share_unavailable">لا يمكن تمرير عنوان هذا الخادم على شكل رمز</string>
+    <string name="exchange_devices_share_unavailable">لا يمكن مشاركة عنوان هذا الخادم على شكل رمز</string>
     <string name="exchange_devices_qr_description">رمز اتصال خادم التبادل</string>
-    <string name="exchange_devices_outgoing_done">أصبح %1$s هو الخادم الصادر</string>
+    <string name="exchange_devices_outgoing_done">يُستخدم %1$s الآن للنشر</string>
     <string name="exchange_devices_left_locally">لم يتم الوصول إلى الخادم السابق. توقّف النشر على هذا الهاتف؛ وقد تبقى المشاركة مدرجة هناك لبعض الوقت.</string>
     <string name="exchange_devices_watch_progress">جارٍ توصيل الساعة..</string>
     <string name="exchange_devices_watch_enrolled">انضمّت الساعة إلى الحساب</string>
@@ -93,10 +93,10 @@
     <string name="exchange_signin_fingerprint_absent">سيتحقق هاتفك من الخادم تلقائيًا.</string>
     <string name="exchange_signin_refused">هذا ليس نص خادم. تحقق من النص وحاول مرة أخرى.</string>
     <string name="add_resource_my_devices">من أجهزتي</string>
-    <string name="add_resource_my_devices_description">الموارد التي تنشرها أجهزتك الأخرى عبر خادم التبادل أو Google Drive</string>
-    <string name="exchange_directory_attach">ربط</string>
-    <string name="exchange_directory_attach_all">ربط كل ما في القائمة</string>
-    <string name="exchange_directory_empty">لا تنشر أجهزتك الأخرى أي موارد بعد</string>
+    <string name="add_resource_my_devices_description">المجلدات التي شاركتها أجهزة الكمبيوتر والهواتف والأجهزة اللوحية الأخرى لديك</string>
+    <string name="exchange_directory_attach">توصيل</string>
+    <string name="exchange_directory_attach_all">توصيل الكل</string>
+    <string name="exchange_directory_empty">لم تشارك أجهزتك الأخرى أي مجلدات بعد</string>
     <string name="exchange_directory_some_unreachable">يتعذّر الوصول إلى بعض خوادمك حاليًا، لذا قد تكون القائمة ناقصة</string>
     <string name="exchange_directory_resource_attached">مربوط</string>
     <string name="exchange_directory_resource_offline">الجهاز غير متصل</string>
@@ -106,7 +106,7 @@
     <string name="exchange_directory_unavailable">غير متاح حاليًا</string>
     <string name="exchange_directory_attached_result">تم الربط: %1$d</string>
     <string name="exchange_directory_attach_failed">تعذّر الربط: %1$d</string>
-    <string name="exchange_directory_nothing_selected">حدّد الموارد المراد ربطها</string>
+    <string name="exchange_directory_nothing_selected">حدد المجلدات المراد توصيلها</string>
     <string name="streams_section_device_broadcasts">إذاعات أجهزتي</string>
     <string name="streams_device_broadcasts_loading">جارٍ البحث عن إذاعات..</string>
     <string name="streams_device_broadcasts_empty">لا تُذيع أجهزتك الأخرى حاليًا</string>
@@ -462,4 +462,8 @@
     <string name="exchange_failure_not_found_schedule">لا يوجد لدى الجهاز الآخر هذا الجدول أو هذا المجلد.</string>
     <string name="exchange_failure_pin_required_schedule">أحد مجلدات هذا الجدول مقفل برمز PIN لا يحتفظ به الجهاز الآخر. افتح المجلد على ذلك الجهاز مرة واحدة وأدخل رمز PIN هناك.</string>
     <string name="exchange_failure_timeout_schedule">لم يستجب الجهاز الآخر في الوقت المناسب. إذا كان ينتظر تأكيدًا، فأكّده على ذلك الجهاز.</string>
+    <string name="exchange_directory_waiting_keys">في انتظار أن تشارك أجهزتك الأخرى الوصول مع هذا الجهاز..</string>
+    <string name="exchange_directory_resource_waiting_keys">في انتظار الوصول من الجهاز الآخر..</string>
+    <string name="exchange_directory_include_subfolders">تضمين المجلدات الفرعية</string>
+    <string name="exchange_directory_similar_folder_hint">مسار المجلد: %1$s</string>
 </resources>

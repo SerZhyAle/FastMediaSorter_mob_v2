@@ -2,6 +2,13 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <!-- FMSAND-5774: in-toolbar °C / °F shortcut so users can confirm or switch units without leaving Tourist. -->
+    <item
+        android:id="@+id/action_toggle_unit_system"
+        android:icon="@drawable/ic_straighten"
+        android:title="@string/tourist_unit_toggle_celsius"
+        app:showAsAction="always|withText" />
+
     <!-- FMSAND-5668: opens the Tourist dashboard tile visibility and ordering editor. The icon-only
          action carries its own title: its accessible name must name the ic_tune meaning (Adjust), while
          the screen it opens keeps its own title. -->

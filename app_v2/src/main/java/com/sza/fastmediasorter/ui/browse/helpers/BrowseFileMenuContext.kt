@@ -15,6 +15,7 @@ data class BrowseFileMenuContext(
      * immersive host something its PREV/NEXT can walk. Empty keeps the old single-file launch.
      */
     val siblings: List<MediaFile> = emptyList(),
+    val resourceId: Long? = null,
     val appSettings: AppSettings,
     val isWritable: Boolean,
     val hasDestinations: Boolean,

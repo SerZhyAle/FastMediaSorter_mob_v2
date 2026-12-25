@@ -33,6 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -91,6 +92,8 @@ class ObserveTouristDashboardUseCase @Inject constructor(
                 Manifest.permission.ACCESS_COARSE_LOCATION,
             ) == PackageManager.PERMISSION_GRANTED
 
+    fun isLocationEnabled(): Boolean = motionReadingSource.isLocationEnabled()
+
     fun hasActivityRecognitionPermission(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
             ContextCompat.checkSelfPermission(
@@ -110,6 +113,7 @@ class ObserveTouristDashboardUseCase @Inject constructor(
             TouristDashboardState(
                 focusedTile = initialFocus,
                 hasLocationPermission = hasLocationPermission(),
+                isLocationEnabled = isLocationEnabled(),
                 hasActivityRecognitionPermission = hasActivityRecognitionPermission(),
                 stepsAvailable = isStepsAvail,
                 availableCapabilities = capabilities,
@@ -127,10 +131,9 @@ class ObserveTouristDashboardUseCase @Inject constructor(
         }
 
         observeTrip(currentState)
-        observeMotionTelemetry(currentState, gpsFix)
+        observeLocationBoundTelemetry(currentState, gpsFix)
         observeCompassTelemetry(currentState)
         observeStepTelemetry(currentState, isStepsAvail)
-        observeGnssTelemetry(currentState)
         observeWeatherTelemetry(currentState, seaLevelHpa)
         environmentTelemetry.launchIn(this, currentState, seaLevelHpa, gpsFix)
 
@@ -185,6 +188,64 @@ class ObserveTouristDashboardUseCase @Inject constructor(
         )
     }
 
+    /**
+     * FMSAND-5771: keeps location-bound subscriptions aligned with the system Location toggle so
+     * turning Location off releases listeners immediately and turning it back on resumes updates
+     * and indoor last-known seeding without restarting the whole dashboard.
+     */
+    private fun CoroutineScope.observeLocationBoundTelemetry(
+        currentState: MutableStateFlow<TouristDashboardState>,
+        gpsFix: MutableStateFlow<GpsAltitudeFix?>,
+    ) {
+        launch {
+            motionReadingSource.observeLocationEnabled().collectLatest { enabled ->
+                currentState.update { it.copy(isLocationEnabled = enabled) }
+                if (enabled && hasLocationPermission()) {
+                    coroutineScope {
+                        seedLastKnownLocation(currentState)
+                        observeMotionTelemetry(currentState, gpsFix)
+                        observeGnssTelemetry(currentState)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * FMSAND-5771: seeds coordinates, declination and daylight from the platform last-known fallback
+     * so Open-Meteo weather and dew point load indoors without feeding stale fixes into trip distance.
+     */
+    private fun CoroutineScope.seedLastKnownLocation(
+        currentState: MutableStateFlow<TouristDashboardState>,
+    ) {
+        launch {
+            val point = motionReadingSource.lastKnownPoint() ?: return@launch
+            val nowMillis = System.currentTimeMillis()
+            currentState.update { prev ->
+                if (prev.latitude != null && prev.longitude != null) {
+                    prev
+                } else {
+                    val declination = environmentTelemetry.declinationDegrees(
+                        latitude = point.latitude,
+                        longitude = point.longitude,
+                        altitudeMeters = prev.altitudeMeters,
+                        atMillis = nowMillis,
+                    )
+                    withDaylight(
+                        prev.copy(
+                            latitude = point.latitude,
+                            longitude = point.longitude,
+                            navigation = prev.navigation.copy(
+                                declinationDegrees = declination,
+                            ),
+                        ),
+                        nowMillis,
+                    )
+                }
+            }
+        }
+    }
+
     private fun CoroutineScope.observeMotionTelemetry(
         currentState: MutableStateFlow<TouristDashboardState>,
         gpsFix: MutableStateFlow<GpsAltitudeFix?>,
@@ -210,7 +271,12 @@ class ObserveTouristDashboardUseCase @Inject constructor(
         gpsFix.value = GpsAltitudeFix(altitude, motion.verticalAccuracyMeters)
         val vertical = motion.verticalAccuracyMeters
         if (vertical != null && vertical <= TripMotionPolicy.TRUSTED_VERTICAL_ACCURACY_M) {
-            tripTracker.onElevation(altitude, ElevationSource.GPS)
+            tripTracker.onElevation(
+                metres = altitude,
+                source = ElevationSource.GPS,
+                atMillis = motion.takenAtMillis,
+                moving = TripMotionPolicy.isMoving(motion.speedKmh, motion.horizontalAccuracyMeters),
+            )
         }
     }
 

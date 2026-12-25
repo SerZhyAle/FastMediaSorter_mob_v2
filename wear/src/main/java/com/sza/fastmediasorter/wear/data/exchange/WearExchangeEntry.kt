@@ -35,6 +35,8 @@ data class WearExchangeEntry(
      * prompt. Null without a pin, and from an older phone until the first matching connect fills it in.
      */
     @SerializedName("pinnedKey") val pinnedKey: String? = null,
+    /** The person's choice to keep pins and stars on this account; off until switched on, also for old records. */
+    @SerializedName("marksSync") val marksSync: Boolean = false,
 ) {
 
     /** Host lower-cased, port and login compared case-insensitively (5.1); the phone keys its entries alike. */
@@ -54,6 +56,15 @@ data class WearExchangeEntry(
     val mayProduce: Boolean
         get() = accountKind != ACCOUNT_KIND_GUEST
 
+    /** Whether the server carries the marks: both `stream-marks` and `sealed` (STREAM-MARKS-SYNC rule 30). */
+    val marksOffered: Boolean
+        get() = accountKind != ACCOUNT_KIND_GUEST &&
+            features?.let { FEATURE_STREAM_MARKS in it && FEATURE_SEALED in it } == true
+
+    /** Whether the marks of this watch travel through this entry: switched on, and never a `guest` account. */
+    val syncsMarks: Boolean
+        get() = marksSync && accountKind != ACCOUNT_KIND_GUEST
+
     /** The address the person connected to, the only server name the watch shows (contract 25 item DA). */
     val label: String
         get() = "$host:$port"
@@ -62,11 +73,12 @@ data class WearExchangeEntry(
     override fun toString(): String =
         "WearExchangeEntry(port=$port, deviceId=$deviceId, pinned=${pinnedCertificate != null}, " +
             "pinnedKey=${pinnedKey != null}, " +
-            "outgoing=$outgoing, features=$features, accountKind=$accountKind)"
+            "outgoing=$outgoing, features=$features, accountKind=$accountKind, marksSync=$marksSync)"
 
     companion object {
         const val ACCOUNT_KIND_GUEST = "guest"
         const val FEATURE_CLIPBOARD = "clipboard"
+        const val FEATURE_STREAM_MARKS = "stream-marks"
 
         /** S4240: the server keeps and delivers sealed content (27 item DP); nothing goes through one without it. */
         const val FEATURE_SEALED = "sealed"

@@ -158,4 +158,13 @@
     <string name="addresource_connection_auth_failed">Der Server hat die Anmeldung nicht akzeptiert. Prüfe Benutzername und Passwort oder Schlüssel.</string>
     <string name="addresource_connection_unreachable">Server nicht erreichbar. Prüfe Adresse und Port und ob der Server eingeschaltet ist.</string>
     <string name="addresource_connection_host_not_found">Servername nicht gefunden. Prüfe, wie die Adresse geschrieben ist.</string>
+    <string name="file_info_type_image">Bild</string>
+    <string name="file_info_type_video">Videodatei</string>
+    <string name="file_info_type_audio">Audiodatei</string>
+    <string name="file_info_type_text">Textdatei</string>
+    <string name="file_info_type_archive">Archiv</string>
+    <string name="file_info_type_disk_image">Datenträgerabbild</string>
+    <string name="file_info_type_binary">Sonstige Datei</string>
+    <string name="file_info_type_office">Office-Dokument</string>
+    <string name="file_info_type_program">Programm</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.core.playback.resilience
 
+import androidx.media3.common.PlaybackException
 import com.sza.fastmediasorter.core.playback.RadioStreamBufferConfig
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -109,6 +110,16 @@ class StreamServiceRetryPolicyTest {
 
         assertEquals(StreamServiceRetryDecision.Ignore, policy.onFailure(failure, youngConnectionMs()))
         assertEquals(StreamFailureReason.UNTRUSTED_CERTIFICATE, failure.toReason())
+    }
+
+    @Test
+    fun `a decoder error is hard and is not the channel's fault`() {
+        val code = PlaybackException.ERROR_CODE_DECODING_FAILED
+        val failure = StreamAudioFailure(StreamFailureClass.classify(code, null), code)
+
+        assertEquals(StreamFailureClass.NOT_RETRYABLE, failure.failureClass)
+        assertEquals(StreamFailureReason.DECODER, failure.toReason())
+        assertEquals(false, failure.toReason().isChannelFault)
     }
 
     @Test

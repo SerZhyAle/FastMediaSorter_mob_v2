@@ -27,6 +27,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -191,12 +193,12 @@ try {
         -Actual (Invoke-Check @('-PhoneVerdict', $phone, '-WearVerdicts', "$small,$large"))
 
     Write-Groups
-    Remove-Item -LiteralPath (Join-Path $root 'temp\RELEASE-FREEZE-FINGERPRINTS-WEAR.json') -Force
+    Remove-FmsFileDoItem -Path (Join-Path $root 'temp\RELEASE-FREEZE-FINGERPRINTS-WEAR.json') -Permanent
     Assert-Equal -Label 'a scope with no fingerprint record exits 2' -Expected 2 `
         -Actual (Invoke-Check @('-PhoneVerdict', $phone, '-WearVerdicts', "$small,$large"))
 }
 finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 Write-Host ""

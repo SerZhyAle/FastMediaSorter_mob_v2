@@ -21,7 +21,6 @@
     <string name="settings_stereo_vr_default_projection_label">Proyección predeterminada</string>
     <string name="settings_stereo_vr_auto_immersive_title">Ingresa automáticamente a la experiencia inmersiva.</string>
     <string name="settings_stereo_vr_auto_immersive_summary">Abra contenido multimedia 3D/VR en la vista del casco sin necesidad de un toque adicional.</string>
-    <string name="settings_stereo_vr_render_mode_label">Modo de renderizado</string>
     <string name="settings_stereo_vr_show_fps_title">Mostrar superposición de FPS</string>
     <string name="settings_stereo_vr_show_fps_summary">Mostrar un contador de velocidad de fotogramas en la vista inmersiva.</string>
     <string-array name="settings_stereo_vr_layout_entries">
@@ -32,11 +31,6 @@
     <string-array name="settings_stereo_vr_projection_entries">
         <item>Departamento</item>
         <item>Cilindro</item>
-    </string-array>
-    <string-array name="settings_stereo_vr_render_mode_entries">
-        <item>Cine</item>
-        <item>Comparación completa lado a lado</item>
-        <item>Total de apuestas \"Más/Menos\"</item>
     </string-array>
     <string name="vr_hud_audio_label">AUDIO</string>
     <string name="vr_hud_subs_label">SUBS</string>

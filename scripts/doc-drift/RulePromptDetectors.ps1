@@ -21,6 +21,8 @@
 
 # --- Shared body cache + helpers --------------------------------------------
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:RulePromptBodyCache = @{}
 
 function script:Get-SourceBody {
@@ -325,7 +327,7 @@ function Find-ConflictingRouteName {
     $routeSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $commandsDir = Join-Path $RepoRoot '.claude/commands'
     if (Test-Path -LiteralPath $commandsDir -PathType Container) {
-        foreach ($cmd in Get-ChildItem -LiteralPath $commandsDir -Filter '*.md' -File -ErrorAction SilentlyContinue) {
+        foreach ($cmd in Get-FmsFileDoChildItem -LiteralPath $commandsDir -Filter '*.md' -File -ErrorAction SilentlyContinue) {
             [void]$routeSet.Add([System.IO.Path]::GetFileNameWithoutExtension($cmd.Name))
         }
     }

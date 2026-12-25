@@ -74,6 +74,8 @@
              its own scale (the tablet Welcome pages) diverges from Settings. S4026. -->
         <attr name="str_titleTextSize" format="dimension" />
         <attr name="str_subtitleTextSize" format="dimension" />
+        <!-- Moves the switch to the trailing end (standard Android dialog toggle layout). Default false. -->
+        <attr name="str_switchEnd" format="boolean" />
     </declare-styleable>
 
     <!-- Consumed by SettingsSelectionRow.kt. All public attrs use the ssr_ prefix. -->
@@ -88,8 +90,10 @@
         <attr name="ssr_showChevron" format="boolean" />
         <!-- Packs the chevron right after the value (text group hugs content) and drops the tall touch-target band, for dense landscape rows. Default false. -->
         <attr name="ssr_inline" format="boolean" />
-        <!-- Navigation mode: trailing glyph becomes a real forward arrow instead of the value chevron and the content collapses to hug the left (arrow right after the text). For rows that open another screen/activity/dialog. Default false. -->
+        <!-- Navigation mode: trailing glyph becomes a real forward arrow instead of the value chevron, pinned to the end edge of the row. For rows that open another screen/activity/dialog. Default false. -->
         <attr name="ssr_navMode" format="boolean" />
+        <!-- Keeps the trailing chevron pinned to the row's end edge regardless of value text width while caption and value remain adjacent on the left. Default false. -->
+        <attr name="ssr_pinChevronEnd" format="boolean" />
     </declare-styleable>
 
     <!-- Consumed by SettingsDropdownRow.kt. All public attrs use the sdr_ prefix. -->
@@ -110,6 +114,8 @@
         <attr name="sdr_fieldMaxWidth" format="dimension|reference" />
         <!-- Drops the outlined field and shows the value as text on the title line, like SettingsSelectionRow. Default false. -->
         <attr name="sdr_valueAsText" format="boolean" />
+        <!-- Keeps the trailing chevron pinned to the row's end edge in value-as-text mode regardless of value width. Default false. -->
+        <attr name="sdr_pinChevronEnd" format="boolean" />
     </declare-styleable>
 
     <!-- Consumed by SettingsInputRow.kt. All public attrs use the sir_ prefix. -->

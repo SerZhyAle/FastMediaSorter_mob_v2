@@ -103,7 +103,7 @@ if ($missing.Count -gt 0) {
 foreach ($entry in $targets) {
     $aar = Resolve-FromRoot $entry
     $item = Get-Item -LiteralPath $aar
-    $hash = Get-FileDoSha256 -Path $aar
+    $hash = Get-FmsFileDoSha256 -Path $aar
 
     Write-Host ("Publishing {0} ({1:N1} MB) to release {2} (--clobber) .." -f $item.Name, ($item.Length / 1MB), $Tag) -ForegroundColor Cyan
     & $ghExe release upload $Tag $aar --clobber

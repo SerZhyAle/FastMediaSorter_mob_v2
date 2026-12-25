@@ -2,15 +2,19 @@ package com.sza.fastmediasorter.ui.common.help
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
@@ -58,12 +62,14 @@ class HelpPageActivity : BaseActivity<ActivityHelpPageBinding>() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The header paints colorPrimary behind the status bar; BaseActivity's shade follows the night mode.
+        // Apply insets before the first frame so the WebView never draws under the system bars.
+        applyEdgeToEdgeInsets()
+        // The header paints colorPrimary behind the status bar; align nav bar icons with the surface below.
         matchStatusBarIconsToHeader()
+        matchNavigationBarIconsToSurface()
     }
 
     override fun setupViews() {
-        applyEdgeToEdgeInsets()
         setupHeader()
         setupWebView()
         onBackPressedDispatcher.addCallback(this, backCallback)
@@ -109,6 +115,28 @@ class HelpPageActivity : BaseActivity<ActivityHelpPageBinding>() {
             allowFileAccess = false
         }
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+                setLoadingVisible(true)
+            }
+
+            override fun onPageCommitVisible(view: WebView, url: String?) {
+                setLoadingVisible(false)
+            }
+
+            override fun onPageFinished(view: WebView, url: String?) {
+                setLoadingVisible(false)
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: WebResourceError,
+            ) {
+                if (request.isForMainFrame) {
+                    setLoadingVisible(false)
+                }
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
                 val external = !url.startsWith(HelpTargetResolver.ASSET_ROOT)
@@ -152,21 +180,34 @@ class HelpPageActivity : BaseActivity<ActivityHelpPageBinding>() {
             .showBoundToHost(this)
     }
 
+    private fun setLoadingVisible(visible: Boolean) {
+        if (!isDestroyed) {
+            binding.loadingProgress.isVisible = visible
+        }
+    }
+
+    private fun matchNavigationBarIconsToSurface() {
+        val surface = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurface, Color.WHITE)
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars =
+            MaterialColors.isColorLight(surface)
+    }
+
     private fun applyEdgeToEdgeInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             applyWindowInsets(insets)
             insets
         }
-        // setupViews() runs inside post{}, after the first insets dispatch: apply the cached ones now.
         val current = ViewCompat.getRootWindowInsets(binding.root)
         if (current != null) applyWindowInsets(current) else ViewCompat.requestApplyInsets(binding.root)
     }
 
     private fun applyWindowInsets(insets: WindowInsetsCompat) {
         val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val navBar = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
         val top = maxOf(insets.getStatusBarHeightSafe(resources), safe.top)
+        val bottom = maxOf(safe.bottom, navBar.bottom)
         binding.titleRow.setPadding(safe.left, top, safe.right, binding.titleRow.paddingBottom)
-        binding.webContainer.setPadding(safe.left, 0, safe.right, safe.bottom)
+        binding.webContainer.setPadding(safe.left, 0, safe.right, bottom)
     }
 
     override fun onDestroy() {

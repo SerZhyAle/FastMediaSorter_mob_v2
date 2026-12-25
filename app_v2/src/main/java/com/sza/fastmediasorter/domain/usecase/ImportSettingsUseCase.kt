@@ -343,6 +343,8 @@ class ImportSettingsUseCase @Inject constructor(
 
                                             playToEndInSlideshow = data["playToEndInSlideshow"]?.toBoolean()
                                                 ?: AppSettings.DEFAULTS.playToEndInSlideshow,
+                                            skipVideosInSlideshow = data["skipVideosInSlideshow"]?.toBoolean()
+                                                ?: AppSettings.DEFAULTS.skipVideosInSlideshow,
                                             allowRename = data["allowRename"]?.toBoolean() ?: true,
                                             allowDelete = data["allowDelete"]?.toBoolean() ?: true,
                                             useTrash = data["useTrash"]?.toBoolean()
@@ -748,4 +750,5 @@ internal fun mergeLegacyXmlResource(existing: MediaResource, imported: MediaReso
         storageVolumeId = existing.storageVolumeId,
         exchangeAccount = existing.exchangeAccount,
         exchangeResourceId = existing.exchangeResourceId,
+        exchangeDeviceName = existing.exchangeDeviceName,
     )

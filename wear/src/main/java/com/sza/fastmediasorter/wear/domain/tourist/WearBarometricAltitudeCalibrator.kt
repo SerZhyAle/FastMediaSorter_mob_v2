@@ -22,10 +22,11 @@ class WearBarometricAltitudeCalibrator {
         gpsVerticalAccuracyM: Float?,
         gpsAltitudeIsEllipsoid: Boolean,
     ): WearBaroAltitude {
-        if (seaLevelHpa != null && seaLevelHpa > 0.0) {
-            return WearBaroAltitude(altitudeFor(pressureHpa.toDouble(), seaLevelHpa), approximate = false)
-        }
         val standard = altitudeFor(pressureHpa.toDouble(), STANDARD_SEA_LEVEL_HPA)
+        if (seaLevelHpa != null && seaLevelHpa > 0.0) {
+            val calibrated = altitudeFor(pressureHpa.toDouble(), seaLevelHpa)
+            return WearBaroAltitude(calibrated, approximate = false, standardMetres = standard)
+        }
         val trustedFix = !gpsAltitudeIsEllipsoid &&
             gpsAltitudeM != null &&
             gpsVerticalAccuracyM != null &&
@@ -35,9 +36,9 @@ class WearBarometricAltitudeCalibrator {
         }
         val offset = gpsOffsetMeters
         return if (offset != null) {
-            WearBaroAltitude(standard + offset, approximate = false)
+            WearBaroAltitude(standard + offset, approximate = false, standardMetres = standard)
         } else {
-            WearBaroAltitude(standard, approximate = true)
+            WearBaroAltitude(standard, approximate = true, standardMetres = standard)
         }
     }
 
@@ -54,4 +55,6 @@ class WearBarometricAltitudeCalibrator {
 data class WearBaroAltitude(
     val metres: Double,
     val approximate: Boolean,
+    /** Unaffected by any anchor, so its changes are real pressure changes: what gain and loss use. */
+    val standardMetres: Double,
 )

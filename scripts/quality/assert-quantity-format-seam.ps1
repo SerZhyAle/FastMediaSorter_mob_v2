@@ -51,6 +51,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $baselinePath = Join-Path $PSScriptRoot 'quantity-format-seam-baseline.txt'
 
@@ -132,7 +134,7 @@ $kotlinRegex = [regex]::new(($kotlinPatterns -join '|'))
 
 foreach ($root in $sourceRoots) {
     $absoluteRoot = Join-Path $repoRoot $root
-    foreach ($file in Get-ChildItem -Path $absoluteRoot -Filter '*.kt' -Recurse -File) {
+    foreach ($file in Get-FmsFileDoChildItem -Path $absoluteRoot -Filter '*.kt' -Recurse -File) {
         $relative = $file.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
         if (Test-Baselined -RelativePath $relative) { continue }
         $lineNumber = 0
@@ -145,7 +147,7 @@ foreach ($root in $sourceRoots) {
         }
     }
 
-    foreach ($file in Get-ChildItem -Path $absoluteRoot -Filter '*.xml' -Recurse -File) {
+    foreach ($file in Get-FmsFileDoChildItem -Path $absoluteRoot -Filter '*.xml' -Recurse -File) {
         $relative = $file.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
         if (Test-Baselined -RelativePath $relative) { continue }
         $text = Get-Content -Raw $file.FullName
@@ -156,7 +158,7 @@ foreach ($root in $sourceRoots) {
 }
 
 # The unit belongs to the seam's lexemes, so a value string ending in one is a second place deciding it.
-$stringsFiles = Get-ChildItem -Path (Join-Path $repoRoot 'app_v2/src/main/res') -Filter 'strings.xml' -Recurse -File
+$stringsFiles = Get-FmsFileDoChildItem -Path (Join-Path $repoRoot 'app_v2/src/main/res') -Filter 'strings.xml' -Recurse -File
 foreach ($file in $stringsFiles) {
     $relative = $file.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
     if (Test-Baselined -RelativePath $relative) { continue }

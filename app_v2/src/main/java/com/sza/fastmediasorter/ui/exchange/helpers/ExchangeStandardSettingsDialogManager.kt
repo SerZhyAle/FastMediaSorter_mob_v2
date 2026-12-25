@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import com.sza.fastmediasorter.domain.model.ExchangeSettingsGetResult
 import com.sza.fastmediasorter.domain.model.ExchangeSettingsSaveResult
+import com.sza.fastmediasorter.ui.common.dialog.keepActionRowWhole
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.exchange.MyDevicesViewModel
 import com.sza.fastmediasorter.util.showBoundTo
@@ -43,6 +44,7 @@ class ExchangeStandardSettingsDialogManager(
             .setNeutralButton(R.string.exchange_standard_settings_read_btn, null)
             .setNegativeButton(R.string.cancel, null)
             .showBoundTo(activity) ?: return
+        built.keepActionRowWhole()
         DialogHelpEntryManager.attach(built, "dialog_exchange_standard_settings")
 
         dialog = built

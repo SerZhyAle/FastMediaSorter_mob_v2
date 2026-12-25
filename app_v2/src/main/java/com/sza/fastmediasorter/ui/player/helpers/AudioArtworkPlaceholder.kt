@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.player.helpers
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
+import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.content.ContextCompat
 import com.sza.fastmediasorter.R
@@ -17,11 +18,8 @@ import com.sza.fastmediasorter.R
  */
 object AudioArtworkPlaceholder {
 
-    fun onDarkSurface(context: Context): Drawable? {
-        return AppCompatResources.getDrawable(context, R.drawable.ic_audio)?.mutate()?.apply {
-            setTint(ContextCompat.getColor(context, R.color.player_overlay_text_secondary))
-        }
-    }
+    fun onDarkSurface(context: Context): Drawable? =
+        insetGlyphOnDarkSurface(context, R.drawable.ic_audio)
 
     /**
      * The image glyph (content.image) for a full-screen photo slot on the same dark surface.
@@ -29,8 +27,11 @@ object AudioArtworkPlaceholder {
      * The slot scales its content to the screen, which would blow a bare 24 dp glyph up to the
      * whole display; the inset keeps the glyph at a quarter of the shorter side.
      */
-    fun imageOnDarkSurface(context: Context): Drawable? {
-        val glyph = AppCompatResources.getDrawable(context, R.drawable.ic_image)?.mutate()?.apply {
+    fun imageOnDarkSurface(context: Context): Drawable? =
+        insetGlyphOnDarkSurface(context, R.drawable.ic_image)
+
+    private fun insetGlyphOnDarkSurface(context: Context, @DrawableRes drawableRes: Int): Drawable? {
+        val glyph = AppCompatResources.getDrawable(context, drawableRes)?.mutate()?.apply {
             setTint(ContextCompat.getColor(context, R.color.player_overlay_text_secondary))
         } ?: return null
         val inset = (glyph.intrinsicWidth * FULL_SCREEN_GLYPH_INSET_RATIO).toInt()

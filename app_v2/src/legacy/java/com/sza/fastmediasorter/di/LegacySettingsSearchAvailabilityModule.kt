@@ -8,7 +8,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 
 /**
- * Legacy flavor (Android 6.0+): full media surface, same as standard.
+ * Legacy flavor (Android 7.0+): full media surface, same as standard.
  */
 @Module
 @InstallIn(SingletonComponent::class)

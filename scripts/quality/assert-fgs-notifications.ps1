@@ -30,6 +30,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $srcRoots = @("$root/app_v2/src", "$root/wear/src") | Where-Object { Test-Path $_ }
 
@@ -54,7 +56,7 @@ if ($scoped) {
         ForEach-Object { Get-Item -LiteralPath $_ })
 }
 else {
-    $ktFiles = @(Get-ChildItem -Path $srcRoots -Recurse -Filter *.kt -File -ErrorAction SilentlyContinue)
+    $ktFiles = @(Get-FmsFileDoChildItem -Path $srcRoots -Recurse -Filter *.kt -File -ErrorAction SilentlyContinue)
 }
 
 # ---- Part A: ?attr-tinted notification small icons ----
@@ -76,7 +78,7 @@ foreach ($f in $ktFiles) {
     }
 }
 foreach ($name in $iconRefs.Keys) {
-    $drawables = Get-ChildItem -Path $srcRoots -Recurse -File -Filter "$name.xml" -ErrorAction SilentlyContinue |
+    $drawables = Get-FmsFileDoChildItem -Path $srcRoots -Recurse -File -Filter "$name.xml" -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -match '[\\/]drawable[^\\/]*[\\/]' }
     foreach ($d in $drawables) {
         $content = [System.IO.File]::ReadAllText($d.FullName)

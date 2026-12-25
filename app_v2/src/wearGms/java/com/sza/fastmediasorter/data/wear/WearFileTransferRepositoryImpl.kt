@@ -9,11 +9,14 @@ import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.warnUnlessCancellation
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.WEAR_FILE_TRANSFER_MAX_BYTES
+import com.sza.fastmediasorter.domain.model.WatchFilesException
+import com.sza.fastmediasorter.domain.model.WatchFilesFailure
 import com.sza.fastmediasorter.domain.model.WearFileTransferItem
 import com.sza.fastmediasorter.domain.model.WearFileTransferMetadata
 import com.sza.fastmediasorter.domain.model.WearFileTransferOutcome
 import com.sza.fastmediasorter.domain.model.WearFileTransferState
 import com.sza.fastmediasorter.domain.repository.WearFileTransferRepository
+import com.sza.fastmediasorter.domain.transfer.WatchFilePath
 import com.sza.fastmediasorter.service.WearDataLayerPaths
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -54,7 +57,8 @@ class WearFileTransferRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     @ApplicationScope private val applicationScope: CoroutineScope,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
-    private val gson: Gson
+    private val gson: Gson,
+    private val watchFilesClient: WatchFilesClient
 ) : WearFileTransferRepository {
 
     private val transferState = MutableStateFlow(WearFileTransferState())
@@ -119,6 +123,15 @@ class WearFileTransferRepositoryImpl @Inject constructor(
 
     override fun clearFinished() {
         transferState.update { state -> state.copy(items = state.items.filterNot { it.outcome.isTerminal }) }
+    }
+
+    override suspend fun fetchFromWatch(
+        watchPath: String,
+        destination: File,
+        onBytes: suspend (Long, Long) -> Unit
+    ) {
+        val token = WatchFilePath.tokenOf(watchPath) ?: throw WatchFilesException(WatchFilesFailure.NOT_FOUND)
+        watchFilesClient.fetch(token, destination, onBytes)
     }
 
     private suspend fun runTransfer(item: WearFileTransferItem, openNow: Boolean) {

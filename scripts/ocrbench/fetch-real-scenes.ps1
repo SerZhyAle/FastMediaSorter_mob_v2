@@ -60,7 +60,7 @@ if (-not $CacheRoot) { $CacheRoot = Join-Path $projectRoot "temp\ocrbench\cache"
 
 function Get-Sha256 {
     param([string]$Path)
-    return Get-FileDoSha256 -Path $Path
+    return Get-FmsFileDoSha256 -Path $Path
 }
 
 if (-not (Test-Path -LiteralPath $Manifest)) {
@@ -139,10 +139,10 @@ foreach ($scene in $scenes) {
         Write-Host "  FAILED  $($scene.sceneId) - not found" -ForegroundColor Red
         continue
     }
-    Copy-FileDoItem -Source $source -Destination $target -Replace -Permanent
+    Copy-FmsFileDoItem -Source $source -Destination $target -Replace -Permanent
     $actual = Get-Sha256 -Path $target
     if ($actual -ne $expected) {
-        Remove-FileDoItem -Path $target -Permanent
+        Remove-FmsFileDoItem -Path $target -Permanent
         $failed.Add("$($scene.sceneId) - SHA-256 mismatch (manifest $expected, file $actual)")
         Write-Host "  FAILED  $($scene.sceneId) - SHA-256 mismatch" -ForegroundColor Red
         continue

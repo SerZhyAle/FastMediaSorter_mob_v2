@@ -59,6 +59,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 function Stop-NoReport([string]$Reason) {
     Write-Host "measure-pipeline-load: $Reason"
     exit 2
@@ -227,7 +229,7 @@ function Get-CodeEditCount([System.IO.FileInfo]$File) {
     return $paths.Count
 }
 
-$candidates = @(Get-ChildItem -LiteralPath $TranscriptRoot -Filter *.jsonl -File |
+$candidates = @(Get-FmsFileDoChildItem -LiteralPath $TranscriptRoot -Filter *.jsonl -File |
         Where-Object { -not $sinceDate -or $_.LastWriteTime -ge $sinceDate } |
         Sort-Object LastWriteTime -Descending)
 $selected = [System.Collections.Generic.List[System.IO.FileInfo]]::new()

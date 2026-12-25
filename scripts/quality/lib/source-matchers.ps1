@@ -23,6 +23,8 @@
                     $rules = Get-SourceRules
 #>
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'source-scan.ps1')
 . (Join-Path $PSScriptRoot 'recycled-checked-listener.ps1')
 . (Join-Path $PSScriptRoot 'caption-value-split.ps1')
@@ -444,14 +446,11 @@ function Get-SuspendFunNames {
     if ($null -ne $script:SuspendFunNames) { return $script:SuspendFunNames }
     $set = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     $root = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-    foreach ($module in @('app_v2/src', 'wear/src')) {
-        $dir = Join-Path $root $module
-        if (-not (Test-Path -LiteralPath $dir)) { continue }
-        foreach ($file in [System.IO.Directory]::EnumerateFiles($dir, '*.kt', [System.IO.SearchOption]::AllDirectories)) {
-            $text = [System.IO.File]::ReadAllText($file)
-            if (-not $text.Contains('suspend')) { continue }
-            foreach ($m in $script:SuspendFunDeclNameRx.Matches($text)) { [void]$set.Add($m.Groups[1].Value) }
-        }
+    $moduleRoots = @('app_v2/src', 'wear/src' | ForEach-Object { Join-Path $root $_ })
+    foreach ($file in (Get-FmsFileDoFilePath -Path $moduleRoots -Filter '*.kt')) {
+        $text = [System.IO.File]::ReadAllText($file)
+        if (-not $text.Contains('suspend')) { continue }
+        foreach ($m in $script:SuspendFunDeclNameRx.Matches($text)) { [void]$set.Add($m.Groups[1].Value) }
     }
     foreach ($name in $script:AmbiguousSuspendNames) { [void]$set.Remove($name) }
     $script:SuspendFunNames = $set
@@ -1680,7 +1679,7 @@ function Get-SourceRules {
                 
                 $storeTexts = @()
                 if (Test-Path $storesDir) {
-                    $storeTexts += Get-ChildItem $storesDir -Filter *.kt | ForEach-Object { Get-Content $_.FullName -Raw }
+                    $storeTexts += Get-FmsFileDoChildItem $storesDir -Filter *.kt -File | ForEach-Object { Get-Content $_.FullName -Raw }
                 }
                 if (Test-Path $implFile) {
                     $storeTexts += Get-Content $implFile -Raw

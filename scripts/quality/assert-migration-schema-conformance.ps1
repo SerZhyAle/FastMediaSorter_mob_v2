@@ -147,6 +147,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ($Help) {
     Get-Help $PSCommandPath -Detailed
     exit 0
@@ -327,7 +329,7 @@ foreach ($db in $databases) {
     }
 
     $exportedVersions = @(
-        Get-ChildItem -Path $db.SchemaDir -Filter '*.json' -File |
+        Get-FmsFileDoChildItem -Path $db.SchemaDir -Filter '*.json' -File |
             ForEach-Object { $n = 0; if ([int]::TryParse($_.BaseName, [ref]$n)) { $n } } |
             Sort-Object
     )

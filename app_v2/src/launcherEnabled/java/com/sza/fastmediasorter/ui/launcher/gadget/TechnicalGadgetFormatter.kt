@@ -113,7 +113,12 @@ class TechnicalGadgetFormatter(private val context: Context) {
                 bytes(it.totalBytes)
             )
         }
-        val caption = listOfNotNull(internalLine, cardLine).joinToString(LINE_BREAK)
+        // The gadget already shows the free figure large, so the caption only completes it.
+        val totalLine = context.getString(
+            R.string.launcher_gadget_storage_of_total,
+            bytes(status.internalTotalBytes)
+        )
+        val caption = listOfNotNull(totalLine, cardLine).joinToString(LINE_BREAK)
         return TechnicalGadgetContent(
             value = free,
             caption = caption,

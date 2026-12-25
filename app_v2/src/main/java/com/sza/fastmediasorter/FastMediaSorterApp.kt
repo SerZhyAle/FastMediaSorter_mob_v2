@@ -129,6 +129,11 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
     lateinit var notesSyncTriggerManager:
         dagger.Lazy<com.sza.fastmediasorter.domain.exchange.NotesSyncTriggerManager>
 
+    /** STREAM-MARKS-SYNC: syncs pinned and favourite stream channels automatically when an account is on. */
+    @Inject
+    lateinit var streamMarksSyncManager:
+        dagger.Lazy<com.sza.fastmediasorter.domain.streams.StreamMarksSyncManager>
+
     /** FMSAND-5621: receives sealed `file-inbox` transfers on connect, `file-arrived`, and periodic sync. */
     @Inject
     lateinit var exchangeFileInboxCoordinator:
@@ -389,6 +394,7 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
         }
         applicationScope.launch(Dispatchers.IO) {
             notesSyncTriggerManager.get().start()
+            streamMarksSyncManager.get().start()
             exchangeFileInboxCoordinator.get().start()
         }
         applicationScope.launch(Dispatchers.IO) {

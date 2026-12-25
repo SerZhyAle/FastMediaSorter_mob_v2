@@ -79,6 +79,8 @@ if (-not $expectedFingerprint) {
 }
 $expectedFingerprint = $expectedFingerprint.Trim().ToUpperInvariant()
 
+. "$PSScriptRoot\..\utils\filedo-cli.ps1"
+
 # JAVA_HOME can point at a JDK that is no longer installed, so each candidate is tested for the tool
 # itself rather than trusted by name.
 function Resolve-JdkTool {
@@ -87,7 +89,7 @@ function Resolve-JdkTool {
     if ($env:JAVA_HOME) { $candidates += Join-Path $env:JAVA_HOME "bin\$Name.exe" }
     $onPath = Get-Command $Name -ErrorAction SilentlyContinue
     if ($onPath) { $candidates += $onPath.Source }
-    $candidates += Get-ChildItem -Path "$env:ProgramFiles\Java" -Directory -ErrorAction SilentlyContinue |
+    $candidates += Get-FmsFileDoChildItem -Path "$env:ProgramFiles\Java" -Directory -ErrorAction SilentlyContinue |
         Sort-Object Name -Descending |
         ForEach-Object { Join-Path $_.FullName "bin\$Name.exe" }
     return $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
@@ -122,7 +124,6 @@ $versionArgs = @("-Pfms.versionName=$VersionName", "-Pfms.versionCode=$VersionCo
 $buildDomains = @(Get-GradleModuleBuildDomains -Name 'watchface')
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
-. "$PSScriptRoot\..\utils\filedo-cli.ps1"
 Enter-BuildLockOrExit -Reason "build-watchface-release.ps1" -Domain $buildDomains
 try {
     Write-Host "Building watch face release bundle [:watchface:bundleRelease] - $VersionName ($VersionCode).." -ForegroundColor Cyan
@@ -136,7 +137,7 @@ try {
     }
 
     $aabDir = Join-Path $projectRoot 'watchface\build\outputs\bundle\release'
-    $aab = Get-ChildItem -Path $aabDir -Filter *.aab -ErrorAction SilentlyContinue |
+    $aab = Get-FmsFileDoChildItem -Path $aabDir -Filter *.aab -ErrorAction SilentlyContinue -File |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (-not $aab) {
         Write-Host "Error: AAB not found in $aabDir after a successful gradle run." -ForegroundColor Red
@@ -184,7 +185,7 @@ try {
         New-Item -ItemType Directory -Path $downloadsDir | Out-Null
     }
     $aabDest = Join-Path $downloadsDir 'FastMediaSorter_watchface_release.aab'
-    Copy-FileDoItem -Source $aab.FullName -Destination $aabDest -Replace -Permanent
+    Copy-FmsFileDoItem -Source $aab.FullName -Destination $aabDest -Replace -Permanent
     Write-Host "Signed watch face bundle copied to $aabDest ($([math]::Round($aab.Length / 1KB, 1)) KB)" -ForegroundColor Green
 
     # S4679: record the build in the release ledger; the wrapper reports and never fails the build.

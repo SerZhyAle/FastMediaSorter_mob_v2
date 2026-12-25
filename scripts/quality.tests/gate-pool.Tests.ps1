@@ -20,6 +20,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:pass = 0
 $script:fail = 0
 
@@ -105,7 +107,7 @@ exit $Code
 '@ | Set-Content -LiteralPath $countingScript -Encoding UTF8
     function Get-RunCount { if (Test-Path -LiteralPath $marker) { @(Get-Content -LiteralPath $marker).Count } else { 0 } }
     function Reset-ReplayProbe {
-        Remove-Item -LiteralPath $ledger, $marker -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $ledger, $marker -Permanent -IgnoreErrors
         $env:FMS_GATE_REPLAY_LEDGER = $ledger
         $env:FMS_GATE_REPLAY_CHUNK = '1/2'
     }
@@ -160,7 +162,7 @@ exit $Code
         if (Test-Path -LiteralPath $ledger) { throw 'a ledger file was written with no ledger configured' }
     }
     Remove-Item Env:FMS_GATE_REPLAY_LEDGER, Env:FMS_GATE_REPLAY_CHUNK -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $ledger, $marker, $countingScript -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $ledger, $marker, $countingScript -Permanent -IgnoreErrors
 
     Test-Case 'Stop-GatePool leaves no job behind' {
         $argv = @('-NoProfile', '-File', $echoScript, '-Tag', 'abandoned', '-Code', '0')
@@ -174,7 +176,7 @@ exit $Code
 }
 finally {
     Stop-GatePool
-    Remove-Item -LiteralPath $echoScript -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $echoScript -Permanent -IgnoreErrors
 }
 
 Write-Host "gate-pool.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

@@ -1,9 +1,11 @@
 package com.sza.fastmediasorter.ui.player.standalone
 
+import android.content.ContentResolver
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.RectF
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.view.View
@@ -16,6 +18,7 @@ import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.usecase.MergeDrawOverlayUseCase
+import com.sza.fastmediasorter.ui.player.contracts.PlayerActionHost
 import com.sza.fastmediasorter.ui.player.helpers.DrawCropCompositor
 import com.sza.fastmediasorter.ui.player.helpers.DrawImageFormat
 import com.sza.fastmediasorter.ui.player.helpers.DrawKeepExportHelper
@@ -24,9 +27,16 @@ import com.sza.fastmediasorter.ui.player.helpers.DrawSaveReplaceability
 import com.sza.fastmediasorter.ui.player.helpers.ImageDrawOverlayManager
 import com.sza.fastmediasorter.ui.player.helpers.ImageEditorFileNamer
 import com.sza.fastmediasorter.ui.player.helpers.ScreenRotationManager
+import com.sza.fastmediasorter.ui.player.helpers.WriteConsentKind
+import com.sza.fastmediasorter.ui.player.helpers.WriteConsentOptions
+import com.sza.fastmediasorter.ui.player.helpers.WriteConsentRequest
 import com.sza.fastmediasorter.util.ContentUriOverwriter
+import com.sza.fastmediasorter.util.InPlaceFileReplacer
 import com.sza.fastmediasorter.util.image.ImageMetadataReader
 import com.sza.fastmediasorter.util.image.ImageSaveBlock
+import com.sza.fastmediasorter.util.image.MediaStoreWriteConsent
+import com.sza.fastmediasorter.utils.MediaStoreNotifier
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,6 +75,7 @@ class StandaloneDrawSaveHelper(
     private val onDrawModeChanged: (Boolean) -> Unit = {},
     // S0837: source URI to overwrite on a default save (screenshot flow); null keeps save-as-new.
     private val getOverwriteTargetUri: () -> Uri? = { null },
+    private val ioDispatcher: CoroutineDispatcher,
 ) {
     private companion object {
         const val URI_BACKUP_DIR = "draw_backup"
@@ -127,7 +138,16 @@ class StandaloneDrawSaveHelper(
             path = overwriteUri.toString(),
             displayName = file.name,
             openContentHeader = { uri -> DrawSaveReplaceability.probeContentHeader(activity.contentResolver, uri) },
+            canRequestWriteConsent = { path -> MediaStoreWriteConsent.findConsentUriIfNeeded(activity, path) != null },
         )
+    }
+
+    fun onWriteConsentFinished(close: Boolean) {
+        if (manager.isDrawModeActive) {
+            manager.exitDrawMode(save = false)
+        }
+        saveCompositor.discardSource()
+        if (close) activity.finish()
     }
 
     /** True if draw mode was active and consumed the back press. */
@@ -195,15 +215,17 @@ class StandaloneDrawSaveHelper(
                     return@launch
                 }
                 val bytes = merged.bytes
-                withContext(Dispatchers.IO) {
-                    if (overwriteUri != null) {
-                        // Keeps the original MediaStore entry, name and path.
-                        val backupDir = File(activity.filesDir, URI_BACKUP_DIR)
-                        ContentUriOverwriter.overwrite(activity.contentResolver, overwriteUri, bytes, backupDir)
-                        true
-                    } else {
-                        insertIntoPictures(target, bytes)
-                    }
+                val consentTarget = overwriteUri?.let { uri ->
+                    resolveOverwriteConsentTarget(uri, sourceName, bytes, close)
+                }
+                if (consentTarget == OverwriteOutcome.CONSENT_REQUESTED) {
+                    return@launch
+                }
+                when (consentTarget) {
+                    OverwriteOutcome.WRITTEN -> true
+                    OverwriteOutcome.FAILED -> false
+                    null -> withContext(ioDispatcher) { insertIntoPictures(target, bytes) }
+                    OverwriteOutcome.CONSENT_REQUESTED -> return@launch
                 }
             } catch (e: Exception) {
                 e.errorUnlessCancellation("Standalone draw save failed")
@@ -219,6 +241,95 @@ class StandaloneDrawSaveHelper(
             manager.exitDrawMode(save = false)
             saveCompositor.discardSource()
             if (close) activity.finish()
+        }
+    }
+
+    private enum class OverwriteOutcome { WRITTEN, CONSENT_REQUESTED, FAILED }
+
+    private suspend fun resolveOverwriteConsentTarget(
+        overwriteUri: Uri,
+        sourceName: String,
+        bytes: ByteArray,
+        close: Boolean,
+    ): OverwriteOutcome = if (overwriteUri.scheme == ContentResolver.SCHEME_FILE) {
+        overwriteLocalFile(overwriteUri, sourceName, bytes, close)
+    } else {
+        overwriteContentUri(overwriteUri, sourceName, bytes, close)
+    }
+
+    private suspend fun overwriteLocalFile(
+        overwriteUri: Uri,
+        sourceName: String,
+        bytes: ByteArray,
+        close: Boolean,
+    ): OverwriteOutcome {
+        val localPath = overwriteUri.path
+        if (localPath == null) {
+            return OverwriteOutcome.FAILED
+        }
+        val consentManager = (activity as? PlayerActionHost)?.imageWriteConsentManager
+        val consentUri = withContext(ioDispatcher) {
+            MediaStoreWriteConsent.findConsentUriIfNeeded(activity, localPath)
+        }
+        return if (consentUri != null && consentManager != null) {
+            consentManager.requestWriteConsent(
+                WriteConsentRequest(
+                    kind = WriteConsentKind.STANDALONE_DRAW,
+                    sourcePath = localPath,
+                    sourceName = sourceName,
+                    targetUri = consentUri,
+                    bytes = bytes,
+                    options = WriteConsentOptions(closeAfterSave = close),
+                ),
+            )
+            OverwriteOutcome.CONSENT_REQUESTED
+        } else {
+            withContext(ioDispatcher) {
+                InPlaceFileReplacer.replace(File(localPath), "draw") { out ->
+                    out.write(bytes)
+                    true
+                }
+                MediaStoreNotifier.notifyFile(activity.applicationContext, localPath, "modification")
+                OverwriteOutcome.WRITTEN
+            }
+        }
+    }
+
+    private suspend fun overwriteContentUri(
+        overwriteUri: Uri,
+        sourceName: String,
+        bytes: ByteArray,
+        close: Boolean,
+    ): OverwriteOutcome {
+        val consentManager = (activity as? PlayerActionHost)?.imageWriteConsentManager
+        return try {
+            withContext(ioDispatcher) {
+                // Keeps the original MediaStore entry, name and path.
+                val backupDir = File(activity.filesDir, URI_BACKUP_DIR)
+                ContentUriOverwriter.overwrite(activity.contentResolver, overwriteUri, bytes, backupDir)
+                OverwriteOutcome.WRITTEN
+            }
+        } catch (e: SecurityException) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                MediaStoreWriteConsent.isMediaStoreUri(overwriteUri) &&
+                consentManager != null
+            ) {
+                val sourcePath = getCurrentFile()?.path.orEmpty()
+                consentManager.requestWriteConsent(
+                    WriteConsentRequest(
+                        kind = WriteConsentKind.STANDALONE_DRAW,
+                        sourcePath = sourcePath,
+                        sourceName = sourceName,
+                        targetUri = overwriteUri,
+                        bytes = bytes,
+                        options = WriteConsentOptions(closeAfterSave = close),
+                    ),
+                )
+                OverwriteOutcome.CONSENT_REQUESTED
+            } else {
+                e.errorUnlessCancellation("Standalone draw overwrite refused")
+                OverwriteOutcome.FAILED
+            }
         }
     }
 

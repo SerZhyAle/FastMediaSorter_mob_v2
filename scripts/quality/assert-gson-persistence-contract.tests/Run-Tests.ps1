@@ -27,6 +27,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-gson-persistence-contract.ps1'
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
@@ -624,11 +626,7 @@ class PartialStore(private val gson: Gson, private val context: Context) {
     Write-Host "assert-gson-persistence-contract.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 }
 finally {
-    foreach ($root in $script:roots) {
-        if (Test-Path -LiteralPath $root) {
-            Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-        }
-    }
+    Remove-FmsFileDoItem -Path $script:roots -Permanent -IgnoreErrors
 }
 
 if ($script:fail -gt 0) { exit 1 }

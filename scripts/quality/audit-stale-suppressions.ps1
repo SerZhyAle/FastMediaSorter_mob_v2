@@ -109,7 +109,7 @@ function Write-SourceFile([string]$path, [string]$text, [bool]$bom) {
 }
 
 function Get-Sha([string]$path) {
-    return Get-FileDoSha256 -Path $path -Upper
+    return Get-FmsFileDoSha256 -Path $path -Upper
 }
 
 function Get-LineStart([string]$text, [int]$offset) {
@@ -204,7 +204,7 @@ function Invoke-Mask {
     foreach ($root in $rootList) {
         $rootPath = Join-Path $RepoRoot $root
         if (-not (Test-Path -LiteralPath $rootPath)) { Exit-CouldNotVerify "root not found: $root" }
-        foreach ($file in Get-ChildItem -LiteralPath $rootPath -Recurse -File -Filter '*.kt') {
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $rootPath -Recurse -File -Filter '*.kt') {
             $raw = [System.IO.File]::ReadAllText($file.FullName)
             if ($raw.Contains($script:Marker)) {
                 Exit-CouldNotVerify "marker already present in $($file.FullName) - run -Verb Restore first"
@@ -250,7 +250,7 @@ function Invoke-Mask {
 
         $backupPath = Join-Path (Join-Path $OutDir 'backup') $relative
         New-Item -ItemType Directory -Force -Path (Split-Path $backupPath) | Out-Null
-        Copy-FileDoItem -Source $path -Destination $backupPath -Replace -Permanent
+        Copy-FmsFileDoItem -Source $path -Destination $backupPath -Replace -Permanent
         Write-SourceFile $path $masked $source.Bom
         $fileRecords.Add([ordered]@{ file = $relative; hash = (Get-Sha $path) })
     }

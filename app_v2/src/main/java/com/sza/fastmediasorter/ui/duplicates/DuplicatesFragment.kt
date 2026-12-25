@@ -21,13 +21,15 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.security.SourcePinProofs
-import com.sza.fastmediasorter.core.util.formatFileSize
 import com.sza.fastmediasorter.databinding.FragmentDuplicatesBinding
 import com.sza.fastmediasorter.domain.compare.ComparePhotoPolicy
 import com.sza.fastmediasorter.domain.model.DuplicateGroup
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.ui.compare.PhotoCompareActivity
+import com.sza.fastmediasorter.ui.main.FilterResourceDialog
 import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
+import com.sza.fastmediasorter.util.deleteFilesConfirmText
+import com.sza.fastmediasorter.util.deleteGoesToTrash
 import com.sza.fastmediasorter.util.showBoundTo
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
@@ -84,14 +86,48 @@ class DuplicatesFragment : Fragment() {
     }
 
     private fun applyEdgeToEdgeInsets() {
-        val rvBaseBottomPadding = binding.rvDuplicates.paddingBottom
-        val fabBaseBottomMargin = (binding.fabDeleteSelected.layoutParams as? ViewGroup.MarginLayoutParams)
-            ?.bottomMargin ?: 0
+        val setupBaseLeft = binding.layoutSetup.paddingLeft
+        val setupBaseRight = binding.layoutSetup.paddingRight
+        val setupBaseBottom = binding.layoutSetup.paddingBottom
+        val progressBaseLeft = binding.layoutProgress.paddingLeft
+        val progressBaseRight = binding.layoutProgress.paddingRight
+        val progressBaseBottom = binding.layoutProgress.paddingBottom
+        val summaryBaseLeft = binding.layoutSummary.paddingLeft
+        val summaryBaseRight = binding.layoutSummary.paddingRight
+        val rvBaseLeft = binding.rvDuplicates.paddingLeft
+        val rvBaseRight = binding.rvDuplicates.paddingRight
+        val rvBaseBottom = binding.rvDuplicates.paddingBottom
+        val fabParams = binding.fabDeleteSelected.layoutParams as? ViewGroup.MarginLayoutParams
+        val fabBaseLeftMargin = fabParams?.leftMargin ?: 0
+        val fabBaseRightMargin = fabParams?.rightMargin ?: 0
+        val fabBaseBottomMargin = fabParams?.bottomMargin ?: 0
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
-            val navBar = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            binding.rvDuplicates.updatePadding(bottom = rvBaseBottomPadding + navBar.bottom)
+            val safeBounds = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            binding.layoutSetup.updatePadding(
+                left = setupBaseLeft + safeBounds.left,
+                right = setupBaseRight + safeBounds.right,
+                bottom = setupBaseBottom + safeBounds.bottom,
+            )
+            binding.layoutProgress.updatePadding(
+                left = progressBaseLeft + safeBounds.left,
+                right = progressBaseRight + safeBounds.right,
+                bottom = progressBaseBottom + safeBounds.bottom,
+            )
+            binding.layoutSummary.updatePadding(
+                left = summaryBaseLeft + safeBounds.left,
+                right = summaryBaseRight + safeBounds.right,
+            )
+            binding.rvDuplicates.updatePadding(
+                left = rvBaseLeft + safeBounds.left,
+                right = rvBaseRight + safeBounds.right,
+                bottom = rvBaseBottom + safeBounds.bottom,
+            )
             binding.fabDeleteSelected.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = fabBaseBottomMargin + navBar.bottom
+                leftMargin = fabBaseLeftMargin + safeBounds.left
+                rightMargin = fabBaseRightMargin + safeBounds.right
+                bottomMargin = fabBaseBottomMargin + safeBounds.bottom
             }
             insets
         }
@@ -134,14 +170,27 @@ class DuplicatesFragment : Fragment() {
             viewModel.toggleExtraCopiesSelection()
         }
         binding.fabDeleteSelected.setOnClickListener {
-            val count = viewModel.state.value.selectedFilePaths.size
+            val state = viewModel.state.value
+            val selectedPaths = state.selectedFilePaths.toList()
+            val count = selectedPaths.size
             if (count > 0 && isAdded) {
+                val toTrash = deleteGoesToTrash(state.useTrash, selectedPaths)
+                val singleFileName = if (count == 1) {
+                    state.result?.groups
+                        ?.asSequence()
+                        ?.flatMap { it.files.asSequence() }
+                        ?.firstOrNull { it.path == selectedPaths.first() }
+                        ?.name
+                } else {
+                    null
+                }
+                val message = resources.deleteFilesConfirmText(count, toTrash, singleFileName)
                 MaterialAlertDialogBuilder(
                     requireContext(),
                     R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive
                 )
                     .setTitle(R.string.duplicate_delete_title)
-                    .setMessage(getString(R.string.duplicate_delete_message, count))
+                    .setMessage(message)
                     .setPositiveButton(R.string.delete) { _, _ -> viewModel.deleteSelectedFiles() }
                     .setNegativeButton(R.string.cancel, null)
                     .showBoundTo(this@DuplicatesFragment)
@@ -197,9 +246,14 @@ class DuplicatesFragment : Fragment() {
 
                 val wastedText = getString(
                     R.string.duplicate_wasted_bytes,
-                    formatFileSize(requireContext(), result.totalWastedBytes)
+                    formatNonBreakingFileSize(requireContext(), result.totalWastedBytes)
                 )
-                binding.tvSummary.text = getString(R.string.duplicate_groups_summary, result.groups.size, wastedText)
+                binding.tvSummary.text = resources.getQuantityString(
+                    R.plurals.duplicate_groups_summary_plural,
+                    result.groups.size,
+                    result.groups.size,
+                    wastedText,
+                )
 
                 val selectedCount = state.selectedFilePaths.size
                 binding.btnToggleSelection.setText(
@@ -213,7 +267,7 @@ class DuplicatesFragment : Fragment() {
                     binding.fabDeleteSelected.text = getString(
                         R.string.duplicate_fab_delete,
                         selectedCount,
-                        formatFileSize(requireContext(), selectedSize)
+                        formatNonBreakingFileSize(requireContext(), selectedSize)
                     )
                 } else {
                     binding.fabDeleteSelected.visibility = View.GONE
@@ -229,7 +283,7 @@ class DuplicatesFragment : Fragment() {
                     binding.tvScanFiles.text = getString(R.string.scan_files_progress, progress.filesProcessed, progress.totalFiles)
                 }
                 is ScanState.Error -> binding.layoutSetup.visibility = View.VISIBLE
-                else -> {}
+                ScanState.Idle -> Unit
             }
         } else if (state.result == null) {
             binding.layoutSetup.visibility = View.VISIBLE
@@ -249,8 +303,10 @@ class DuplicatesFragment : Fragment() {
             resources
         }
         sorted.forEach { resource ->
+            val typeLabel = getString(FilterResourceDialog.resourceTypeLabelRes(resource.type))
+            val chipLabel = "${resource.name} ($typeLabel)"
             val chip = Chip(requireContext()).apply {
-                text = "${resource.name} (${resource.type})"
+                text = chipLabel
                 isCheckable = true
                 isChecked = selectedIds.contains(resource.id)
                 tag = resource.id
@@ -258,7 +314,7 @@ class DuplicatesFragment : Fragment() {
                     chipIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_lock)
                     isChipIconVisible = true
                     contentDescription =
-                        "${resource.name} (${resource.type}), ${getString(R.string.cd_resource_pin_protected)}"
+                        "$chipLabel, ${getString(R.string.cd_resource_pin_protected)}"
                 }
                 setOnClickListener {
                     viewModel.toggleResourceSelection(resource.id)

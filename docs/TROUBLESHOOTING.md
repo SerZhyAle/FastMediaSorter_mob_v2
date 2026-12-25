@@ -10,7 +10,7 @@ permalink: /docs/TROUBLESHOOTING.html
 
 # Troubleshooting Guide
 
-Current troubleshooting guide for Fast Media Sorter & Organizer. Use the canonical flavor matrix in [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) when the issue depends on the selected build path (Standard, Lite, Photos, Legacy, or XR / noLegal).
+Current troubleshooting guide for Fast Media Sorter & Organizer. Use the canonical flavor matrix in [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) when the issue depends on the selected build path (Standard, Lite, Photos, Legacy, or XR / noLegal).
 
 ---
 
@@ -343,7 +343,7 @@ ICY metadata requires an Icecast/Shoutcast stream that sends the `Icy-MetaData: 
 
 - ⚠️ **No RAW photo support** (CR2, NEF, ARW)
 - ⚠️ **Network undo unavailable** (files are hard-deleted)
-- ⚠️ **Cloud storage is built into every flavor except Lite**; which providers a given build offers can still depend on the device platform, and [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) is the per-flavor grid
+- ⚠️ **Cloud storage is built into every flavor except Lite**; which providers a given build offers can still depend on the device platform, and [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) is the per-flavor grid
 - ⚠️ **No multi-device sync** (favorites are local)
 
 ---

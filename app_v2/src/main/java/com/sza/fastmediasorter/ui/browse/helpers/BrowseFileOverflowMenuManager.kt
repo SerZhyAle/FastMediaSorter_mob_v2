@@ -73,7 +73,7 @@ class BrowseFileOverflowMenuManager @Inject constructor(
         // (device XR-capable AND master toggle on). Hidden on non-VR flavors via the No-Op facade.
         if (canOpenInVrCinema(file, supportsPlayer)) {
             entries.topLevel += MenuEntry(context.getString(R.string.action_open_in_vr_cinema)) {
-                vrCinemaLaunchManager.launch(file, menuContext.siblings)
+                vrCinemaLaunchManager.launch(file, menuContext.siblings, menuContext.resourceId)
             }
         }
 
@@ -351,7 +351,6 @@ class BrowseFileOverflowMenuManager @Inject constructor(
 
             // Image commands
             if (isImage && appSettings.enableTranslation) add(PlayerCommand.TRANSLATE_IMAGE)
-            if (isImage) add(PlayerCommand.IMAGE_TEXT_SETTINGS)
             if (isImage && appSettings.enableOcr) add(PlayerCommand.OCR_IMAGE)
             // S0459 Phase 08 (§11.7 audit): no per-file Google Lens item here - Lens is surfaced
             // through the unified «Send to..» (SEND_TO) entry, which the "lens" receiver registers for

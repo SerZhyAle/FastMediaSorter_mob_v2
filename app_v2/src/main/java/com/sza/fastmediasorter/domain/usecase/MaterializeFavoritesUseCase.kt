@@ -55,9 +55,10 @@ class MaterializeFavoritesUseCase @Inject constructor(
                 createdDate = entity.dateModified,
                 isFavorite = true,
                 resourceId = entity.resourceId,
-                width = 0,
-                height = 0,
-                duration = 0,
+                // Favorites rows do not persist dimensions or duration; keep them unknown instead of 0.
+                width = null,
+                height = null,
+                duration = null,
             )
         }
     }

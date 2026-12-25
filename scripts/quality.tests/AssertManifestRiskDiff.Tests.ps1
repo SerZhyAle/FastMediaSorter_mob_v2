@@ -20,6 +20,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:pass = 0
 $script:fail = 0
 
@@ -49,7 +51,7 @@ $registry = Join-Path $fixtureRoot 'registry.jsonl'
 $manifestRel = 'app_v2/src/main/AndroidManifest.xml'
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
+    if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
     New-Item -ItemType Directory -Path $mainDir -Force | Out-Null
 }
 
@@ -366,7 +368,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixtureRoot -Permanent -IgnoreErrors
 }
 
 Write-Host "AssertManifestRiskDiff.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

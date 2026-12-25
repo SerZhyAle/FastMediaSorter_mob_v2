@@ -452,6 +452,15 @@ class BrowseViewModel @Inject constructor(
         resourceId = resourceId
     )
 
+    private val watchFileOpenManager = com.sza.fastmediasorter.ui.browse.managers.BrowseWatchFileOpenManager(
+        context = context,
+        fileOperationUseCase = contentAuthoringUseCases.fileOperationUseCase,
+        scope = viewModelScope,
+        ioDispatcher = ioDispatcher,
+        setLoading = { isLoading -> setLoading(isLoading) },
+        sendEvent = { event -> sendEvent(event) }
+    )
+
     // --- Resource / Media-file loading pipeline (delegated to BrowseResourceLoadManager) ---
     private val resourceLoadManager = com.sza.fastmediasorter.ui.browse.managers.BrowseResourceLoadManager(
         context = context,
@@ -601,6 +610,17 @@ class BrowseViewModel @Inject constructor(
         resourceId = resourceId
     )
 
+    // --- One-time notice about an unreachable Drive folder (delegated to BrowseDriveScopeNoticeManager) ---
+    private val driveScopeNoticeManager = com.sza.fastmediasorter.ui.browse.managers.BrowseDriveScopeNoticeManager(
+        trackNotice = remoteAccess.trackDriveScopeNoticeUseCase,
+        scope = viewModelScope
+    )
+
+    /** True while this source owes the user the notice that its Google Drive folder is out of reach. */
+    val isDriveScopeNoticeDue: StateFlow<Boolean> get() = driveScopeNoticeManager.isDue
+
+    fun acknowledgeDriveScopeNotice() = driveScopeNoticeManager.acknowledge(resourceId)
+
     // Track last emitted list to avoid redundant UI updates (survives Activity recreation)
     var lastEmittedMediaFiles: List<MediaFile>? = null
         private set
@@ -636,6 +656,11 @@ class BrowseViewModel @Inject constructor(
         }
         lifecycleSetupManager.initialize()
         loadResource()
+        driveScopeNoticeManager.observe(
+            combine(fileListUiState, state) { uiState, current ->
+                current.resource?.takeIf { uiState === UiState.Empty }
+            }
+        )
         viewModelScope.launch {
             // Only a finished load is judged: an earlier batch could miss a saved file and drop it.
             selectionManager.restoreSavedSelection(
@@ -708,7 +733,10 @@ class BrowseViewModel @Inject constructor(
     fun cancelBackgroundThumbnailLoading() = shutdownCoordinator.cancelBackgroundThumbnailLoading()
 
     /** Toggle inline playback - delegates to BrowseInlineAudioManager. */
-    fun inlinePlayToggle(file: MediaFile) = audioManager.inlinePlayToggle(file)
+    fun inlinePlayToggle(file: MediaFile) {
+        // A watch file has no address the inline player could read, so it plays from its phone copy.
+        if (!watchFileOpenManager.openIfOnWatch(file)) audioManager.inlinePlayToggle(file)
+    }
 
     /** Stop inline playback - delegates to BrowseInlineAudioManager. */
     fun inlineStop() = audioManager.inlineStop()
@@ -757,8 +785,23 @@ class BrowseViewModel @Inject constructor(
 
     fun renameDirectory(path: String, newName: String) = directoryOpsManager.renameDirectory(path, newName)
 
+    fun dismissUnreachableAlert() {
+        updateState { st ->
+            st.copy(unreachableState = st.unreachableState?.copy(alertDismissed = true))
+        }
+    }
+
+    fun expandUnreachableAlert() {
+        updateState { st ->
+            st.copy(unreachableState = st.unreachableState?.copy(alertDismissed = false))
+        }
+    }
+
     fun reloadFiles(clearList: Boolean = false, syncMediaStore: Boolean = true) {
         clearError()
+        updateState { st ->
+            st.copy(unreachableState = st.unreachableState?.copy(alertDismissed = true))
+        }
         reloadFilesJob?.cancel()
         reloadFilesJob = refreshManager.launchReload(clearList, syncMediaStore)
     }
@@ -892,7 +935,9 @@ class BrowseViewModel @Inject constructor(
         selectionManager.selectAll(mediaFiles)
     }
 
-    fun openFile(file: com.sza.fastmediasorter.domain.model.MediaFile, approximatePosition: Int = 0) = fileOpenManager.openFile(file, approximatePosition)
+    fun openFile(file: com.sza.fastmediasorter.domain.model.MediaFile, approximatePosition: Int = 0) {
+        if (!watchFileOpenManager.openIfOnWatch(file)) fileOpenManager.openFile(file, approximatePosition)
+    }
 
     /**
      * Delete files. When [overridePaths] is non-null, deletes those exact paths instead
@@ -1060,4 +1105,6 @@ class BrowseViewModel @Inject constructor(
         archiveManager.extractArchiveWithPassword(file, password)
     fun cancelExtraction() = archiveManager.cancelExtraction()
     fun addCurrentResourceAsDestination() = resourceStateManager.addCurrentResourceAsDestination()
+    fun enableScanSubdirectoriesAndReload() =
+        resourceStateManager.enableScanSubdirectoriesAndReload { reloadFiles(clearList = true) }
 }

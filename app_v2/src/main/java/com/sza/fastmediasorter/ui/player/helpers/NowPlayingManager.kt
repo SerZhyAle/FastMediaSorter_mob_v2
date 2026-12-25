@@ -15,6 +15,7 @@ import com.sza.fastmediasorter.core.streams.FaviconAtlasSlicer
 import com.sza.fastmediasorter.data.repository.streams.FaviconAtlasStore
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
 import com.sza.fastmediasorter.databinding.ViewMiniNowPlayingBinding
+import com.sza.fastmediasorter.domain.model.MediaExtensions
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.MidiPlaybackPolicy
@@ -440,6 +441,10 @@ class NowPlayingManager(
          * when its type is not [MediaType.AUDIO], so the track being played always belongs to the queue.
          */
         internal fun audioQueueFor(files: List<MediaFile>, currentPath: String?): List<MediaFile> =
-            files.filter { it.type == MediaType.AUDIO || it.path == currentPath }
+            files.filter { file ->
+                !MediaExtensions.isUnsupportedAudioPath(file.path) &&
+                    !MediaExtensions.isUnsupportedAudioPath(file.name) &&
+                    (file.type == MediaType.AUDIO || file.path == currentPath)
+            }
     }
 }

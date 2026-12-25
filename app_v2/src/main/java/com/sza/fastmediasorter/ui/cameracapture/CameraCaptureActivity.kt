@@ -35,6 +35,7 @@ import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraCaptureHelperFacto
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraCaptureResultManager
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraCaptureSaveDestinationLabelManager
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraCaptureSessionManager
+import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraDestinationPickerManager
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraLensSwitchManager
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraLocationProvider
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraOrientationManager
@@ -301,6 +302,9 @@ class CameraCaptureActivity :
             intent = intent, flowManager = flowManager, rotationManager = rotationManager,
             destinationLabel = binding.cameraSaveDestination, scenarioLabel = binding.cameraScenarioLabel,
             lifecycleScope = lifecycleScope,
+        )
+        saveDestinationLabelManager.bindPicker(
+            CameraDestinationPickerManager(this, this, helperFactory, saveDestinationLabelManager::refresh)::show,
         )
         settingsCallbackHandler = CameraSettingsCallbackHandler(
             sessionManager = sessionManager, flowManager = flowManager,

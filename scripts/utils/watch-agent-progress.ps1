@@ -151,7 +151,7 @@ function Get-TicketTitle {
     if ($script:TitleCache.ContainsKey($Id)) { return $script:TitleCache[$Id] }
     $title = ''
     try {
-        $spec = Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Filter "${Id}_*.md" -File -ErrorAction Stop |
+        $spec = Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Filter "${Id}_*.md" -File -ErrorAction Stop |
             Select-Object -First 1
         if ($spec) {
             $head = [string](Get-Content -LiteralPath $spec.FullName -TotalCount 1 -ErrorAction Stop)
@@ -220,7 +220,7 @@ function Get-TicketProblemSummary {
     if ($script:ProblemCache.ContainsKey($Id)) { return $script:ProblemCache[$Id] }
     $summary = ''
     try {
-        $spec = Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Filter "${Id}_*.md" -File -ErrorAction Stop |
+        $spec = Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Filter "${Id}_*.md" -File -ErrorAction Stop |
             Select-Object -First 1
         if ($spec) {
             $lines = @(Get-Content -LiteralPath $spec.FullName -TotalCount 200 -ErrorAction Stop)
@@ -283,7 +283,7 @@ function Find-RunnerChildTicket {
     # Only the live watch scans: -Once is the contract suite, and a bare watch has no runner of its own.
     if ($Once -or $ParentPid -le 0) { return $null }
     try {
-        $allProcs = @(Get-FileDoProcesses -Details)
+        $allProcs = @(Get-FmsFileDoProcesses -Details)
         $candidates = @($allProcs | Where-Object { $_.CommandLine -like '*/spec-all*' })
         if ($candidates.Count -eq 0) { return $null }
         $parentOf = @{}
@@ -393,14 +393,14 @@ $cutoff = if ($Since -gt 0) { (Get-Date).ToUniversalTime().AddMinutes(-$Since) }
 
 # Everything already on disk older than the cutoff is pre-seeded as seen, so the first pass prints
 # the window the caller asked for and never the whole 250-file backlog.
-foreach ($f in @(Get-ChildItem -LiteralPath $progressDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
+foreach ($f in @(Get-FmsFileDoChildItem -LiteralPath $progressDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
     if ($f.LastWriteTimeUtc -lt $cutoff) { [void]$seen.Add($f.Name) }
 }
 
 function Invoke-Pass {
     if ($Instance) { Set-TicketFocus -Id (Find-RunnerChildTicket) }
 
-    $fresh = @(Get-ChildItem -LiteralPath $progressDir -Filter '*.json' -File -ErrorAction SilentlyContinue |
+    $fresh = @(Get-FmsFileDoChildItem -LiteralPath $progressDir -Filter '*.json' -File -ErrorAction SilentlyContinue |
         Where-Object { -not $seen.Contains($_.Name) } | Sort-Object Name)
     if ($fresh.Count -eq 0) { return }
 
@@ -440,7 +440,7 @@ Write-Host ("  [{0}] progress watch on - {1} (kinds: {2})" -f `
         $label, $progressDir, ($Kinds -join ', ')) -ForegroundColor DarkGray
 
 while ($true) {
-    if ($ParentPid -gt 0 -and -not (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue)) { break }
+    if ($ParentPid -gt 0 -and -not (Test-FmsFileDoProcessAlive -ProcessId $ParentPid)) { break }
     Start-Sleep -Seconds ([Math]::Max(2, $IntervalSeconds))
     Invoke-Pass
 

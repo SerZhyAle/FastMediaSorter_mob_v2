@@ -893,6 +893,41 @@ class CloudFileOperationHandler @Inject constructor(
         }
     }
 
+    /** Replaces the content of the existing file at [cloudPath] with [source], in the account of the path. */
+    suspend fun overwriteFile(cloudPath: String, source: File, fileName: String): Boolean {
+        val pathInfo = cloudPathParser.parseCloudPath(cloudPath)
+        if (pathInfo == null) {
+            Timber.e("overwriteFile: Failed to parse cloud path: $cloudPath")
+            return false
+        }
+        // From the display name: a flat path ends in an id, which carries no extension.
+        val mimeType = getMimeType(fileName)
+        // Opened inside the lambda: a re-auth retry needs an unread stream.
+        val result = cloudAuthHelper.executeWithAutoReauth(pathInfo) { client ->
+            source.inputStream().use { client.updateFileContent(pathInfo.fileId, it, mimeType, source.length()) }
+        }
+        if (result !is CloudResult.Success) {
+            val reason = (result as? CloudResult.Error)?.message ?: "no signed-in account"
+            Timber.e("overwriteFile: FAILED - $reason")
+        }
+        return result is CloudResult.Success
+    }
+
+    /** Writes the file at [cloudPath] into [target], in the account of the path. */
+    @Throws(IOException::class)
+    suspend fun downloadForRead(cloudPath: String, target: File) {
+        val pathInfo = cloudPathParser.parseCloudPath(cloudPath)
+            ?: throw IOException("Cloud Download failed: unreadable path $cloudPath")
+        // Opened inside the lambda: a re-auth retry must start from an empty file.
+        val result = cloudAuthHelper.executeWithAutoReauth(pathInfo) { client ->
+            target.outputStream().use { client.downloadFile(pathInfo.fileId, it, null) }
+        }
+        if (result !is CloudResult.Success) {
+            val reason = (result as? CloudResult.Error)?.message ?: "no signed-in account"
+            throw IOException("Cloud Download failed: $reason")
+        }
+    }
+
     private suspend fun deleteFromCloud(cloudPath: String): Boolean =
         cloudToCloud.deleteFromCloud(cloudPath)
 

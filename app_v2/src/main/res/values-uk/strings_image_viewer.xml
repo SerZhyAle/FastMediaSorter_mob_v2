@@ -23,7 +23,7 @@
     <string name="image_resolution_label">Роздільна здатність: %1$dx%2$d</string>
     <string name="image_scroll_too_fast">Будь ласка, гортайте трохи повільніше.</string>
     <string name="image_size_limit">Обмеження розміру зображень</string>
-    <string name="image_size_limits">Обмеження розміру зображень (МБ)</string>
+    <string name="image_size_limits">Обмеження розміру зображень (КБ)</string>
     <string name="image_size_range">1 КБ - 10 МБ</string>
     <string name="images">Зображення</string>
     <string name="images_i">Зображення (I)</string>
@@ -45,5 +45,5 @@
     <string name="gif_edit_title">Редактор GIF</string>
     <string name="gif_editing_only_for_gif_files">Редагування GIF лише для GIF-файлів</string>
     <string name="gif_frames_label">Кадрів: %1$d</string>
-    <string name="gifs_g">GIFs (G)</string>
+    <string name="gifs_g">GIF анімація (G)</string>
 </resources>

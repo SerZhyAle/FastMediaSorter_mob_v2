@@ -24,6 +24,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $grammarPs1 = Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1'
 $grammarPy = Join-Path $repoRoot 'scripts/utils/ticket_id_grammar.py'
@@ -105,12 +107,13 @@ try {
     foreach ($dir in @('PLAN', 'scripts/quality/lib', 'scripts/utils', 'app_v2/src/main/java/p', 'wear/src/main/java/p', 'temp/metrics')) {
         New-Item -ItemType Directory -Force -Path (Join-Path $sandbox $dir) | Out-Null
     }
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-no-ticket-logs.ps1') -Destination (Join-Path $sandbox 'scripts/quality')
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-no-release-probes.ps1') -Destination (Join-Path $sandbox 'scripts/quality')
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/absent-input.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib')
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/changed-files.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib')
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/blockneedusertest-probes.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib')
-    Copy-Item -LiteralPath $grammarPs1 -Destination (Join-Path $sandbox 'scripts/utils')
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/assert-no-ticket-logs.ps1') -Destination (Join-Path $sandbox 'scripts/quality') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/assert-no-release-probes.ps1') -Destination (Join-Path $sandbox 'scripts/quality') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/lib/absent-input.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/lib/changed-files.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/lib/blockneedusertest-probes.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib') -Replace -Permanent
+    Copy-FmsFileDoItem -Source $grammarPs1 -Destination (Join-Path $sandbox 'scripts/utils') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils') -Replace -Permanent
     [IO.File]::WriteAllText((Join-Path $sandbox 'scripts/quality/blockneedusertest-probe-baseline.txt'), '', [Text.UTF8Encoding]::new($false))
     $catRows = @(
         '{"id":"FMSAND-9001","name":"allowed","status":"BlockNeedUserTest","priority":50,"tier":2,"file":"PLAN/FMSAND-9001_allowed.md"}'
@@ -149,7 +152,7 @@ try {
     Assert-That '4. assert-no-release-probes detects FMSAND-9001 in wear' ($relProbeCode -eq 1 -and $relProbeOut -match '\[FMSAND-9001\]') "exit=$relProbeCode`n$relProbeOut"
 
     # 5. post-change-closure-ledger.ps1 accepts FMSAND-9001.
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/post-change-closure-ledger.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib')
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/lib/post-change-closure-ledger.ps1') -Destination (Join-Path $sandbox 'scripts/quality/lib') -Replace -Permanent
     $sandboxLedger = (Join-Path $sandbox 'scripts/quality/lib/post-change-closure-ledger.ps1')
     $ledgerCheck = & $pwshExe -NoProfile -Command @"
         `$env:SZA_PROJECT_ROOT = '$($sandbox.Replace("'", "''"))'
@@ -217,14 +220,17 @@ files = pp.go_files('FMSAND-9001')
 assert len(files) == 1 and files[0].name == 'FMSAND-9001_release.md', f'bad go_files: {files}'
 print('PY_OK')
 "@
-    $pyOut = & $pythonExe -c $pyCode 2>&1 | Out-String
+    # A file, not -c: where python is a .cmd shim, cmd.exe cuts a multi-line argument at its first line break.
+    $pyFile = Join-Path $sandbox 'temp/grammar-check.py'
+    [IO.File]::WriteAllText($pyFile, $pyCode, [Text.UTF8Encoding]::new($false))
+    $pyOut = & $pythonExe $pyFile 2>&1 | Out-String
     $pyExit = $LASTEXITCODE
     Assert-That '10. Python grammar, ticket_cost, and play_publishing work with FMSAND-9001' ($pyExit -eq 0 -and $pyOut -match 'PY_OK') "exit=$pyExit`n$pyOut"
 }
 finally {
     if ($null -eq $priorSzaRoot) { Remove-Item Env:SZA_PROJECT_ROOT -ErrorAction SilentlyContinue }
     else { $env:SZA_PROJECT_ROOT = $priorSzaRoot }
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 Write-Host ("ticket-id-grammar.tests: run={0} skipped=0 failed={1}" -f $script:run, $script:fail)

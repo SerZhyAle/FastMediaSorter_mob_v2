@@ -25,7 +25,7 @@
     <string name="translation_model_prewarm_ready">अनुवाद मॉडल तैयार है।</string>
     <string name="translation_model_prewarm_retry">पुन: प्रयास करें</string>
     <string name="translation_no_text_found">अनुवाद करने के लिए कोई पाठ नहीं मिला</string>
-    <string name="translation_settings">टेक्स्ट सेटिंग्स</string>
+    <string name="translation_settings">अनुवाद सेटिंग्स</string>
     <string name="translation_source_language">मूल भाषा</string>
     <string name="translation_source_language_and_ocr">मूल भाषा और ओसीआर</string>
     <string name="translation_started">अनुवाद शुरू हो गया है..</string>

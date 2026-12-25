@@ -23,7 +23,7 @@
     <string name="translation_model_prewarm_ready">Translation model ready.</string>
     <string name="translation_model_prewarm_retry">Retry</string>
     <string name="translation_no_text_found">No text found to translate</string>
-    <string name="translation_settings">Text Settings</string>
+    <string name="translation_settings">Translation &amp; OCR settings</string>
     <string name="translation_source_language">Original Language</string>
     <string name="translation_source_language_and_ocr">Original Language and OCR</string>
     <string name="translation_started">Translation started..</string>
@@ -31,4 +31,7 @@
     <string name="ocr_language_assumed_unreadable">The text is in a script the recognizer was not set up for, so no translation is drawn over the picture. Choose the Original Language in the translation settings.</string>
     <string name="translation_ocr_language">Text recognition language</string>
     <string name="translation_ocr_language_follow_source">Same as original language</string>
+    <string name="recognize_translate_text">Recognize / Translate text</string>
+    <string name="camera_ocr_crop_hint">Drag frame corners, then confirm</string>
+    <string name="language_auto_short">Auto</string>
 </resources>

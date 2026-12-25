@@ -26,6 +26,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $scriptPath = Join-Path $repoRoot 'scripts/devtest/capture-about-evidence.ps1'
 $localesConfigPath = Join-Path $repoRoot 'app_v2/src/main/res/xml/locales_config.xml'
@@ -150,7 +152,7 @@ switch ($Verb) {
 finally {
     Remove-Item Env:FMS_ABT_LOG -ErrorAction SilentlyContinue
     Remove-Item Env:FMS_ABT_SHOWN_VER -ErrorAction SilentlyContinue
-    foreach ($d in $tempRoots) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $tempRoots -Permanent -IgnoreErrors
 }
 
 Write-Host "capture-about-evidence tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

@@ -60,14 +60,11 @@ object PermissionHelper {
     }
 
     /**
-     * Check if storage permission is granted.
-     * For Android 11+ (API 30+), check MANAGE_EXTERNAL_STORAGE.
-     * For Android 10 (API 29), use legacy storage BUT still require READ_EXTERNAL_STORAGE at runtime.
-     * For Android 6-9 (API 23-28), check READ_EXTERNAL_STORAGE.
+     * Whether shared media can be read at all, possibly only some types of it. The full set is
+     * asked by [checkStoragePermissions].
      */
-    fun hasStoragePermission(context: Context): Boolean {
-        return checkStoragePermissions(context)
-    }
+    fun hasStoragePermission(context: Context): Boolean =
+        StoragePermissionRule.canReadSharedMedia(context)
 
     /**
      * Check if internet permission is granted.

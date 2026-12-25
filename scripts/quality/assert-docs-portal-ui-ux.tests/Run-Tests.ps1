@@ -35,6 +35,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-docs-portal-ui-ux.ps1'
 $pwshExe = (Get-Process -Id $PID).Path
@@ -66,7 +68,7 @@ Assert-That "Live documentation tree passes gate" ($liveExit -eq 0) "Exit code w
 # -------------------------------------------------------------------------
 $scratchRoot = Join-Path $repoRoot 'temp/S3533/ui-ux-tests'
 if (Test-Path -LiteralPath $scratchRoot) {
-    Remove-Item -LiteralPath $scratchRoot -Recurse -Force
+    Remove-FmsFileDoItem -Path $scratchRoot -Permanent
 }
 New-Item -ItemType Directory -Path $scratchRoot -Force | Out-Null
 
@@ -283,7 +285,7 @@ html[data-theme="light"] {
     Test-PortalRule 'A docs/ layout without its skip link fails (S4117)' '_layouts/doc.html' '<a class="doc-skip-link" href="#main-content">Skip to content</a>' '' '_layouts/doc.html - the page does not open with a skip link' -Prepare {
         param($dir)
         New-Item -ItemType Directory -Path (Join-Path $dir '_layouts') -Force | Out-Null
-        Copy-Item -LiteralPath (Join-Path $dir 'documentation/index.html') -Destination (Join-Path $dir '_layouts/doc.html')
+        Copy-FmsFileDoItem -Source (Join-Path $dir 'documentation/index.html') -Destination (Join-Path $dir '_layouts/doc.html') -Replace -Permanent
     }
     Test-PortalRule 'A docs/ page on another layout fails (S4117)' 'docs/PRIVACY_POLICY.md' '# Privacy Policy' "---`nlayout: default`n---`n# Privacy Policy" "layout 'default' is not the portal shell 'doc'"
     Test-PortalRule 'A docs/ page including a missing file fails (S4117)' 'docs/PRIVACY_POLICY.md' '# Privacy Policy' "# Privacy Policy`n{% include lang-switcher.html doc=`"x`" %}" "includes 'lang-switcher.html', which is not in _includes/"
@@ -323,12 +325,12 @@ html[data-theme="light"] {
     $outHelpBad = & $pwshExe -NoProfile -File $gateScript -RepoRoot $caseHelpBad 2>&1
     Assert-That 'A help page without a viewport tag still fails' ($LASTEXITCODE -ne 0 -and (($outHelpBad -join "`n") -match 'documentation/help/main\.html - missing responsive viewport')) ($outHelpBad -join '; ')
     $caseSiteBad = New-HelpPageCase 'site-page-no-chrome'
-    Copy-Item -LiteralPath (Join-Path $caseSiteBad 'documentation/help/main.html') -Destination (Join-Path $caseSiteBad 'documentation/guide.html')
+    Copy-FmsFileDoItem -Source (Join-Path $caseSiteBad 'documentation/help/main.html') -Destination (Join-Path $caseSiteBad 'documentation/guide.html') -Replace -Permanent
     $outSiteBad = & $pwshExe -NoProfile -File $gateScript -RepoRoot $caseSiteBad 2>&1
     Assert-That 'The same page outside documentation/help still fails' ($LASTEXITCODE -ne 0 -and (($outSiteBad -join "`n") -match 'documentation/guide\.html - missing theme toggle button')) ($outSiteBad -join '; ')
 } finally {
     if (Test-Path -LiteralPath $scratchRoot) {
-        Remove-Item -LiteralPath $scratchRoot -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $scratchRoot -Permanent -IgnoreErrors
     }
 }
 

@@ -24,6 +24,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:pass = 0
 $script:fail = 0
 
@@ -63,7 +65,7 @@ function New-Fixture([string]$Relative, [string[]]$Lines) {
 # The gate's own allowlist, copied so a fixture can rely on its entries without this suite being
 # able to weaken the real one.
 $goodAllowlist = Join-Path $fixtureRoot 'allowlist-good.txt'
-Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/no-secrets-allowlist.txt') -Destination $goodAllowlist
+Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/no-secrets-allowlist.txt') -Destination $goodAllowlist -Replace -Permanent
 
 function Invoke-Gate([string]$Changed, [string]$Allowlist = $goodAllowlist) {
     $output = & $pwshExe -NoProfile -NonInteractive -File $gate -Gate -RepoRoot $fixtureRoot -AllowlistPath $Allowlist -ChangedFiles $Changed 2>&1 | Out-String
@@ -178,7 +180,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixtureRoot -Permanent -IgnoreErrors
 }
 
 Write-Host "AssertNoSecrets.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

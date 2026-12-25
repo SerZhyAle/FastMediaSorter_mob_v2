@@ -36,6 +36,8 @@
     between backup and restore makes those credentials unreadable, which the stand reports, not hides.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 function Get-DaTrackedSettingKeys {
     <#
     .SYNOPSIS
@@ -419,7 +421,7 @@ function Save-DaComponentArchive {
     $plainSha = Get-DaFileSha256 -Path $plain
     $enc = Join-Path $RunDir "$Id.tar.enc"
     Protect-DaArchive -InFile $plain -OutFile $enc -KeyFile (Join-Path $RunDir 'key.dpapi')
-    Remove-Item -LiteralPath $plain -Force
+    Remove-FmsFileDoItem -Path $plain -Permanent
     return [ordered]@{
         id         = $Id
         devicePath = $DevicePath
@@ -525,7 +527,7 @@ function Test-DaBackup {
         try {
             Unprotect-DaArchive -InFile $enc -OutFile $plain -KeyFile $keyFile
             if ((Get-DaFileSha256 -Path $plain) -ne $c.archive.plainSha256) { $problems.Add("$($c.id): plain archive hash differs"); continue }
-            if (Test-Path -LiteralPath $trial) { Remove-Item -LiteralPath $trial -Recurse -Force }
+            if (Test-Path -LiteralPath $trial) { Remove-FmsFileDoItem -Path $trial -Permanent }
             New-Item -ItemType Directory -Path $trial -Force | Out-Null
             $x = Expand-DaTar -TarPath $plain -Destination $trial
             if ($x.Errors.Count) { $problems.Add("$($c.id): trial extraction: $($x.Errors -join '; ')"); continue }
@@ -538,8 +540,8 @@ function Test-DaBackup {
         }
         catch { $problems.Add("$($c.id): $($_.Exception.Message)") }
         finally {
-            if (Test-Path -LiteralPath $plain) { Remove-Item -LiteralPath $plain -Force }
-            if (Test-Path -LiteralPath $trial) { Remove-Item -LiteralPath $trial -Recurse -Force }
+            if (Test-Path -LiteralPath $plain) { Remove-FmsFileDoItem -Path $plain -Permanent }
+            if (Test-Path -LiteralPath $trial) { Remove-FmsFileDoItem -Path $trial -Permanent }
         }
     }
     if ($problems.Count) {
@@ -732,7 +734,7 @@ function Restore-DaBackup {
             if ($x.ExitCode -ne 0) { throw "extract into $($c.devicePath) failed: $($x.Stderr)" }
             "restored $($c.fileCount) files"
         }
-        finally { if (Test-Path -LiteralPath $plain) { Remove-Item -LiteralPath $plain -Force } }
+        finally { if (Test-Path -LiteralPath $plain) { Remove-FmsFileDoItem -Path $plain -Permanent } }
     }
     & $step 'external-data' {
         $c = $comp['external']
@@ -749,7 +751,7 @@ function Restore-DaBackup {
             if ($x.ExitCode -ne 0) { throw "extract into $($c.devicePath) failed: $($x.Stderr)" }
             "restored $($c.fileCount) files"
         }
-        finally { if (Test-Path -LiteralPath $plain) { Remove-Item -LiteralPath $plain -Force } }
+        finally { if (Test-Path -LiteralPath $plain) { Remove-FmsFileDoItem -Path $plain -Permanent } }
     }
     & $step 'stand-objects' {
         $c = $comp['stand-objects']
@@ -810,7 +812,7 @@ function Restore-DaBackup {
     $manifest.restores = @(@($manifest.restores) + $entry)
     Write-DaJson -Path $ManifestPath -InputObject $manifest -Durable
     if ($ok) {
-        Remove-Item -LiteralPath $pendingPath -Force
+        Remove-FmsFileDoItem -Path $pendingPath -Permanent
         return [pscustomobject]@{ Code = $codes.Ok; Reason = "restored backup $($manifest.runId); device state equals the manifest; checkpoint cleared"; Steps = $steps.ToArray() }
     }
     $failed = ($steps | Where-Object { -not $_.ok } | ForEach-Object { "$($_.step): $($_.detail)" }) -join ' | '

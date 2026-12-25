@@ -11,6 +11,7 @@ import com.sza.fastmediasorter.core.util.MimeTypeResolver
 import com.sza.fastmediasorter.core.util.formatFileSize
 import com.sza.fastmediasorter.databinding.DialogFileInfoBinding
 import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.Quantity
 import dagger.hilt.android.EntryPointAccessors
 import timber.log.Timber
@@ -35,7 +36,7 @@ class FileInfoFileSectionHelper(
             val sizeText = formatFileSize(context, file.size)
             binding.tvFileSize.text = context.getString(R.string.file_size_label, sizeText)
             binding.tvFileDate.text = context.getString(R.string.file_date_label, formatDate(file.createdDate))
-            binding.tvFileType.text = context.getString(R.string.file_type_label, file.type.name)
+            binding.tvFileType.text = context.getString(R.string.file_type_label, typeLabel(file.type))
 
             if (decomposition.host != null) {
                 val hostPort = decomposition.host + if (decomposition.port != null) ":${decomposition.port}" else ""
@@ -103,6 +104,23 @@ class FileInfoFileSectionHelper(
             binding.tvFilePath.text = context.getString(R.string.file_path_label, readablePath)
             binding.tvFilePath.visibility = View.VISIBLE
         }
+    }
+
+    // GIF, PDF and EPUB are format names that read the same in every locale.
+    private fun typeLabel(type: MediaType): String {
+        val labelRes = when (type) {
+            MediaType.IMAGE -> R.string.file_info_type_image
+            MediaType.VIDEO -> R.string.file_info_type_video
+            MediaType.AUDIO -> R.string.file_info_type_audio
+            MediaType.TEXT -> R.string.file_info_type_text
+            MediaType.BINARY_ARCHIVE -> R.string.file_info_type_archive
+            MediaType.BINARY_DISK -> R.string.file_info_type_disk_image
+            MediaType.BINARY_EXECUTABLE -> R.string.file_info_type_program
+            MediaType.BINARY_OTHER -> R.string.file_info_type_binary
+            MediaType.OFFICE_DOCUMENT -> R.string.file_info_type_office
+            MediaType.GIF, MediaType.PDF, MediaType.EPUB -> null
+        }
+        return labelRes?.let(context::getString) ?: type.name
     }
 
     private fun formatDate(timestamp: Long): String =

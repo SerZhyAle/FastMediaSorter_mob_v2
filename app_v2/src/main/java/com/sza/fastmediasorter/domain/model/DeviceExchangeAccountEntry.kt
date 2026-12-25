@@ -80,6 +80,11 @@ data class DeviceExchangeAccountEntry(
         get() = accountKind != ACCOUNT_KIND_GUEST &&
             features?.let { FEATURE_NOTES in it && FEATURE_SEALED in it } == true
 
+    /** Whether this entry can carry the marks of the stream channels (STREAM-MARKS-SYNC rule 30). */
+    val takesPartInStreamMarks: Boolean
+        get() = accountKind != ACCOUNT_KIND_GUEST &&
+            features?.let { FEATURE_STREAM_MARKS in it && FEATURE_SEALED in it } == true
+
     /**
      * Whether remote commands may arrive through this entry (DEVICE-EXCHANGE 1.18 item GC): never a `guest` account,
      * and only a server that lists `command` together with `sealed`, since a command never travels in clear.
@@ -133,6 +138,7 @@ data class DeviceExchangeAccountEntry(
         const val FEATURE_CLIPBOARD = "clipboard"
         const val FEATURE_SEALED = "sealed"
         const val FEATURE_NOTES = "notes"
+        const val FEATURE_STREAM_MARKS = "stream-marks"
         const val FEATURE_TICKETS = "tickets"
         const val FEATURE_FILES = "files"
         const val FEATURE_SETTINGS = "settings"
@@ -224,6 +230,9 @@ data class DeviceExchangeEnrollment(
         /** Syncs the account's notes (item FI); only devices holding it are a note box's recipients. */
         const val ROLE_NOTES = "notes"
 
+        /** Syncs the pinned and favourite channels (STREAM-MARKS-SYNC rule 30). */
+        const val ROLE_STREAM_MARKS = "stream-marks"
+
         /** Receives sealed ticket packets on this account (1.20 item GI); recognized in directory only. */
         const val ROLE_TICKET_INBOX = "ticket-inbox"
 
@@ -241,6 +250,7 @@ data class DeviceExchangeEnrollment(
             clipboard: Boolean = false,
             notes: Boolean = false,
             fileInbox: Boolean = false,
+            streamMarks: Boolean = false,
         ): List<String> =
             listOfNotNull(
                 ROLE_RESOURCE_CONSUMER,
@@ -250,6 +260,7 @@ data class DeviceExchangeEnrollment(
                 ROLE_CLIPBOARD.takeIf { clipboard },
                 ROLE_NOTES.takeIf { notes },
                 ROLE_FILE_INBOX.takeIf { fileInbox },
+                ROLE_STREAM_MARKS.takeIf { streamMarks },
             )
     }
 }

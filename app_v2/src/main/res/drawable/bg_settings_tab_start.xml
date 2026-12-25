@@ -4,7 +4,9 @@
         <layer-list>
             <item>
                 <shape android:shape="rectangle">
-                    <corners android:topLeftRadius="@dimen/settings_tab_corner_radius" />
+                    <corners
+                        android:topLeftRadius="@dimen/settings_tab_corner_radius"
+                        android:topRightRadius="@dimen/settings_tab_corner_radius" />
                     <solid android:color="?attr/colorSurface" />
                     <stroke android:width="1dp" android:color="?attr/colorOutline" />
                 </shape>
@@ -20,21 +22,10 @@
     </item>
 
     <item>
-        <layer-list>
-            <item>
-                <shape android:shape="rectangle">
-                    <corners android:topLeftRadius="@dimen/settings_tab_corner_radius" />
-                    <solid android:color="?attr/colorPrimary" />
-                    <stroke android:width="1dp" android:color="?attr/colorOutline" />
-                </shape>
-            </item>
-            <item
-                android:gravity="bottom"
-                android:height="@dimen/settings_tab_bottom_cover_height">
-                <shape android:shape="rectangle">
-                    <solid android:color="?attr/colorSurface" />
-                </shape>
-            </item>
-        </layer-list>
+        <shape android:shape="rectangle">
+            <corners android:topLeftRadius="@dimen/settings_tab_corner_radius" />
+            <solid android:color="?attr/colorPrimary" />
+            <stroke android:width="1dp" android:color="?attr/colorOutline" />
+        </shape>
     </item>
 </selector>

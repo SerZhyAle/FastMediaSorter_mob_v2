@@ -12,6 +12,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityWearResourceSelectionBinding
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintIds
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionsManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -28,6 +30,7 @@ class WearResourceSelectionActivity : BaseActivity<ActivityWearResourceSelection
     )
 
     private val sectionStore by lazy { CollapsibleSectionsManager(this) }
+    private val hintManager by lazy { OneTimeHintManager(this) }
 
     /** S0289: multimodal surface marker - the picker is reached from the settings host. */
     @Suppress("unused")
@@ -46,6 +49,12 @@ class WearResourceSelectionActivity : BaseActivity<ActivityWearResourceSelection
         binding.toolbar.setUpNavigation(this)
         binding.rvResources.adapter = adapter
         binding.btnSelectAll.setOnClickListener { viewModel.selectAll() }
+        hintManager.bind(
+            hintId = OneTimeHintIds.WEAR_RESOURCE_SELECTION,
+            container = binding.layoutHint,
+            closeButton = binding.btnDismissHint,
+            focusFallback = { binding.btnSelectAll.takeIf { it.isVisible } ?: binding.rvResources },
+        )
         viewModel.restoreExpandedCategories(
             ResourceCategory.entries.filter { sectionStore.isExpanded(sectionKey(it), true) }.toSet(),
         )

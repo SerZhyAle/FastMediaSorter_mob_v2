@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Help - Storage filler</title>
+<link rel="stylesheet" href="../help.css">
+</head>
+<body class="help">
+<main class="container">
+<nav class="help-crumbs" aria-label="Help index">
+<a href="index.html">Help index</a><span class="sep" aria-hidden="true">/</span><span>Storage filler</span>
+</nav>
+<header class="hero">
+<div class="title-line">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../img/product-mark-dark.png"><img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter &amp; Organizer"></picture>
+<h1>Storage filler</h1>
+</div>
+</header>
+<h2>What this is for</h2>
+<p class="lead">Storage filler writes temporary files filled with random data until the free space of a local storage device is covered, then deletes those temporary files. Your own files are never touched. Use it to overwrite free space after deleting sensitive files or to test a memory card's real capacity and write speed.</p>
+<h2>In this order</h2>
+<ol class="order">
+<li>Check the selected folder <a class="ref" href="#location">1</a> and the measured free space <span class="nb"><a class="ref" href="#free-space">3</a>.</span> By default the tool uses the app folder on internal shared storage so you can start right away without granting folder access.</li>
+<li>Tap Choose folder <a class="ref" href="#choose-folder">2</a> if you want to fill a memory card or another local folder instead. Network and cloud folders are not accepted.</li>
+<li>Move the reserve slider <a class="ref" href="#reserve">4</a> to choose how much space stays free for Android and other apps while filling runs. The labels under the slider show the minimum and maximum selectable reserve.</li>
+<li>Tap Start filling <a class="ref" href="#start">5</a> and confirm the dialog. Keep the app open while filling is in progress: the screen shows written size, speed, and estimated time left.</li>
+<li>To stop early, tap Stop and delete files <a class="ref" href="#stop">6</a> or leave the screen. Writing stops immediately and the temporary files created in this run are deleted.</li>
+<li>If the app is closed abruptly or the storage is disconnected before cleanup finishes, reconnect the storage and tap Delete remaining files <a class="ref" href="#retry-cleanup">7</a> next time you open Storage filler.</li>
+</ol>
+<h2>The elements</h2>
+<div class="elements">
+<h3>Target and space</h3>
+<details class="el" id="location">
+<summary><span class="mk">1</span><span><span class="name">Target folder</span><span class="one">Shows which folder and storage volume will receive the temporary files.</span></span></summary>
+<div class="full">
+<p>By default this is the app folder on internal shared storage. If you pick a folder on an SD card or USB drive, its folder and storage names appear here.</p>
+</div>
+</details>
+<details class="el" id="choose-folder">
+<summary><span class="mk">2</span><span><span class="name">Choose folder</span><span class="one">Opens the system folder picker to choose a folder on built-in storage or a memory card.</span></span></summary>
+<div class="full">
+<p>Only mounted local storage volumes are supported. Picking a remote or cloud location shows a warning and keeps Start filling disabled until a local folder is chosen.</p>
+</div>
+</details>
+<details class="el" id="free-space">
+<summary><span class="mk">3</span><span><span class="name">Free space</span><span class="one">The free space currently measured on the chosen storage volume.</span></span></summary>
+<div class="full">
+<p>The planned write size is this free space minus the reserve kept free for the system.</p>
+</div>
+</details>
+<details class="el" id="reserve">
+<summary><span class="mk">4</span><span><span class="name">Space kept free for the system</span><span class="one">Sets how much free space stays untouched for the system while filling runs.</span></span></summary>
+<div class="full">
+<p>The default reserve is 1.0 GB so Android and other apps stay responsive. You can lower it down to 10 MB; the confirmation dialog reminds you when the reserve is below the default, and the reserve resets to the default after the run finishes.</p>
+</div>
+</details>
+<h3>Running and stopping</h3>
+<details class="el" id="start">
+<summary><span class="mk">5</span><span><span class="name">Start filling</span><span class="one">Asks for confirmation and starts writing temporary files.</span></span></summary>
+<div class="full">
+<p>The confirmation dialog shows how much data will be written, which folder and volume will be used, and how much space stays free. Temporary files are deleted automatically when filling finishes.</p>
+</div>
+</details>
+<details class="el" id="stop">
+<summary><span class="mk">6</span><span><span class="name">Stop and delete files</span><span class="one">Stops an active fill and deletes the temporary files written so far.</span></span></summary>
+<div class="full">
+<p>Leaving the screen also stops the active fill and deletes its temporary files. Keep the app open until cleanup finishes so no temporary files remain on the storage.</p>
+</div>
+</details>
+<details class="el" id="retry-cleanup">
+<summary><span class="mk">7</span><span><span class="name">Delete remaining files</span><span class="one">Deletes leftover temporary files from an interrupted earlier run.</span></span></summary>
+<div class="full">
+<p>Appears only when an earlier run could not finish deleting its own temporary files, for example after an abrupt app close or a disconnected memory card. Only files recorded by Storage filler are deleted; your own files are preserved.</p>
+</div>
+</details>
+</div>
+<h2>Related</h2>
+<ul class="related">
+<li><a href="main.html"><b>Resource list</b><span class="pill">Screen</span></a></li>
+<li><a href="settings-operations.html"><b>Settings: Management</b><span class="pill">Screen</span></a></li>
+<li><a href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/programs/built-in-mini-apps.html"><b>Built-in Programs - Switching Them On, the Lights, the Mirror and the SOS Signal</b><span class="pill gold">Guide</span></a></li>
+<li><a href="index.html"><b>Help index</b></a></li>
+</ul>
+<footer class="help-foot">
+<span>Fast Media Sorter &amp; Organizer</span>
+<a href="index.html">Help index</a>
+<a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Ask a question or report a problem</a>
+</footer>
+</main>
+</body>
+</html>

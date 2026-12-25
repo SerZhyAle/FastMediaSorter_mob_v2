@@ -35,6 +35,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 $lib = Join-Path $PSScriptRoot '..\device-store-paths.ps1'
 if (-not (Test-Path -LiteralPath $lib)) {
     Write-Error "declaration not found: $lib" -ErrorAction Continue
@@ -50,7 +52,7 @@ $failures = 0
 $cases = 0
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
     New-Item -ItemType Directory -Path $fixture -Force | Out-Null
 }
 
@@ -126,7 +128,7 @@ try {
         $null = Get-DeviceStoreDir -RepoRoot $fixture -Store Registry
         $null = ConvertTo-DeviceSerialFileName -Serial '192.168.1.5:5555'
         $null = Get-DeviceStoreRecordPath -RepoRoot $fixture -Store Registry -Serial '192.168.1.5:5555'
-        $left = @(Get-ChildItem -LiteralPath $fixture -Force -ErrorAction SilentlyContinue)
+        $left = @(Get-FmsFileDoChildItem -LiteralPath $fixture -Force -ErrorAction SilentlyContinue)
         if ($left.Count -ne 0) { return "expected: 0 entries under the fixture | actual: $($left.Count) ($($left.Name -join ', '))" }
         return $null
     }
@@ -147,7 +149,7 @@ try {
     }
 }
 finally {
-    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors }
 }
 
 if ($failures -gt 0) {

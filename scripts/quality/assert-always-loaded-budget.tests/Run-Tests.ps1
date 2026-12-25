@@ -31,6 +31,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $gate = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-always-loaded-budget.ps1'
 if (-not (Test-Path -LiteralPath $gate)) {
     Write-Error "gate not found: $gate" -ErrorAction Continue
@@ -43,7 +45,7 @@ $script:pass = 0
 $script:fail = 0
 
 function Reset-Sandbox {
-    if (Test-Path -LiteralPath $sandbox) { Remove-Item -LiteralPath $sandbox -Recurse -Force }
+    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
     New-Item -ItemType Directory -Path (Join-Path $sandbox '.claude/rules') -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $sandbox 'PLAN') -Force | Out-Null
     Set-Content -LiteralPath (Join-Path $sandbox 'PLAN/x.md') -Value 'x'
@@ -149,7 +151,7 @@ Write-Page 'CLAUDE.md' 140
 $r = Invoke-Gate @('-Gate')
 Assert 'C10 a file inside its granted slack passes -Gate' ($r.Code -eq 0) "exit $($r.Code): $($r.Out)"
 
-if (Test-Path -LiteralPath $sandbox) { Remove-Item -LiteralPath $sandbox -Recurse -Force }
+if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 Write-Host "assert-always-loaded-budget tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -gt 0) { exit 1 }
 exit 0

@@ -14,6 +14,13 @@ import java.util.Locale
  */
 object StreamFacetLabels {
 
+    /** [languageLabel] without the language's own-script name, for places too narrow to carry both. */
+    fun languageName(id: String, displayLocale: Locale): String {
+        val code = StreamFacetVocabulary.codeByCanonicalName[id]
+        val language = code?.let(Locale::forLanguageTag)
+        return platformName(language, code, displayLocale) ?: displayCase(id)
+    }
+
     fun languageLabel(id: String, displayLocale: Locale): String {
         val code = StreamFacetVocabulary.codeByCanonicalName[id]
         val language = code?.let(Locale::forLanguageTag)

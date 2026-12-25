@@ -37,6 +37,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/utils/agent-lock.ps1')
 # S2372: the real BUILD.LOCK hold below posts to the agent chat - keep it out of the live store.
@@ -682,9 +684,9 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
         }
         finally {
             $env:FMS_BUILD_LOCK_HELD_BY = $originalHeldBy
-            Remove-Item -LiteralPath $fakeLockPath -Force -ErrorAction SilentlyContinue
-            Remove-Item -LiteralPath (Join-Path $repoRoot 'temp/S2058-refusal-stdout.log') -Force -ErrorAction SilentlyContinue
-            Remove-Item -LiteralPath (Join-Path $repoRoot 'temp/S2058-refusal-stderr.log') -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $fakeLockPath -Permanent -IgnoreErrors
+            Remove-FmsFileDoItem -Path (Join-Path $repoRoot 'temp/S2058-refusal-stdout.log') -Permanent -IgnoreErrors
+            Remove-FmsFileDoItem -Path (Join-Path $repoRoot 'temp/S2058-refusal-stderr.log') -Permanent -IgnoreErrors
         }
 
         # 7. Positive control for case 6: a genuinely nested subprocess of a run that really does
@@ -707,8 +709,8 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
             }
             finally {
                 Exit-AgentLock -Name Build
-                Remove-Item -LiteralPath (Join-Path $repoRoot 'temp/S2058-reuse-stdout.log') -Force -ErrorAction SilentlyContinue
-                Remove-Item -LiteralPath (Join-Path $repoRoot 'temp/S2058-reuse-stderr.log') -Force -ErrorAction SilentlyContinue
+                Remove-FmsFileDoItem -Path (Join-Path $repoRoot 'temp/S2058-reuse-stdout.log') -Permanent -IgnoreErrors
+                Remove-FmsFileDoItem -Path (Join-Path $repoRoot 'temp/S2058-reuse-stderr.log') -Permanent -IgnoreErrors
             }
         }
     }
@@ -734,8 +736,8 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
             -Ok $freshKept -Detail 'fresh turn marker was deleted'
     }
     finally {
-        Remove-Item -LiteralPath $oldMarker -Force -ErrorAction SilentlyContinue
-        Remove-Item -LiteralPath $freshMarker -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $oldMarker -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $freshMarker -Permanent -IgnoreErrors
     }
 
     # 9. S2408: the two keep-signals. Both are one-directional - they may only answer live - so
@@ -761,14 +763,19 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
     $recycledVerdict = 'unset'
     # The owner must not be US, or the verdict short-circuits to 'self' and proves nothing.
     $previousAgentId = $env:FMS_AGENT_ID
+    # Without a session id this run's own lock calls post chat lines as pid-$PID, and those lines
+    # would read as the recycled owner being alive; judge against an empty chat.
+    $previousChatRoot = $env:FMS_AGENT_CHAT_ROOT
     try {
         $env:FMS_AGENT_ID = 'agent-lock-tests-observer'
+        $env:FMS_AGENT_CHAT_ROOT = Join-Path $repoRoot 'temp/S2408/empty-chat'
         $liveVerdict = Get-AgentTicketLiveness -Ticket $liveTicket -StaleMinutes 0
         $recycledVerdict = Get-AgentTicketLiveness -Ticket $recycledTicket -StaleMinutes 15
     }
     finally {
         if ($null -eq $previousAgentId) { Remove-Item Env:FMS_AGENT_ID -ErrorAction SilentlyContinue }
         else { $env:FMS_AGENT_ID = $previousAgentId }
+        $env:FMS_AGENT_CHAT_ROOT = $previousChatRoot
     }
     Assert-Case -Name 'S2408: an owner whose process is running is live past the clock window' `
         -Ok ($liveVerdict -eq 'foreign-live') -Detail "verdict was '$liveVerdict', expected foreign-live"
@@ -799,7 +806,7 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
             -Ok ($null -eq $missing) -Detail "helper returned '$missing', expected null"
     }
     finally {
-        Remove-Item -LiteralPath $transcriptRoot -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $transcriptRoot -Permanent -IgnoreErrors
     }
 
     # The waiter's self-acquire eligibility. Driven through the helper rather than through
@@ -876,7 +883,7 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
             -Detail 'an unmeasurable owner would otherwise read as seen just now'
     }
     finally {
-        Remove-Item -LiteralPath $stallRoot -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $stallRoot -Permanent -IgnoreErrors
     }
 
     # 10. S2577 - a BUILD ticket whose own process is gone while its session keeps writing. Four of
@@ -930,9 +937,9 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
         $s2577Out = Join-Path $repoRoot 'temp/S2577-sweep-stdout.log'
         $s2577Err = Join-Path $repoRoot 'temp/S2577-sweep-stderr.log'
         try {
-            Remove-Item -LiteralPath $s2577Sandbox -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $s2577Sandbox -Permanent -IgnoreErrors
             New-Item -ItemType Directory -Path $s2577Sandbox -Force | Out-Null
-            Copy-Item -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Destination $s2577Sandbox -Force
+            Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination $s2577Sandbox -Replace -Permanent
             Set-Content -LiteralPath $s2577Probe -Value $s2577ProbeBody -Encoding utf8NoBOM
 
             $proc = Invoke-BoundedProbe -StdOut $s2577Out -StdErr $s2577Err `
@@ -953,9 +960,9 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
                 -Detail "verdict '$($verdict | ConvertTo-Json -Compress)' - the new reason reached a ticket it must never touch"
         }
         finally {
-            Remove-Item -LiteralPath $s2577Sandbox -Recurse -Force -ErrorAction SilentlyContinue
-            Remove-Item -LiteralPath $s2577Out -Force -ErrorAction SilentlyContinue
-            Remove-Item -LiteralPath $s2577Err -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $s2577Sandbox -Permanent -IgnoreErrors
+            Remove-FmsFileDoItem -Path $s2577Out -Permanent -IgnoreErrors
+            Remove-FmsFileDoItem -Path $s2577Err -Permanent -IgnoreErrors
         }
     }
 
@@ -990,9 +997,9 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
         $s2582Out = Join-Path $repoRoot 'temp/S2582-stall-stdout.log'
         $s2582Err = Join-Path $repoRoot 'temp/S2582-stall-stderr.log'
         try {
-            Remove-Item -LiteralPath $s2582Sandbox -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $s2582Sandbox -Permanent -IgnoreErrors
             New-Item -ItemType Directory -Path $s2582Sandbox -Force | Out-Null
-            Copy-Item -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Destination $s2582Sandbox -Force
+            Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination $s2582Sandbox -Replace -Permanent
             Set-Content -LiteralPath $s2582Probe -Value $s2582ProbeBody -Encoding utf8NoBOM
 
             $proc = Invoke-BoundedProbe -StdOut $s2582Out -StdErr $s2582Err `
@@ -1028,9 +1035,9 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
                 -Ok ($null -ne $v -and $v.deadHolderIsNotStall) -Detail $probeNote
         }
         finally {
-            Remove-Item -LiteralPath $s2582Sandbox -Recurse -Force -ErrorAction SilentlyContinue
-            Remove-Item -LiteralPath $s2582Out -Force -ErrorAction SilentlyContinue
-            Remove-Item -LiteralPath $s2582Err -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $s2582Sandbox -Permanent -IgnoreErrors
+            Remove-FmsFileDoItem -Path $s2582Out -Permanent -IgnoreErrors
+            Remove-FmsFileDoItem -Path $s2582Err -Permanent -IgnoreErrors
         }
     }
 
@@ -1051,7 +1058,7 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
         $s2697Err = Join-Path $repoRoot 'temp/S2697/agent-lock-domain-stderr.log'
         $s2697Passed = $false
         try {
-            Remove-Item -LiteralPath $s2697Sandbox -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $s2697Sandbox -Permanent -IgnoreErrors
             New-Item -ItemType Directory -Path $s2697Sandbox -Force | Out-Null
             $fixtureProfile = Get-Content -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
             # S3079: added only when absent. The live profile now declares Code.Fixture itself, and a
@@ -1109,9 +1116,9 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
         finally {
             # Kept on failure: the per-step logs under logs/ are the only record of which entry point refused.
             if ($s2697Passed -and $failures -eq 0) {
-                Remove-Item -LiteralPath $s2697Sandbox -Recurse -Force -ErrorAction SilentlyContinue
-                Remove-Item -LiteralPath $s2697Out -Force -ErrorAction SilentlyContinue
-                Remove-Item -LiteralPath $s2697Err -Force -ErrorAction SilentlyContinue
+                Remove-FmsFileDoItem -Path $s2697Sandbox -Permanent -IgnoreErrors
+                Remove-FmsFileDoItem -Path $s2697Out -Permanent -IgnoreErrors
+                Remove-FmsFileDoItem -Path $s2697Err -Permanent -IgnoreErrors
             }
         }
     }

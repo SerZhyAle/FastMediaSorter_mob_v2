@@ -4,7 +4,7 @@ title: "Privacy Policy for Fast Media Sorter & Organizer"
 description: "How Fast Media Sorter & Organizer handles your data: what it reads on the device, network and cloud access, the permissions it asks for and this website."
 permalink: /docs/PRIVACY_POLICY.html
 ---
-<sub class="doc-stamp">26.12.17 11:03</sub>
+<sub class="doc-stamp">26.12.24 17:04</sub>
 
 # Privacy Policy for Fast Media Sorter & Organizer {#privacy-policy-for-fastmediasorter}
 
@@ -153,14 +153,16 @@ Fast Media Sorter & Organizer's use and transfer to any other app of information
 
 ### Permissions the app asks Google for, and why
 
-- **See, edit, create and delete your Google Drive files** (`drive`): Fast Media Sorter & Organizer is a file manager. You pick any folder of your Drive, and the app lists it, shows its photos, videos, audio and documents, and copies, moves, renames or deletes the files you choose. It also saves the backup file you create in Settings to the folder My Drive / Fast Media Sorter & Organizer. A narrower permission cannot do this, because it would let the app see only files it created itself or files you pick one by one.
-- **See and download your Google Drive files** (`drive.readonly`): used to fetch preview pictures (thumbnails) of the files in the folder you are looking at.
-- **The app's own hidden folder in your Drive** (`drive.appdata`): a private space that only Fast Media Sorter & Organizer and its companion apps can read. It holds files you send from one of your devices to another, until the other device accepts them; the clipboard value, when you use the Google Drive way of sending it; the requests and answers used when one of your devices browses the files of another; and the small records your devices use to find each other and to announce folders and broadcasts. You cannot see this folder in Drive, and no other app can read it. It is the folder of your own Google Account only: nothing is ever addressed to another person's account.
-- **Your email address, name and profile picture** (`email`, `profile`, `openid`): shown on the Settings card so you can see which Google Account is connected.
+The Google Drive permissions depend on the edition you installed (`lite` and `foss` have no cloud sources):
+
+- **Google Play editions (`standard`, `photos`, `legacy`, `xr`) - access only the Google Drive files and folders created or opened with this app** (`drive.file`): Fast Media Sorter & Organizer creates app-managed folders in your Drive, lists and manages the files inside those app folders, fetches their preview pictures (thumbnails), and saves the backup file you create in Settings to `My Drive / Fast Media Sorter & Organizer`. In Google Play editions the app cannot list or read other folders in your Drive that it did not create.
+- **Direct-download (sideload) editions (`noLegal`, `vr`) - see, edit, create and delete your Google Drive files** (`drive`) and **see and download your Google Drive files** (`drive.readonly`): you can pick any folder of your Drive, list it, view its photos, videos, audio and documents with thumbnails, copy, move, rename or delete chosen files, and save the settings backup to `My Drive / Fast Media Sorter & Organizer`.
+- **All cloud editions - the app's own hidden folder in your Drive** (`drive.appdata`): a private space that only Fast Media Sorter & Organizer and its companion apps can read. It holds files you send from one of your devices to another, until the other device accepts them; the clipboard value, when you use the Google Drive way of sending it; the requests and answers used when one of your devices browses the files of another; and the small records your devices use to find each other and to announce folders and broadcasts. You cannot see this folder in Drive, and no other app can read it. It is the folder of your own Google Account only: nothing is ever addressed to another person's account.
+- **All cloud editions - your email address, name and profile picture** (`email`, `profile`, `openid`): shown on the Settings card so you can see which Google Account is connected.
 
 ### What the app does with this data
 
-- It reads only what you open: the folders you browse and the files you view, copy, move, rename, delete or back up. The permission covers your whole Drive because you may open any folder, but the app never scans, indexes or reads folders you have not opened.
+- It reads only what you open: in Google Play editions (`drive.file`), only folders and files created by the app; in direct-download editions (`noLegal`, `vr`), only the folders you choose to browse and the files you view, copy, move, rename, delete or back up. The app never scans, indexes or reads folders you have not opened.
 - Every action is started by you, either directly or as a scheduled operation you set up yourself. Apart from those, the app only checks the hidden app folder described above for files and records sent between your devices.
 - Google user data is used only to provide these features inside the app. It is not used for advertising, it is not sold, and it is not used to build user profiles.
 - Google user data is not used to train or improve any artificial intelligence or machine learning model.
@@ -371,7 +373,7 @@ You have full control over your data:
 
 ### Google Services
 
-- **Google Drive API**: File access in folders you select, and the hidden app folder of your own account for the exchange between your devices
+- **Google Drive API**: Access to app-created Drive folders in Google Play editions (`drive.file`) or folders you select in direct-download editions (`drive`, `drive.readonly`), plus the hidden app folder (`drive.appdata`) of your own account for the exchange between your devices
 - **Google Sign-In**: OAuth 2.0 authentication
 - **ML Kit Translation and Language Identification** (Standard, Legacy and Sideload editions; absent from Lite, Photos, VR, XR and FOSS): translation and language identification on the device; Google's servers supply only the language models, and the text you translate stays on the device. As documented in [Google's ML Kit Android Data Disclosure](https://developers.google.com/ml-kit/android-data-disclosure), the ML Kit SDK itself may collect basic device information, app information and API usage/diagnostics metrics for Google's service operation. This app adds no analytics of its own, and editions without ML Kit do not include the SDK or its startup components
 - Subject to [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy)
@@ -477,7 +479,7 @@ For privacy questions or concerns:
 
 - ✅ Your files stay where they are (device/servers/cloud)
 - ✅ Passwords stored encrypted on your device
-- ✅ Google Drive: only folders you choose
+- ✅ Google Drive: only app-created folders in Google Play editions (`drive.file`), or chosen folders in direct-download editions
 - ✅ Exchange between your devices: the server only connects them and cannot open what goes through it; you can delete your account in the app
 - ✅ The app has no tracking, no ads, no analytics (the website's landing pages show an ad - see "This Website")
 - ✅ Uninstall = all data on the device gone (delete an exchange account in the app first)

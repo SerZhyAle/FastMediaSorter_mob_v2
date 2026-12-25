@@ -47,6 +47,7 @@ Exit codes (CLAUDE.md Rule 7):
 #>
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $forwarded = @($args | ForEach-Object { "$_" })
 $dryRun = @($forwarded | Where-Object { $_ -match '^-DryRun$' }).Count -gt 0
@@ -93,7 +94,7 @@ $candidates = @()
 if ($env:SZA_HARNESS_ROOT) { $candidates += $env:SZA_HARNESS_ROOT }
 $cache = if ($homeDir) { Join-Path $homeDir '.claude/plugins/cache/sza-unified-rules/sza' } else { $null }
 if ($cache -and (Test-Path -LiteralPath $cache)) {
-    $candidates += @(Get-ChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
+    $candidates += @(Get-FmsFileDoChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
             ForEach-Object {
                 $parsed = $null
                 [void][version]::TryParse($_.Name, [ref]$parsed)

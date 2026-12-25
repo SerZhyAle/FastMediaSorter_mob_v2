@@ -247,4 +247,7 @@
     <string name="external_control_t3_empty_channel">Noch kann kein anderes Gerät Befehle senden. Melde dich dort mit demselben Austauschkonto oder Google-Konto an.</string>
     <string name="external_control_power_title">%1$s möchte: %2$s</string>
     <string name="external_control_power_countdown">Wird in %1$d s ausgeführt. Zum Stoppen abbrechen.</string>
+    <string name="external_control_new_devices">Neue Geräte (Standard)</string>
+    <string name="external_control_bulk_all_to_all">Allen Geräten alles erlauben</string>
+    <string name="external_control_bulk_all_to_all_body">Alle aufgelisteten Geräte und neue Geräte, die diesem Konto beitreten, führen diese Befehle ohne Nachfrage auf diesem Gerät aus: %1$s.</string>
 </resources>

@@ -261,7 +261,8 @@ class LauncherTaskbarManager(
      * runs across or down. S3523: for a side edge the same count is the number of columns, so the bar's
      * width is the multiple instead of its height.
      */
-    private fun applyRows(rows: Int) {
+    private fun applyRows(requestedRows: Int) {
+        val rows = rowsForWindow(requestedRows)
         if (rows == appliedRows && vertical == appliedVertical) {
             return
         }
@@ -287,6 +288,18 @@ class LauncherTaskbarManager(
             if (vertical || rows > 1) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         reportRecentsCapacity(binding.taskbarRecents)
     }
+
+    /**
+     * A phone in landscape is too short for a stacked bar: two rows took over a quarter of it. The
+     * stored setting stays as the user chose it. A side bar spends width, so it keeps its columns.
+     */
+    private fun rowsForWindow(rows: Int): Int {
+        val heightDp = binding.root.resources.configuration.screenHeightDp
+        return if (!vertical && heightDp < COMPACT_WINDOW_HEIGHT_DP) 1 else rows
+    }
+
+    /** The activity absorbs rotation, so the row count has to be re-read by hand. */
+    fun onHostConfigurationChanged() = render()
 
     /** S3412: at 2-3 rows, Start & All Apps buttons stack vertically occupying the width of one button. */
     private fun applyRowActions(rows: Int) {
@@ -507,6 +520,7 @@ private data class BarPadding(val start: Int, val top: Int, val end: Int, val bo
 }
 
 private const val OPAQUE_ALPHA = 255
+private const val COMPACT_WINDOW_HEIGHT_DP = 480
 private const val FOCUS_LEFT = 0
 private const val FOCUS_UP = 1
 private const val FOCUS_RIGHT = 2

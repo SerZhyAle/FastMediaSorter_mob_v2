@@ -29,6 +29,14 @@
             android:textAppearance="?attr/textAppearanceBodyLarge" />
 
         <TextView
+            android:id="@+id/textExchangeDirectoryHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="@color/text_color_secondary"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/textExchangeDirectoryDetails"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

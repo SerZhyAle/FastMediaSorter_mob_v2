@@ -114,7 +114,7 @@ foreach ($required in $registryPath, $referencePath) {
 
 $todayDate = if ($Today) { [datetime]::ParseExact($Today, 'yyyy-MM-dd', $null) } else { (Get-Date).Date }
 
-$generatedPages = @(Get-ChildItem -LiteralPath $Root -File -Filter 'index-*.html' |
+$generatedPages = @(Get-FmsFileDoChildItem -LiteralPath $Root -File -Filter 'index-*.html' |
         Where-Object { $handPages -notcontains $_.Name } | Sort-Object Name | ForEach-Object Name)
 $pages = @($handPages) + $generatedPages
 # Every docs/ reference page renders through this one template (S4117), so its text is judged in
@@ -125,7 +125,7 @@ if (Test-Path -LiteralPath (Join-Path $Root $docLayout) -PathType Leaf) { $pages
 $portalRoot = Join-Path $Root 'documentation'
 $portalPages = @{}
 if (Test-Path -LiteralPath $portalRoot -PathType Container) {
-    foreach ($file in (Get-ChildItem -LiteralPath $portalRoot -Filter '*.html' -File -Recurse)) {
+    foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $portalRoot -Filter '*.html' -File -Recurse)) {
         $html = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
         if ($html -match 'id="langMenu"|<link\b[^>]*href="[^"]*\bassets/docs\.css"') {
             $relative = [IO.Path]::GetRelativePath($Root, $file.FullName).Replace('\', '/')
@@ -143,7 +143,7 @@ function Add-Finding([string]$kind, [string]$message) {
     if (-not $Quiet) { Write-Host "  FAIL [$kind] $message" -ForegroundColor Red }
 }
 
-$referenceHash = Get-FileDoSha256 -Path $referencePath -Upper
+$referenceHash = Get-FmsFileDoSha256 -Path $referencePath -Upper
 $kitHashCache = @{}
 $kitLinked = $false
 
@@ -246,7 +246,7 @@ foreach ($page in $pages) {
         else {
             $kitKey = [IO.Path]::GetFullPath($kitPath)
             if (-not $kitHashCache.ContainsKey($kitKey)) {
-                $kitHashCache[$kitKey] = Get-FileDoSha256 -Path $kitPath -Upper
+                $kitHashCache[$kitKey] = Get-FmsFileDoSha256 -Path $kitPath -Upper
             }
             if ($kitHashCache[$kitKey] -ne $referenceHash) {
                 Add-Finding 'KIT' "${page}: $href differs from the catalog reference kit; replace it with the reference file"

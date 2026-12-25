@@ -30,6 +30,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $module = Join-Path $repoRoot 'scripts/utils/project-paths.ps1'
 if (-not (Test-Path -LiteralPath $module -PathType Leaf)) {
@@ -66,7 +68,7 @@ function Invoke-InFreshSession([string]$Body) {
 }
 
 $script:sandbox = Join-Path $repoRoot 'temp/S2326/tests'
-if (Test-Path -LiteralPath $script:sandbox) { Remove-Item -LiteralPath $script:sandbox -Recurse -Force }
+if (Test-Path -LiteralPath $script:sandbox) { Remove-FmsFileDoItem -Path $script:sandbox -Permanent }
 New-Item -ItemType Directory -Path $script:sandbox -Force | Out-Null
 
 # Trees that must live outside the repository, because a directory inside it always has a real
@@ -135,8 +137,8 @@ try {
         ($e3.Output.Trim() -eq (Resolve-Path -LiteralPath $script:sandbox).Path) "got '$($e3.Output.Trim())'"
 }
 finally {
-    Remove-Item -LiteralPath $script:sandbox -Recurse -Force -ErrorAction SilentlyContinue
-    foreach ($o in $script:outside) { Remove-Item -LiteralPath $o -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $script:sandbox -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $script:outside -Permanent -IgnoreErrors
     Write-Host 'sandbox removed' -ForegroundColor DarkGray
 }
 

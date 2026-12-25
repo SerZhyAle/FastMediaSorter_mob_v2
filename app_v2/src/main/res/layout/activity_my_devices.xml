@@ -27,6 +27,8 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true"
+        android:clipToPadding="false"
+        android:paddingBottom="@dimen/margin_medium"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
         <!-- S5254: the content column stops growing on wide windows (the VR shell projects this 2D
@@ -43,30 +45,6 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintWidth_max="@dimen/exchange_devices_content_max_width">
-
-                <LinearLayout
-                    android:id="@+id/headerExchangeDevices"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="@dimen/margin_medium"
-                    android:paddingVertical="@dimen/margin_small">
-
-                    <ImageView
-                        android:layout_width="@dimen/icon_size_normal"
-                        android:layout_height="@dimen/icon_size_normal"
-                        android:layout_marginEnd="@dimen/margin_small"
-                        android:contentDescription="@string/settings_sftp_exchange_enable_title"
-                        android:importantForAccessibility="yes"
-                        android:src="@drawable/ic_exchange_mark" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/exchange_devices_title"
-                        android:textAppearance="?attr/textAppearanceTitleMedium" />
-                </LinearLayout>
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardExchangeSignInReady"
@@ -203,93 +181,117 @@
                     android:text="@string/exchange_server_honest_text"
                     android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnExchangeAddServer"
-                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                    android:layout_width="wrap_content"
+                <!-- BUTTONS 3.3-3.4, 4.2: content-fit action buttons wrap whole from reading start. -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/layoutExchangeActions"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_margin="@dimen/margin_small"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@id/rvExchangeServers"
-                    android:nextFocusDown="@+id/btnExchangeExternalControl"
-                    android:text="@string/exchange_devices_add_server"
-                    app:icon="@drawable/ic_add" />
+                    android:layout_marginHorizontal="@dimen/margin_medium"
+                    android:layout_marginVertical="@dimen/margin_small">
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnExchangeExternalControl"
-                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginHorizontal="@dimen/margin_small"
-                    android:layout_marginBottom="@dimen/margin_small"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@id/btnExchangeAddServer"
-                    android:nextFocusDown="@+id/btnExchangeTicketComposer"
-                    android:text="@string/external_control_name"
-                    app:icon="@drawable/ic_exchange_mono" />
+                    <androidx.constraintlayout.helper.widget.Flow
+                        android:id="@+id/flowExchangeActions"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        app:constraint_referenced_ids="btnExchangeAddServer,btnExchangeExternalControl,btnExchangeTicketComposer"
+                        app:flow_horizontalBias="0"
+                        app:flow_horizontalGap="@dimen/token_spacing_8"
+                        app:flow_horizontalStyle="packed"
+                        app:flow_verticalAlign="top"
+                        app:flow_verticalGap="@dimen/token_spacing_8"
+                        app:flow_wrapMode="chain"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
 
-                <!-- S5554: direct shortcut to the ticket composer from My Devices. -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnExchangeTicketComposer"
-                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginHorizontal="@dimen/margin_small"
-                    android:layout_marginBottom="@dimen/margin_small"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@id/btnExchangeExternalControl"
-                    android:nextFocusDown="@+id/btnExchangePortalAddServer"
-                    android:text="@string/ticket_inbox_row_title"
-                    app:icon="@drawable/ic_send_plane" />
+                    <!-- Help links sit in their own row of text buttons so they do not read as actions. -->
+                    <androidx.constraintlayout.helper.widget.Flow
+                        android:id="@+id/flowExchangeHelpLinks"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/margin_medium"
+                        app:constraint_referenced_ids="btnExchangePortalAddServer,btnExchangePortalServer,btnExchangePortalWatch"
+                        app:flow_horizontalBias="0"
+                        app:flow_horizontalGap="@dimen/token_spacing_8"
+                        app:flow_horizontalStyle="packed"
+                        app:flow_verticalAlign="top"
+                        app:flow_wrapMode="chain"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toBottomOf="@id/flowExchangeActions" />
 
-                <!-- S4273: SITE-STRUCTURE 0.2 item E - the page of adding a server, pairing code and connection string. -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnExchangePortalAddServer"
-                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginHorizontal="@dimen/margin_small"
-                    android:layout_marginBottom="@dimen/margin_small"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@id/btnExchangeTicketComposer"
-                    android:nextFocusDown="@+id/btnExchangePortalServer"
-                    android:text="@string/exchange_portal_link_my_devices" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnExchangeAddServer"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusRight="@+id/btnExchangeExternalControl"
+                        android:nextFocusUp="@id/rvExchangeServers"
+                        android:text="@string/exchange_devices_add_server"
+                        app:icon="@drawable/ic_add" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnExchangePortalServer"
-                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginHorizontal="@dimen/margin_small"
-                    android:layout_marginBottom="@dimen/margin_small"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@id/btnExchangePortalAddServer"
-                    android:nextFocusDown="@+id/btnExchangePortalWatch"
-                    android:text="@string/exchange_portal_link_server" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnExchangeExternalControl"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/btnExchangeAddServer"
+                        android:nextFocusRight="@+id/btnExchangeTicketComposer"
+                        android:text="@string/external_control_name"
+                        app:icon="@drawable/ic_exchange_mono" />
 
-                <!-- S4273: SITE-STRUCTURE 0.2 item E - the page of the watch connection, shown with the Connect watch menu item. -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnExchangePortalWatch"
-                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginHorizontal="@dimen/margin_small"
-                    android:layout_marginBottom="@dimen/margin_small"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@id/btnExchangePortalServer"
-                    android:text="@string/exchange_portal_link_watch" />
+                    <!-- S5554: direct shortcut to the ticket composer from My Devices. -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnExchangeTicketComposer"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/btnExchangeExternalControl"
+                        android:nextFocusRight="@+id/btnExchangePortalAddServer"
+                        android:text="@string/ticket_inbox_row_title"
+                        app:icon="@drawable/ic_send_plane" />
+
+                    <!-- S4273: SITE-STRUCTURE 0.2 item E - the page of adding a server, pairing code and connection string. -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnExchangePortalAddServer"
+                        style="@style/Widget.FastMediaSorter.Button.Text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/btnExchangeTicketComposer"
+                        android:nextFocusRight="@+id/btnExchangePortalServer"
+                        android:text="@string/exchange_portal_link_my_devices" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnExchangePortalServer"
+                        style="@style/Widget.FastMediaSorter.Button.Text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/btnExchangePortalAddServer"
+                        android:nextFocusRight="@+id/btnExchangePortalWatch"
+                        android:text="@string/exchange_portal_link_server" />
+
+                    <!-- S4273: SITE-STRUCTURE 0.2 item E - the page of the watch connection, shown with the Connect watch menu item. -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnExchangePortalWatch"
+                        style="@style/Widget.FastMediaSorter.Button.Text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:nextFocusLeft="@id/btnExchangePortalServer"
+                        android:text="@string/exchange_portal_link_watch" />
+                </androidx.constraintlayout.widget.ConstraintLayout>
             </LinearLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>

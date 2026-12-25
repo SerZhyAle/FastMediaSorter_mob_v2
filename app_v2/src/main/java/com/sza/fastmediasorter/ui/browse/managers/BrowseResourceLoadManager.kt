@@ -15,6 +15,7 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceProfile
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.SortMode
+import com.sza.fastmediasorter.domain.model.SyntheticResourceIds
 import com.sza.fastmediasorter.domain.usecase.CleanupOrphanedTempFilesUseCase
 import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
 import com.sza.fastmediasorter.domain.usecase.ScanFilter
@@ -23,6 +24,7 @@ import com.sza.fastmediasorter.domain.usecase.UpdateResourceUseCase
 import com.sza.fastmediasorter.domain.usecase.VerifyCloudAccountAuthUseCase
 import com.sza.fastmediasorter.ui.browse.BrowseEvent
 import com.sza.fastmediasorter.ui.browse.BrowseState
+import com.sza.fastmediasorter.ui.browse.BrowseUnreachableState
 import com.sza.fastmediasorter.ui.browse.cache.BrowseCacheManager
 import com.sza.fastmediasorter.ui.browse.loading.BrowseLoadingManager
 import com.sza.fastmediasorter.util.VirtualPathUtils
@@ -110,12 +112,16 @@ class BrowseResourceLoadManager(
         val job = scope.launch(ioDispatcher + exceptionHandler) {
             setLoading(true)
 
-            if (resourceId == -100L) { // FAVORITES_RESOURCE_ID
+            if (resourceId == SyntheticResourceIds.FAVORITES) {
                 Timber.d("BrowseResourceLoadManager.loadResource: Favorites resource")
                 val favoritesResource = MediaResource(
-                    id = -100L, name = "Favorites", path = "Favorites",
-                    type = ResourceType.LOCAL, isAvailable = true,
-                    fileCount = 0, isWritable = false
+                    id = SyntheticResourceIds.FAVORITES,
+                    name = context.getString(R.string.favorites),
+                    path = "virtual://favorites",
+                    type = ResourceType.LOCAL,
+                    isAvailable = true,
+                    fileCount = 0,
+                    isWritable = false
                 )
                 updateState {
                     it.copy(
@@ -183,7 +189,7 @@ class BrowseResourceLoadManager(
             }
 
             val isCloudResource = resource.type == ResourceType.CLOUD
-            val restoredFilter = if (resource.supportedMediaTypes.size < 7) {
+            val restoredFilter = if (!resource.allFiles && resource.supportedMediaTypes.size < 7) {
                 FileFilter(mediaTypes = resource.supportedMediaTypes)
             } else null
 
@@ -231,7 +237,13 @@ class BrowseResourceLoadManager(
                         } else dbCache
                         audioMetadataLoader.warmMemoryCacheForResource(resource.id)
                         MediaFilesCacheManager.setCachedList(resource.id, filtered)
-                        updateState { it.copy(mediaFiles = filterForDisplay(filtered), totalFileCount = filtered.size) }
+                        updateState {
+                            it.copy(
+                                mediaFiles = filterForDisplay(filtered),
+                                totalFileCount = filtered.size,
+                                unreachableState = cachedUnreachableState(resource),
+                            )
+                        }
                         schedulePlayerWarmup(filtered)
                         setLoading(false)
                         updateResourceMetadata(resource, filtered.size, -1)
@@ -290,7 +302,13 @@ class BrowseResourceLoadManager(
                         }
                         audioMetadataLoader.warmMemoryCacheForResource(resource.id)
                         val visibleFiles = filterForDisplay(reconciledFiles)
-                        updateState { it.copy(mediaFiles = visibleFiles, totalFileCount = reconciledFiles.size) }
+                        updateState {
+                            it.copy(
+                                mediaFiles = visibleFiles,
+                                totalFileCount = reconciledFiles.size,
+                                unreachableState = cachedUnreachableState(resource),
+                            )
+                        }
                         schedulePlayerWarmup(reconciledFiles)
                         setLoading(false)
                         updateResourceMetadata(resource, reconciledFiles.size, -1)
@@ -335,7 +353,15 @@ class BrowseResourceLoadManager(
             currentScanJob?.cancel()
         }
         shouldStopScanRef.set(false)
-        updateState { it.copy(loadingProgress = 0, isScanCancellable = showStopImmediately) }
+        // Clear any prior totalFileCount so the header shows Counting.. rather than a stale
+        // count from a previous scan or subfolder mode while the new scan is in flight.
+        updateState {
+            it.copy(
+                loadingProgress = 0,
+                totalFileCount = null,
+                isScanCancellable = showStopImmediately,
+            )
+        }
 
         // S1301: a while(true) progress ticker used to be launched here as a sibling of filesJob. Its
         // body only wrote a captured local (leftover from removed progress logging), and cancelling
@@ -374,9 +400,9 @@ class BrowseResourceLoadManager(
                 resource
             }
 
-            if (resource.fileCount > 0 && resource.lastBrowseDate != null) {
-                updateState { it.copy(totalFileCount = resource.fileCount) }
-            }
+            // Do not re-seed state.totalFileCount from resource.fileCount before the scan emits:
+            // after toggling options such as showSubfoldersAsItems, resource.fileCount still holds
+            // the pre-edit count and would render a stale header figure while Loading.. is shown.
 
             // S2195: this catch only ever sees exceptions from finalizeLoadedFiles' post-scan work
             // (sort/favorites/cache/save-enrich) - real scan failures (timeout, connection loss, auth)
@@ -384,13 +410,13 @@ class BrowseResourceLoadManager(
             // handleLoadingError. A blind retry of deterministic post-processing protects against
             // nothing; route through the same classified error path the scan-failure case already uses.
             try {
-                val scannedUnfilteredFileCount = loadMediaFilesStandard(resourceForScan, sizeFilter)
-                reportFilterSuppressedFiles(resourceForScan, scanFilter, scannedUnfilteredFileCount)
+                val scannedUnfilteredFileCount = loadMediaFilesStandard(resource, resourceForScan, sizeFilter)
+                reportFilterSuppressedFiles(resource, scanFilter, scannedUnfilteredFileCount)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "BrowseResourceLoadManager.loadMediaFiles: error")
-                onHandleLoadingError(resourceForScan, e)
+                onHandleLoadingError(resource, e)
             } finally {
                 stopTimerJob?.cancel()
             }
@@ -602,11 +628,12 @@ class BrowseResourceLoadManager(
     }
 
     private suspend fun loadMediaFilesStandard(
-        resource: MediaResource,
+        originalResource: MediaResource,
+        resourceForScan: MediaResource,
         sizeFilter: SizeFilter
     ): Int {
         val settings = getSettings()
-        val showHiddenFiles = settings.showHiddenFiles || resource.showHiddenFiles
+        val showHiddenFiles = settings.showHiddenFiles || originalResource.showHiddenFiles
         var scannedUnfilteredFileCount = 0
 
         val callbacks = object : BrowseLoadingManager.LoadingCallbacks {
@@ -626,7 +653,8 @@ class BrowseResourceLoadManager(
                         mediaFiles = filterForDisplay(mediaFiles),
                         loadingProgress = loadingProgress,
                         totalFileCount = totalFileCount,
-                        isScanCancellable = isScanCancellable
+                        isScanCancellable = isScanCancellable,
+                        unreachableState = null,
                     )
                 }
                 schedulePlayerWarmup(mediaFiles)
@@ -635,19 +663,23 @@ class BrowseResourceLoadManager(
             override fun setLoading(loading: Boolean) = this@BrowseResourceLoadManager.setLoading(loading)
 
             override suspend fun handleLoadingError(resource: MediaResource, error: Throwable) =
-                onHandleLoadingError(resource, error)
+                onHandleLoadingError(originalResource, error)
 
             // Only a completed scan reaches this callback (the cached-list paths call the function
             // directly), so the source answered and any earlier "unavailable" mark is stale.
-            override suspend fun updateResourceMetadata(resource: MediaResource, fileCount: Int, subfolderCount: Int) =
+            // Persist against originalResource so scan-time media types (allFiles expansion or
+            // global/flavor gates) never overwrite supportedMediaTypes in Room.
+            override suspend fun updateResourceMetadata(resource: MediaResource, fileCount: Int, subfolderCount: Int) {
+                this@BrowseResourceLoadManager.updateState { it.copy(unreachableState = null) }
                 this@BrowseResourceLoadManager.updateResourceMetadata(
-                    resource.copy(isAvailable = true),
+                    originalResource.copy(isAvailable = true),
                     fileCount,
                     subfolderCount
                 )
+            }
 
             override suspend fun onFilesLoaded(resource: MediaResource, files: List<MediaFile>) =
-                onFilesLoadedSaveAndEnrich(resource, files)
+                onFilesLoadedSaveAndEnrich(originalResource, files)
 
             override fun startFileObserver() = this@BrowseResourceLoadManager.startFileObserver()
 
@@ -658,7 +690,7 @@ class BrowseResourceLoadManager(
         val currentState = stateFlow.value
         loadingManager.loadFilesStandard(
             BrowseLoadingManager.StandardScanRequest(
-                resource = resource,
+                resource = resourceForScan,
                 sortMode = currentState.sortMode,
                 sizeFilter = sizeFilter,
                 shouldStopScan = shouldStopScanRef,
@@ -669,5 +701,25 @@ class BrowseResourceLoadManager(
             callbacks = callbacks
         )
         return scannedUnfilteredFileCount
+    }
+
+    /**
+     * When reopening a cached list for a network resource already marked unavailable, start in the
+     * collapsed stale-list strip so the user knows the list is from a prior visit without flashing
+     * a full red alert before they ask to refresh.
+     */
+    private fun cachedUnreachableState(resource: MediaResource): BrowseUnreachableState? {
+        val isNetwork = resource.type in setOf(ResourceType.SMB, ResourceType.SFTP, ResourceType.FTP)
+        if (!isNetwork || resource.isAvailable) return null
+        val messageRes = when {
+            resource.isPcCompanionOrigin -> R.string.error_companion_unreachable
+            resource.isCompanionOrigin -> R.string.error_shared_device_unreachable
+            else -> R.string.connection_failed
+        }
+        return BrowseUnreachableState(
+            message = context.getString(messageRes),
+            isPcCompanion = resource.isPcCompanionOrigin,
+            alertDismissed = true,
+        )
     }
 }

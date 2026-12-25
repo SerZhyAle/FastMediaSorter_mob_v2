@@ -18,6 +18,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $subject = Join-Path $repoRoot 'scripts/utils/capture-draft.ps1'
 $sources = @(
@@ -35,11 +37,11 @@ foreach ($rel in @('scripts/utils/capture-draft.ps1') + $sources) {
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixture = Join-Path $repoRoot "temp/scratch/capture-draft-tests-$PID"
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
 foreach ($rel in $sources) {
     $dest = Join-Path $fixture $rel
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
-    Copy-Item -LiteralPath (Join-Path $repoRoot $rel) -Destination $dest
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot $rel) -Destination $dest -Replace -Permanent
 }
 New-Item -ItemType Directory -Force -Path (Join-Path $fixture 'PLAN'), (Join-Path $fixture 'dev'), (Join-Path $fixture 'temp') | Out-Null
 Set-Content -LiteralPath (Join-Path $fixture 'PLAN/spec-catalog.jsonl') -Value '' -NoNewline
@@ -58,7 +60,7 @@ function Invoke-Subject([string[]]$Arguments) {
 }
 function Get-SpecText([string]$Out) {
     $id = [regex]::Match($Out, "^($idFrag) ", 'Multiline').Groups[1].Value
-    $file = @(Get-ChildItem -LiteralPath (Join-Path $fixture 'PLAN') -Filter "${id}_*.md" -File)
+    $file = @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $fixture 'PLAN') -Filter "${id}_*.md" -File)
     if (-not $id -or $file.Count -ne 1) { return $null }
     return [System.IO.File]::ReadAllText($file[0].FullName, [System.Text.Encoding]::UTF8)
 }
@@ -130,6 +132,14 @@ try {
     Assert-That '-Complexity lands directly after the Verify line' ($r.Code -eq 0 -and $spec -and $spec -match '(?m)^\*\*Verify:\*\* build - known fix\r?\n\*\*Complexity:\*\* light - one known line\r?$') "exit $($r.Code): $($r.Out)"
     $r = Invoke-Subject @('-Slug', 'bugfix-complexity-bad', '-Text', 'x', '-Complexity', 'trivial - nope')
     Assert-That 'a malformed -Complexity exits 2' ($r.Code -eq 2) "exit $($r.Code): $($r.Out)"
+    # TASK-FLOW rule 51: a split child is captured with its grade, and a grade the queue would read as another number is refused.
+    $r = Invoke-Subject @('-Slug', 'complexity-grade-line', '-Text', 'x', '-Complexity', '42 - one bounded slice')
+    $spec = Get-SpecText $r.Out
+    Assert-That 'a numeric grade is written as given' ($r.Code -eq 0 -and $spec -and $spec -match '(?m)^\*\*Complexity:\*\* 42 - one bounded slice\r?$') "exit $($r.Code): $($r.Out)"
+    foreach ($badGrade in @('101 - too high', '4 - one digit')) {
+        $r = Invoke-Subject @('-Slug', 'complexity-grade-bad', '-Text', 'x', '-Complexity', $badGrade)
+        Assert-That "the grade '$badGrade' exits 2" ($r.Code -eq 2) "exit $($r.Code): $($r.Out)"
+    }
 
     # S3782. One open batch per name: the second capture appends, a closed one is never touched.
     $before = @(Get-Content -LiteralPath $catalog | Where-Object { $_ }).Count
@@ -162,7 +172,7 @@ try {
     Assert-That '-AppendToOpen never appends past Approved and takes the next free name' ($r.Code -eq 0 -and $r.Out -match "^(?:$idFrag) bugfix-audit-device-browse-2 - Draft\.") "exit $($r.Code): $($r.Out)"
 }
 finally {
-    Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
 }
 
 if ($failures) { Write-Host "capture-draft suite: $failures failure(s)"; exit 1 }

@@ -36,8 +36,8 @@
     <string name="scheduled_ops_enabled">Операция включена</string>
     <string name="scheduled_ops_error_source_required">Выберите источник</string>
     <string name="scheduled_ops_error_target_required">Выберите назначение</string>
-    <string name="scheduled_ops_every_hours">Каждых часов</string>
-    <string name="scheduled_ops_every_minutes">Каждых минут</string>
+    <string name="scheduled_ops_hours_hint">Часы</string>
+    <string name="scheduled_ops_minutes_hint">Минуты</string>
     <string name="scheduled_ops_filter_all_files">Все файлы (включая немедиафайлы)</string>
     <string name="scheduled_ops_filter_audio">Аудио</string>
     <string name="scheduled_ops_filter_documents">Документы (PDF, EPUB, текст, Office)</string>
@@ -58,9 +58,8 @@
     <string name="scheduled_ops_operation">Операция</string>
     <string name="scheduled_ops_overwrite">Перезаписывать существующие файлы</string>
     <string name="scheduled_ops_readonly_source">Ресурс только для чтения</string>
-    <string name="scheduled_ops_save">Сохранить в список операций</string>
     <string name="scheduled_ops_schedule_accuracy_hint">Точность запуска зависит от настроек энергосбережения</string>
-    <string name="scheduled_ops_section_title">Запланированные операции по расписанию</string>
+    <string name="scheduled_ops_section_title">Запланированные операции</string>
     <string name="scheduled_ops_silent_mode">Не выводить уведомления</string>
     <string name="scheduled_ops_source">Источник</string>
     <string name="scheduled_ops_starting_from">Начиная с</string>
@@ -76,7 +75,7 @@
     <string name="scheduled_ops_toggle_hint">Копирование, перемещение, удаление на фоне</string>
     <string name="scheduled_ops_notif_permission_title">Запланированной операции нужно разрешение</string>
     <string name="scheduled_ops_notif_permission_text">Предоставьте доступ ко всем файлам, чтобы фоновое перемещение/удаление могло удалять оригиналы.</string>
-    <string name="scheduled_ops_screen_title">Операции над файлами по расписанию</string>
+    <string name="scheduled_ops_screen_title">Операции по расписанию</string>
     <string name="scheduled_ops_action_run_all">Запустить все сейчас</string>
     <string name="scheduled_ops_action_pause_all">Пауза всех</string>
     <string name="scheduled_ops_action_resume_all">Возобновить все</string>
@@ -197,4 +196,5 @@
     <string name="remote_schedule_outcome_cancelled">Отменено</string>
     <string name="remote_schedule_outcome_none">Ещё не запускалось</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (файлов: %4$d, ошибок: %5$d)</string>
+    <string name="scheduled_ops_repeat_every">Повторять каждые</string>
 </resources>

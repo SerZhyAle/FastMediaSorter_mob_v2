@@ -41,6 +41,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -108,7 +110,7 @@ if ($mk.Code -ne 0) {
 }
 Add-Stage 'fixture-dir' 'OK' $DeviceFixtureDir
 
-$fixtures = @(Get-ChildItem -LiteralPath $FixtureSource -File | Where-Object { $_.Extension -in '.ts', '.webm' })
+$fixtures = @(Get-FmsFileDoChildItem -LiteralPath $FixtureSource -File | Where-Object { $_.Extension -in '.ts', '.webm' })
 if ($fixtures.Count -eq 0) {
     Add-Stage 'fixture-media' 'FAIL' "no fixture media under $FixtureSource"
     Complete-Run 1

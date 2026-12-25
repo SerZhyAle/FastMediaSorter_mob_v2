@@ -23,6 +23,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/quality/lib/locale-fingerprints.ps1')
 
@@ -51,8 +53,8 @@ $seeder = Join-Path $repoRoot 'scripts/utils/seed-locale-tranche.ps1'
 $pwshExe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 
-if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
-if (Test-Path -LiteralPath $mapDir) { Remove-Item -LiteralPath $mapDir -Recurse -Force }
+if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
+if (Test-Path -LiteralPath $mapDir) { Remove-FmsFileDoItem -Path $mapDir -Permanent }
 New-Item -ItemType Directory -Path $valuesDir -Force | Out-Null
 New-Item -ItemType Directory -Path $mapDir -Force | Out-Null
 
@@ -106,7 +108,7 @@ function Get-StoredHash {
 }
 
 Write-Host "`n=== Test 1: a seeded key is recorded with its English fingerprint ===" -ForegroundColor Cyan
-if (Test-Path -LiteralPath $storePath) { Remove-Item -LiteralPath $storePath -Force }
+if (Test-Path -LiteralPath $storePath) { Remove-FmsFileDoItem -Path $storePath -Permanent }
 $map1 = Write-Map -Name 'run1' -Map @{ s2327_plain = 'Jetzt aktualisieren' }
 $exit1 = Invoke-Seeder -MapPath $map1
 Assert-Equal "Seeding a single key exits 0" 0 $exit1
@@ -155,15 +157,15 @@ Assert-Equal "The 'other' slot is recorded" (Get-EnglishStringFingerprint -Text 
 
 Write-Host "`n=== Test 6: -DryRun writes no registry ===" -ForegroundColor Cyan
 $dryStore = Join-Path $repoRoot 'temp/scratch/s2327-fingerprints-dry.json'
-if (Test-Path -LiteralPath $dryStore) { Remove-Item -LiteralPath $dryStore -Force }
+if (Test-Path -LiteralPath $dryStore) { Remove-FmsFileDoItem -Path $dryStore -Permanent }
 $map6 = Write-Map -Name 'run6' -Map @{ s2327_plain = 'Jetzt aktualisieren' }
 $exit6 = Invoke-Seeder -MapPath $map6 -DryRun -Store $dryStore
 Assert-Equal "-DryRun exits 0" 0 $exit6
 Assert-Equal "-DryRun created no registry file" $false (Test-Path -LiteralPath $dryStore)
 
-Remove-Item -LiteralPath $fixtureRoot -Recurse -Force
-Remove-Item -LiteralPath $mapDir -Recurse -Force
-if (Test-Path -LiteralPath $storePath) { Remove-Item -LiteralPath $storePath -Force }
+Remove-FmsFileDoItem -Path $fixtureRoot -Permanent
+Remove-FmsFileDoItem -Path $mapDir -Permanent
+if (Test-Path -LiteralPath $storePath) { Remove-FmsFileDoItem -Path $storePath -Permanent }
 
 Write-Host "seed-locale-fingerprints.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -gt 0) { exit 1 }

@@ -13,7 +13,7 @@ noindex: true
 ingredients:
   - "Fast Media Sorter & Organizer in any [edition](term:edition) except Photos."
   - "Audio permission granted so the app can read music files on your device."
-  - "Local music files (MP3, FLAC, AAC, M4A, OGG, Opus, WAV, or MIDI)."
+  - "Local music files (MP3, FLAC, AAC, M4A, OGG, Opus, or MIDI)."
   - "(Optional) Local Wi-Fi network for streaming directly from a configured [network folder](term:network-folder) ([SMB / SFTP](page:network.smb-samba-shares))."
 steps:
   - number: 1
@@ -72,6 +72,6 @@ next_recipes:
     description: Stream your high-resolution FLAC library directly without filling your device storage.
 ---
 
-<sub class="doc-stamp">26.12.01 21:06</sub>
+<sub class="doc-stamp">26.12.21 19:41</sub>
 
 Whether you have thousands of lossless FLAC tracks on an SD card or albums shared across a home <span class="doc-link-term" data-term="NAS">NAS</span> server, Fast Media Sorter & Organizer lets you browse, play, and sort your audio library without altering your physical folder hierarchy.

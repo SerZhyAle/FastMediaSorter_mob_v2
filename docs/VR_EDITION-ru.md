@@ -99,7 +99,7 @@ VR-редакция - не отдельное приложение, а тот ж
 - **`noLegal`** - ADB sideload через Developer Mode. Универсальная sideload-сборка покрывает телефоны, планшеты, Quest и Android XR одним APK. Всегда содержит DTS, Python+yt-dlp+NewPipeExtractor и полный VR-рантайм вне зависимости от политики магазинов. VR-функциональность gate'ится по runtime: на устройствах без OpenXR-рантайма VR-контролы показываются как disabled с advisory-надписью.
 - **`vr`** - Meta Horizon Store / Google Play AAB. Остаётся Store-clean: без GPL-экстракторов, без Python-рантайма, без yt-dlp. Несёт ту же иммерсивную OpenXR-сессию, что и `noLegal`.
 
-> **Историческая заметка.** До 2026-05-19 для VR-only sideload существовал отдельный флейвор `vrUnlicensed`. Он слит в `noLegal` по тикету S0250, потому что `noLegal` уже нёс все нужные для VR зависимости плюс более широкую sideload-поверхность. Текущий список VR / noLegal возможностей остаётся в [FEATURES-ru.md](FEATURES-ru.md) и [DOCS_MAP.md](DOCS_MAP.md).
+> **Историческая заметка.** До 2026-05-19 для VR-only sideload существовал отдельный флейвор `vrUnlicensed`. Он слит в `noLegal` по тикету S0250, потому что `noLegal` уже нёс все нужные для VR зависимости плюс более широкую sideload-поверхность. Текущий список VR / noLegal возможностей остаётся в [FEATURES-ru.md](FEATURES-ru.md) и [DOCS_MAP.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md).
 
 ### Fallback на телефоне
 
@@ -110,4 +110,4 @@ VR-редакция - не отдельное приложение, а тот ж
 - [Установка VR через sideload](VR_SIDELOAD-ru.md) - как установить VR APK на Quest без магазина
 - [Управление в иммерсивном VR](VR_CONTROLS-ru.md) - привязки контроллеров в шлеме
 - [Функции](FEATURES-ru.md) - полный перечень функций
-- [Архитектура](ARCHITECTURE.md) - обзор архитектуры проекта
+- [Архитектура](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/ARCHITECTURE.md) - обзор архитектуры проекта

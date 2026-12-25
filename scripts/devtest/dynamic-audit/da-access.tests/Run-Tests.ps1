@@ -31,6 +31,8 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 $daSuiteRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('da-access-suite-' + [guid]::NewGuid().ToString('N'))
 $daLibDir = Join-Path (Split-Path -Parent $PSScriptRoot) 'lib'
 $daRepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
@@ -491,7 +493,7 @@ try {
     Write-DaJson -Path $manifestPath -InputObject (& $mkManifest 'verified' $pkg $true)
     & $mkPending 'com.other'
     Assert-Case 'envelope: a checkpoint for another package is refused' ((Assert-DaAccessEnvelope -Package $pkg).Code -eq 2)
-    Remove-Item -LiteralPath (Join-Path $stateDir 'restore-pending.json') -Force
+    Remove-FmsFileDoItem -Path (Join-Path $stateDir 'restore-pending.json') -Permanent
 
     # 11. the probe end to end against the fake device
     $allowed = @(
@@ -672,7 +674,7 @@ try {
 }
 finally {
     $env:DA_STATE_DIR = $daSavedState
-    if (Test-Path -LiteralPath $daSuiteRoot) { Remove-Item -LiteralPath $daSuiteRoot -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $daSuiteRoot) { Remove-FmsFileDoItem -Path $daSuiteRoot -Permanent -IgnoreErrors }
 }
 
 Write-Host "da-access.tests: $(if ($script:daFailed.Count) { 'FAIL' } else { 'PASS' }) (run=$($script:daPassed + $script:daFailed.Count) skipped=0)"

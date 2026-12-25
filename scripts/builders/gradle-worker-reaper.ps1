@@ -27,7 +27,7 @@
 # every consumer's whole scope - a side effect none of them asked for. Same reasoning as
 # gradle-run-verdict.ps1 and build-output-holder.ps1 next to it.
 
-if (-not (Get-Command Get-FileDoProcesses -ErrorAction SilentlyContinue)) {
+if (-not (Get-Command Get-FmsFileDoProcesses -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 }
 
@@ -53,7 +53,7 @@ function Get-GradleWorkerIds {
     $candidates = $Processes
     if ($null -eq $candidates) {
         try {
-            $candidates = @(Get-FileDoProcesses -Name 'java.exe' -Details)
+            $candidates = @(Get-FmsFileDoProcesses -Name 'java.exe' -Details)
         }
         catch {
             # Losing the process table is not a verdict about the build. The caller is in a finally

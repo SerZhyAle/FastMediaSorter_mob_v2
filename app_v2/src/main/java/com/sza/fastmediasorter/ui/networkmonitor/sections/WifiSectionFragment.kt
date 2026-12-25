@@ -22,6 +22,7 @@ import com.sza.fastmediasorter.ui.networkmonitor.helpers.startSystemSurfaceFor
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.toReasonRes
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import java.text.NumberFormat
 
 /**
  * S1433: the Wi-Fi subscreen - the radio switch, the connected network, the active link and the RSSI chart.
@@ -167,7 +168,9 @@ class WifiSectionFragment : Fragment() {
             return
         }
         boundNameReason = reason
-        if (!permissionManager.bind(binding.wifiNetworkValue, reason)) {
+        if (permissionManager.bind(binding.wifiNetworkValue, reason)) {
+            binding.wifiNetworkValue.minHeight = resources.getDimensionPixelSize(R.dimen.list_item_height)
+        } else {
             clearNameRowAction()
             binding.wifiNetworkValue.setText(reason.toReasonRes())
         }
@@ -182,6 +185,8 @@ class WifiSectionFragment : Fragment() {
     private fun clearNameRowAction() {
         binding.wifiNetworkValue.setOnClickListener(null)
         binding.wifiNetworkValue.isClickable = false
+        // The touch-target height belongs to the action only; on a plain value it reads as a blank gap.
+        binding.wifiNetworkValue.minHeight = 0
     }
 
     private fun renderLink(link: ViewNetworkMonitorLinkDetailsBinding, state: WifiSectionUiState) {
@@ -198,7 +203,12 @@ class WifiSectionFragment : Fragment() {
                 R.string.network_monitor_route_absent
             }
         )
-        link.linkProxyValue.text = active?.proxy ?: unknown()
+        // No proxy on a live link is an answer, not a missing reading.
+        link.linkProxyValue.text = when {
+            active == null -> unknown()
+            active.proxy.isNullOrBlank() -> getString(R.string.network_monitor_value_not_set)
+            else -> active.proxy
+        }
         link.linkBandwidthDownValue.text = bandwidthText(state.downstreamKbps, state.upstreamKbps)
         link.linkBandwidthUpValue.text = bandwidthText(state.upstreamKbps, state.downstreamKbps)
     }
@@ -214,8 +224,14 @@ class WifiSectionFragment : Fragment() {
         if (value == null || other == null) {
             return unknown()
         }
-        return getString(R.string.network_monitor_value_kbps, value)
+        val megabits = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }
+            .format(value / KBPS_PER_MBPS)
+        return getString(R.string.network_monitor_value_mbps_decimal, megabits)
     }
 
     private fun unknown(): String = getString(R.string.network_monitor_value_unknown)
+
+    private companion object {
+        const val KBPS_PER_MBPS = 1000.0
+    }
 }

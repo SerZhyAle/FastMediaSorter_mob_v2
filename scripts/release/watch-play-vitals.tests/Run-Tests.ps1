@@ -43,6 +43,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pyScript = Join-Path $repoRoot 'scripts/release/read-play-vitals.py'
 $readerPs1 = Join-Path $repoRoot 'scripts/release/read-play-vitals.ps1'
@@ -87,7 +89,7 @@ spec.loader.exec_module(m)
         $out = & $venvPython $tmp 2>&1
         $code = $LASTEXITCODE
     } finally {
-        Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $tmp -Permanent -IgnoreErrors
     }
     if ($code -ne 0) { throw "python snippet failed ($code): $($out -join ' | ')" }
     return ($out -join "`n") | ConvertFrom-Json
@@ -367,7 +369,7 @@ function New-DocRoot([string] $Name) {
     foreach ($rel in @($stateRel, $thresholdRel)) {
         $target = Join-Path $root $rel
         $null = New-Item -ItemType Directory -Force -Path (Split-Path $target)
-        Copy-Item -LiteralPath (Join-Path $repoRoot $rel) -Destination $target
+        Copy-FmsFileDoItem -Source (Join-Path $repoRoot $rel) -Destination $target -Replace -Permanent
     }
     return $root
 }
@@ -430,17 +432,17 @@ try {
     Set-FreshMetric $changed 'crashRate' 'overall' 'userPerceivedCrashRate28dUserWeighted' 0.006
     $changedSnap = Join-Path $sandboxRoot 'snapshot-changed.json'
     Set-Content -LiteralPath $changedSnap -Value ($changed | ConvertTo-Json -Depth 20) -Encoding utf8NoBOM
-    $hashBefore = (Get-FileHash -LiteralPath (Join-Path $root $stateRel)).Hash
+    $hashBefore = (Get-FmsFileDoHash -Path (Join-Path $root $stateRel) -Upper)
     $code = Invoke-Watch @('-DocRoot', $root, '-SnapshotPath', $changedSnap, '-Check')
     Assert-That 'W4 a changed snapshot under -Check exits 1 and writes nothing' `
-        ($code -eq 1 -and (Get-FileHash -LiteralPath (Join-Path $root $stateRel)).Hash -eq $hashBefore) "exit=$code"
+        ($code -eq 1 -and (Get-FmsFileDoHash -Path (Join-Path $root $stateRel) -Upper) -eq $hashBefore) "exit=$code"
 
     $root = New-DocRoot 'w5'
-    $hashes = @{}; foreach ($rel in @($stateRel, $thresholdRel)) { $hashes[$rel] = (Get-FileHash -LiteralPath (Join-Path $root $rel)).Hash }
+    $hashes = @{}; foreach ($rel in @($stateRel, $thresholdRel)) { $hashes[$rel] = (Get-FmsFileDoHash -Path (Join-Path $root $rel) -Upper) }
     $code = Invoke-Watch @('-DocRoot', $root, '-Fixture', $rawDisabled, '-NoFile')
     Assert-That 'W5 a failed read exits 2 and leaves both documents byte-identical' `
-        ($code -eq 2 -and (Get-FileHash -LiteralPath (Join-Path $root $stateRel)).Hash -eq $hashes[$stateRel] -and
-         (Get-FileHash -LiteralPath (Join-Path $root $thresholdRel)).Hash -eq $hashes[$thresholdRel]) "exit=$code"
+        ($code -eq 2 -and (Get-FmsFileDoHash -Path (Join-Path $root $stateRel) -Upper) -eq $hashes[$stateRel] -and
+         (Get-FmsFileDoHash -Path (Join-Path $root $thresholdRel) -Upper) -eq $hashes[$thresholdRel]) "exit=$code"
 
     $root = New-DocRoot 'w6'
     $crlfPath = Join-Path $root $thresholdRel
@@ -455,10 +457,10 @@ try {
     $statePath = Join-Path $root $stateRel
     $broken = (Get-Content -LiteralPath $statePath -Raw).Replace($stateMarkers[1], '')
     [IO.File]::WriteAllText($statePath, $broken, [Text.UTF8Encoding]::new($false))
-    $thresholdHash = (Get-FileHash -LiteralPath (Join-Path $root $thresholdRel)).Hash
+    $thresholdHash = (Get-FmsFileDoHash -Path (Join-Path $root $thresholdRel) -Upper)
     $code = Invoke-Watch @('-DocRoot', $root, '-SnapshotPath', $greenSnap, '-NoFile')
     Assert-That 'W7 a document missing its end marker exits 2 and the other document is not written either' `
-        ($code -eq 2 -and (Get-FileHash -LiteralPath (Join-Path $root $thresholdRel)).Hash -eq $thresholdHash) "exit=$code"
+        ($code -eq 2 -and (Get-FmsFileDoHash -Path (Join-Path $root $thresholdRel) -Upper) -eq $thresholdHash) "exit=$code"
 
     $root = New-DocRoot 'w8'
     $logDir = Join-Path $sandboxRoot 'logs'
@@ -466,9 +468,9 @@ try {
     $marker = if (Test-Path -LiteralPath (Join-Path $logDir 'last-exit.json')) { Get-Content -LiteralPath (Join-Path $logDir 'last-exit.json') -Raw | ConvertFrom-Json } else { $null }
     Assert-That 'W8 -LogDir leaves a transcript and last-exit.json with the exit code and verdict' `
         ($code -eq 0 -and $null -ne $marker -and $marker.exitCode -eq 0 -and $marker.verdict -eq 'green' -and
-         @(Get-ChildItem -LiteralPath $logDir -Filter 'run-*.log').Count -eq 1) "exit=$code marker=$($marker | ConvertTo-Json -Compress)"
+         @(Get-FmsFileDoChildItem -LiteralPath $logDir -Filter 'run-*.log' -File).Count -eq 1) "exit=$code marker=$($marker | ConvertTo-Json -Compress)"
 } finally {
-    Remove-Item -LiteralPath $sandboxRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandboxRoot -Permanent -IgnoreErrors
 }
 
 Write-Host 'watch-play-vitals.tests - filing'
@@ -513,14 +515,14 @@ try {
     foreach ($dir in @('scripts/spec_catalog', 'scripts/utils', 'PLAN', '.claude/templates', 'docs', 'dev')) {
         $null = New-Item -ItemType Directory -Force -Path (Join-Path $sb $dir)
     }
-    Copy-Item -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Destination $sb
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination $sb -Replace -Permanent
     foreach ($cli in @('next-id', 'insert', 'select', 'search')) {
-        Copy-Item -LiteralPath (Join-Path $repoRoot "scripts/spec_catalog/$cli.ps1") -Destination (Join-Path $sb 'scripts/spec_catalog')
+        Copy-FmsFileDoItem -Source (Join-Path $repoRoot "scripts/spec_catalog/$cli.ps1") -Destination (Join-Path $sb 'scripts/spec_catalog') -Replace -Permanent
     }
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/utils/project-paths.ps1') -Destination (Join-Path $sb 'scripts/utils')
-    Copy-Item -LiteralPath (Join-Path $repoRoot '.claude/templates/strategic-spec.md') -Destination (Join-Path $sb '.claude/templates')
-    Copy-Item -LiteralPath (Join-Path $repoRoot $stateRel) -Destination (Join-Path $sb 'docs')
-    Copy-Item -LiteralPath (Join-Path $repoRoot $thresholdRel) -Destination (Join-Path $sb 'dev')
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/project-paths.ps1') -Destination (Join-Path $sb 'scripts/utils') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.claude/templates/strategic-spec.md') -Destination (Join-Path $sb '.claude/templates') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot $stateRel) -Destination (Join-Path $sb 'docs') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot $thresholdRel) -Destination (Join-Path $sb 'dev') -Replace -Permanent
     Set-Content -LiteralPath (Join-Path $sb 'PLAN/spec-catalog.jsonl') -Value $null -NoNewline
     foreach ($plan in @('RELEASE_QUEUE.md')) {
         $header = @(Get-Content -LiteralPath (Join-Path $repoRoot "PLAN/$plan") -TotalCount 8)
@@ -579,7 +581,7 @@ try {
             ($code -eq 0 -and $spec3 -eq $spec2 -and @(Get-Content -LiteralPath $sbCatalog | Where-Object { $_.Trim() }).Count -eq 1) "exit=$code"
     }
 } finally {
-    Remove-Item -LiteralPath $sb -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sb -Permanent -IgnoreErrors
 }
 Assert-That 'F10 the real catalog was not written by the suite' (@(Get-Content -LiteralPath $realCatalog).Count -eq $realCatalogLines) "before=$realCatalogLines"
 
@@ -589,7 +591,7 @@ Write-Host 'watch-play-vitals.tests - cluster registry'
 # real docs/play-vitals-cluster-registry.jsonl is never opened for writing by the suite.
 . (Join-Path $repoRoot 'scripts/release/lib/play-vitals-cluster-registry.ps1')
 $realRegistry = Join-Path $repoRoot 'docs/play-vitals-cluster-registry.jsonl'
-$realRegistryHash = if (Test-Path -LiteralPath $realRegistry) { (Get-FileHash -LiteralPath $realRegistry).Hash } else { '' }
+$realRegistryHash = if (Test-Path -LiteralPath $realRegistry) { (Get-FmsFileDoHash -Path $realRegistry -Upper) } else { '' }
 $registryRoot = Join-Path $repoRoot ("temp/scratch/watch-play-vitals-tests/registry-{0}" -f [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Force -Path (Join-Path $registryRoot 'docs')
 try {
@@ -662,9 +664,9 @@ try {
     Assert-That 'FD5 an open ticket still takes its evidence line - append is never downgraded' `
         ($plan[0].Action -eq 'append' -and $plan[0].RecordId -eq 'S9004') "action=$($plan[0].Action)"
 } finally {
-    Remove-Item -LiteralPath $registryRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $registryRoot -Permanent -IgnoreErrors
 }
-$realRegistryAfter = if (Test-Path -LiteralPath $realRegistry) { (Get-FileHash -LiteralPath $realRegistry).Hash } else { '' }
+$realRegistryAfter = if (Test-Path -LiteralPath $realRegistry) { (Get-FmsFileDoHash -Path $realRegistry -Upper) } else { '' }
 Assert-That 'CR6 the real cluster registry was not written by the suite' ($realRegistryAfter -eq $realRegistryHash) "before=$realRegistryHash after=$realRegistryAfter"
 
 Write-Host 'watch-play-vitals.tests - scheduler'

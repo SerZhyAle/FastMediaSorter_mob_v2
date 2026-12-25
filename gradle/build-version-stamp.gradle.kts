@@ -33,9 +33,14 @@ abstract class BuildClockValueSource : ValueSource<String, ValueSourceParameters
 //   versionName      Y.YM.MDDH.Hmm
 //   app versionCode  yyMMddHH * 10 + floor(minute / 10)     - last digit 0..5, 9 digits
 //   wear versionCode yyMMddHH * 10 + 6 + floor(minute / 15) - last digit 6..9, 9 digits
-// The two differ by a PARTITION of the last digit, not by an arithmetic relation between them
+//   older-device versionCode yyMMddHH                       - the app code without its last digit, 8 digits
+// The first two differ by a PARTITION of the last digit, not by an arithmetic relation between them
 // (S2721): the phone owns 0..5 and the watch owns 6..9, so neither has to know the other's code to
 // stay clear of it - which is what the watch's independent release cadence requires.
+// The older-device code (PACKAGE-VERSIONING section 14) differs by MAGNITUDE: Google Play serves the
+// highest versionCode a device can run, so the reduced build must rank below every 9-digit phone code
+// or an Android 8+ device would be offered it. Eight digits stay below nine through year 99. It owns
+// one slot an hour, and the 8-digit range already used by old watch builds ends at 26082501.
 fun stampedVersionName(raw: String): String {
     val yy = raw.substring(0, 2)
     val mon = raw.substring(2, 4)
@@ -49,6 +54,10 @@ fun stampedAppVersionCode(raw: String): Int = raw.substring(0, 9).toInt()
 
 fun stampedWearVersionCode(raw: String): Int =
     raw.substring(0, 8).toInt() * 10 + 6 + raw.substring(8, 10).toInt() / 15
+
+// The older-device map, stated once. app_v2 divides whichever phone code it resolved - passed pin, stamp
+// or sentinel - so a pinned release and an unpinned build derive the same relation from one instant.
+extra["fmsOlderDeviceVersionCodeDivisor"] = 10
 
 // startParameter.taskNames is a flat list of everything after the options - it carries task
 // OPTIONS and their VALUES too, not only task names. `--tests "*ApkInstallFailureTest*"` therefore

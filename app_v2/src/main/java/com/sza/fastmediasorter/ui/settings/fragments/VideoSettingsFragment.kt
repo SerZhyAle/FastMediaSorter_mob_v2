@@ -11,12 +11,14 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.FragmentSettingsVideoBinding
+import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.ui.settings.exitAllFilesForManualSupportToggle
 import com.sza.fastmediasorter.ui.settings.helpers.DefaultPlayerHelper
 import com.sza.fastmediasorter.ui.settings.helpers.DestinationLabelResolver
 import com.sza.fastmediasorter.ui.settings.helpers.LocalFolderDestinationPickerManager
 import com.sza.fastmediasorter.ui.settings.helpers.LocalFolderReceiver
+import com.sza.fastmediasorter.ui.settings.helpers.SizeLimitInputManager
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 
 @android.annotation.SuppressLint("SetTextI18n")
@@ -26,6 +28,7 @@ class VideoSettingsFragment : BaseSettingsFragment() {
     private val binding get() = _binding!!
 
     private val viewModel: SettingsViewModel by activityViewModels()
+    private var sizeLimitInputManager: SizeLimitInputManager? = null
 
     private val localFolderDestinationPickerManager by lazy {
         LocalFolderDestinationPickerManager(this, viewModel, localFolderDestinationPickerLauncher)
@@ -83,28 +86,31 @@ class VideoSettingsFragment : BaseSettingsFragment() {
             viewModel.updateSettings { it.copy(openVideoInFullscreen = isChecked) }
         }
 
-        // Video size limits
-        binding.etVideoSizeMin.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) {
-                if (!isUpdatingFromSettings && !s.isNullOrBlank()) {
-                    val minKb = s.toString().toLongOrNull() ?: 0L
-                    viewModel.updateSettings { it.copy(videoSizeMin = minKb * KB_TO_BYTES) }
+        // Video size limits: commit on focus loss / IME Done / pause instead of every keystroke (FMSAND-5797).
+        val defaults = AppSettings()
+        sizeLimitInputManager = SizeLimitInputManager(
+            views = SizeLimitInputManager.Views(
+                minLayout = binding.tilVideoSizeMin,
+                minInput = binding.etVideoSizeMin,
+                maxLayout = binding.tilVideoSizeMax,
+                maxInput = binding.etVideoSizeMax,
+            ),
+            config = SizeLimitInputManager.Config(
+                unitBytes = KB_TO_BYTES,
+                defaultMinBytes = defaults.videoSizeMin,
+                defaultMaxBytes = defaults.videoSizeMax,
+            ),
+            isUpdatingFromSettings = { isUpdatingFromSettings },
+            currentLimitsBytes = {
+                val current = viewModel.settings.value
+                current.videoSizeMin to current.videoSizeMax
+            },
+            onCommitBytes = { minBytes, maxBytes ->
+                viewModel.updateSettings {
+                    it.copy(videoSizeMin = minBytes, videoSizeMax = maxBytes)
                 }
-            }
-        })
-
-        binding.etVideoSizeMax.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) {
-                if (!isUpdatingFromSettings && !s.isNullOrBlank()) {
-                    val maxKb = s.toString().toLongOrNull() ?: 0L
-                    viewModel.updateSettings { it.copy(videoSizeMax = maxKb * KB_TO_BYTES) }
-                }
-            }
-        })
+            },
+        ).also { it.attach() }
 
         // Free-standing help icon next to "Video size limit" label - not part of a switch row,
         // kept as standalone ImageButton with TooltipDialog wiring.
@@ -119,6 +125,11 @@ class VideoSettingsFragment : BaseSettingsFragment() {
         setupDefaultPlayerButton()
         setupSnapshotResourcePicker()
         setupPlayerExtras()
+    }
+
+    override fun onPause() {
+        sizeLimitInputManager?.commitPending()
+        super.onPause()
     }
 
     override fun onResume() {
@@ -200,15 +211,7 @@ class VideoSettingsFragment : BaseSettingsFragment() {
                 // S0820: launch straight into fullscreen when a video is opened from Browse
                 setSwitchChecked(binding.rowOpenVideoInFullscreen, settings.openVideoInFullscreen)
 
-                val minKb = settings.videoSizeMin / KB_TO_BYTES
-                val maxKb = settings.videoSizeMax / KB_TO_BYTES
-
-                if (binding.etVideoSizeMin.text.toString() != minKb.toString()) {
-                    binding.etVideoSizeMin.setText(getString(com.sza.fastmediasorter.R.string.string_format, minKb.toString()))
-                }
-                if (binding.etVideoSizeMax.text.toString() != maxKb.toString()) {
-                    binding.etVideoSizeMax.setText(getString(com.sza.fastmediasorter.R.string.string_format, maxKb.toString()))
-                }
+                sizeLimitInputManager?.render(settings.videoSizeMin, settings.videoSizeMax)
 
                 // Video snapshot resource: show name or "not selected" hint. S2781: clearing lives in the
                 // picker dialog's own Clear action, matching the four capture-destination selectors.
@@ -234,6 +237,8 @@ class VideoSettingsFragment : BaseSettingsFragment() {
     }
 
     override fun onDestroyView() {
+        sizeLimitInputManager?.detach()
+        sizeLimitInputManager = null
         super.onDestroyView()
         _binding = null
     }

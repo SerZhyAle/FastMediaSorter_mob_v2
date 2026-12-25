@@ -49,6 +49,8 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = 'docs-external-links'; files = 'docs/content/recipes/*.md,documentation/**/*.html' })
 
@@ -76,11 +78,11 @@ function Get-RelativePath([string]$full) {
     return $full.Substring($RepoRoot.Length).TrimStart('\', '/').Replace('\', '/')
 }
 
-foreach ($md in Get-ChildItem -LiteralPath $recipeRoot -Filter *.md -File) {
+foreach ($md in Get-FmsFileDoChildItem -LiteralPath $recipeRoot -Filter *.md -File) {
     $text = Get-Content -LiteralPath $md.FullName -Raw -Encoding utf8
     foreach ($m in [regex]::Matches($text, 'https?://[^\s\)\]"''<>]+')) { Add-Link $m.Value (Get-RelativePath $md.FullName) }
 }
-foreach ($page in Get-ChildItem -LiteralPath $pageRoot -Recurse -Filter *.html -File) {
+foreach ($page in Get-FmsFileDoChildItem -LiteralPath $pageRoot -Recurse -Filter *.html -File) {
     $text = Get-Content -LiteralPath $page.FullName -Raw -Encoding utf8
     foreach ($m in [regex]::Matches($text, '<a\s[^>]*href="(https?://[^"]+)"')) {
         Add-Link ([System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value)) (Get-RelativePath $page.FullName)

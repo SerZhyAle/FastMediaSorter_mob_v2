@@ -145,7 +145,7 @@ class StreamInfoDialog(
      * rows, each unanswered field reading "not reported" (ADR-5).
      */
     private fun renderMeasured(measured: StreamMeasuredFormats) {
-        val group = formatter.measuredGroup(measured)
+        val group = formatter.measuredGroup(measured, entity?.mediaKind)
         val nothingReported = group.properties.all { it.value == StreamInfoValue.Unavailable }
         if (nothingReported) {
             binding.streamInfoMeasuredState.setText(R.string.stream_info_state_unavailable)

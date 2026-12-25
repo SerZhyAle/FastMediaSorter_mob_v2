@@ -50,6 +50,13 @@ class DiagnosticXrRenderThread(
 
     @Volatile private var exitSignalled: Boolean = false
 
+    /**
+     * True once the session is over for a reason of its own. The native side ends the frame loop on
+     * A/X without calling [requestExit], so the return of the loop counts as well.
+     */
+    @Volatile var isEnding: Boolean = false
+        private set
+
     /** S0283 Phase 03: current stereo parallax shift in normalized units (0.0 .. 1.0). */
     @Volatile private var pendingParallaxShift: Float = 0.0f
 
@@ -108,6 +115,7 @@ class DiagnosticXrRenderThread(
         } catch (t: Throwable) {
             Timber.e(t, "DiagnosticXrRenderThread: unhandled exception in render loop")
         } finally {
+            isEnding = true
             runCatching { runtime.shutdown() }
             onExitDelivered()
         }
@@ -117,6 +125,7 @@ class DiagnosticXrRenderThread(
     fun requestExit() {
         if (exitSignalled) return
         exitSignalled = true
+        isEnding = true
         runtime.requestExit()
     }
 }

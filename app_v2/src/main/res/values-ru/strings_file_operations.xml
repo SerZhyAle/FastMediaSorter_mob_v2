@@ -160,4 +160,20 @@
     <string name="addresource_connection_auth_failed">Сервер не принял вход. Проверьте имя пользователя и пароль или ключ.</string>
     <string name="addresource_connection_unreachable">Сервер недоступен. Проверьте адрес и порт и убедитесь, что сервер включён.</string>
     <string name="addresource_connection_host_not_found">Сервер с таким именем не найден. Проверьте, правильно ли написан адрес.</string>
+    <string name="file_info_type_image">Изображение</string>
+    <string name="file_info_type_video">Видео</string>
+    <string name="file_info_type_audio">Аудио</string>
+    <string name="file_info_type_text">Текст</string>
+    <string name="file_info_type_archive">Архив</string>
+    <string name="file_info_type_disk_image">Образ диска</string>
+    <string name="file_info_type_binary">Другой файл</string>
+    <string name="file_info_type_office">Офисный документ</string>
+    <string name="file_info_type_program">Программа</string>
+    <string name="addresource_connection_refused">Сервер отклонил подключение. Проверьте номер порта и убедитесь, что на сервере запущена служба доступа к файлам.</string>
+    <string name="sftp_test_success_password">Подключение SFTP к %1$s:%2$d установлено. Вход по паролю.</string>
+    <string name="sftp_test_success_key">Подключение SFTP к %1$s:%2$d установлено. Вход по закрытому ключу.</string>
+    <string name="ftp_test_success">Подключение FTP к %1$s:%2$d установлено (пассивный режим).</string>
+    <string name="import_fav_preview_new">Будет добавлено новых: %1$d</string>
+    <string name="import_fav_preview_existing">Уже в избранном: %1$d</string>
+    <string name="import_fav_preview_more">И ещё: %1$d</string>
 </resources>

@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.wear.data.exchange.WearExchangeControlStreams
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEntry
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeLiveStream
 import com.sza.fastmediasorter.wear.domain.model.WearExchangeMessage
+import com.sza.fastmediasorter.wear.domain.usecase.WearMarksSwitchUseCase
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +56,12 @@ class WearExchangeServersViewModelTest {
             every { failures } returns failuresFlow
         }
 
-        val viewModel = WearExchangeServersViewModel(accounts, streams)
+        val marks = mockk<WearMarksSwitchUseCase> {
+            every { failures } returns MutableStateFlow(emptyMap())
+            every { reports } returns MutableStateFlow(emptyMap())
+        }
+
+        val viewModel = WearExchangeServersViewModel(accounts, streams, marks)
         val job = launch { viewModel.rows.collect() }
         runCurrent()
 

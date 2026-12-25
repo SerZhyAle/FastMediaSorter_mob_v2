@@ -41,6 +41,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 function Write-FailLine([string] $m) { Write-Error $m -ErrorAction Continue }
 
 # scripts/quality -> scripts -> repo root
@@ -85,7 +87,7 @@ function Resolve-Readelf {
         }
     }
     if ($sdk -and (Test-Path (Join-Path $sdk 'ndk'))) {
-        $hit = Get-ChildItem (Join-Path $sdk 'ndk') -Directory -ErrorAction SilentlyContinue |
+        $hit = Get-FmsFileDoChildItem (Join-Path $sdk 'ndk') -Directory -ErrorAction SilentlyContinue |
             Sort-Object Name -Descending |
             ForEach-Object { Join-Path $_.FullName 'toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-readelf.exe' } |
             Where-Object { Test-Path $_ } |
@@ -111,7 +113,7 @@ $abiRegex = '[\\/](arm64-v8a|x86_64)[\\/]'
 $seen = @{}
 $unique = @()
 foreach ($root in $roots) {
-    $found = Get-ChildItem -Path $root -Recurse -Filter *.so -File -ErrorAction SilentlyContinue
+    $found = Get-FmsFileDoChildItem -Path $root -Recurse -Filter *.so -File -ErrorAction SilentlyContinue
     foreach ($f in $found) {
         if ($f.FullName -notmatch $abiRegex) { continue }
         $abi = $Matches[1]

@@ -1,7 +1,11 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
@@ -68,7 +72,6 @@ class PlayerControlsSetupManager(
         setupSearchControls()
         setupDocumentFullscreenExitButton()
         setupExoPlayerControls()
-        setupTouchZonesHelpButton()
         applyBigButtonsModeToPlaybackRow()
     }
 
@@ -518,7 +521,7 @@ class PlayerControlsSetupManager(
     fun setupDocumentFullscreenExitButton() {
         // S4305: the button floats over the edge-to-edge media area, which starts at window y=0 once the
         // command panel (the only status-bar padding carrier) is hidden.
-        safeViews.btnDocumentFullscreenExit.applyTopSystemBarInsetMargin()
+        safeViews.btnDocumentFullscreenExit.applyTopSystemBarInsetMargin(reserveHiddenSideBars = true)
         safeViews.btnDocumentFullscreenExit.setOnClickListener {
             UserActionLogger.logButtonClick("DocumentFullscreenExit", "PlayerActivity")
             if (!viewModel.state.value.showCommandPanel) {
@@ -535,7 +538,7 @@ class PlayerControlsSetupManager(
      * updater runs on every state change, so without the gate it re-shows what the PiP manager hid.
      */
     fun updateDocumentFullscreenExitButtonVisibility() {
-        if (activity.pipManager?.isInPipMode == true) {
+        if (activity.isInPipModeNow()) {
             safeViews.btnDocumentFullscreenExit.visibility = android.view.View.GONE
             return
         }
@@ -553,21 +556,6 @@ class PlayerControlsSetupManager(
         val shouldBeVisible = isFullscreen && isFullscreenExitEligible && (!isVideo || isVideoControllerVisible)
         safeViews.btnDocumentFullscreenExit.visibility =
             if (shouldBeVisible) android.view.View.VISIBLE else android.view.View.GONE
-    }
-
-    /**
-     * Setup Touch Zones Help button (?).
-     * Shown in fullscreen + touch zones enabled + IMAGE/GIF.
-     * Tapping it re-displays the audio touch zones overlay (first-run hint layout).
-     */
-    fun setupTouchZonesHelpButton() {
-        // S4910: floats over the edge-to-edge media area, which starts at window y=0 once the
-        // command panel is hidden - without the inset the button sits inside the visible status bar.
-        binding.btnTouchZonesHelp?.applyTopSystemBarInsetMargin()
-        binding.btnTouchZonesHelp?.setOnClickListener {
-            UserActionLogger.logButtonClick("TouchZonesHelp", "PlayerActivity")
-            activity.showTouchZonesHelpOverlay()
-        }
     }
 
     /**
@@ -625,6 +613,8 @@ class PlayerControlsSetupManager(
             Timber.d("TopCommandPanel: Requested apply insets in setupToolbar() [posted]")
         }
 
+        setupCountdownInsets()
+
         // Apply WindowInsets to bottomPanelsContainer
         safeViews.bottomPanelsContainer.let { container ->
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
@@ -643,6 +633,39 @@ class PlayerControlsSetupManager(
                 insets
             }
         }
+    }
+
+    private fun setupCountdownInsets() {
+        // Keep tvCountdown clear of status bar and display cutout when topCommandPanel is hidden,
+        // without double-padding when topCommandPanel is visible above it.
+        val countdownBaseMargin = activity.resources.getDimensionPixelSize(
+            R.dimen.activity_player_unified_tvCountdown_layout_margin
+        )
+        ViewCompat.setOnApplyWindowInsetsListener(safeViews.tvCountdown) { view, insets ->
+            val topInset = if (binding.topCommandPanel.isVisible) {
+                0
+            } else {
+                val statusTop = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars()).top
+                val cutoutTop = insets.getInsets(WindowInsetsCompat.Type.displayCutout()).top
+                maxOf(statusTop, cutoutTop)
+            }
+            val rightInset = maxOf(
+                insets.getInsets(WindowInsetsCompat.Type.systemBars()).right,
+                insets.getInsets(WindowInsetsCompat.Type.displayCutout()).right
+            )
+            val params = view.layoutParams as? ViewGroup.MarginLayoutParams
+            if (params != null) {
+                val targetTop = countdownBaseMargin + topInset
+                val targetEnd = countdownBaseMargin + rightInset
+                if (params.topMargin != targetTop || params.marginEnd != targetEnd) {
+                    params.topMargin = targetTop
+                    params.marginEnd = targetEnd
+                    view.layoutParams = params
+                }
+            }
+            insets
+        }
+        safeViews.tvCountdown.post { ViewCompat.requestApplyInsets(safeViews.tvCountdown) }
     }
 
     private companion object {

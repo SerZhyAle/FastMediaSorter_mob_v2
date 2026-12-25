@@ -18,6 +18,8 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path $PSScriptRoot '..\run-ci-parity.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Host "run-ci-parity tests: script under test missing: $script" -ForegroundColor Yellow
@@ -47,7 +49,7 @@ function New-Step([string] $Name, [int] $Code) {
 
 function Get-RunLogText {
     $dir = Join-Path $sandbox 'temp/metrics/ci-parity-runs'
-    $latest = Get-ChildItem -LiteralPath $dir -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1
+    $latest = Get-FmsFileDoChildItem -LiteralPath $dir -Filter '*.log' -ErrorAction SilentlyContinue -File | Sort-Object LastWriteTime | Select-Object -Last 1
     if ($latest) { return Get-Content -LiteralPath $latest.FullName -Raw }
     return ''
 }
@@ -84,7 +86,7 @@ try {
     $missingPlan = (& pwsh -NoProfile -File $script -RepoRoot $sandbox -PlanPath (Join-Path $sandbox 'absent.json') 2>&1 | Out-String)
     Assert-Case 'an unreadable plan gives 2' ($LASTEXITCODE -eq 2) $missingPlan
 } finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 if ($failures.Count -gt 0) {

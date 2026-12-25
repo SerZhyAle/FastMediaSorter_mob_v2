@@ -50,6 +50,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $cli = Join-Path $repoRoot 'scripts/utils/agent-chat.ps1'
@@ -289,7 +291,7 @@ try {
         Start-Sleep -Milliseconds 15
     }
     [void](Invoke-AgentChatSweep)
-    $remaining = @(Get-ChildItem -LiteralPath $progressDir -Filter '*.json' | Where-Object { $_.Name -match '_note_' -and $_.Name -notmatch '_ghost_' })
+    $remaining = @(Get-FmsFileDoChildItem -LiteralPath $progressDir -Filter '*.json' -File | Where-Object { $_.Name -match '_note_' -and $_.Name -notmatch '_ghost_' })
     $newestKept = Test-Path -LiteralPath $noted[-1]
     $oldestGone = -not (Test-Path -LiteralPath $noted[0])
     Assert-That 'progress cap 3 keeps three, the newest among them, the oldest gone' ($remaining.Count -le 3 -and $newestKept -and $oldestGone) "remaining=$($remaining.Count) newestKept=$newestKept oldestGone=$oldestGone"
@@ -318,7 +320,7 @@ try {
 finally {
     Remove-Item Env:FMS_AGENT_CHAT_ROOT -ErrorAction SilentlyContinue
     Remove-Item Env:FMS_AGENT_CHAT_CAP_PROGRESS -ErrorAction SilentlyContinue
-    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $root) { Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors }
 }
 
 Write-Host "agent-chat tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

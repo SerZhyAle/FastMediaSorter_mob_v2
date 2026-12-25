@@ -76,6 +76,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $resRoot = Join-Path $repoRoot 'app_v2/src/main/res'
 $baselineFile = Join-Path $PSScriptRoot 'focus-highlight-baseline.txt'
@@ -298,12 +300,12 @@ if (-not (Test-Path -LiteralPath $resRoot)) {
 # Every layout directory, not the two phone ones: a qualifier-specific copy of a screen is exactly
 # where a D-pad or keyboard is most likely (Rule 16), so it is the last place to leave unscanned.
 # Globbed rather than enumerated so a new qualifier is covered the day it appears (S1935).
-$layoutDirs = Get-ChildItem -LiteralPath $resRoot -Directory -Filter 'layout*' | Select-Object -ExpandProperty FullName | Sort-Object
+$layoutDirs = Get-FmsFileDoChildItem -LiteralPath $resRoot -Directory -Filter 'layout*' | Select-Object -ExpandProperty FullName | Sort-Object
 
 $current = 0
 $hits = [System.Collections.Generic.List[string]]::new()
 $materialCardForegroundHits = [System.Collections.Generic.List[string]]::new()
-$allResourceXml = Get-ChildItem -LiteralPath (Join-Path $repoRoot 'app_v2/src') -Recurse -File -Filter '*.xml'
+$allResourceXml = Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'app_v2/src') -Recurse -File -Filter '*.xml'
 foreach ($resourceXml in $allResourceXml) {
     $resourceText = Get-Content -LiteralPath $resourceXml.FullName -Raw
     if ($null -eq $resourceText) { continue }
@@ -312,7 +314,7 @@ foreach ($resourceXml in $allResourceXml) {
     }
 }
 foreach ($dir in $layoutDirs) {
-    $files = Get-ChildItem -LiteralPath $dir -Recurse -File -Filter '*.xml' -ErrorAction SilentlyContinue
+    $files = Get-FmsFileDoChildItem -LiteralPath $dir -Recurse -File -Filter '*.xml' -ErrorAction SilentlyContinue
     foreach ($file in $files) {
         $text = Get-Content -LiteralPath $file.FullName -Raw
         if ($null -eq $text) { continue }

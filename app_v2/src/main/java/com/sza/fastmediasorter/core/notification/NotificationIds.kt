@@ -70,6 +70,9 @@ object NotificationIds {
     /** S5460: posted and removed at once to answer a foreground start of the bind-only wear listener. */
     const val WEAR_LISTENER_START_GUARD = 4216
 
+    /** FMSAND-5970: the newest file the watch sent here. One slot, so a newer file replaces it. */
+    const val WEAR_RECEIVED_FILE = 4217
+
     /** Foreground notification of the shared-link download worker. */
     const val LINK_DOWNLOAD_PROGRESS = 7100
 

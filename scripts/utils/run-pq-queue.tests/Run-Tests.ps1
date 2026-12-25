@@ -20,6 +20,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'run-pq-queue.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Error "script not found: $script" -ErrorAction Continue
@@ -71,7 +73,7 @@ function Get-RegisteredSpelling {
 
 function Invoke-Launcher {
     param([string[]] $LauncherArgs)
-    Remove-Item -LiteralPath $stubOut -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $stubOut -Permanent -IgnoreErrors
     $output = & $pwshExe -NoProfile -File $script @LauncherArgs 2>&1 | Out-String
     return [pscustomobject]@{ Code = $LASTEXITCODE; Output = $output; Stub = $(if (Test-Path -LiteralPath $stubOut) { (Get-Content -LiteralPath $stubOut -Raw).Trim() } else { $null }) }
 }
@@ -149,7 +151,7 @@ try {
     }
 
     Assert-Case 'Q7 a missing registry exits 2' {
-        Remove-Item -LiteralPath (Join-Path $portfolioDir 'repos.json') -Force
+        Remove-FmsFileDoItem -Path (Join-Path $portfolioDir 'repos.json') -Permanent
         $r = Invoke-Launcher @('-Drain')
         if ($r.Code -ne 2) { return "expected exit 2, got $($r.Code)" }
         if ($null -ne $r.Stub) { return 'the stub ran without a registry' }
@@ -157,7 +159,7 @@ try {
 }
 finally {
     foreach ($name in $saved.Keys) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 Write-Host "run-pq-queue tests: $(if ($failures -gt 0) { 'FAIL' } else { 'PASS' }) (run=$script:executed skipped=0)"

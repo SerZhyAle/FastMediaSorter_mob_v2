@@ -28,6 +28,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $lib = Join-Path (Split-Path -Parent $PSScriptRoot) 'lib/icon-tint-rule.ps1'
 if (-not (Test-Path -LiteralPath $lib)) {
     Write-Error "rule library not found: $lib" -ErrorAction Continue
@@ -72,7 +74,7 @@ try {
     Assert-Case 'C7 baked black fails' ($null -ne $r -and $r -match '#FF000000') "got '$r'"
 }
 finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 if ($failed) { Write-Host "icon-tint-rule tests: FAIL ($failed)"; exit 1 }

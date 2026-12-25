@@ -150,7 +150,7 @@
     <string name="welcome_networks_companion_button">Windows-App holen</string>
     <string name="welcome_networks_example_smb">Zum Beispiel: ein freigegebener Ordner auf einem Windows-PC, ein NAS wie Synology oder QNAP oder eine USB-Festplatte am Router.</string>
     <string name="welcome_networks_example_ftp">Zum Beispiel: ein Hosting-Konto über FTP, Ihr eigener Heimserver über SFTP oder eine Kamera, die Fotos in einen FTP-Ordner hochlädt.</string>
-    <string name="welcome_networks_example_cloud">Zum Beispiel: einmal bei Google Drive anmelden und das Foto-Backup wie jeden anderen Ordner durchsuchen.</string>
+    <string name="welcome_networks_example_cloud">Zum Beispiel: einmal bei OneDrive anmelden und das Foto-Backup wie jeden anderen Ordner durchsuchen.</string>
     <string name="welcome_default_player_details">Standard-App zu sein bedeutet: Eine Datei, die anderswo geöffnet wird - in der Galerie, im Messenger, im Dateimanager - landet hier statt im Systemplayer.</string>
     <string name="welcome_default_player_revert_note">Das ist nicht endgültig: Android speichert die Wahl in den eigenen Einstellungen und sie lässt sich jederzeit zurücknehmen.</string>
     <string name="welcome_role_file_manager">Dateimanager</string>

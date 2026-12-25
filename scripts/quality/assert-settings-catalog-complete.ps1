@@ -49,6 +49,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $searchDir = Join-Path $RepoRoot 'app_v2/src'
 $searchCatalogFile = Join-Path $RepoRoot 'app_v2/src/main/java/com/sza/fastmediasorter/ui/settings/search/SettingsSearchLayoutCatalog.kt'
 $docScopeCatalogFile = Join-Path $RepoRoot 'app_v2/src/main/java/com/sza/fastmediasorter/ui/settings/search/SettingsDocScopeCatalog.kt'
@@ -74,7 +76,7 @@ $excludedNames = @($exclusions.PSObject.Properties.Name)
 
 # --- Discover every layout with a real settings-row widget TAG (not a comment mention) --------
 $widgetTagPattern = '<[\w.]*\b(?:SettingsToggleRow|SettingsDropdownRow|SettingsInputRow|SettingsSelectionRow)\b'
-$layoutFiles = @(Get-ChildItem -Path $searchDir -Recurse -Filter '*.xml' -File |
+$layoutFiles = @(Get-FmsFileDoChildItem -Path $searchDir -Recurse -Filter '*.xml' -File |
     Where-Object { $_.DirectoryName -match '[\\/]res[\\/]layout' })
 $discovered = @($layoutFiles |
     Where-Object { (Get-Content $_.FullName -Raw) -match $widgetTagPattern } |

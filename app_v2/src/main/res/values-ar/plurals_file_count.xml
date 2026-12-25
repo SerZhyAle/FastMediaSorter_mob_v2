@@ -64,4 +64,12 @@
         <item quantity="many">تم حذف %1$d ملفًا.</item>
         <item quantity="other">تم حذف %1$d ملف.</item>
     </plurals>
+    <plurals name="msg_copy_success_count_plural">
+        <item quantity="zero">تم نسخ %1$d ملف إلى %2$s.</item>
+        <item quantity="one">تم نسخ %1$d ملف إلى %2$s.</item>
+        <item quantity="two">تم نسخ %1$d ملف إلى %2$s.</item>
+        <item quantity="few">تم نسخ %1$d ملف إلى %2$s.</item>
+        <item quantity="many">تم نسخ %1$d ملف إلى %2$s.</item>
+        <item quantity="other">تم نسخ %1$d ملف إلى %2$s.</item>
+    </plurals>
 </resources>

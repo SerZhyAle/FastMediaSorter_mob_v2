@@ -80,4 +80,8 @@
     <string name="media_exchange_portal_link">Medienaustausch zwischen Geräten</string>
     <string name="media_exchange_portal_open">Medienaustausch-Portal öffnen</string>
     <string name="broadcast_portal_help">So funktioniert das Übertragen zwischen Geräten</string>
+    <string name="drive_app_folder_info">In Google Drive sieht die App nur die Ordner und Dateien, die sie selbst erstellt hat. Erstellen Sie hier einen Ordner und kopieren Sie dann Ihre Dateien aus der App hinein.</string>
+    <string name="drive_app_folder_create">App-Ordner erstellen</string>
+    <string name="drive_app_folder_default_name">FastMediaSorter-Medien</string>
+    <string name="drive_app_folder_notice">Die App kann jetzt nur noch die Google-Drive-Ordner öffnen, die sie selbst erstellt hat, daher sieht dieser Ordner leer aus. Die App hat Ihre Dateien nicht gelöscht. Um Google Drive hier weiter zu nutzen, erstellen Sie einen App-Ordner und kopieren Sie Dateien hinein.</string>
 </resources>

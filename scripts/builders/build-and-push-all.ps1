@@ -34,7 +34,7 @@ Write-Host "This may take a while..." -ForegroundColor Yellow
 
 # Try to force-delete locked wear build directory (Windows file lock issue)
 Write-Host "Cleaning wear build directory manually..." -ForegroundColor Yellow
-Remove-FileDoItem -Path "$projectRoot\wear\build" -Permanent -IgnoreErrors
+Remove-FmsFileDoItem -Path "$projectRoot\wear\build" -Permanent -IgnoreErrors
 
 # Retry logic for locked files (Windows issue with lint cache)
 $maxRetries = 2
@@ -57,7 +57,7 @@ while (-not $buildSuccess -and $retryCount -lt $maxRetries) {
             Write-Host "`nRetry $retryCount of $maxRetries... Waiting 5 seconds for file locks to release" -ForegroundColor Yellow
             Start-Sleep -Seconds 5
             # Force delete again before retry
-            Remove-FileDoItem -Path "$projectRoot\wear\build" -Permanent -IgnoreErrors
+            Remove-FmsFileDoItem -Path "$projectRoot\wear\build" -Permanent -IgnoreErrors
         }
         
         Write-Host "Running Gradle build... Logs saved to $buildLog" -ForegroundColor Yellow
@@ -188,7 +188,7 @@ foreach ($variant in $builtVariants) {
 
     $newName = "FastMediaSorter_${flavor}_${buildType}.apk"
     $destPath = "$downloadsDir\$newName"
-    Copy-FileDoItem -Source $apk.FullName -Destination $destPath -Replace -Permanent
+    Copy-FmsFileDoItem -Source $apk.FullName -Destination $destPath -Replace -Permanent
     Write-Host "Copied: $newName" -ForegroundColor Gray
 
     # Log to journal
@@ -229,7 +229,7 @@ if (Test-Path $wearApkRoot) {
         $wearSuffix = if ($wearFlavor -eq 'standard') { '' } else { "_$wearFlavor" }
         $wearBaseName = "FastMediaSorter_wear${wearSuffix}_$buildType"
         $wearDest = "$downloadsDir\$wearBaseName.apk"
-        Copy-FileDoItem -Source $apkPath -Destination $wearDest -Replace -Permanent
+        Copy-FmsFileDoItem -Source $apkPath -Destination $wearDest -Replace -Permanent
         Write-Host "Copied: $wearBaseName.apk" -ForegroundColor Gray
 
         $logEntry = "$timestamp | wear-$wearFlavor-$buildType-batch | $wearBaseName.apk"

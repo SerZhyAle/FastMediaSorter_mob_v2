@@ -2,6 +2,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 . (Join-Path $repoRoot 'scripts/quality/lib/ticket-acceptance-probes.ps1')
 $fixtureRoot = Join-Path $repoRoot 'temp/S1582/acceptance-probes-test'
@@ -17,7 +19,7 @@ function Assert-Test {
 }
 
 try {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
+    if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
     New-Item -ItemType Directory -Path $sourceRoot -Force | Out-Null
     @'
 package fixture
@@ -57,5 +59,5 @@ fun probes(value: Int, user: String) {
     Write-Host "assert-ticket-acceptance-probes tests: PASS (run=$script:asserts skipped=0)"
 }
 finally {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
+    if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
 }

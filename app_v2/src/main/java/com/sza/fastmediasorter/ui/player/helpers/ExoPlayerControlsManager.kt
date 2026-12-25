@@ -2,11 +2,13 @@ package com.sza.fastmediasorter.ui.player.helpers
 
 import android.view.View
 import android.widget.ImageButton
+import androidx.annotation.IdRes
 import androidx.media3.ui.PlayerView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
 import com.sza.fastmediasorter.domain.model.PlaybackOrderMode
 import com.sza.fastmediasorter.utils.UserActionLogger
+import com.sza.fastmediasorter.utils.applyReservedSideBarPadding
 import timber.log.Timber
 
 /**
@@ -55,41 +57,48 @@ class ExoPlayerControlsManager(
         fun onControllerVisibilityChanged(visibility: Int) {}
     }
 
+    // PlayerView inflates custom_player_controls dynamically via controller_layout_id, so no binding exists.
+    private fun <T : View> findControl(@IdRes id: Int): T? = binding.playerView.findViewById(id)
+
     /**
      * Setup all custom ExoPlayer navigation buttons and controls.
      * Called once during PlayerActivity initialization.
      */
     fun setupExoPlayerNavigationButtons() {
+        // Keep exo_position / exo_progress / exo_duration clear of landscape nav bar and cutout;
+        // bottomPanelsContainer already reserves the bottom nav-bar inset.
+        findControl<View>(R.id.exo_bottom_bar)?.applyReservedSideBarPadding()
+
         // Setup file navigation buttons (previous/next)
-        binding.playerView.findViewById<ImageButton>(R.id.exo_prev_file)?.setOnClickListener {
+        findControl<ImageButton>(R.id.exo_prev_file)?.setOnClickListener {
             UserActionLogger.logButtonClick("ExoPrevFile", "ExoPlayerControlsManager")
             callback.onPreviousFile()
         }
 
-        binding.playerView.findViewById<ImageButton>(R.id.exo_next_file)?.setOnClickListener {
+        findControl<ImageButton>(R.id.exo_next_file)?.setOnClickListener {
             UserActionLogger.logButtonClick("ExoNextFile", "ExoPlayerControlsManager")
             callback.onNextFile()
         }
 
-        binding.playerView.findViewById<ImageButton>(R.id.exo_repeat)?.setOnClickListener {
+        findControl<ImageButton>(R.id.exo_repeat)?.setOnClickListener {
             UserActionLogger.logButtonClick("PlaybackOrder", "ExoPlayerControlsManager")
             callback.onPlaybackOrderClicked()
         }
 
         // Setup unified playback control button
-        binding.playerView.findViewById<ImageButton>(R.id.btnPlaybackControl)?.setOnClickListener {
+        findControl<ImageButton>(R.id.btnPlaybackControl)?.setOnClickListener {
             UserActionLogger.logButtonClick("PlaybackControl", "ExoPlayerControlsManager")
             callback.showPlaybackControlDialog()
         }
 
         // S1114: VR entry from the transport row - launch immersive mode for current video
-        binding.playerView.findViewById<ImageButton>(R.id.btnVrLaunch)?.setOnClickListener {
+        findControl<ImageButton>(R.id.btnVrLaunch)?.setOnClickListener {
             UserActionLogger.logButtonClick("VrLaunch", "ExoPlayerControlsManager")
             callback.onVrLaunchClicked()
         }
 
-        val btnRewind = binding.playerView.findViewById<ImageButton>(R.id.btnRewind10)
-        val btnForward = binding.playerView.findViewById<ImageButton>(R.id.btnForward30)
+        val btnRewind = findControl<ImageButton>(R.id.btnRewind10)
+        val btnForward = findControl<ImageButton>(R.id.btnForward30)
         Timber.d("ExoPlayerControlsManager: btnRewind10 = $btnRewind, btnForward30 = $btnForward")
 
         btnRewind?.setOnClickListener {
@@ -129,7 +138,7 @@ class ExoPlayerControlsManager(
      */
     fun updateVrEntryButtonVisibility() {
         val available = callback.isVrEntryAvailable()
-        binding.playerView.findViewById<View>(R.id.btnVrLaunch)?.visibility =
+        findControl<View>(R.id.btnVrLaunch)?.visibility =
             if (available) View.VISIBLE else View.GONE
     }
 
@@ -143,23 +152,22 @@ class ExoPlayerControlsManager(
     fun applyStreamControlProfile() {
         val isLiveStream = callback.isLiveVideoStream()
         val hiddenForStream = if (isLiveStream) View.GONE else View.VISIBLE
-        val pv = binding.playerView
         // exo_position / exo_progress / exo_duration are Media3 library ids (referenced as @id, not @+id).
-        pv.findViewById<View>(androidx.media3.ui.R.id.exo_position)?.visibility = hiddenForStream
-        pv.findViewById<View>(androidx.media3.ui.R.id.exo_progress)?.visibility = hiddenForStream
-        pv.findViewById<View>(androidx.media3.ui.R.id.exo_duration)?.visibility = hiddenForStream
-        pv.findViewById<View>(R.id.exo_repeat)?.visibility = hiddenForStream
-        pv.findViewById<View>(R.id.exo_prev_file)?.visibility = hiddenForStream
-        pv.findViewById<View>(R.id.exo_next_file)?.visibility = hiddenForStream
-        pv.findViewById<View>(R.id.btnRewind10)?.visibility = hiddenForStream
-        pv.findViewById<View>(R.id.btnForward30)?.visibility = hiddenForStream
+        findControl<View>(androidx.media3.ui.R.id.exo_position)?.visibility = hiddenForStream
+        findControl<View>(androidx.media3.ui.R.id.exo_progress)?.visibility = hiddenForStream
+        findControl<View>(androidx.media3.ui.R.id.exo_duration)?.visibility = hiddenForStream
+        findControl<View>(R.id.exo_repeat)?.visibility = hiddenForStream
+        findControl<View>(R.id.exo_prev_file)?.visibility = hiddenForStream
+        findControl<View>(R.id.exo_next_file)?.visibility = hiddenForStream
+        findControl<View>(R.id.btnRewind10)?.visibility = hiddenForStream
+        findControl<View>(R.id.btnForward30)?.visibility = hiddenForStream
     }
 
     /**
      * Update the bottom-bar playback-order button from the shared playback-order state.
      */
     fun updatePlaybackOrderButtonState() {
-        val repeatButton = binding.playerView.findViewById<ImageButton>(R.id.exo_repeat)
+        val repeatButton = findControl<ImageButton>(R.id.exo_repeat)
         val uiState = callback.getPlaybackOrderMode().toPlaybackOrderUiState()
         repeatButton?.setImageResource(uiState.iconResId)
         repeatButton?.alpha = 1.0f
@@ -173,7 +181,7 @@ class ExoPlayerControlsManager(
      * The dialog itself narrows audio down to music-relevant controls only.
      */
     fun updateTrackButtonsVisibility(isPlaybackControlSupported: Boolean) {
-        binding.playerView.findViewById<ImageButton>(R.id.btnPlaybackControl)?.visibility =
+        findControl<ImageButton>(R.id.btnPlaybackControl)?.visibility =
             if (isPlaybackControlSupported) android.view.View.VISIBLE else android.view.View.GONE
         Timber.d("ExoPlayerControlsManager: Control button visibility updated - supported=$isPlaybackControlSupported")
     }

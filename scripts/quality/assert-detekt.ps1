@@ -100,6 +100,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gradlew = Join-Path $repoRoot 'gradlew.bat'
 
@@ -145,7 +147,7 @@ function Get-DetektTreeFingerprint {
     foreach ($m in $Modules) {
         $srcRoot = Join-Path $RepoRoot "$m/src"
         if (Test-Path $srcRoot) {
-            foreach ($f in (Get-ChildItem $srcRoot -Recurse -File -Include '*.kt', '*.kts' -ErrorAction SilentlyContinue)) {
+            foreach ($f in (Get-FmsFileDoChildItem $srcRoot -Recurse -File -Include '*.kt', '*.kts' -ErrorAction SilentlyContinue)) {
                 $entries.Add(('{0}|{1}|{2}' -f $f.FullName, $f.Length, $f.LastWriteTimeUtc.Ticks))
             }
         }
@@ -260,7 +262,9 @@ try {
 }
 finally {
     Pop-Location
-    Exit-AgentLock -Name 'Build' -Domains $detektDomains
+    $detektLockExit = if ($null -ne $exit) { [int]$exit } else { 2 }
+    $global:LASTEXITCODE = $detektLockExit
+    Exit-AgentLock -Name 'Build' -Domains $detektDomains -ExitCode $detektLockExit
 }
 
 if ($timedOut) {

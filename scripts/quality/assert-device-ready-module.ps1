@@ -62,6 +62,8 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -139,7 +141,7 @@ else {
     foreach ($root in $scanRoots) {
         $full = Join-Path $repoRoot $root
         if (-not (Test-Path -LiteralPath $full)) { continue }
-        $candidates += @(Get-ChildItem -LiteralPath $full -Recurse -File -Force -ErrorAction SilentlyContinue |
+        $candidates += @(Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File -Force -ErrorAction SilentlyContinue |
                 Where-Object { $_.FullName -notmatch '[\\/](node_modules|build|\.gradle|\.kotlin)[\\/]' })
     }
     foreach ($rel in $scanRootFiles) {

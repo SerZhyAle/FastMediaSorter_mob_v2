@@ -263,6 +263,8 @@ class AudioEmptyStateController(
         videoView: TextureView,
         wavesView: AudioWaveParticleView,
     ) {
+        val wasCanvasVisible = this.barsView.isVisible || this.wavesView.isVisible
+        val savedPalette = this.wavesView.palette
         this.barsView.stopAndReset()
         this.wavesView.stopAndReset()
         releaseMediaPlayer()
@@ -273,10 +275,24 @@ class AudioEmptyStateController(
         this.barsView = barsView
         this.videoView = videoView
         this.wavesView = wavesView
+        this.wavesView.palette = savedPalette
         if (currentMode != MODE_NONE) {
             val modeToRestore = currentMode
             currentMode = MODE_NONE
             show(modeToRestore)
+            if (!isPlaying && wasCanvasVisible) {
+                restorePausedCanvas(modeToRestore)
+            }
+        }
+    }
+
+    private fun restorePausedCanvas(mode: String) {
+        when (mode) {
+            MODE_CANVAS_WAVES -> {
+                revealCanvas()
+                wavesView.renderFreshStaticFrame()
+            }
+            MODE_CANVAS_BARS -> revealCanvas()
         }
     }
 

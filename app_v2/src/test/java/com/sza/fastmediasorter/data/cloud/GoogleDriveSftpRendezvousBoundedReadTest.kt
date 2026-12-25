@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.cloud.helpers.GoogleDriveAppDataApi
 import com.sza.fastmediasorter.data.cloud.helpers.GoogleDriveHttpClient
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpRendezvousCodec
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import io.mockk.coEvery
 import io.mockk.every
@@ -62,8 +63,9 @@ class GoogleDriveSftpRendezvousBoundedReadTest {
         } returns GoogleDriveHttpClient.StreamResult.Success(instrumented)
 
         val identityRepo = mockk<GoogleIdentityRepository>(relaxed = true)
+        val scopePolicy = mockk<GoogleDriveScopePolicy>(relaxed = true)
 
-        val appDataApi = GoogleDriveAppDataApi(context, httpClient, identityRepo, auth)
+        val appDataApi = GoogleDriveAppDataApi(context, httpClient, identityRepo, auth, scopePolicy)
 
         val result = appDataApi.downloadFile("file_123", maxBytes = maxRecordBytes)
 
@@ -91,7 +93,13 @@ class GoogleDriveSftpRendezvousBoundedReadTest {
         } returns GoogleDriveHttpClient.StreamResult.Success(instrumented)
 
         val identityRepo = mockk<GoogleIdentityRepository>(relaxed = true)
-        val appDataApi = GoogleDriveAppDataApi(context, httpClient, identityRepo, auth)
+        val appDataApi = GoogleDriveAppDataApi(
+            context,
+            httpClient,
+            identityRepo,
+            auth,
+            mockk<GoogleDriveScopePolicy>(relaxed = true)
+        )
 
         val result = appDataApi.downloadFile("file_ok", maxBytes = SftpRendezvousCodec.MAX_RECORD_BYTES.toLong())
 

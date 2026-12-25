@@ -82,6 +82,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 . (Join-Path $PSScriptRoot '../../utils/agent-lock.ps1')
@@ -156,14 +158,14 @@ function Invoke-LeaseSweep {
         "theirs" are indistinguishable and eviction would be a guess.
     #>
     $removed = @()
-    foreach ($file in (Get-ChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue)) {
+    foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue -File)) {
         $lease = Read-Lease -Path $file.FullName
         if ($null -eq $lease) {
             # Grace window against catching a file mid-write: a reader arriving between create and
             # write would otherwise delete a valid lease.
             $ageSeconds = ((Get-Date) - $file.LastWriteTime).TotalSeconds
             if ($ageSeconds -gt 60) {
-                Remove-Item -LiteralPath $file.FullName -Force -ErrorAction SilentlyContinue
+                Remove-FmsFileDoItem -Path $file.FullName -Permanent -IgnoreErrors
                 $removed += $file.BaseName
             }
             continue
@@ -172,7 +174,7 @@ function Invoke-LeaseSweep {
         if ($liveness -eq 'undetermined') { continue }
         $ageMinutes = Get-LeaseAgeMinutes -Lease $lease
         if ($liveness -eq 'foreign-stale' -or $ageMinutes -gt $timings.TicketCeilingMinutes) {
-            Remove-Item -LiteralPath $file.FullName -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $file.FullName -Permanent -IgnoreErrors
             $removed += [string]$lease.id
         }
     }
@@ -181,7 +183,7 @@ function Invoke-LeaseSweep {
 
 function Get-LiveLeases {
     $out = @()
-    foreach ($file in (Get-ChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue)) {
+    foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue -File)) {
         $lease = Read-Lease -Path $file.FullName
         if ($null -eq $lease) { continue }
         $liveness = Get-LeaseLiveness -Lease $lease
@@ -246,14 +248,14 @@ function Update-LeaseHeartbeat {
     #>
     param([Parameter(Mandatory)][string]$SessionId)
 
-    foreach ($file in (Get-ChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue)) {
+    foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue -File)) {
         $lease = Read-Lease -Path $file.FullName
         if ($null -eq $lease -or [string]$lease.sessionId -ne $SessionId) { continue }
         try {
             $lease | Add-Member -NotePropertyName 'lastSeenAt' -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force
             $staging = "$($file.FullName).tmp-$PID"
             Set-Content -LiteralPath $staging -Value ($lease | ConvertTo-Json -Depth 4 -Compress) -Encoding utf8NoBOM -ErrorAction Stop
-            Move-Item -LiteralPath $staging -Destination $file.FullName -Force -ErrorAction Stop
+            Move-FmsFileDoItem -Source $staging -Destination $file.FullName -Replace -Permanent -NoUndo
         }
         catch {
             # A missed refresh costs a delay, never a stuck device - the next verb retries.
@@ -339,7 +341,7 @@ switch ($Verb) {
             exit 4
         }
 
-        Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $path -Permanent -IgnoreErrors
         if ($Json) { [pscustomobject]@{ outcome = 'released'; id = $Id } | ConvertTo-Json -Compress }
         else { Write-Host "device-lease: released $Id." -ForegroundColor Green }
         exit 0

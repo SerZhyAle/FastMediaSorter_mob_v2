@@ -45,6 +45,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $manifestPath = Join-Path $RepoRoot 'docs/settings/settings-manifest.json'
 $vocabPath    = Join-Path $RepoRoot 'docs/settings/howto-path-vocab.json'
 
@@ -280,7 +282,7 @@ $fileGroups = [System.Collections.ArrayList]@(
 # settings recipes to hold in step. Resolve-only, because a translated scenario may
 # split or merge a step.
 $howtoDir    = Join-Path $RepoRoot 'docs/howto'
-$howtoGuides = @(Get-ChildItem -LiteralPath $howtoDir -Filter '*.md' -File |
+$howtoGuides = @(Get-FmsFileDoChildItem -LiteralPath $howtoDir -Filter '*.md' -File |
     Where-Object { $_.BaseName -notmatch '-(ar|bn|de|es|fr|hi|it|pt|ru|uk|ur|zh-hans)$' } |
     Where-Object { (Test-Path (Join-Path $howtoDir "$($_.BaseName)-ru.md")) -and (Test-Path (Join-Path $howtoDir "$($_.BaseName)-uk.md")) } |
     Sort-Object Name | ForEach-Object { $_.BaseName })

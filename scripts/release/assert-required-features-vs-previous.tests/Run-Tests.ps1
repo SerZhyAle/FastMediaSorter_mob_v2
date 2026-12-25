@@ -23,6 +23,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-required-features-vs-previous.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Host "assert-required-features-vs-previous.tests: FAIL (run=0 skipped=0) - not found: $script" -ForegroundColor Red
@@ -32,7 +34,7 @@ if (-not (Test-Path -LiteralPath $script)) {
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "required-features-tests-$PID"
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Path $root -Force | Out-Null
 $work = Join-Path $root 'work'
 
@@ -221,7 +223,7 @@ try {
         param([string] $Name, [string[]] $Entries)
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $path = New-Fixture $Name ''
-        Remove-Item -LiteralPath $path -Force
+        Remove-FmsFileDoItem -Path $path -Permanent
         $zip = [System.IO.Compression.ZipFile]::Open($path, [System.IO.Compression.ZipArchiveMode]::Create)
         try {
             foreach ($entryName in $Entries) {
@@ -350,7 +352,7 @@ exit 0
         if ($r.Code -ne 0) { return "expected 0, got $($r.Code): $($r.Out)" }
         $pending = Join-Path $archive '261100300/required-features.wear.pending.txt'
         if ([System.IO.File]::ReadAllText($pending) -cne $wearText) { return 'the pending snapshot is not the judged badging' }
-        Move-Item -LiteralPath $pending -Destination (Join-Path $archive '261100300/required-features.wear.txt')
+        Move-FmsFileDoItem -Source $pending -Destination (Join-Path $archive '261100300/required-features.wear.txt') -Permanent -NoUndo
         $r = Invoke-Check $checkArgs -Record
         if ($r.Code -ne 0) { return "re-run expected 0, got $($r.Code): $($r.Out)" }
         if (Test-Path -LiteralPath $pending) { return 'a pending file was written beside the confirmed one' }
@@ -401,9 +403,49 @@ exit 0
         if ($r.Code -ne 2) { return "expected 2, got $($r.Code): $($r.Out)" }
         if ($r.Out -notmatch 'no minSdkVersion: or sdkVersion: line') { return "the reason is not named: $($r.Out)" }
     }
+
+    $legacyText = New-BadgingText -VersionCode '26110030' -Lines $baseLines -SdkLine "sdkVersion:'24'"
+    Assert-Case 'C29 the legacy bundle is compared with the previous legacy release, never the phone one' {
+        $archive = Join-Path $root 'c29/archive'
+        New-Fixture 'c29/archive/26100020/required-features.legacy.txt' (New-BadgingText -VersionCode '26100020' -Lines $baseLines -SdkLine "sdkVersion:'24'") | Out-Null
+        New-Fixture 'c29/archive/261000200/required-features.txt' (New-BadgingText -VersionCode '261000200' -Lines $baseLines) | Out-Null
+        $r = Invoke-Check @('-Artifact', 'legacy', '-BadgingFile', (New-Fixture 'c29/new.txt' $legacyText), '-ArchiveRoot', $archive)
+        if ($r.Code -ne 0) { return "expected 0, got $($r.Code): $($r.Out)" }
+        if ($r.Out -notmatch 'previous com\.sza\.fastmediasorter versionCode 26100020') { return "another baseline was read: $($r.Out)" }
+        $r = Invoke-Check @('-BadgingFile', (New-Fixture 'c29/phone.txt' (New-BadgingText -Lines $baseLines)), '-ArchiveRoot', $archive)
+        if ($r.Code -ne 0 -or $r.Out -notmatch 'versionCode 261000200') { return "the phone read a legacy baseline: $($r.Out)" }
+    }
+
+    Assert-Case 'C30 a bundle or a baseline of the other phone family exits 2' {
+        $legacy = New-Fixture 'c30/legacy.txt' $legacyText
+        $phone = New-Fixture 'c30/phone.txt' (New-BadgingText -Lines $baseLines)
+        foreach ($case in @(
+                @('phone', $legacy, $previous, 'not the phone bundle'),
+                @('legacy', $phone, $legacy, 'not the legacy bundle'),
+                @('legacy', $legacy, $previous, 'another family'),
+                @('phone', $phone, $legacy, 'another family'))) {
+            $r = Invoke-Check @('-Artifact', $case[0], '-BadgingFile', $case[1], '-PreviousBadgingFile', $case[2])
+            if ($r.Code -ne 2 -or $r.Out -notmatch $case[3]) { return "$($case[0]) / $($case[3]): got $($r.Code): $($r.Out)" }
+        }
+    }
+
+    Assert-Case 'C31 the first legacy release names its missing baseline; -SnapshotTo seeds it; a missing bundle exits 2' {
+        $archive = Join-Path $root 'c31/archive'
+        New-Fixture 'c31/archive/261000200/required-features.txt' (New-BadgingText -VersionCode '261000200' -Lines $baseLines) | Out-Null
+        $n = New-Fixture 'c31/new.txt' $legacyText
+        $r = Invoke-Check @('-Artifact', 'legacy', '-BadgingFile', $n, '-ArchiveRoot', $archive)
+        if ($r.Code -ne 2 -or $r.Out -notmatch 'seed required-features\.legacy\.txt') { return "expected 2 with the seed hint, got $($r.Code): $($r.Out)" }
+        $probe = New-Fixture 'c31/probe.txt' (New-BadgingText -VersionCode '26100020' -Lines $baseLines -SdkLine "sdkVersion:'24'")
+        $r = Invoke-Check @('-Artifact', 'legacy', '-BadgingFile', $probe, '-SnapshotTo', (Join-Path $archive '26100020/required-features.legacy.txt'))
+        if ($r.Code -ne 0) { return "the seed was refused: $($r.Out)" }
+        $r = Invoke-Check @('-Artifact', 'legacy', '-BadgingFile', $n, '-ArchiveRoot', $archive)
+        if ($r.Code -ne 0) { return "after the seed expected 0, got $($r.Code): $($r.Out)" }
+        $r = Invoke-Check @('-Artifact', 'legacy', '-Bundle', (Join-Path $root 'c31/absent.aab'), '-ArchiveRoot', $archive)
+        if ($r.Code -ne 2) { return "a missing legacy bundle: expected 2, got $($r.Code): $($r.Out)" }
+    }
 }
 finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) {

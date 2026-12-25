@@ -15,7 +15,7 @@ why: |
   The same [audio player](term:audio-player) finds missing album covers, shows song lyrics, and fills the screen with a calm animation when a track has no picture.
 ingredients:
   - "Fast Media Sorter & Organizer in the Standard, noLegal, Lite, Legacy or VR [edition](term:edition). The Photos edition does not play audio."
-  - "Music files in any common format: MP3, FLAC, AAC, M4A, OGG, Opus, WMA, WAV, ALAC and more. MIDI files (MID, MIDI) play too."
+  - "Music files in any common format: MP3, FLAC, AAC, M4A, OGG, Opus, WMA, ALAC and more. MIDI files (MID, MIDI) play too."
   - "A [resource](term:resource) that holds your music - for example the ready-made [All Music](term:all-music) collection, a folder on this device, or a [network folder](term:network-folder)."
   - "For covers and lyrics from the internet: an internet connection."
   - "For Chromecast: a Chromecast on the same Wi-Fi network, and any edition except VR."
@@ -113,7 +113,7 @@ steps:
 outcome: |
   Your music plays from wherever it is stored, with covers found automatically, lyrics one tap away, a calm animation or your own photos when there is no cover, and a Chromecast when you want the big speakers. A messy folder gets sorted while you listen.
 tips:
-  - "**A WAV file opened a menu instead of playing?** Current versions open WAV files in the audio player directly. Update the app if you still see the menu."
+  - "**WAV files are not supported.** The built-in audio player does not play WAV files. In All Files mode you can open a WAV file in an external player."
   - "**Covers do not appear?** Check that **Search audio covers online** is on, and that you are on Wi-Fi if **Search only on Wi-Fi** is on. Very rare recordings may simply not be in the catalogs."
   - "**Cast button missing?** The VR edition do not include Chromecast support. Also check that Wi-Fi is on."
   - "**Want the music to keep playing after you leave the player?** See [Playback order, sleep timer and listening in the background](page:audio.playlists-and-audio-queues)."
@@ -135,6 +135,6 @@ next_recipes:
     description: Play and control music from your Wear OS watch.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.21 19:41</sub>
 
 Play music straight from the folders where it lives - on the phone, a memory card or another computer. The [audio player](term:audio-player) finds missing covers, shows lyrics, casts to a Chromecast and lets you sort tracks while you listen.

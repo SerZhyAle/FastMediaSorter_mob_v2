@@ -285,11 +285,11 @@ function Write-TextFile {
 function Copy-FileIfChanged {
     param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Destination)
     if (Test-Path -LiteralPath $Destination -PathType Leaf) {
-        if ((Get-FileDoSha256 -Path $Source -Upper) -eq (Get-FileDoSha256 -Path $Destination -Upper)) { return $false }
+        if ((Get-FmsFileDoSha256 -Path $Source -Upper) -eq (Get-FmsFileDoSha256 -Path $Destination -Upper)) { return $false }
     }
     $dir = Split-Path -Parent $Destination
     if (-not (Test-Path -LiteralPath $dir)) { $null = New-Item -ItemType Directory -Path $dir -Force }
-    Copy-FileDoItem -Source $Source -Destination $Destination -Replace -Permanent
+    Copy-FmsFileDoItem -Source $Source -Destination $Destination -Replace -Permanent
     return $true
 }
 
@@ -352,7 +352,7 @@ function Get-StringTable {
     $table = @{}
     $folder = Join-Path $script:Cfg.ResRoot (Get-ValuesFolderName $Locale)
     if (Test-Path -LiteralPath $folder -PathType Container) {
-        foreach ($file in Get-ChildItem -LiteralPath $folder -Filter 'strings*.xml' -File | Sort-Object Name) {
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $folder -Filter 'strings*.xml' -File | Sort-Object Name) {
             $doc = [System.Xml.XmlDocument]::new()
             try { $doc.Load($file.FullName) } catch {
                 Add-Problem "cannot parse $($file.FullName): $($_.Exception.Message)"
@@ -1030,7 +1030,7 @@ function Invoke-DiskCheck {
     }
     foreach ($destination in $script:ImageCopies.Keys) {
         if (-not (Test-Path -LiteralPath $destination -PathType Leaf)) { $findings.Add("MISSING-FILE $(& $relativeTo $destination) is not on disk"); continue }
-        if ((Get-FileDoSha256 -Path $script:ImageCopies[$destination] -Upper) -ne (Get-FileDoSha256 -Path $destination -Upper)) {
+        if ((Get-FmsFileDoSha256 -Path $script:ImageCopies[$destination] -Upper) -ne (Get-FmsFileDoSha256 -Path $destination -Upper)) {
             $findings.Add("STALE-FILE $(& $relativeTo $destination) differs from its screenshot")
         }
     }
@@ -1039,7 +1039,7 @@ function Invoke-DiskCheck {
     $folders = @($script:Cfg.Locales | ForEach-Object { Join-Path $script:Cfg.OutAssets $_ }) + @($script:Cfg.OutPortal)
     foreach ($folder in $folders) {
         if (-not (Test-Path -LiteralPath $folder -PathType Container)) { continue }
-        foreach ($file in Get-ChildItem -LiteralPath $folder -File -Filter '*.html') {
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $folder -File -Filter '*.html') {
             if (-not $expected.Contains($file.FullName)) { $findings.Add("ORPHAN-FILE $(& $relativeTo $file.FullName) has no source") }
         }
     }

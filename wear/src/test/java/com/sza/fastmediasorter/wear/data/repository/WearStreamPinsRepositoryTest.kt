@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.wear.data.repository
 
 import android.content.Context
 import com.google.gson.Gson
+import com.sza.fastmediasorter.wear.domain.model.WearStreamPinsPayload
 import com.sza.fastmediasorter.wear.domain.model.foldWearStreamIdentity
 import io.mockk.every
 import io.mockk.mockk
@@ -56,6 +57,29 @@ class WearStreamPinsRepositoryTest {
         val deltasAfter = repo.getPendingDelta()
         assertEquals(1, deltasAfter.size)
         assertEquals(false, deltasAfter.first().isPinned)
+    }
+
+    @Test
+    fun `a pin the phone removed leaves the watch only once its change was delivered`() = runBlocking {
+        val repo = repository()
+        val url = "https://stream.example.com/channel1"
+        repo.setPin(url, true)
+        val identity = foldWearStreamIdentity(url)
+
+        repo.dropPinsRemovedByPhone(setOf(identity))
+        assertTrue(repo.isPinned(url))
+
+        repo.removeSentDelta(repo.getPendingDelta())
+        repo.dropPinsRemovedByPhone(setOf(identity))
+        assertFalse(repo.isPinned(url))
+        assertTrue(repo.getPendingDelta().isEmpty())
+    }
+
+    @Test
+    fun `a payload written before stars reads with stars unknown`() {
+        val old = Gson().fromJson("""{"identities":["web://host.tv/one"]}""", WearStreamPinsPayload::class.java)
+
+        assertEquals(null, old.starred)
     }
 
     @Test

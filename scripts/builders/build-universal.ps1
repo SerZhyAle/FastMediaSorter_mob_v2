@@ -47,10 +47,10 @@ elseif ($Flavor -eq "photos") {
     else { $apkPathRelative += ".apk"; $packageName = "com.sza.fastmediasorter.photos" }
 }
 elseif ($Flavor -eq "legacy") {
-    $features = "Full (Android 6.0+ compatibility)"
+    $features = "Full (Android 7.0+ compatibility)"
     $apkPathRelative = "app_v2\build\outputs\apk\legacy\$BuildType\FastMediaSorter"
     if ($BuildType -eq "debug") { $apkPathRelative += "_debug.apk"; $packageName = "com.sza.fastmediasorter.legacy.debug" }
-    else { $apkPathRelative += ".apk"; $packageName = "com.sza.fastmediasorter.legacy" }
+    else { $apkPathRelative += ".apk"; $packageName = "com.sza.fastmediasorter" }
 }
 
 $apkDir = Split-Path -Parent "$projectRoot\$apkPathRelative"
@@ -94,7 +94,7 @@ if (!(Test-Path -Path $downloadsDir)) {
     New-Item -ItemType Directory -Path $downloadsDir | Out-Null
 }
 $destName = "FastMediaSorter_${Flavor}_${BuildType}.apk"
-Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal

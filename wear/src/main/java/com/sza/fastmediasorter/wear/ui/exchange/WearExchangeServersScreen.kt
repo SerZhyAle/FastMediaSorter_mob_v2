@@ -76,6 +76,16 @@ fun WearExchangeServersScreen(
             listState = listState,
             onOpen = viewModel::open,
             onOpenBroadcasts = onOpenBroadcasts,
+            onSwitchMarks = viewModel::switchMarks,
+        )
+        is WearExchangeServersOverlay.AskMarks,
+        is WearExchangeServersOverlay.AskMarksDelete,
+        is WearExchangeServersOverlay.MarksDeleteFailed,
+        -> MarksDialog(
+            overlay = shown,
+            onTurnOn = viewModel::confirmMarks,
+            onDelete = viewModel::deleteMarks,
+            onDismiss = viewModel::dismiss,
         )
         is WearExchangeServersOverlay.Actions -> EntryActions(
             entry = shown.entry,
@@ -115,6 +125,7 @@ private fun ServerList(
     listState: ScalingLazyListState,
     onOpen: (WearExchangeEntry) -> Unit,
     onOpenBroadcasts: () -> Unit,
+    onSwitchMarks: (WearExchangeEntry, Boolean) -> Unit,
 ) {
     WearScreenScaffold(
         contentPadding = PaddingValues(0.dp),
@@ -166,7 +177,7 @@ private fun ServerList(
                 }
             }
             items(rows.orEmpty(), key = { it.entry.identity }) { row ->
-                ServerRowItem(row = row, onOpen = onOpen)
+                ServerRowItem(row = row, onOpen = onOpen, onSwitchMarks = onSwitchMarks)
             }
             // Contract DEVICE-EXCHANGE 27 item DE: what the server sees, in these words wherever it is described.
             item(key = "honest") {
@@ -186,6 +197,7 @@ private fun ServerList(
 private fun ServerRowItem(
     row: WearExchangeServerRow,
     onOpen: (WearExchangeEntry) -> Unit,
+    onSwitchMarks: (WearExchangeEntry, Boolean) -> Unit,
 ) {
     val stateColor = when (row.state) {
         WearExchangeServerState.CONNECTED -> MaterialTheme.colors.primary
@@ -218,6 +230,7 @@ private fun ServerRowItem(
                 .fillMaxWidth()
                 .padding(horizontal = STATE_LINE_HORIZONTAL_PADDING, vertical = STATE_LINE_VERTICAL_PADDING),
         )
+        MarksBlock(row = row, onSwitch = { isOn -> onSwitchMarks(row.entry, isOn) })
     }
 }
 
@@ -285,7 +298,7 @@ private fun CenteredText(text: String) {
 }
 
 // An IPv6 literal is bracketed, as the phone writes the address of an entry.
-private fun addressOf(entry: WearExchangeEntry): String {
+internal fun addressOf(entry: WearExchangeEntry): String {
     val host = if (':' in entry.host) "[${entry.host}]" else entry.host
     return "$host:${entry.port}"
 }

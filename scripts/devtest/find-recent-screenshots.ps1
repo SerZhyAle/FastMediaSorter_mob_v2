@@ -85,6 +85,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -143,7 +145,7 @@ function Get-SourceTicket {
 function Get-NearestPrecedingBuildMarker {
     param([string]$DirectoryPath, [datetime]$ImageMtime)
     if (-not $DirectoryPath -or -not (Test-Path -LiteralPath $DirectoryPath)) { return $null }
-    $logs = Get-ChildItem -LiteralPath $DirectoryPath -File -ErrorAction SilentlyContinue |
+    $logs = Get-FmsFileDoChildItem -LiteralPath $DirectoryPath -File -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match 'build.*\.log$|^gradle.*\.log$' } |
         Where-Object { $_.LastWriteTime -le $ImageMtime } |
         Sort-Object LastWriteTime -Descending
@@ -154,7 +156,7 @@ function Get-NearestPrecedingBuildMarker {
     return $null
 }
 
-$candidates = Get-ChildItem -LiteralPath $tempRootFull -Recurse -File -ErrorAction SilentlyContinue |
+$candidates = Get-FmsFileDoChildItem -LiteralPath $tempRootFull -Recurse -File -ErrorAction SilentlyContinue |
     Where-Object { $normalizedExtensions -contains $_.Extension.TrimStart('.').ToLowerInvariant() } |
     Where-Object { $_.LastWriteTime -ge $cutoff }
 

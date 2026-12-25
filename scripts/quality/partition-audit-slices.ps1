@@ -105,6 +105,8 @@ trap {
     exit 2
 }
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:modules = @(
     [pscustomobject]@{ Name = 'app_v2'; Short = 'app';  BasePackage = 'com/sza/fastmediasorter' },
     [pscustomobject]@{ Name = 'wear';   Short = 'wear'; BasePackage = 'com/sza/fastmediasorter/wear' }
@@ -181,12 +183,12 @@ foreach ($module in $script:modules) {
         if ($FileList) { continue }
         Write-Refusal "module root '$($module.Name)/src' is missing under $RepoRoot."; exit 2
     }
-    $sets = @(Get-ChildItem -LiteralPath $srcRoot -Directory | Sort-Object -Property Name -Culture '' -CaseSensitive)
+    $sets = @(Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory | Sort-Object -Property Name -Culture '' -CaseSensitive)
     foreach ($set in $sets) {
         foreach ($langRoot in @('java', 'kotlin')) {
             $root = Join-Path $set.FullName $langRoot
             if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
-            $files = @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.kt')
+            $files = @(Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt')
             foreach ($f in $files) {
                 $bk = "$($module.Name)|$($f.Name)"
                 if ($baseNameCount.ContainsKey($bk)) { $baseNameCount[$bk]++ } else { $baseNameCount[$bk] = 1 }

@@ -79,7 +79,7 @@ function Get-DeviceBuildBuildFiles {
     foreach ($dir in @('', 'app_v2', 'gradle')) {
         $full = if ($dir) { Join-Path $ProjectRoot $dir } else { $ProjectRoot }
         if (Test-Path -LiteralPath $full) {
-            $candidates += @(Get-ChildItem -LiteralPath $full -File -Filter '*.gradle.kts')
+            $candidates += @(Get-FmsFileDoChildItem -LiteralPath $full -File -Filter '*.gradle.kts')
         }
     }
     foreach ($rel in @('gradle.properties', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties')) {
@@ -113,16 +113,16 @@ function Get-DeviceBuildSourceSnapshot {
     $build = [ordered]@{}
     foreach ($file in (Get-DeviceBuildBuildFiles -ProjectRoot $ProjectRoot)) {
         $rel = ConvertTo-DeviceBuildRelativePath -ProjectRoot $ProjectRoot -Path $file.FullName
-        $build[$rel] = Get-FileDoSha256 -Path $file.FullName -Upper
+        $build[$rel] = Get-FmsFileDoSha256 -Path $file.FullName -Upper
     }
 
     $sources = [ordered]@{}
     $srcRoot = Join-Path $ProjectRoot 'app_v2/src'
     if (Test-Path -LiteralPath $srcRoot) {
-        $sets = Get-ChildItem -LiteralPath $srcRoot -Directory |
+        $sets = Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory |
             Where-Object { $_.Name -notmatch $script:DeviceBuildExcludedSourceSetPattern }
         foreach ($set in $sets) {
-            $files = Get-ChildItem -LiteralPath $set.FullName -Recurse -File |
+            $files = Get-FmsFileDoChildItem -LiteralPath $set.FullName -Recurse -File |
                 Where-Object { $_.Extension -eq '.kt' -or $_.Extension -eq '.java' }
             foreach ($file in $files) {
                 $rel = ConvertTo-DeviceBuildRelativePath -ProjectRoot $ProjectRoot -Path $file.FullName

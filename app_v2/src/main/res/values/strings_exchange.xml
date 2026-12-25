@@ -5,15 +5,15 @@
     <string name="exchange_devices_empty">No exchange server yet. Add one to see the resources and broadcasts of all your devices.</string>
     <string name="exchange_devices_add_server">Add server</string>
     <string name="exchange_devices_card_login">Login: %1$s</string>
-    <string name="exchange_devices_outgoing">Outgoing</string>
+    <string name="exchange_devices_outgoing">Publishing server</string>
     <string name="exchange_devices_status_checking">Checking the connection..</string>
     <string name="exchange_devices_status_online">Connected, devices: %1$d</string>
     <string name="exchange_devices_card_menu">More actions for the server</string>
     <string name="exchange_devices_menu_edit_address">Change address</string>
-    <string name="exchange_devices_menu_make_outgoing">Make outgoing</string>
+    <string name="exchange_devices_menu_make_outgoing">Use for publishing</string>
     <string name="exchange_devices_menu_connect_watch">Connect watch</string>
-    <string name="exchange_devices_menu_share">Pass the server on</string>
-    <string name="exchange_devices_menu_auto_attach">Attach everything automatically</string>
+    <string name="exchange_devices_menu_share">Share server</string>
+    <string name="exchange_devices_menu_auto_attach">Attach automatically</string>
     <string name="exchange_devices_signin_title">Sign in to an exchange server</string>
     <string name="exchange_devices_signin_address">Server address</string>
     <string name="exchange_devices_signin_login">Login</string>
@@ -63,9 +63,9 @@
     <string name="exchange_devices_removed_locally">Server removed on this phone. The server was not reached, so this phone stays in the account device list until another device revokes it.</string>
     <string name="exchange_devices_share_message">Scan this code or send the text to another device. It carries the server address and its verification data, never your login or password.</string>
     <string name="exchange_devices_share_send">Send</string>
-    <string name="exchange_devices_share_unavailable">This server address cannot be passed on as a code</string>
+    <string name="exchange_devices_share_unavailable">This server address cannot be shared as a code</string>
     <string name="exchange_devices_qr_description">Connection code of the exchange server</string>
-    <string name="exchange_devices_outgoing_done">%1$s is now the outgoing server</string>
+    <string name="exchange_devices_outgoing_done">%1$s is now used for publishing</string>
     <string name="exchange_devices_left_locally">The previous server was not reached. Publishing stopped on this phone; the share may stay listed there for a while.</string>
     <string name="exchange_devices_watch_progress">Connecting the watch..</string>
     <string name="exchange_devices_watch_enrolled">The watch joined the account</string>
@@ -88,10 +88,10 @@
     <string name="exchange_signin_fingerprint_absent">The server will be checked automatically by your phone.</string>
     <string name="exchange_signin_refused">This is not a server string. Check the text and try again.</string>
     <string name="add_resource_my_devices">From my devices</string>
-    <string name="add_resource_my_devices_description">Resources your other devices publish through your exchange server or Google Drive</string>
-    <string name="exchange_directory_attach">Attach</string>
-    <string name="exchange_directory_attach_all">Attach all listed</string>
-    <string name="exchange_directory_empty">Your other devices publish no resources yet</string>
+    <string name="add_resource_my_devices_description">Folders shared by your other computers, phones, and tablets</string>
+    <string name="exchange_directory_attach">Connect</string>
+    <string name="exchange_directory_attach_all">Connect all</string>
+    <string name="exchange_directory_empty">Your other devices have not shared any folders yet</string>
     <string name="exchange_directory_some_unreachable">Some of your servers cannot be reached right now, so the list may be incomplete</string>
     <string name="exchange_directory_resource_attached">Attached</string>
     <string name="exchange_directory_resource_offline">The device is offline</string>
@@ -101,7 +101,7 @@
     <string name="exchange_directory_unavailable">Unavailable right now</string>
     <string name="exchange_directory_attached_result">Attached: %1$d</string>
     <string name="exchange_directory_attach_failed">Could not attach: %1$d</string>
-    <string name="exchange_directory_nothing_selected">Mark the resources to attach</string>
+    <string name="exchange_directory_nothing_selected">Select folders to connect</string>
     <string name="streams_section_device_broadcasts">Broadcasts of my devices</string>
     <string name="streams_device_broadcasts_loading">Looking for broadcasts..</string>
     <string name="streams_device_broadcasts_empty">Your other devices are not broadcasting now</string>
@@ -374,7 +374,7 @@
     <string name="broadcast_exchange_line_failed">Exchange server %1$s: %2$s</string>
     <string name="broadcast_exchange_line_local_only">Reachable on this network only. Add an exchange server in My devices</string>
     <string name="broadcast_exchange_line_guest_only">Reachable on this network only: a guest account cannot broadcast through the exchange server</string>
-    <string name="exchange_devices_menu_sync_notes">Sync notes through the exchange server</string>
+    <string name="exchange_devices_menu_sync_notes">Sync notes</string>
     <string name="exchange_sync_notes_consent_title">Sync notes through this server?</string>
     <string name="exchange_sync_notes_consent_message">Your notes are encrypted for your own devices only. Whoever runs the server sees only how many notes there are, their sizes and times. Turning this off deletes nothing.</string>
     <string name="exchange_sync_notes_consent_confirm">Sync notes</string>
@@ -455,4 +455,8 @@
     <string name="exchange_failure_not_found_schedule">The other device does not have this schedule or this folder.</string>
     <string name="exchange_failure_pin_required_schedule">A folder of this schedule is locked with a PIN that the other device does not keep. Open the folder on that device once and enter the PIN there.</string>
     <string name="exchange_failure_timeout_schedule">The other device did not answer in time. If it is waiting for a confirmation, confirm it on that device.</string>
+    <string name="exchange_directory_waiting_keys">Waiting for your other devices to share access with this device..</string>
+    <string name="exchange_directory_resource_waiting_keys">Waiting for access from the other device..</string>
+    <string name="exchange_directory_include_subfolders">Include subfolders</string>
+    <string name="exchange_directory_similar_folder_hint">Folder path: %1$s</string>
 </resources>

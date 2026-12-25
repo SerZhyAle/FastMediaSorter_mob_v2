@@ -89,6 +89,7 @@ if ($Help) {
 }
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 function Exit-Gate {
     param([Parameter(Mandatory)] [string] $Message, [Parameter(Mandatory)] [int] $Code)
@@ -111,7 +112,13 @@ function Exit-Gate {
 # (tag release/v2.60.8122.034).
 $RetentionBaselineVersionCode = 260815000
 
+# The first versionCode of a release that carries two phone bundles. From here `a.ps1 r` always builds
+# legacy beside standard, so a release without a retained legacy payload lost it; every earlier release
+# never had one and is judged from its manifests alone. 261223000 is 2026-12-23 00:00.
+$PairedPhoneBundleVersionCode = 261223000
+
 . "$PSScriptRoot\..\utils\project-paths.ps1"
+. "$PSScriptRoot\..\utils\build-version-stamp.ps1"
 
 if (-not $ArchiveRoot) {
     # An unreachable archive is the gate's own exit 2, not a pass: it means the evidence was
@@ -309,9 +316,14 @@ if (-not (Test-Path -LiteralPath $ArchiveRoot)) {
 # it was found in, because that is what fetch-deobfuscation.ps1 -Verify is keyed
 # by.
 # ----------------------------------------------------------------------
-$targets = @([pscustomobject]@{ Variant = 'standard'; VersionCode = $versionCode })
+# Found stays false on a seed no manifest confirmed: the watch-only relaxation below must tell "assumed" from
+# "recorded", and the code alone cannot - a seed's real directory usually carries the very code it assumed.
+$targets = @([pscustomobject]@{ Variant = 'standard'; VersionCode = $versionCode; Found = $false })
+if ($versionCode -ge $PairedPhoneBundleVersionCode) {
+    $targets += [pscustomobject]@{ Variant = 'legacy'; VersionCode = (ConvertTo-LegacyVersionCode -AppVersionCode $versionCode); Found = $false }
+}
 
-foreach ($dir in @(Get-ChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue)) {
+foreach ($dir in @(Get-FmsFileDoChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue)) {
     $manifestPath = Join-Path $dir.FullName 'manifest.json'
     if (-not (Test-Path -LiteralPath $manifestPath)) { continue }
     try {
@@ -334,9 +346,10 @@ foreach ($dir in @(Get-ChildItem -LiteralPath $ArchiveRoot -Directory -ErrorActi
             # 'standard' is seeded with the derived code before any manifest is read,
             # so its real directory replaces that assumption when found.
             $known.VersionCode = $dirCode
+            $known.Found = $true
         }
         else {
-            $targets += [pscustomobject]@{ Variant = $record.variant; VersionCode = $dirCode }
+            $targets += [pscustomobject]@{ Variant = $record.variant; VersionCode = $dirCode; Found = $true }
         }
     }
 }
@@ -349,13 +362,12 @@ foreach ($dir in @(Get-ChildItem -LiteralPath $ArchiveRoot -Directory -ErrorActi
 # 'standard' mandatory unconditionally. The relaxation needs every payload found to be a watch payload:
 # a phone release that lost its standard directory while keeping lite or vr still
 # fails.
-$foundStandard = $targets | Where-Object { $_.Variant -eq 'standard' -and $_.VersionCode -ne $versionCode }
-$onlyWear = @($targets | Where-Object { $_.Variant -ne 'standard' }).Count -gt 0 -and
-            @($targets | Where-Object { $_.Variant -ne 'standard' -and $_.Variant -ne 'wear' }).Count -eq 0
-if ($VersionName -and -not $foundStandard -and $onlyWear) {
-    $targets = @($targets | Where-Object { $_.Variant -ne 'standard' })
+$recorded = @($targets | Where-Object { $_.Found })
+$onlyWear = $recorded.Count -gt 0 -and @($recorded | Where-Object { $_.Variant -ne 'wear' }).Count -eq 0
+if ($VersionName -and $onlyWear) {
+    $targets = $recorded
     if (-not $Quiet) {
-        Write-Host "  standard : not published by this release - judging the watch payload alone" -ForegroundColor Yellow
+        Write-Host "  phone bundles : not published by this release - judging the watch payload alone" -ForegroundColor Yellow
     }
 }
 
@@ -389,7 +401,7 @@ if ($failures.Count -gt 0) {
     Write-Host ''
     Write-Host 'To repair, re-run retention against the shipped artifact for each failed variant:' -ForegroundColor Yellow
     foreach ($variant in $failures) {
-        $sourceFlag = if ($variant -eq 'standard') { '-Bundle <path-to-shipped.aab>' } else { '-Mapping <path-to-mapping.txt>' }
+        $sourceFlag = if ($variant -in 'standard', 'legacy') { '-Bundle <path-to-shipped.aab>' } else { '-Mapping <path-to-mapping.txt>' }
         # The code is the failed variant's own, not the release's phone code: the
         # watch mapping is filed under the wear code and repairing it under the
         # phone's would write a second directory nothing reads.

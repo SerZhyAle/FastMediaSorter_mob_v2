@@ -25,7 +25,7 @@
     <string name="translation_model_prewarm_ready">ترجمہ ماڈل تیار ہے۔</string>
     <string name="translation_model_prewarm_retry">دوبارہ کوشش کریں۔</string>
     <string name="translation_no_text_found">ترجمہ کرنے کے لیے کوئی متن نہیں ملا</string>
-    <string name="translation_settings">متن کی ترتیبات</string>
+    <string name="translation_settings">ترجمے کی ترتیبات</string>
     <string name="translation_source_language">اصل زبان</string>
     <string name="translation_source_language_and_ocr">اصل زبان اور OCR</string>
     <string name="translation_started">ترجمہ شروع ہوا..</string>

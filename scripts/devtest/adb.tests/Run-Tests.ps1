@@ -49,6 +49,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $suiteDir = $PSScriptRoot
 $repoRoot = (Resolve-Path (Join-Path $suiteDir '..\..\..')).Path
 $adbScript = Join-Path $repoRoot 'scripts/devtest/adb.ps1'
@@ -81,18 +83,18 @@ $runDir = Join-Path $repoRoot ("temp/scratch/adb-json-suite-{0}" -f $PID)
 # instead of asserting - $ErrorActionPreference is Stop - so a red run leaks its directory by
 # construction, and only the NEXT run is in a position to remove it. Observed 2026-08-27: one
 # directory survived a run that died on a StrictMode property access.
-Get-ChildItem -Path (Join-Path $repoRoot 'temp/scratch') -Filter 'adb-json-suite-*' -Directory -ErrorAction SilentlyContinue |
+Get-FmsFileDoChildItem -Path (Join-Path $repoRoot 'temp/scratch') -Filter 'adb-json-suite-*' -Directory -ErrorAction SilentlyContinue |
     ForEach-Object {
         # Removing a live suite's stub lets Find-Adb fall through to the workstation's real adb.
         $suitePid = [int]($_.Name -replace '^adb-json-suite-', '')
-        if (-not (Get-Process -Id $suitePid -ErrorAction SilentlyContinue)) {
-            Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue
+        if (-not (Test-FmsFileDoProcessAlive -ProcessId $suitePid)) {
+            Remove-FmsFileDoItem -Path $_.FullName -Permanent -IgnoreErrors
         }
     }
-if (Test-Path -LiteralPath $runDir) { Remove-Item -LiteralPath $runDir -Recurse -Force }
+if (Test-Path -LiteralPath $runDir) { Remove-FmsFileDoItem -Path $runDir -Permanent }
 New-Item -ItemType Directory -Path $runDir -Force | Out-Null
-Copy-Item -Path (Join-Path $suiteDir 'stub') -Destination (Join-Path $runDir 'stub') -Recurse -Force
-Copy-Item -Path (Join-Path $suiteDir 'fixtures') -Destination (Join-Path $runDir 'fixtures') -Recurse -Force
+Copy-FmsFileDoItem -Source (Join-Path $suiteDir 'stub') -Destination (Join-Path $runDir 'stub') -Replace -Permanent -KeepEmptyDirs
+Copy-FmsFileDoItem -Source (Join-Path $suiteDir 'fixtures') -Destination (Join-Path $runDir 'fixtures') -Replace -Permanent -KeepEmptyDirs
 $outDir = Join-Path $runDir 'out'
 New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 $missFile = Join-Path $runDir 'stub-misses.txt'
@@ -617,7 +619,7 @@ try {
         foreach ($name in $runtimeNames) { $recorded["$name.preferences_pb"] = 'stale-hash' }
         $journal | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $journalPath -Encoding UTF8
         [System.IO.File]::WriteAllText((Join-Path $dataStoreDir 'wear_settings.preferences_pb'), 'changed')
-        Remove-Item -LiteralPath (Join-Path $dataStoreDir 'settings.preferences_pb')
+        Remove-FmsFileDoItem -Path (Join-Path $dataStoreDir 'settings.preferences_pb') -Permanent
         [System.IO.File]::WriteAllText((Join-Path $dataStoreDir 'wear_clock_style.preferences_pb'), 'new')
         $r = Invoke-Verb @('state-check', '-NoRestore')
         Assert-Envelope $r 'state-check' $false 13 | Out-Null
@@ -637,8 +639,8 @@ try {
 }
 finally {
     Remove-Item Env:FMS_DEVICE_STATE_ROOT -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $densityMarker -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath (Join-Path $runDir 'datastore') -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $densityMarker -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path (Join-Path $runDir 'datastore') -Permanent -IgnoreErrors
 }
 
 # ---- launch with watch test parameters (S3201) ----
@@ -862,7 +864,7 @@ try {
 
     # A dumpsys answer about a package this install did NOT touch (an old lastUpdateTime) must not
     # produce a record - a pre-existing install is not a fact about this verb's work.
-    Remove-Item -LiteralPath $testRecord -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $testRecord -Permanent -IgnoreErrors
     $staleBody = $dumpsysBody.Replace($recordStamp, '2020-01-01 00:00:00')
     $r = Invoke-Verb @('install', '-Apk', $recordApk) -Stub @{
         FMS_STUB_DEVICES         = $testSerial
@@ -873,7 +875,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $testRecord -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $testRecord -Permanent -IgnoreErrors
 }
 
 Write-Host ""
@@ -927,8 +929,8 @@ if (Test-Path -LiteralPath $missFile) {
     Assert-Equal 'no misses' 'no misses' 'the stub answered every adb call the verbs made'
 }
 
-Remove-Item -LiteralPath $runDir -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item -LiteralPath $leaseRoot -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $runDir -Permanent -IgnoreErrors
+Remove-FmsFileDoItem -Path $leaseRoot -Permanent -IgnoreErrors
 
 Write-Host ""
 Write-Host "adb.tests: $(if ($script:failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:passed + $script:failed) skipped=0)"

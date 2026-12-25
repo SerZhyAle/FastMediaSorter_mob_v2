@@ -15,6 +15,8 @@ trap {
     Write-Host "quality-dispatcher.tests: $word (run=$($passCount + $failCount) skipped=0)"
     exit $(if ($failCount) { 1 } else { 2 })
 }
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $subject = Join-Path $repoRoot 'scripts/quality.tests/Run-Tests.ps1'
 $fixtureRoot = [IO.Path]::GetFullPath((Join-Path $repoRoot "temp/scratch/quality-dispatcher-tests-$PID"))
@@ -66,7 +68,7 @@ try {
     Assert-That 'missing discovery root cannot verify' ($LASTEXITCODE -eq 2 -and [string]$output[-1] -match '^quality\.tests: COULD NOT VERIFY') ($output -join ' | ')
 }
 finally {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
+    if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
 }
 Write-Host "quality-dispatcher.tests: $(if ($failed) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"
 exit $(if ($failed) { 1 } else { 0 })

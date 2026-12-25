@@ -307,7 +307,19 @@ class SettingsToggleRow @JvmOverloads constructor(
             if (iconRes != 0) setIcon(iconRes)
             applyTextSize(titleView, typedArray, R.styleable.SettingsToggleRow_str_titleTextSize)
             applyTextSize(subtitleView, typedArray, R.styleable.SettingsToggleRow_str_subtitleTextSize)
+            if (typedArray.getBoolean(R.styleable.SettingsToggleRow_str_switchEnd, false)) {
+                placeSwitchAtEnd()
+            }
         }
+    }
+
+    private fun placeSwitchAtEnd() {
+        removeView(switchView)
+        addView(switchView)
+        val params = switchView.layoutParams as LayoutParams
+        params.marginStart = resources.getDimensionPixelSize(R.dimen.settings_switch_margin_end)
+        params.marginEnd = 0
+        switchView.layoutParams = params
     }
 
     private fun applyTextSize(view: TextView, typedArray: TypedArray, index: Int) {

@@ -8,6 +8,8 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $driftDir = Join-Path $repoRoot 'scripts\doc-drift'
 $tempRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('fms-doc-drift-' + [guid]::NewGuid().ToString('N'))
@@ -30,9 +32,9 @@ function Assert-Scenario {
 try {
     New-Item -ItemType Directory -Path (Join-Path $tempRoot 'docs') -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $tempRoot 'dev') -Force | Out-Null
-    Copy-Item (Join-Path $repoRoot 'docs\TECH_STACK.md') (Join-Path $tempRoot 'docs\TECH_STACK.md')
-    Copy-Item (Join-Path $repoRoot 'docs\DEV_OPS.md') (Join-Path $tempRoot 'docs\DEV_OPS.md')
-    Copy-Item (Join-Path $repoRoot 'dev\TECH_REQUIREMENTS.md') (Join-Path $tempRoot 'dev\TECH_REQUIREMENTS.md')
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'docs\TECH_STACK.md') -Destination (Join-Path $tempRoot 'docs\TECH_STACK.md') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'docs\DEV_OPS.md') -Destination (Join-Path $tempRoot 'docs\DEV_OPS.md') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'dev\TECH_REQUIREMENTS.md') -Destination (Join-Path $tempRoot 'dev\TECH_REQUIREMENTS.md') -Replace -Permanent
 
     $manifest = Import-PowerShellDataFile (Join-Path $driftDir 'pins.psd1')
     $pins = @($manifest.Pins | Where-Object { $_.name -in @('compile-sdk', 'target-sdk', 'room-schema-version') })
@@ -158,6 +160,6 @@ try {
     exit 1
 } finally {
     if (Test-Path -LiteralPath $tempRoot) {
-        Remove-Item -LiteralPath $tempRoot -Recurse -Force
+        Remove-FmsFileDoItem -Path $tempRoot -Permanent
     }
 }

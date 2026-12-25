@@ -39,6 +39,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 . (Join-Path $PSScriptRoot 'lib/find-adb.ps1')
 
 $snapshot = 'signed-in-pair'
@@ -106,7 +107,7 @@ function Test-Booted($Avd) {
 
 # One AVD's processes whose image name matches $NameLike: the qemu guest or the emulator.exe above it.
 function Get-AvdProcess($Avd, [string]$NameLike) {
-    Get-CimInstance Win32_Process -Filter "Name like '$NameLike'" | Where-Object CommandLine -Match "-avd $($Avd.Name)\b"
+    Get-FmsFileDoProcesses -Details | Where-Object { $_.Name -like $NameLike -and $_.CommandLine -match "-avd $($Avd.Name)\b" }
 }
 
 function Stop-Pair {
@@ -119,13 +120,13 @@ function Stop-Pair {
         $forced = $false
         # The process outlives its console; a start before it exits hits the AVD lock.
         while ($true) {
-            $guest = @(Get-AvdProcess $avd 'qemu-system%')
+            $guest = @(Get-AvdProcess $avd 'qemu-system*')
             if ($guest.Count -eq 0) { break }
             if ((Get-Date) -gt $deadline) {
                 if ($forced) { Stop-Unverified "$($avd.Name) did not exit in 60 s, nor after a forced stop" }
                 # A guest whose system server died acknowledges the console kill and never exits
                 # (FMSAND-5675, both AVDs). The pair's lease holder owns these processes.
-                $launcher = @(Get-AvdProcess $avd 'emulator%')
+                $launcher = @(Get-AvdProcess $avd 'emulator*')
                 foreach ($process in $launcher + $guest) {
                     # Already gone between the listing and the stop is the outcome wanted.
                     Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue

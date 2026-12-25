@@ -1068,8 +1068,9 @@ class LauncherHomeViewModel @Inject constructor(
     private fun startPostSeedObservers() {
         // S2859: the once-only Add-resource tile backfill, after the seed for the same reason
         // the syncs below wait - the flag's first pass must find the desktop the seed made.
+        // Under seedMutex: seeding the other orientation places the same tile by its own path.
         viewModelScope.launch {
-            desktopDependencies.placeAddResourceTile()
+            seedMutex.withLock { desktopDependencies.placeAddResourceTile() }
         }
         // S2564: its own coroutine, because each observation collects for the lifetime of this
         // ViewModel and the first one would otherwise never let the second start.

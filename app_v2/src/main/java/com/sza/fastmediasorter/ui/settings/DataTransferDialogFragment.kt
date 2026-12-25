@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.ui.settings
 
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -21,6 +23,9 @@ import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.getEnumByName
 import com.sza.fastmediasorter.utils.putEnumName
 import dagger.hilt.android.AndroidEntryPoint
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -50,11 +55,16 @@ class DataTransferDialogFragment : DialogFragment() {
     /** The kind whose action pane is open, and therefore the kind any launcher result belongs to. */
     private var selectedKind: TransferDataKind? = null
 
-    // A generic type is deliberate: the contract is built once at registration while the kind - and
-    // with it the MIME type - is only known when the user taps. The suggested name carries the
-    // extension, which is what the picker and the receiving device actually resolve the file by.
+    // The contract is built once at registration while the kind is only known at the tap, so the
+    // MIME type is set per intent. With a generic type the picker puts a duplicate's " (1)" after the
+    // extension, and the import filter then refuses the file.
     private val createDocument =
-        registerForActivityResult(ActivityResultContracts.CreateDocument(ANY_MIME_TYPE)) { uri ->
+        registerForActivityResult(
+            object : ActivityResultContracts.CreateDocument(ANY_MIME_TYPE) {
+                override fun createIntent(context: Context, input: String): Intent =
+                    super.createIntent(context, input).setType(selectedKind?.mimeType ?: ANY_MIME_TYPE)
+            }
+        ) { uri ->
             val kind = selectedKind
             if (uri != null && kind != null) viewModel.export(kind, TransferMedium.DEVICE_FILE, uri)
         }
@@ -97,6 +107,8 @@ class DataTransferDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
+        // A DialogFragment with its own view gets the square theme window; the other app dialogs are rounded.
+        dialog?.window?.setBackgroundDrawableResource(R.drawable.bg_rename_dialog)
         dialog?.let { DialogHelpEntryManager.attach(it, DialogHelpEntryManager.surfaceIdOf(it, null)) }
     }
 
@@ -150,18 +162,24 @@ class DataTransferDialogFragment : DialogFragment() {
             R.string.data_transfer_medium_drive
         )
         view.btnExportToFile.setOnClickListener {
-            selectedKind?.let { createDocument.launch(it.driveFileName) }
+            selectedKind?.let {
+                val stamp = SimpleDateFormat(EXPORT_STAMP_PATTERN, Locale.ROOT).format(Date())
+                createDocument.launch(it.deviceExportName(stamp))
+            }
         }
         view.btnExportToDrive.setOnClickListener {
             selectedKind?.let { viewModel.export(it, TransferMedium.GOOGLE_DRIVE, null) }
         }
         view.btnImportFromFile.setOnClickListener {
-            selectedKind?.let { openDocument.launch(arrayOf(it.mimeType)) }
+            // Any type is offered so a file the picker already renamed stays selectable; the
+            // import validates the content.
+            selectedKind?.let { openDocument.launch(arrayOf(it.mimeType, ANY_MIME_TYPE)) }
         }
         view.btnImportFromDrive.setOnClickListener {
             selectedKind?.let { viewModel.import(it, TransferMedium.GOOGLE_DRIVE, null) }
         }
         view.btnTransferBack.setOnClickListener { closeActions(view) }
+        view.btnTransferClose.setOnClickListener { dismiss() }
     }
 
     private fun actionLabel(@StringRes directionRes: Int, @StringRes mediumRes: Int): String =
@@ -275,6 +293,7 @@ class DataTransferDialogFragment : DialogFragment() {
         const val RESULT_URI = "uri"
 
         private const val ANY_MIME_TYPE = "*/*"
+        private const val EXPORT_STAMP_PATTERN = "yyyyMMdd_HHmm"
         private const val LABEL_SEPARATOR = " - "
         private const val STATE_SELECTED_KIND = "selected_transfer_kind"
     }

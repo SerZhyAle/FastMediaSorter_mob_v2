@@ -28,6 +28,7 @@
 
 # Returned by Invoke-GradleWithProgress when the ceiling fired. 124 is what timeout(1) returns, so a
 # reader who has never opened this file still recognises it.
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $script:GradleProgressTimeoutExitCode = 124
 
 function Get-GradleProgressTimeoutExitCode {
@@ -72,7 +73,9 @@ function Get-GradleJvmSample {
     )
 
     if ($null -eq $Snapshot) {
-        $Snapshot = @(Get-Process -Name java -ErrorAction SilentlyContinue)
+        $Snapshot = @(Get-FmsFileDoProcesses -Name java -Details | ForEach-Object {
+                [pscustomobject]@{ Id = $_.ProcessId; ProcessName = 'java'; CPU = $_.CpuSeconds; WorkingSet64 = $_.WorkingSetBytes }
+            })
     }
 
     $sample = @{}

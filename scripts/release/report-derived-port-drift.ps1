@@ -57,6 +57,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $checkName = 'report-derived-port-drift'
 # `-File` hands a comma list over as one string.
 $Product = @($Product | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -89,11 +91,24 @@ function Get-SourceHash([string] $Relative) {
     if (-not $script:HashCache.ContainsKey($Relative)) {
         $path = Join-Path $SourceRoot $Relative
         $script:HashCache[$Relative] = if ([System.IO.File]::Exists($path)) {
-            [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.IO.File]::ReadAllBytes($path))).ToLowerInvariant()
+            Get-FmsFileDoHash -Path $path -Algorithm SHA256
         }
         else { 'missing' }
     }
     return $script:HashCache[$Relative]
+}
+
+function Import-SourceHash([string[]] $Relative) {
+    # One filedo call for all of them: a process per file took most of this report's minute.
+    $paths = @{}
+    foreach ($one in $Relative) {
+        if (-not $one -or $script:HashCache.ContainsKey($one)) { continue }
+        $path = [System.IO.Path]::GetFullPath((Join-Path $SourceRoot $one))
+        if ([System.IO.File]::Exists($path)) { $paths[$one] = $path }
+    }
+    if ($paths.Count -lt 2) { return }
+    $hashes = Get-FmsFileDoHashMap -Path @($paths.Values)
+    foreach ($one in $paths.Keys) { $script:HashCache[$one] = $hashes[$paths[$one]] }
 }
 
 function Get-RowState($Row, [string] $ProductRoot) {
@@ -128,11 +143,9 @@ function Get-TreeFiles([string] $WalkRoot) {
     if (-not $script:TreeCache.ContainsKey($WalkRoot)) {
         $start = Join-Path $SourceRoot $WalkRoot
         $files = [System.Collections.Generic.List[string]]::new()
-        if ([System.IO.Directory]::Exists($start)) {
-            $prefix = $SourceRoot.Length + 1
-            foreach ($file in [System.IO.Directory]::EnumerateFiles($start, '*', [System.IO.SearchOption]::AllDirectories)) {
-                $files.Add($file.Substring($prefix).Replace('\', '/'))
-            }
+        $prefix = $SourceRoot.Length + 1
+        foreach ($file in (Get-FmsFileDoFilePath -Path $start)) {
+            $files.Add($file.Substring($prefix).Replace('\', '/'))
         }
         $script:TreeCache[$WalkRoot] = $files
     }
@@ -187,7 +200,9 @@ function Read-Product([string] $Key, [string] $Root, $Triaged) {
     $counts = [ordered]@{ 'OK' = 0; 'DECIDED' = 0; 'DRIFT' = 0; 'SOURCE GONE' = 0; 'NO DEST' = 0; 'NEW SOURCE' = 0 }
     $uncarried = [System.Collections.Generic.List[object]]::new()
     $rows = 0
-    foreach ($row in (Read-JsonLines $ledgerPath)) {
+    $ledgerRows = @(Read-JsonLines $ledgerPath)
+    Import-SourceHash @($ledgerRows | ForEach-Object { [string]$_['source'] })
+    foreach ($row in $ledgerRows) {
         $rows++
         Assert-Fields $row @('source', 'sourceSha256', 'destination', 'portedOn') "$ledgerPath row $rows"
         [void]$ported.Add($row['source'])

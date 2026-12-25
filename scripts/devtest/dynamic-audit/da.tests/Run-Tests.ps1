@@ -54,6 +54,8 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 $daSuiteRoot = Join-Path ([System.IO.Path]::GetTempPath()) ('da-suite-' + [guid]::NewGuid().ToString('N'))
 $daStandDir = Split-Path -Parent $PSScriptRoot
 $daFacade = Join-Path $daStandDir 'da.ps1'
@@ -142,7 +144,7 @@ try {
     $same = Compare-DaTreeHash -Reference $h1 -Difference $h2
     Assert-Case 'identical trees have 0 differences' ($same.Count -eq 0)
     [System.IO.File]::WriteAllText((Join-Path $tree 'a.txt'), "alpha changed`n", $utf8)
-    Remove-Item -LiteralPath (Join-Path $tree "$cyr.txt")
+    Remove-FmsFileDoItem -Path (Join-Path $tree "$cyr.txt") -Permanent
     [System.IO.File]::WriteAllText((Join-Path $tree 'new.txt'), "new`n", $utf8)
     $h3 = Get-DaLocalTreeHash -Path $tree
     $d = Compare-DaTreeHash -Reference $h1 -Difference $h3
@@ -255,7 +257,7 @@ try {
     Write-DaJson -Path (Get-DaRestorePendingPath) -InputObject ([ordered]@{ schemaVersion = 1; runId = 'r2'; reason = 'suite'; manifestPath = $manifestPath }) -Durable
     $g = Assert-DaBackupVerified -Package 'com.example.debug' -Avd 'Pixel_9'
     Assert-Case 'pending restore -> refused' ($g.Code -eq 2 -and $g.Reason -match 'pending') $g.Reason
-    Remove-Item -LiteralPath (Get-DaRestorePendingPath)
+    Remove-FmsFileDoItem -Path (Get-DaRestorePendingPath) -Permanent
     $bytes = [System.IO.File]::ReadAllBytes($arch); $bytes[60] = $bytes[60] -bxor 1; [System.IO.File]::WriteAllBytes($arch, $bytes)
     $g = Assert-DaBackupVerified -Package 'com.example.debug' -Avd 'Pixel_9'
     Assert-Case 'archive changed after verification -> refused' ($g.Code -eq 2 -and $g.Reason -match 'changed') $g.Reason
@@ -670,7 +672,7 @@ try {
     Assert-Case 'report: a scene-wide finding without id or atomic gets a distinct card, its steps and its actual text' ($wideCards[0].id -ne $wideCards[1].id -and $wideCards[0].id -like 'FC-*-f01' -and $wideCards[0].actual -eq 'percent-encoded path' -and @($wideCards[0].actions)[0] -eq 'see messages[]' -and $wideCards[0].cell -like 'C12||standard|') "$($wideCards[0].id) $($wideCards[0].cell)"
     $exp = Export-DaAggregate -AuditRoot $repAudit -RepoRoot $repRoot -Update $upd -Who 'suite'
     $md = Format-DaReport -Update $upd -Counts (Get-DaCoverageCounts -Matrix $upd.Matrix) -ValidatorLines @('-Validate exit 1 - assert-dynamic-audit-coverage: FAIL')
-    $exported = (@(Get-ChildItem -LiteralPath (Join-Path $repRoot 'dev') -Recurse -File | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) }) -join "`n") + "`n" + $md
+    $exported = (@(Get-FmsFileDoChildItem -LiteralPath (Join-Path $repRoot 'dev') -Recurse -File | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) }) -join "`n") + "`n" + $md
     $tells = @($canaries[0], $canaries[1], ('Hunter' + '2' + 'Xy'), ('canary.user' + '@'), 'CanaryOwner', ('tok' + 'en=abc'))
     $leaks = @($tells | Where-Object { $exported.Contains($_) })
     Assert-Case 'report: no canary secret survives into the export or the report' ($leaks.Count -eq 0 -and $exported.Contains('<redacted>')) "leaked: $($leaks.Count)"
@@ -700,7 +702,7 @@ catch {
 finally {
     $env:DA_STATE_DIR = $daSavedState
     $env:DA_AUDIT_DIR = $daSavedAudit
-    if (Test-Path -LiteralPath $daSuiteRoot) { Remove-Item -LiteralPath $daSuiteRoot -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $daSuiteRoot) { Remove-FmsFileDoItem -Path $daSuiteRoot -Permanent -IgnoreErrors }
 }
 
 if ($script:daFailed.Count) {

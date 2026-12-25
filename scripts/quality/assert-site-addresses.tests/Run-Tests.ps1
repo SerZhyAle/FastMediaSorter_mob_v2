@@ -29,6 +29,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $gate = Join-Path $RepoRoot 'scripts/quality/assert-site-addresses.ps1'
 if (-not (Test-Path -LiteralPath $gate)) { Write-Error "missing: $gate" -ErrorAction Continue; exit 2 }
 
@@ -104,7 +106,7 @@ try {
 
     Write-Host 'case: held address whose page is missing'
     $site = New-Site; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'documentation/demo/page.html')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'documentation/demo/page.html') -Permanent
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 1 -and $r.Output -match "'documentation/demo/page\.html' \(held by app/Links\.kt\) answers no published page") 'gate refuses a held address no page answers'
 
@@ -147,7 +149,7 @@ try {
 
     Write-Host 'case: resolver page without a translation'
     $site = New-Site; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'documentation/demo/page-uk.html')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'documentation/demo/page-uk.html') -Permanent
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 1 -and $r.Output -match "has no published 'uk' sibling 'documentation/demo/page-uk\.html'") 'gate refuses a resolver page whose declared translation is missing'
 
@@ -195,7 +197,7 @@ try {
 
     Write-Host 'case: locale-scheme - missing declaration'
     $site = New-SchemeSite @('docs/FAQ.html'); $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'docs/site-address-groups.json')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'docs/site-address-groups.json') -Permanent
     $r = Invoke-Gate $site 'locale-scheme'
     Assert-That ($r.Exit -eq 2 -and $r.Output -match 'COULD NOT VERIFY') 'locale-scheme exits 2 and says COULD NOT VERIFY when the declaration is missing'
 
@@ -231,11 +233,11 @@ try {
 
     Write-Host 'case: the list is missing'
     $site = New-Site; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'docs/site-held-addresses.jsonl')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'docs/site-held-addresses.jsonl') -Permanent
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 2 -and $r.Output -match 'COULD NOT VERIFY') 'gate exits 2 and says COULD NOT VERIFY when the list is missing'
 } finally {
-    foreach ($s in $sites) { Remove-Item -LiteralPath $s -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $sites -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) { Write-Host "assert-site-addresses tests: FAIL ($script:failures)" -ForegroundColor Red; exit 1 }

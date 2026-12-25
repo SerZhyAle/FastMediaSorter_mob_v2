@@ -123,7 +123,7 @@ class EpubViewerManager(
     private val calculatorEnabledFlow = MutableStateFlow(false)
 
     // TTS Read Aloud delegate
-    private val ttsDelegate = EpubTtsDelegate(root.context)
+    private val ttsDelegate = EpubTtsDelegate(root.context).also { EpubReadAloudBar(safeViews, it) }
     private val resourceContentHelper = EpubResourceContentHelper()
     private val webViewLifecycle = EpubWebViewLifecycle(
         root = root,

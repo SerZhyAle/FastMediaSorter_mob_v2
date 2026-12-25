@@ -27,6 +27,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $generator = Join-Path $RepoRoot 'scripts/docs/generate-site-redirects.ps1'
 $retire = Join-Path $RepoRoot 'scripts/docs/retire-docs-page.ps1'
 $gate = Join-Path $RepoRoot 'scripts/quality/assert-site-addresses.ps1'
@@ -57,7 +59,7 @@ function Write-Text([string]$Root, [string]$Relative, [string]$Text) {
 function New-Site {
     $root = Join-Path ([IO.Path]::GetTempPath()) ("site-redirects-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
     $null = New-Item -ItemType Directory -Force $root
-    Copy-Item -LiteralPath $notFound -Destination (Join-Path $root '404.html')
+    Copy-FmsFileDoItem -Source $notFound -Destination (Join-Path $root '404.html') -Replace -Permanent
     foreach ($lang in @(@('recipes', ''), @('recipes-ru', '-ru'), @('recipes-uk', '-uk'))) {
         foreach ($slug in 'old-feature', 'new-feature') {
             $meta = "---`npage_id: demo.$slug`ncanonical_url: documentation/demo/$slug$($lang[1]).html`n---`nBody`n"
@@ -179,7 +181,7 @@ try {
 
     Write-Host 'case: no local registry'
     $bare = New-Site; $sites.Add($bare)
-    Remove-Item -LiteralPath (Join-Path $bare 'docs/DOCUMENT_REGISTRY.jsonl')
+    Remove-FmsFileDoItem -Path (Join-Path $bare 'docs/DOCUMENT_REGISTRY.jsonl') -Permanent
     $r = Invoke-Gate $bare 'redirects'
     Assert-That ($r.Exit -eq 2 -and $r.Output -match 'COULD NOT VERIFY.*DOCUMENT_REGISTRY') 'gate cannot verify without the registry'
     $r = Invoke-Generator $bare -Check
@@ -200,7 +202,7 @@ try {
     Assert-That ($registryText -match '"path":"documentation/help/demo\.html"' -and $registryText -match '"path":"documentation/help/demo-ru\.html"') 'generator derives one registry row per help page'
     Assert-That ((Invoke-Gate $help).Exit -eq 0) 'gate passes once the help rows are derived'
     Assert-That ((Invoke-Generator $help -Check).Exit -eq 0) '-Check passes on current help rows'
-    Remove-Item -LiteralPath (Join-Path $help 'documentation/help/demo-ru.html')
+    Remove-FmsFileDoItem -Path (Join-Path $help 'documentation/help/demo-ru.html') -Permanent
     Assert-That ((Invoke-Gate $help 'redirects').Exit -eq 1) 'gate refuses a help row whose page was deleted'
     [void](Invoke-Generator $help)
     $registryText = Get-Content -LiteralPath (Join-Path $help 'docs/DOCUMENT_REGISTRY.jsonl') -Raw
@@ -225,7 +227,7 @@ try {
     Assert-That ($again.Exit -eq 2) 'retiring a retired page exits 2'
 }
 finally {
-    foreach ($s in $sites) { if (Test-Path -LiteralPath $s) { Remove-Item -LiteralPath $s -Recurse -Force } }
+    Remove-FmsFileDoItem -Path $sites -Permanent
 }
 
 if ($script:failures -gt 0) { Write-Host "site-redirects tests: $(if ($script:failures -gt 0) { 'FAIL' } else { 'PASS' }) (run=$script:executed skipped=0)"; exit 1 }

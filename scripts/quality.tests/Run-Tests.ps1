@@ -51,10 +51,12 @@ trap {
     exit 2
 }
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $testsRoot = $TestRoot
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
-$testFiles = @(Get-ChildItem -LiteralPath $testsRoot -Filter '*.Tests.ps1' -File | Sort-Object Name)
+$testFiles = @(Get-FmsFileDoChildItem -LiteralPath $testsRoot -Filter '*.Tests.ps1' -File | Sort-Object Name)
 if ($testFiles.Count -eq 0) {
     Write-Host 'quality.tests: COULD NOT VERIFY (0 file(s) discovered; no tests ran).' -ForegroundColor Yellow
     exit 2

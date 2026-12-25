@@ -5,7 +5,6 @@ import com.google.gson.JsonObject
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.notification.RemoteScheduleConsentNotifier
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
-import com.sza.fastmediasorter.data.repository.settings.RemoteScheduleConsentPolicy
 import com.sza.fastmediasorter.data.repository.settings.RemoteScheduleConsentStore
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.FileTypeFlags

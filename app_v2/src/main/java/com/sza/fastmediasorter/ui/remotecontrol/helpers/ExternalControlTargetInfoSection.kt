@@ -28,7 +28,11 @@ internal class ExternalControlTargetInfoSection(
         val target = sections.externalControlCommandRows
         target.removeAllViews()
         sections.headerExternalControlCommands.setSummary(
-            context.getString(R.string.external_control_summary_count, commands.size),
+            context.resources.getQuantityString(
+                R.plurals.external_control_summary_commands,
+                commands.size,
+                commands.size,
+            ),
         )
         val marginSmall = context.resources.getDimensionPixelSize(R.dimen.margin_small)
         val cardPad = context.resources.getDimensionPixelSize(R.dimen.margin_medium)
@@ -43,10 +47,11 @@ internal class ExternalControlTargetInfoSection(
                 setContentPadding(cardPad, cardPad, cardPad, cardPad)
             }
             val list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-            val classTitle = context.getString(riskClass.externalControlLabel())
             list.addView(
                 TextView(context).apply {
-                    text = context.getString(R.string.external_control_group_title_count, classTitle, verbs.size)
+                    // The heading is the class-* word alone, so that a UI dump reads the contract's text.
+                    setText(riskClass.externalControlLabel())
+                    setContractElementId(ExternalControlElementIds.acceptedClass(riskClass))
                     setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
                     setTextColor(MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
                 },

@@ -324,6 +324,8 @@ class SmbOperationsUseCase @Inject constructor(
 
     data class SftpTestResult(
         val message: String,
+        val host: String,
+        val port: Int,
         val presentedFingerprint: String? = null
     )
 
@@ -358,6 +360,8 @@ class SmbOperationsUseCase @Inject constructor(
                 Result.success(
                     SftpTestResult(
                         message = "SFTP connection successful to $useHost:$usePort using $authMethod",
+                        host = useHost,
+                        port = usePort,
                         presentedFingerprint = presentedFingerprint
                     )
                 )

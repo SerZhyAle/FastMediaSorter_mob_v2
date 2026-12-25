@@ -52,6 +52,7 @@ import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.StereoMode
+import com.sza.fastmediasorter.ui.dialog.ImageEditDialog
 import com.sza.fastmediasorter.ui.player.DefaultPlayerProbe
 import com.sza.fastmediasorter.ui.player.PlaybackControlDialogFragment
 import com.sza.fastmediasorter.ui.player.StandalonePlayerViewModel
@@ -60,6 +61,8 @@ import com.sza.fastmediasorter.ui.player.contracts.PlayerActionHost
 import com.sza.fastmediasorter.ui.player.contracts.PlayerHostCapabilities
 import com.sza.fastmediasorter.ui.player.contracts.VideoPlayerHandle
 import com.sza.fastmediasorter.ui.player.helpers.ImageCropManager
+import com.sza.fastmediasorter.ui.player.helpers.ImageWriteConsentManager
+import com.sza.fastmediasorter.ui.player.helpers.PendingWriteConsent
 import com.sza.fastmediasorter.ui.player.helpers.PhotoVideoStandaloneVideoHandle
 import com.sza.fastmediasorter.ui.player.helpers.PlayerCropDelegate
 import com.sza.fastmediasorter.ui.player.helpers.PlayerKeyboardHandler
@@ -72,6 +75,7 @@ import com.sza.fastmediasorter.ui.player.helpers.StandaloneVideoControlsManager
 import com.sza.fastmediasorter.ui.player.helpers.StandaloneVideoTouchDelegate
 import com.sza.fastmediasorter.ui.player.helpers.StandaloneViewManager
 import com.sza.fastmediasorter.ui.player.helpers.StillImageZoomManager
+import com.sza.fastmediasorter.ui.player.helpers.WriteConsentKind
 import com.sza.fastmediasorter.ui.player.helpers.drawEditorRefusalHint
 import com.sza.fastmediasorter.ui.player.print.PrintDispatchActivity
 import com.sza.fastmediasorter.util.CaptureFileNamer
@@ -124,6 +128,101 @@ class PhotoVideoStandaloneActivity :
     private val recoverableDeleteLauncher = registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result -> fileOperations.handleRecoverableDeleteResult(result.resultCode == RESULT_OK) }
+
+    override val imageWriteConsentManager = ImageWriteConsentManager(
+        activity = this,
+        ioDispatcherProvider = { standaloneHostFactory.ioDispatcher },
+        callback = createImageWriteConsentCallback(),
+    )
+
+    private var activeImageEditDialog: ImageEditDialog? = null
+
+    private fun runWhenMediaReady(action: () -> Unit) {
+        if (viewModel.state.value.mediaFile != null) {
+            action()
+            return
+        }
+        lifecycleScope.launch {
+            viewModel.state.first { it.mediaFile != null || it.errorMessage != null }
+            action()
+        }
+    }
+
+    private fun createImageWriteConsentCallback() = object : ImageWriteConsentManager.Callback {
+        override fun onOverwriteSucceeded(request: PendingWriteConsent, bytes: ByteArray) {
+            when (request.kind) {
+                WriteConsentKind.STANDALONE_DRAW -> {
+                    Toast.makeText(
+                        this@PhotoVideoStandaloneActivity,
+                        R.string.draw_save_ok_toast,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    val helper = drawSaveHelper
+                    if (helper != null) {
+                        helper.onWriteConsentFinished(request.closeAfterSave)
+                    } else if (request.closeAfterSave) {
+                        finish()
+                    }
+                    runWhenMediaReady { viewModel.state.value.mediaFile?.let { viewManager.reloadImage(it) } }
+                }
+                WriteConsentKind.IMAGE_EDIT -> {
+                    activeImageEditDialog?.takeIf { it.isShowing }?.dismiss()
+                    activeImageEditDialog = null
+                    imageEditFactory.applyImageEditPlan.recordEditStat()
+                    Toast.makeText(
+                        this@PhotoVideoStandaloneActivity,
+                        R.string.toast_image_edits_applied,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    runWhenMediaReady { viewModel.state.value.mediaFile?.let { viewManager.reloadImage(it) } }
+                }
+                WriteConsentKind.CROP -> {
+                    runWhenMediaReady {
+                        pendingShareAfterCrop = request.pendingShareAfterCrop
+                        cropDelegate.onWriteConsentOverwriteSucceeded()
+                    }
+                }
+                WriteConsentKind.PLAYER_DRAW -> Unit
+            }
+        }
+
+        override fun onCopySaved(request: PendingWriteConsent, savedPath: String, bytes: ByteArray) {
+            when (request.kind) {
+                WriteConsentKind.STANDALONE_DRAW -> {
+                    Toast.makeText(
+                        this@PhotoVideoStandaloneActivity,
+                        savedCopyText(savedPath),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    val helper = drawSaveHelper
+                    if (helper != null) {
+                        helper.onWriteConsentFinished(request.closeAfterSave)
+                    } else if (request.closeAfterSave) {
+                        finish()
+                    }
+                }
+                WriteConsentKind.IMAGE_EDIT -> {
+                    activeImageEditDialog?.takeIf { it.isShowing }?.dismiss()
+                    activeImageEditDialog = null
+                    imageEditFactory.applyImageEditPlan.recordEditStat()
+                    runWhenMediaReady { onFileSavedInFolder(savedPath) }
+                }
+                WriteConsentKind.CROP -> {
+                    runWhenMediaReady {
+                        pendingShareAfterCrop = request.pendingShareAfterCrop
+                        cropDelegate.onWriteConsentCopySaved(savedPath)
+                    }
+                }
+                WriteConsentKind.PLAYER_DRAW -> Unit
+            }
+        }
+
+        override fun onCancelled(request: PendingWriteConsent) {
+            if (request.kind == WriteConsentKind.CROP) {
+                cropDelegate.onWriteConsentCancelled()
+            }
+        }
+    }
 
     // S0610: custom-path («..») destination for Copy/Move. The manager keeps the pending operation in
     // saved state, so a tree picked after process death is still copied or moved into.
@@ -214,6 +313,7 @@ class PhotoVideoStandaloneActivity :
                     viewModel.state.value.mediaFile?.contentUri == it.toString()
                 }
             },
+            ioDispatcher = standaloneHostFactory.ioDispatcher,
         ).also { drawSaveHelper = it }
 
     /**
@@ -316,6 +416,21 @@ class PhotoVideoStandaloneActivity :
             callback = object : com.sza.fastmediasorter.ui.player.helpers.TranslationManager.TranslationCallback {
                 override fun showError(message: String) = runOnUiThread {
                     Toast.makeText(this@PhotoVideoStandaloneActivity, message, Toast.LENGTH_SHORT).show()
+                }
+                override fun showExtensionsRequiredError(message: String) = runOnUiThread {
+                    com.sza.fastmediasorter.util.AppErrorNotifier.showWithAction(
+                        activity = this@PhotoVideoStandaloneActivity,
+                        message = message,
+                        severity = com.sza.fastmediasorter.core.error.ErrorSeverity.CRITICAL,
+                        actionLabel = getString(R.string.action_open),
+                        onAction = {
+                            startActivity(
+                                com.sza.fastmediasorter.ui.settings.SettingsActivity.openExtensionsIntent(
+                                    this@PhotoVideoStandaloneActivity
+                                )
+                            )
+                        }
+                    )
                 }
                 override fun showModelDownloadPrompt(
                     languageName: String,
@@ -618,7 +733,10 @@ class PhotoVideoStandaloneActivity :
                 override fun getCurrentFilePath(): String? = viewModel.state.value.mediaFile?.path
                 override fun onUpdateCommandAvailability() { /* panels are self-managed in standalone */ }
                 override fun shouldShowDestinationPanels(): Boolean =
-                    viewModel.state.value.mediaFile != null && !destinationPanelsSuppressed
+                    viewModel.state.value.mediaFile != null &&
+                        !destinationPanelsSuppressed &&
+                        pipManager?.isInPipMode != true &&
+                        !(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode)
             },
             shouldNumberSlots = { false },
             slotKeyGlyph = { null },
@@ -1175,14 +1293,20 @@ class PhotoVideoStandaloneActivity :
     private fun openImageEditDialog() {
         val file = viewModel.editableImageFile.value ?: return
         if (isFinishing || isDestroyed) return
-        com.sza.fastmediasorter.ui.dialog.ImageEditDialog(
+        val dialog = ImageEditDialog(
             context = this,
             imagePath = file.path,
             applyImageEditPlanUseCase = imageEditFactory.applyImageEditPlan,
             networkImageEditUseCase = imageEditFactory.networkImageEdit,
             onEditComplete = { viewModel.state.value.mediaFile?.let { viewManager.reloadImage(it) } },
             onCopySaved = ::onFileSavedInFolder,
-        ).show()
+            writeConsentManager = imageWriteConsentManager,
+        )
+        activeImageEditDialog = dialog
+        dialog.setOnDismissListener {
+            if (activeImageEditDialog === dialog) activeImageEditDialog = null
+        }
+        dialog.show()
     }
 
     // S0393 U2: per-file playback-control dialog (speed / track / subtitles / hue / brightness),
@@ -1204,7 +1328,12 @@ class PhotoVideoStandaloneActivity :
             activity = this,
             playerView = pv,
             // S2026: btnFullscreenExit joins the panel - see updateFullscreenExitButtonVisibility.
-            chromeToHide = listOf(binding.topCommandPanel, btnFullscreenExit),
+            chromeToHide = listOfNotNull(
+                binding.topCommandPanel,
+                btnFullscreenExit,
+                binding.bottomPanelsContainer.copyToPanel,
+                binding.bottomPanelsContainer.moveToPanel,
+            ),
             getPlayer = { viewManager.getExoPlayer() },
             onPlay = { viewManager.getExoPlayer()?.play() },
             onPause = { viewManager.getExoPlayer()?.pause() },
@@ -1462,6 +1591,12 @@ class PhotoVideoStandaloneActivity :
 
     override fun onCropFlowCancelled() {
         pendingShareAfterCrop = false
+    }
+
+    override fun isPendingShareAfterCrop(): Boolean = pendingShareAfterCrop
+
+    override fun restorePendingShareAfterCrop(pending: Boolean) {
+        pendingShareAfterCrop = pending
     }
 
     override fun onFileSavedInFolder(savedPath: String) {

@@ -64,6 +64,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 . (Join-Path $PSScriptRoot '../docs/lib/page-availability.ps1')
 
@@ -107,7 +109,7 @@ function Get-SurfaceFiles([string[]]$Patterns) {
         $recurse = $pattern -match '\*\*'
         $params = @{ LiteralPath = $baseDir; File = $true; Filter = $leaf; ErrorAction = 'SilentlyContinue' }
         if ($recurse) { $params.Recurse = $true }
-        foreach ($f in Get-ChildItem @params) { [void]$found.Add($f.FullName) }
+        foreach ($f in Get-FmsFileDoChildItem @params) { [void]$found.Add($f.FullName) }
     }
     return @($found)
 }
@@ -314,7 +316,7 @@ if ($wants.availability) {
     foreach ($lang in $recipeDirs.Keys) {
         $dir = Join-Path $Root $recipeDirs[$lang]
         if (-not (Test-Path -LiteralPath $dir -PathType Container)) { continue }
-        foreach ($file in Get-ChildItem -LiteralPath $dir -Filter *.md -File | Sort-Object Name) {
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $dir -Filter *.md -File | Sort-Object Name) {
             $rel = Get-RelativePath $file.FullName
             $fm = Get-RecipeFrontMatterText -Path $file.FullName
             $pageId = Get-RecipeFrontMatterScalar -FrontMatter $fm -Key 'page_id'

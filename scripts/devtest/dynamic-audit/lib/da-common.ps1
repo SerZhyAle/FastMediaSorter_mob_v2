@@ -33,6 +33,8 @@
     device names, so the stand reads the archive itself.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot '..\..\lib\find-adb.ps1')
 # Loaded here for lib/da-access.ps1 (S5355): that library holds functions only, so the shared
 # devtest helpers it calls come from this file, which every caller dot-sources before it.
@@ -309,7 +311,7 @@ function Write-DaJson {
         $fs.Flush($true)
     }
     finally { $fs.Dispose() }
-    if ($Durable) { [System.IO.File]::Move($target, $Path, $true) }
+    if ($Durable) { Move-FmsFileDoItem -Source $target -Destination $Path -Replace -Permanent -NoUndo }
 }
 
 function Get-DaFileSha256 {
@@ -320,7 +322,7 @@ function Get-DaFileSha256 {
         File to hash.
     #>
     param([Parameter(Mandatory)][string]$Path)
-    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+    return (Get-FmsFileDoHash -Path $Path -Algorithm SHA256)
 }
 
 function Get-DaBytesSha256 {

@@ -44,6 +44,8 @@
 param([switch]$Gate, [switch]$Quiet)
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
 # '.claude' is a scan root below, and a nested agent worktree lives under it carrying a full copy
@@ -103,7 +105,7 @@ $filesToScan = [System.Collections.Generic.List[object]]::new()
 foreach ($root in $scanRoots) {
     $rootPath = Join-Path $repoRoot $root
     if (-not (Test-Path -LiteralPath $rootPath)) { continue }
-    foreach ($file in @(Get-ChildItem -LiteralPath $rootPath -Recurse -File -ErrorAction SilentlyContinue |
+    foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $rootPath -Recurse -File -ErrorAction SilentlyContinue |
                 Where-Object { $scanExtensions -contains $_.Extension })) {
         $filesToScan.Add($file)
     }

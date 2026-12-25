@@ -74,6 +74,8 @@
       2  invoked as a script instead of being dot-sourced - see the guard below.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 # Same guard as gradle-modules.ps1 (S1505): a library invoked with `pwsh -File` binds nothing,
 # defines nothing the caller can see and exits 0, which reads as a working call.
 if ($MyInvocation.InvocationName -ne '.') {
@@ -291,7 +293,7 @@ function Get-RoomMigrationSource {
 
     $filePattern = Get-RoomMigrationFileNamePattern -Prefix $Database.MigrationFilePrefix
     if (Test-Path $Database.MigrationDir) {
-        foreach ($file in @(Get-ChildItem -Path $Database.MigrationDir -Filter "$($Database.MigrationFilePrefix)*.kt" -File)) {
+        foreach ($file in @(Get-FmsFileDoChildItem -Path $Database.MigrationDir -Filter "$($Database.MigrationFilePrefix)*.kt" -File)) {
             if ($file.BaseName -notmatch $filePattern) { continue }
             $hops.Add([pscustomobject]@{
                     From       = [int]$Matches[1]
@@ -352,7 +354,7 @@ function Get-RoomUnclaimedMigrationDeclaration {
         $claimedNames = @($dir.Group | ForEach-Object { $_.MigrationAggregateFiles })
         $patterns = @($dir.Group | ForEach-Object { Get-RoomMigrationFileNamePattern -Prefix $_.MigrationFilePrefix })
 
-        foreach ($file in @(Get-ChildItem -Path $dir.Name -Filter '*.kt' -File)) {
+        foreach ($file in @(Get-FmsFileDoChildItem -Path $dir.Name -Filter '*.kt' -File)) {
             if ($claimedNames -contains $file.Name) { continue }
             $claimedByName = $false
             foreach ($pattern in $patterns) {

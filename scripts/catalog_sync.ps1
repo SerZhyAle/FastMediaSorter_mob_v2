@@ -35,6 +35,7 @@ if (-not (Test-Path -LiteralPath $scanScript) -or -not (Test-Path -LiteralPath $
 # elements outright, so every caller crossing a process boundary has to send a CSV. Expand it
 # here, once, rather than leaving scan.ps1 to recompute git last-touched for a bogus joined path.
 . (Join-Path $repoRoot 'scripts\quality\lib\changed-files.ps1')
+. (Join-Path $PSScriptRoot 'utils\filedo-cli.ps1')
 $scopedFiles = @(Expand-ChangedFiles -ChangedFiles $ChangedFiles)
 
 # S1338: the once-per-ticket rule was an instruction, and instructions are obeyed at a few
@@ -55,15 +56,11 @@ if (-not $Force) {
         $newest = $null
         if (Test-Path -LiteralPath $scanRoot) {
             $newestTime = [DateTime]::MinValue
-            $enumFiles = [System.IO.Directory]::EnumerateFiles($scanRoot, "*.*", [System.IO.SearchOption]::AllDirectories)
-            foreach ($f in $enumFiles) {
-                if ($f.EndsWith('.kt', [System.StringComparison]::OrdinalIgnoreCase) -or
-                    $f.EndsWith('.java', [System.StringComparison]::OrdinalIgnoreCase)) {
-                    if ($f -match '[\\/](build|\.gradle|\.kotlin)[\\/]') { continue }
-                    $t = [System.IO.File]::GetLastWriteTimeUtc($f)
-                    if ($t -gt $newestTime) {
-                        $newestTime = $t
-                    }
+            foreach ($f in (Get-FmsFileDoFilePath -Path $scanRoot -Filter '*.kt', '*.java')) {
+                if ($f -match '[\\/](build|\.gradle|\.kotlin)[\\/]') { continue }
+                $t = [System.IO.File]::GetLastWriteTimeUtc($f)
+                if ($t -gt $newestTime) {
+                    $newestTime = $t
                 }
             }
             if ($newestTime -gt [DateTime]::MinValue) {

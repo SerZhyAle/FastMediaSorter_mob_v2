@@ -54,6 +54,11 @@
     "ru": "Очищает зелёные и красные отметки воспроизведения на всех каналах. Сами каналы остаются.",
     "uk": "Очищає зелені та червоні позначки відтворення на всіх каналах. Самі канали залишаються."
   },
+  "btnStreamMarksSyncNow": {
+    "en": "Syncs the pinned and favourite stream channels now with every account whose sync is on. The account switches above it turn the sync on and off.",
+    "ru": "Сразу синхронизирует закреплённые и избранные каналы трансляций со всеми аккаунтами, где синхронизация включена. Переключатели аккаунтов над кнопкой включают и выключают её.",
+    "uk": "Одразу синхронізує закріплені та обрані канали трансляцій з усіма обліковими записами, де синхронізацію ввімкнено. Перемикачі облікових записів над кнопкою вмикають і вимикають її."
+  },
   "btnClearStreamsDatabase": {
     "en": "Deletes all stored stream channels (catalog, imported, and manually added), pins, play marks, learned quality memory, curated collections, and catalog session stamps.",
     "ru": "Удаляет все сохранённые каналы трансляций (из каталога, импортированные и добавленные вручную), закрепления, отметки воспроизведения, память качества, подборки и состояние каталога.",
@@ -208,6 +213,11 @@
     "en": "Lists the tickets included in this debug build, so a tester can see what there is to check.",
     "ru": "Показывает тикеты, вошедшие в эту отладочную сборку, чтобы было понятно, что проверять.",
     "uk": "Показує тікети, що увійшли до цієї налагоджувальної збірки, щоб було зрозуміло, що перевіряти."
+  },
+  "btnResetChangeDeviceType": {
+    "en": "Opens the device-type picker in the launcher reset dialog so the reset targets a different device layout.",
+    "ru": "Открывает выбор типа устройства в диалоге сброса лаунчера, чтобы сбросить рабочий стол под другую раскладку.",
+    "uk": "Відкриває вибір типу пристрою в діалозі скидання лаунчера, щоб скинути робочий стіл під іншу розкладку."
   },
   "btnResetGeneralSection": {
     "en": "Restores all General section settings to their factory defaults.",
@@ -920,9 +930,9 @@
     "uk": "Вимикає переходи між екранами, розгортання та згортання груп, ефекти вкладок налаштувань, декоративні анімації та кросфейди зображень. Аудіовізуалізатори, кільце фокусу камери й автоприховування назви файла продовжують працювати, бо показують стан."
   },
   "rowDisableNineZone": {
-    "en": "Turns off the 9-zone touch grid; the fullscreen player switches to a simpler 3-zone layout (previous / zoom / next) with a left-edge command-panel area.",
-    "ru": "Отключает 9-зоновую сенсорную сетку; полноэкранный плеер переключается на упрощённую раскладку из 3 зон (предыдущий / зум / следующий) с областью командной панели у левого края.",
-    "uk": "Вимикає 9-зонову сенсорну сітку; повноекранний плеєр переходить на спрощену розкладку з 3 зон (попередній / зум / наступний) з областю командної панелі біля лівого краю."
+    "en": "Turns off the 9-zone touch grid (on by default); the fullscreen player uses a safe 3-zone layout (previous / controls / next for photos, previous / pause / next with a left-edge controls area for video).",
+    "ru": "Отключает 9-зоновую сенсорную сетку (включено по умолчанию); полноэкранный плеер использует безопасную раскладку из 3 зон (предыдущий / управление / следующий для фото, предыдущий / пауза / следующий с областью управления у левого края для видео).",
+    "uk": "Вимикає 9-зонову сенсорну сітку (увімкнено типово); повноекранний плеєр використовує безпечну розкладку з 3 зон (попередній / керування / наступний для фото, попередній / пауза / наступний з областю керування біля лівого краю для відео)."
   },
   "rowDriveChannelBackground": {
     "en": "Checks the Google Drive queue every 15 minutes while the app is closed, so your other devices can open this phone's shared folders or send commands and receive answers. Works only while Files via Google Drive is on. Off by default.",
@@ -1753,6 +1763,11 @@
     "en": "Generates and displays thumbnail previews for video files in the file browser.",
     "ru": "Создаёт и показывает миниатюры для видеофайлов в браузере файлов.",
     "uk": "Створює і показує мініатюри для відеофайлів у браузері файлів."
+  },
+  "rowSkipVideosInSlideshow": {
+    "en": "Automatically skips video files when advancing during an active slideshow.",
+    "ru": "Автоматически пропускает видеозаписи при переходе в активном слайдшоу.",
+    "uk": "Автоматично пропускає відеофайли під час переходу в активному слайдшоу."
   },
   "rowSlideshowBackgroundMusic": {
     "en": "Plays music from the selected music source in the background during a slideshow.",

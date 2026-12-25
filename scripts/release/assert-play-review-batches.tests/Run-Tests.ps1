@@ -17,6 +17,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-play-review-batches.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Host "assert-play-review-batches.tests: FAIL (run=0 skipped=0) - not found: $script" -ForegroundColor Red
@@ -26,7 +28,7 @@ if (-not (Test-Path -LiteralPath $script)) {
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "play-review-batches-tests-$PID"
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Path $root -Force | Out-Null
 
 function New-StateFixture {
@@ -178,7 +180,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) {

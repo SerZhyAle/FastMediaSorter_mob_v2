@@ -124,7 +124,7 @@ try {
     }
 
     # ---- extract, then copy only what is absent -------------------------------------------
-    if (Test-Path -LiteralPath $StagingDir) { Remove-FileDoItem -Path $StagingDir -Permanent }
+    if (Test-Path -LiteralPath $StagingDir) { Remove-FmsFileDoItem -Path $StagingDir -Permanent }
     New-Item -ItemType Directory -Path $StagingDir -Force | Out-Null
 
     $byCommit = $needed | Group-Object { $sourceOf[$_] }
@@ -142,7 +142,7 @@ try {
             continue
         }
         $extractDir = Join-Path $StagingDir $sha
-        try { Expand-FileDoZip -Archive $zipPath -Destination $extractDir -Force }
+        try { Expand-FmsFileDoZip -Archive $zipPath -Destination $extractDir -Force }
         catch { $failures.Add("zip extraction failed for ${sha}: $($_.Exception.Message)"); continue }
 
         foreach ($path in $group.Group) {
@@ -153,12 +153,12 @@ try {
             try {
                 $parent = Split-Path -Parent $dst
                 if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
-                Copy-FileDoItem -Source $src -Destination $dst -Permanent
+                Copy-FmsFileDoItem -Source $src -Destination $dst -Permanent
                 $written++
             }
             catch { $failures.Add("write failed: $path - $($_.Exception.Message)") }
         }
-        Remove-FileDoItem -Path $zipPath -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $zipPath -Permanent -IgnoreErrors
     }
 
     Write-Host ''
@@ -175,7 +175,7 @@ try {
         exit 1
     }
 
-    Remove-FileDoItem -Path $StagingDir -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $StagingDir -Permanent -IgnoreErrors
     Write-Host "recover-archived-specs: PASS - $written file(s) restored." -ForegroundColor Green
     exit 0
 }

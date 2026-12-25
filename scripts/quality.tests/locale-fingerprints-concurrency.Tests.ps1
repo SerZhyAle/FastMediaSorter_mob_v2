@@ -29,6 +29,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/quality/lib/locale-fingerprints.ps1')
 
@@ -48,7 +50,7 @@ function Assert-Equal {
 }
 
 $scratchDir = Join-Path $repoRoot 'temp/scratch/locale-fingerprints-concurrency'
-if (Test-Path -LiteralPath $scratchDir) { Remove-Item -LiteralPath $scratchDir -Recurse -Force }
+if (Test-Path -LiteralPath $scratchDir) { Remove-FmsFileDoItem -Path $scratchDir -Permanent }
 New-Item -ItemType Directory -Path $scratchDir -Force | Out-Null
 
 $storePath = Join-Path $scratchDir 'store.json'
@@ -107,7 +109,7 @@ Assert-Equal 'the locale holds exactly the two entries' 2 $deMap.Count
 Write-Host ''
 Write-Host '=== Test 2: no temporary file is left beside the store ==='
 
-$leftovers = @(Get-ChildItem -LiteralPath $scratchDir -Filter '*.tmp' -ErrorAction SilentlyContinue)
+$leftovers = @(Get-FmsFileDoChildItem -LiteralPath $scratchDir -Filter '*.tmp' -ErrorAction SilentlyContinue -File)
 Assert-Equal 'atomic replace left no .tmp behind' 0 $leftovers.Count
 
 Write-Host ''
@@ -119,7 +121,7 @@ Assert-Equal 'the same path yields the same name' $nameA (Get-LocaleFingerprints
 Assert-Equal 'a different store yields a different name' $true ($nameA -ne $nameB)
 Assert-Equal 'the name carries no path separator' $true ($nameA.Substring(6) -notmatch '[\\/]')
 
-Remove-Item -LiteralPath $scratchDir -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $scratchDir -Permanent -IgnoreErrors
 
 Write-Host ''
 Write-Host "locale-fingerprints-concurrency.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

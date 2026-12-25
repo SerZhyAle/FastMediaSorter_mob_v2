@@ -51,6 +51,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
@@ -97,7 +99,7 @@ $hits = [System.Collections.Generic.List[string]]::new()
 
 foreach ($root in $scanRoots) {
     if (-not (Test-Path $root)) { continue }
-    $files = Get-ChildItem -LiteralPath $root -File -Filter '*.xml' -ErrorAction SilentlyContinue |
+    $files = Get-FmsFileDoChildItem -LiteralPath $root -File -Filter '*.xml' -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match '^(dialog_|bottom_sheet_|sheet_).*\.xml$|_sheet\.xml$' -and $_.Name -notin $exemptFiles }
     foreach ($file in $files) {
         $text = Get-Content -LiteralPath $file.FullName -Raw

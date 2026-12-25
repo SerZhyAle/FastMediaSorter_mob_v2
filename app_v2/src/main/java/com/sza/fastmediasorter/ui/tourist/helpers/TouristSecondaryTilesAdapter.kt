@@ -21,6 +21,7 @@ import com.sza.fastmediasorter.domain.model.tourist.isOffered
 class TouristSecondaryTilesAdapter(
     private val contentManager: TouristTileContentManager,
     private val onTileClicked: (TouristTileType) -> Unit,
+    private val onTileLongClicked: (TouristTileType) -> Unit = {},
 ) : RecyclerView.Adapter<TouristSecondaryTilesAdapter.TileViewHolder>() {
 
     private var state: TouristDashboardState = TouristDashboardState()
@@ -52,7 +53,7 @@ class TouristSecondaryTilesAdapter(
 
     override fun onBindViewHolder(holder: TileViewHolder, position: Int) {
         val tile = visibleTiles[position]
-        holder.bind(tile, contentManager.content(tile, state), onTileClicked)
+        holder.bind(tile, contentManager.content(tile, state), onTileClicked, onTileLongClicked)
     }
 
     override fun getItemCount(): Int = visibleTiles.size
@@ -65,9 +66,14 @@ class TouristSecondaryTilesAdapter(
             tile: TouristTileType,
             content: TouristTileContent,
             onTileClicked: (TouristTileType) -> Unit,
+            onTileLongClicked: (TouristTileType) -> Unit,
         ) {
             val context = binding.root.context
             binding.cardTileRoot.setOnClickListener { onTileClicked(tile) }
+            binding.cardTileRoot.setOnLongClickListener {
+                onTileLongClicked(tile)
+                true
+            }
             binding.cardTileRoot.setCardBackgroundColor(ContextCompat.getColor(context, content.backgroundRes))
             binding.cardTileRoot.contentDescription = content.spokenDescription
             binding.ivTileIcon.setImageResource(content.iconRes)

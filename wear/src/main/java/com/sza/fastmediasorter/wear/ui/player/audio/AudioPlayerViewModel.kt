@@ -64,9 +64,11 @@ import com.sza.fastmediasorter.wear.ui.player.common.wearPlaybackStatePayload
 import com.sza.fastmediasorter.wear.ui.player.helpers.BroadcastEndpointWalkManager
 import com.sza.fastmediasorter.wear.ui.player.helpers.NetworkAudioTrackManager
 import com.sza.fastmediasorter.wear.ui.player.helpers.StreamPlaybackSessionFactory
+import com.sza.fastmediasorter.wear.ui.player.helpers.StreamPlaybackSessionManager
 import com.sza.fastmediasorter.wear.ui.player.helpers.nextNetworkAudioPrefetchSelection
 import com.sza.fastmediasorter.wear.ui.player.helpers.toPlayerItem
 import com.sza.fastmediasorter.wear.ui.player.helpers.toPlayerMetadata
+import com.sza.fastmediasorter.wear.util.MediaMimeTypes
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -658,6 +660,7 @@ class AudioPlayerViewModel @Inject constructor(
     }
 
     private fun playLocalFile(file: WearMediaFile) {
+        if (refuseUnsupportedWavAudio(file, exoPlayer, _uiState)) return
         exoPlayer.setMediaItem(file.uri.toPlayerItem(file.toPlayerMetadata()))
         exoPlayer.prepare()
         exoPlayer.playWhenReady = true
@@ -711,38 +714,22 @@ class AudioPlayerViewModel @Inject constructor(
      * the whole copy of an ordinary track is a minute, and the wearer used to hear nothing until it ended.
      */
     private suspend fun loadNetworkAudio(selected: SelectedMedia) {
-        if (selected.isDirectStream) {
-            val mediaKind = ClassifyWearStreamMediaKindUseCase.AUDIO
-            if (!streamPlaybackSession.prepare(mediaKind)) {
-                _uiState.update { it.copy(isLoading = false) }
-                return
-            }
-            _uiState.update { it.copy(isLoading = true) }
-            exoPlayer.setMediaItem(Uri.parse(selected.streamUri).toPlayerItem(selected.file.toPlayerMetadata()))
-            exoPlayer.prepare()
-            _uiState.update { it.copy(isLoading = false) }
-            exoPlayer.playWhenReady = true
-            return
+        when {
+            refuseUnsupportedWavAudio(selected.file, exoPlayer, _uiState) -> Unit
+            selected.isDirectStream -> startDirectStreamAudio(
+                selected = selected,
+                streamPlaybackSession = streamPlaybackSession,
+                exoPlayer = exoPlayer,
+                uiState = _uiState,
+            )
+            else -> startCachedNetworkAudio(
+                selected = selected,
+                networkTrack = networkTrack,
+                exoPlayer = exoPlayer,
+                uiState = _uiState,
+                onCopied = { copy -> prefetchOnceCopied(copy, selected) },
+            )
         }
-        _uiState.update { it.copy(isLoading = true, isFetchingFile = true) }
-
-        val opened = networkTrack.open(selected)
-        // A page turn cancels this load; a copy that started anyway must not reach the player.
-        currentCoroutineContext().ensureActive()
-        opened.fold(
-            onSuccess = { copy ->
-                exoPlayer.setMediaItem(Uri.parse(copy.mediaUri).toPlayerItem(selected.file.toPlayerMetadata(), copy))
-                exoPlayer.prepare()
-                exoPlayer.playWhenReady = true
-                // The ring stays until the player reports that it is ready to sound.
-                prefetchOnceCopied(copy, selected)
-            },
-            onFailure = { e ->
-                _uiState.update {
-                    it.copy(isLoading = false, isFetchingFile = false, error = "Failed to load: ${e.message}")
-                }
-            }
-        )
     }
 
     /**
@@ -936,8 +923,8 @@ class AudioPlayerViewModel @Inject constructor(
         )
         val title = state.trackTitle?.takeIf { it.isNotBlank() } ?: state.mediaFile?.name ?: ""
         val subtitle = state.artistName?.takeIf { it.isNotBlank() }
-        val streamUrl = networkSelection?.streamChannelUrl
         val activeSelection = networkSelection ?: selectedMediaManager.getSelectedFileById(fileId)
+        val streamUrl = activeSelection?.streamChannelUrl
         val fileTarget = resolveNowPlayingFileTarget(state.mediaFile, activeSelection, NOW_PLAYING_AUDIO_MIME)
         viewModelScope.launch {
             publishPlaybackStateUseCase(payload)
@@ -1089,6 +1076,64 @@ class AudioPlayerViewModel @Inject constructor(
  * was declared from the start and never assigned anywhere, which is what happens when the file
  * and its cover are published from separate call sites.
  */
+private fun startDirectStreamAudio(
+    selected: SelectedMedia,
+    streamPlaybackSession: StreamPlaybackSessionManager,
+    exoPlayer: ExoPlayer,
+    uiState: MutableStateFlow<AudioPlayerUiState>,
+) {
+    val mediaKind = ClassifyWearStreamMediaKindUseCase.AUDIO
+    if (!streamPlaybackSession.prepare(mediaKind)) {
+        uiState.update { it.copy(isLoading = false) }
+        return
+    }
+    uiState.update { it.copy(isLoading = true) }
+    exoPlayer.setMediaItem(Uri.parse(selected.streamUri).toPlayerItem(selected.file.toPlayerMetadata()))
+    exoPlayer.prepare()
+    uiState.update { it.copy(isLoading = false) }
+    exoPlayer.playWhenReady = true
+}
+
+private suspend fun startCachedNetworkAudio(
+    selected: SelectedMedia,
+    networkTrack: NetworkAudioTrackManager,
+    exoPlayer: ExoPlayer,
+    uiState: MutableStateFlow<AudioPlayerUiState>,
+    onCopied: suspend (NetworkAudioCopy) -> Unit,
+) {
+    uiState.update { it.copy(isLoading = true, isFetchingFile = true) }
+    val opened = networkTrack.open(selected)
+    // A page turn cancels this load; a copy that started anyway must not reach the player.
+    currentCoroutineContext().ensureActive()
+    opened.fold(
+        onSuccess = { copy ->
+            exoPlayer.setMediaItem(Uri.parse(copy.mediaUri).toPlayerItem(selected.file.toPlayerMetadata(), copy))
+            exoPlayer.prepare()
+            exoPlayer.playWhenReady = true
+            // The ring stays until the player reports that it is ready to sound.
+            onCopied(copy)
+        },
+        onFailure = { e ->
+            uiState.update {
+                it.copy(isLoading = false, isFetchingFile = false, error = "Failed to load: ${e.message}")
+            }
+        }
+    )
+}
+
+private fun refuseUnsupportedWavAudio(
+    file: WearMediaFile,
+    exoPlayer: ExoPlayer,
+    uiState: MutableStateFlow<AudioPlayerUiState>
+): Boolean {
+    if (!MediaMimeTypes.isUnsupportedAudioFile(file.name, file.mimeType)) return false
+    Timber.w("AudioPlayerViewModel: unsupported WAV audio refused - name=%s", file.name)
+    exoPlayer.stop()
+    exoPlayer.clearMediaItems()
+    uiState.update { it.copy(isLoading = false, isFetchingFile = false, error = "Unsupported audio format") }
+    return true
+}
+
 private fun AudioPlayerUiState.withMediaFile(file: WearMediaFile): AudioPlayerUiState =
     copy(
         mediaFile = file,

@@ -27,6 +27,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'read-play-public-serve.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Host "read-play-public-serve.tests: FAIL (run=0 skipped=0) - not found: $script" -ForegroundColor Red
@@ -36,7 +38,7 @@ if (-not (Test-Path -LiteralPath $script)) {
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "play-public-serve-tests-$PID"
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Path $root -Force | Out-Null
 
 $noise = 'a"0.0.0.0"b,[[["AAkuc69f"]]],"2.60.7042.357",null,[[["vaf_a",[2]]]],"2.60.3020.341",null,' +
@@ -177,7 +179,7 @@ Assert-Case '-RequireUpdatedAfter on a date-only stamp cannot be evaluated' {
     if ($run.All -notmatch 'no epoch update stamp') { return "refusal text - $($run.All)" }
 }
 
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 
 if ($script:failures -gt 0) {
     Write-Host "read-play-public-serve.tests: FAIL ($($script:failures) of $($script:caseCount) cases)" -ForegroundColor Red

@@ -574,6 +574,12 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
      * bound to the discarded tree.
      */
     private fun rebindLayoutForOrientation() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+            isInPictureInPictureMode &&
+            pipManager?.isInPipMode != true
+        ) {
+            pipManager?.onPictureInPictureModeChanged(true)
+        }
         val panelWasVisible = binding.topCommandPanel.isVisible
         rebindContentView()
         viewManager.rebindLayoutRoot(binding.root)
@@ -586,18 +592,21 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
         setupPdfButtons()
         setupEpubButtons()
         setupSearchControls()
-        // S3761: the outgoing manager registered its PiP receiver lazily - release it, or the
-        // receiver stays registered on the activity until process death
-        pipManager?.release()
-        pipManager = PictureInPictureManager(
-            activity = this,
-            playerView = binding.playerView,
-            chromeToHide = listOf(binding.toolbar, binding.topCommandPanel),
-            getPlayer = { viewManager.getExoPlayer() },
-            onPlay = { viewManager.play() },
-            onPause = { viewManager.pause() },
-            isVideoPlaying = { viewManager.isMediaPlaying() }
-        )
+        val chromeToHide = listOf(binding.toolbar, binding.topCommandPanel)
+        val existingPip = pipManager
+        if (existingPip != null) {
+            existingPip.rebind(binding.playerView, chromeToHide)
+        } else {
+            pipManager = PictureInPictureManager(
+                activity = this,
+                playerView = binding.playerView,
+                chromeToHide = chromeToHide,
+                getPlayer = { viewManager.getExoPlayer() },
+                onPlay = { viewManager.play() },
+                onPause = { viewManager.pause() },
+                isVideoPlaying = { viewManager.isMediaPlaying() }
+            )
+        }
         if (currentMediaType() == MediaType.VIDEO) {
             viewManager.getExoPlayer()?.let { player -> tracksChangedListener?.let(player::removeListener) }
             setupVideoControls(binding.playerView)

@@ -14,13 +14,15 @@
   Exit codes: none - a library defines functions and returns to its caller.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\scripts\utils\filedo-cli.ps1')
+
 # ---------- default suite flow discovery ----------
 # Single source of truth for `-Suite all` so run-tests.ps1 and prerelease-device-half.ps1
 # resolve the exact same emulator-default flow set (FMSAND-5703).
 function Get-DefaultSuiteFlowFiles {
     param([Parameter(Mandatory)][string]$MaestroDir)
     if (-not (Test-Path -LiteralPath $MaestroDir -PathType Container)) { return , @() }
-    $items = @(Get-ChildItem -Path $MaestroDir -Recurse -Filter '*.yaml' -File |
+    $items = @(Get-FmsFileDoChildItem -Path $MaestroDir -Recurse -Filter '*.yaml' -File |
         Where-Object {
             $_.FullName -match '[\\/](smoke|critical|features)[\\/]' -and
             $_.FullName -notmatch '[\\/]features[\\/]files[\\/]' -and

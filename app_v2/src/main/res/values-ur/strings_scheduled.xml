@@ -35,8 +35,8 @@
     <string name="scheduled_ops_enabled">آپریشن فعال ہے۔</string>
     <string name="scheduled_ops_error_source_required">ایک ذریعہ منتخب کریں۔</string>
     <string name="scheduled_ops_error_target_required">ایک منزل منتخب کریں۔</string>
-    <string name="scheduled_ops_every_hours">ہر N گھنٹے</string>
-    <string name="scheduled_ops_every_minutes">ہر N منٹ</string>
+    <string name="scheduled_ops_hours_hint">گھنٹے</string>
+    <string name="scheduled_ops_minutes_hint">منٹ</string>
     <string name="scheduled_ops_filter_all_files">تمام فائلیں (بشمول نان میڈیا)</string>
     <string name="scheduled_ops_filter_audio">آڈیو</string>
     <string name="scheduled_ops_filter_documents">دستاویزات (پی ڈی ایف، ای پی یو بی، ٹیکسٹ، آفس)</string>
@@ -57,9 +57,8 @@
     <string name="scheduled_ops_operation">آپریشن</string>
     <string name="scheduled_ops_overwrite">موجودہ فائلوں کو اوور رائٹ کریں۔</string>
     <string name="scheduled_ops_readonly_source">ماخذ صرف پڑھنے کے لیے ہے۔</string>
-    <string name="scheduled_ops_save">آپریشن کو محفوظ کریں۔</string>
     <string name="scheduled_ops_schedule_accuracy_hint">درستگی کا انحصار آلہ کی بجلی کی بچت کی ترتیبات پر ہے۔</string>
-    <string name="scheduled_ops_section_title">شیڈول کے مطابق آپریشنز</string>
+    <string name="scheduled_ops_section_title">شیڈول شدہ کارروائیاں</string>
     <string name="scheduled_ops_silent_mode">اطلاعات کو دبا دیں۔</string>
     <string name="scheduled_ops_source">ماخذ</string>
     <string name="scheduled_ops_starting_from">سے شروع ہو رہا ہے۔</string>
@@ -75,7 +74,7 @@
     <string name="scheduled_ops_toggle_hint">پس منظر میں کاپی کریں، منتقل کریں، حذف کریں۔</string>
     <string name="scheduled_ops_notif_permission_title">طے شدہ آپریشن کے لیے اجازت درکار ہے۔</string>
     <string name="scheduled_ops_notif_permission_text">تمام فائلوں کو رسائی فراہم کریں تاکہ بیک گراؤنڈ موو/ڈیلیٹ اصل فائلوں کو ہٹا سکے۔</string>
-    <string name="scheduled_ops_screen_title">شیڈول شدہ فائل کارروائیاں</string>
+    <string name="scheduled_ops_screen_title">شیڈول آپریشنز</string>
     <string name="scheduled_ops_action_run_all">سب ابھی چلائیں</string>
     <string name="scheduled_ops_action_pause_all">سب کو موقوف کریں</string>
     <string name="scheduled_ops_action_resume_all">سب کو دوبارہ شروع کریں</string>

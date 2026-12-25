@@ -22,6 +22,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-site-facts.ps1')).Path
 $passed = 0
 $failed = 0
@@ -82,7 +84,7 @@ function New-Fixture {
     foreach ($name in $files.Keys) {
         Set-Content -LiteralPath (Join-Path $root $name) -Value $files[$name] -Encoding utf8 -NoNewline
     }
-    Copy-Item -LiteralPath $GradleFile -Destination (Join-Path $root 'app_v2/build.gradle.kts')
+    Copy-FmsFileDoItem -Source $GradleFile -Destination (Join-Path $root 'app_v2/build.gradle.kts') -Replace -Permanent
     return $root
 }
 
@@ -287,12 +289,12 @@ try {
     } 0 'PASS' 'availability'
 
     Invoke-Case 'a missing module build file cannot verify' {
-        param($r) Remove-Item -LiteralPath (Join-Path $r 'app_v2/build.gradle.kts')
+        param($r) Remove-FmsFileDoItem -Path (Join-Path $r 'app_v2/build.gradle.kts') -Permanent
     } 2 'COULD NOT VERIFY' 'availability'
 
     # cannot verify
     Invoke-Case 'missing matrix cannot verify' {
-        param($r) Remove-Item -LiteralPath (Join-Path $r 'docs/flavors/flavor-matrix.json')
+        param($r) Remove-FmsFileDoItem -Path (Join-Path $r 'docs/flavors/flavor-matrix.json') -Permanent
     } 2 'COULD NOT VERIFY'
 
     Invoke-Case 'unreadable declaration cannot verify' {
@@ -304,7 +306,7 @@ try {
     } 2 'COULD NOT VERIFY'
 }
 finally {
-    foreach ($f in $fixtures) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-site-facts tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

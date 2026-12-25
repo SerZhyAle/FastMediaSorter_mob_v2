@@ -65,6 +65,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 # Repo root = two levels up from scripts/quality/
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $catalog = Join-Path $repoRoot 'PLAN/spec-catalog.jsonl'
@@ -134,7 +136,7 @@ $findings = [System.Collections.Generic.List[object]]::new()
 $probeIds = [System.Collections.Generic.HashSet[string]]::new()
 
 foreach ($root in $scanRoots) {
-    $files = Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue |
+    $files = Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch '[\\/](build|\.gradle|\.kotlin)[\\/]' }
     foreach ($file in $files) {
         $content = Get-Content -LiteralPath $file.FullName -Raw

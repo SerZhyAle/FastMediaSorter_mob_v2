@@ -32,7 +32,8 @@ Fast Media Sorter & Organizer 集成媒体播放与本地、网络、云端文�
 以下为当前源码配置的最低安装版本。沉浸式 VR/XR 还需兼容头显与运行环境；**noLegal 并非仅供头显使用**。源码中存在某个变体不代表已有公开 APK。
 
 - standard / noLegal / lite / photos: Android 8.0 / API 26
-- legacy / foss: Android 6.0 / API 23
+- legacy: Android 7.0 / API 24
+- foss: Android 6.0 / API 23
 - vr: Android 10 / API 29
 - xr: Android 8.0 / API 26
 - Wear OS app: API 28

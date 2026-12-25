@@ -10,6 +10,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.util.LruCache
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.MediaType
 import timber.log.Timber
 
@@ -99,15 +100,15 @@ class BinaryFileThumbnailGenerator(private val context: Context) {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         }
         
-        val indicatorText = when (type) {
-            MediaType.BINARY_ARCHIVE -> "Archive"
-            MediaType.BINARY_DISK -> "Disk"
-            MediaType.BINARY_EXECUTABLE -> "App"
-            else -> "Binary"
+        val indicatorRes = when (type) {
+            MediaType.BINARY_ARCHIVE -> R.string.file_info_type_archive
+            MediaType.BINARY_DISK -> R.string.file_info_type_disk_image
+            MediaType.BINARY_EXECUTABLE -> R.string.file_info_type_program
+            else -> R.string.file_info_type_binary
         }
         
         val xPos = size / 2f
         val yPos = size * 0.85f
-        canvas.drawText(indicatorText, xPos, yPos, indicatorPaint)
+        canvas.drawText(context.getString(indicatorRes), xPos, yPos, indicatorPaint)
     }
 }

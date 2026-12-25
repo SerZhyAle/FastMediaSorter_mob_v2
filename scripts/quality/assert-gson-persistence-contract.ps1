@@ -69,6 +69,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 # PowerShell variable names are case-insensitive, so the parameter above and the $repoRoot every function
 # below reads are one variable. The default is therefore assigned in place rather than copied into a
 # second name that would only look separate.
@@ -133,7 +135,7 @@ function Get-SourceRoot {
         return @()
     }
     # Every source set that can reach a release build. Test sets are excluded: their JSON never ships.
-    Get-ChildItem -LiteralPath $moduleRoot -Directory |
+    Get-FmsFileDoChildItem -LiteralPath $moduleRoot -Directory |
         Where-Object { $_.Name -notmatch '^(test|androidTest)' } |
         ForEach-Object { $_.FullName }
 }
@@ -598,72 +600,72 @@ $gsonFiles = [System.Collections.Generic.List[object]]::new()
 $rootsScanned = 0
 
 foreach ($moduleName in $modules) {
-    foreach ($root in (Get-SourceRoot -ModuleName $moduleName)) {
-        $rootsScanned++
-        Get-ChildItem -LiteralPath $root -Recurse -Filter '*.kt' -File | ForEach-Object {
-            $relative = $_.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
-            # ReadAllLines rather than Get-Content: the scan opens every Kotlin file in both trees, and
-            # the cmdlet's per-line object pipeline is the difference between a gate the fast batch can
-            # carry and one it cannot.
-            $fileLines = [System.IO.File]::ReadAllLines($_.FullName)
-            $package = ''
-            $imports = @{}
-            foreach ($line in $fileLines) {
-                # A literal prefilter before either regex, for the reason the declaration walk below carries
-                # one: this loop reads every line of both source trees.
-                if ($line -notlike 'package *' -and $line -notlike 'import *') { continue }
-                if (-not $package -and $line -match '^\s*package\s+([\w.]+)') { $package = $Matches[1]; continue }
-                # A star import binds no particular name, so it is deliberately not recorded: it cannot tell
-                # the walk that a given simple name belongs elsewhere.
-                if ($line -match '^\s*import\s+([\w.]+)\.([A-Za-z_]\w*)\s*(?:as\s+([A-Za-z_]\w*))?\s*$') {
-                    $bound = if ($Matches[3]) { $Matches[3] } else { $Matches[2] }
-                    $imports[$bound] = [pscustomobject]@{ package = $Matches[1]; name = $Matches[2] }
-                }
+    $roots = @(Get-SourceRoot -ModuleName $moduleName)
+    $rootsScanned += $roots.Count
+    if ($roots.Count -eq 0) { continue }
+    Get-FmsFileDoChildItem -LiteralPath $roots -Recurse -Filter '*.kt' -File | ForEach-Object {
+        $relative = $_.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
+        # ReadAllLines rather than Get-Content: the scan opens every Kotlin file in both trees, and
+        # the cmdlet's per-line object pipeline is the difference between a gate the fast batch can
+        # carry and one it cannot.
+        $fileLines = [System.IO.File]::ReadAllLines($_.FullName)
+        $package = ''
+        $imports = @{}
+        foreach ($line in $fileLines) {
+            # A literal prefilter before either regex, for the reason the declaration walk below carries
+            # one: this loop reads every line of both source trees.
+            if ($line -notlike 'package *' -and $line -notlike 'import *') { continue }
+            if (-not $package -and $line -match '^\s*package\s+([\w.]+)') { $package = $Matches[1]; continue }
+            # A star import binds no particular name, so it is deliberately not recorded: it cannot tell
+            # the walk that a given simple name belongs elsewhere.
+            if ($line -match '^\s*import\s+([\w.]+)\.([A-Za-z_]\w*)\s*(?:as\s+([A-Za-z_]\w*))?\s*$') {
+                $bound = if ($Matches[3]) { $Matches[3] } else { $Matches[2] }
+                $imports[$bound] = [pscustomobject]@{ package = $Matches[1]; name = $Matches[2] }
             }
-            if ($imports.Count -gt 0) { $fileImports[$relative] = $imports }
-            # The chain of declarations a nested one sits inside, read from the indentation of each
-            # declaration line. R8 spells a nested class Outer$Inner and matches a keep rule against that
-            # spelling, so an index that flattens it to package.Inner cannot see a rule that really covers
-            # the class - which is how the eight backup settings groups, all kept by one `Backup**` rule,
-            # were reported as unpinned debt (S2653). Indentation rather than a brace walk: ktlint enforces
-            # it across both trees, and a brace walk would have to parse everything a class body can carry
-            # to answer the one question asked here.
-            $enclosing = [System.Collections.Generic.List[object]]::new()
-            for ($i = 0; $i -lt $fileLines.Count; $i++) {
-                # A literal prefilter before the declaration regex. The scan reads every line of both
-                # source trees, and the regex is the run's dominant cost; the keyword is present on well
-                # under one line in fifty.
-                $line = $fileLines[$i]
-                if ($line -notlike '*class *' -and $line -notlike '*object *' -and $line -notlike '*interface *') { continue }
-                $match = [regex]::Match($line, $ClassDecl)
-                if (-not $match.Success) { continue }
-                $indent = $line.Length - $line.TrimStart().Length
-                while ($enclosing.Count -gt 0 -and $enclosing[$enclosing.Count - 1].indent -ge $indent) {
-                    $enclosing.RemoveAt($enclosing.Count - 1)
-                }
-                $name = $match.Groups[2].Value
-                $binary = @(@($enclosing | ForEach-Object { $_.name }) + @($name)) -join '$'
-                $enclosing.Add([pscustomobject]@{ name = $name; indent = $indent })
-                $declaration = [pscustomobject]@{
-                    name    = $name
-                    package = $package
-                    fqn     = if ($package) { "$package.$binary" } else { $binary }
-                    kind    = $match.Groups[1].Value
-                    module  = $moduleName
-                    file    = $relative
-                    line    = $i + 1
-                }
-                $key = "${moduleName}::${name}"
-                if (-not $declarations.ContainsKey($key)) { $declarations[$key] = $declaration }
-                if (-not $declarationSets.ContainsKey($key)) {
-                    $declarationSets[$key] = [System.Collections.Generic.List[object]]::new()
-                }
-                $declarationSets[$key].Add($declaration)
-            }
-            if (($fileLines -join "`n") -notmatch $GsonCall) { return }
-            if ($changedSet.Count -gt 0 -and $changedSet -notcontains $relative) { return }
-            $gsonFiles.Add([pscustomobject]@{ module = $moduleName; relative = $relative; lines = $fileLines })
         }
+        if ($imports.Count -gt 0) { $fileImports[$relative] = $imports }
+        # The chain of declarations a nested one sits inside, read from the indentation of each
+        # declaration line. R8 spells a nested class Outer$Inner and matches a keep rule against that
+        # spelling, so an index that flattens it to package.Inner cannot see a rule that really covers
+        # the class - which is how the eight backup settings groups, all kept by one `Backup**` rule,
+        # were reported as unpinned debt (S2653). Indentation rather than a brace walk: ktlint enforces
+        # it across both trees, and a brace walk would have to parse everything a class body can carry
+        # to answer the one question asked here.
+        $enclosing = [System.Collections.Generic.List[object]]::new()
+        for ($i = 0; $i -lt $fileLines.Count; $i++) {
+            # A literal prefilter before the declaration regex. The scan reads every line of both
+            # source trees, and the regex is the run's dominant cost; the keyword is present on well
+            # under one line in fifty.
+            $line = $fileLines[$i]
+            if ($line -notlike '*class *' -and $line -notlike '*object *' -and $line -notlike '*interface *') { continue }
+            $match = [regex]::Match($line, $ClassDecl)
+            if (-not $match.Success) { continue }
+            $indent = $line.Length - $line.TrimStart().Length
+            while ($enclosing.Count -gt 0 -and $enclosing[$enclosing.Count - 1].indent -ge $indent) {
+                $enclosing.RemoveAt($enclosing.Count - 1)
+            }
+            $name = $match.Groups[2].Value
+            $binary = @(@($enclosing | ForEach-Object { $_.name }) + @($name)) -join '$'
+            $enclosing.Add([pscustomobject]@{ name = $name; indent = $indent })
+            $declaration = [pscustomobject]@{
+                name    = $name
+                package = $package
+                fqn     = if ($package) { "$package.$binary" } else { $binary }
+                kind    = $match.Groups[1].Value
+                module  = $moduleName
+                file    = $relative
+                line    = $i + 1
+            }
+            $key = "${moduleName}::${name}"
+            if (-not $declarations.ContainsKey($key)) { $declarations[$key] = $declaration }
+            if (-not $declarationSets.ContainsKey($key)) {
+                $declarationSets[$key] = [System.Collections.Generic.List[object]]::new()
+            }
+            $declarationSets[$key].Add($declaration)
+        }
+        if (($fileLines -join "`n") -notmatch $GsonCall) { return }
+        if ($changedSet.Count -gt 0 -and $changedSet -notcontains $relative) { return }
+        $gsonFiles.Add([pscustomobject]@{ module = $moduleName; relative = $relative; lines = $fileLines })
     }
 }
 

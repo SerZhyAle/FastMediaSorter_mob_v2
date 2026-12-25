@@ -65,7 +65,7 @@ if (-not (Test-Path $sourceDir)) {
     exit 2
 }
 
-$sourceIcons = @(Get-ChildItem -Path $sourceDir -Filter 'ico_*.xml' -File | Sort-Object Name)
+$sourceIcons = @(Get-FmsFileDoChildItem -Path $sourceDir -Filter 'ico_*.xml' -File | Sort-Object Name)
 if ($sourceIcons.Count -eq 0) {
     Write-Host "generate-wear-resource-icons: no ico_*.xml under $sourceDir - refusing to render an empty set."
     exit 2
@@ -127,7 +127,7 @@ $expectedRegistry = $builder.ToString()
 $drift = [System.Collections.Generic.List[string]]::new()
 
 $existingCopies = if (Test-Path $targetDrawableDir) {
-    @(Get-ChildItem -Path $targetDrawableDir -Filter 'ico_*.xml' -File)
+    @(Get-FmsFileDoChildItem -Path $targetDrawableDir -Filter 'ico_*.xml' -File)
 } else {
     @()
 }
@@ -182,10 +182,10 @@ try {
     }
 
     foreach ($stale in $existingCopies | Where-Object { $expectedNames -notcontains $_.Name }) {
-        Remove-FileDoItem -Path $stale.FullName -Permanent
+        Remove-FmsFileDoItem -Path $stale.FullName -Permanent
     }
     foreach ($entry in $entries) {
-        Copy-FileDoItem -Source $entry.Path -Destination (Join-Path $targetDrawableDir "$($entry.Resource).xml") -Replace -Permanent
+        Copy-FmsFileDoItem -Source $entry.Path -Destination (Join-Path $targetDrawableDir "$($entry.Resource).xml") -Replace -Permanent
     }
     # -NoNewline: the builder already ends every line, so Set-Content would add a trailing blank
     # line that -Check would then read back as permanent drift.

@@ -92,6 +92,12 @@
 
 .PARAMETER LastValidPassPath
   Optional override path for last-valid-pass.json (default temp/scratch/maestro/last-valid-pass.json).
+  When supplied without -LastFailedPath, last-failed.json is resolved beside it rather than from
+  temp/scratch/maestro so isolated runs stay self-contained.
+
+.PARAMETER LastFailedPath
+  Optional override path for last-failed.json (default temp/scratch/maestro/last-failed.json, or
+  sibling last-failed.json beside -LastValidPassPath when -LastValidPassPath is supplied).
 
 .EXAMPLE
   pwsh -NoProfile -File scripts/devtest/prerelease-device-half.ps1 -DeviceIds emulator-5554,emulator-5556 -SelfTestDeviceId emulator-5558
@@ -113,10 +119,13 @@ param(
     [switch]$FullWalk,
     [switch]$PlanOnly,
     [string]$WalkSectionsPath,
-    [string]$LastValidPassPath
+    [string]$LastValidPassPath,
+    [string]$LastFailedPath
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -164,7 +173,7 @@ function Clear-MaestroSessions {
     foreach ($root in @($env:USERPROFILE, $env:HOME) | Where-Object { $_ } | ForEach-Object { Join-Path $_ '.maestro' }) {
         $sessions = Join-Path $root 'sessions'
         if (Test-Path -Path $sessions -PathType Container) {
-            Remove-Item -LiteralPath $sessions -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $sessions -Permanent -IgnoreErrors
         }
     }
 }
@@ -219,13 +228,28 @@ $maestroRoot = Join-Path $RepoRoot 'maestro'
 $maestroLogDir = Join-Path $RepoRoot 'temp/scratch/maestro'
 $effectiveSectionsPath = if ($WalkSectionsPath) { $WalkSectionsPath } else { Join-Path $maestroRoot 'walk-sections.json' }
 $effectiveLastValidPath = if ($LastValidPassPath) { $LastValidPassPath } else { Join-Path $maestroLogDir 'last-valid-pass.json' }
+# Keep last-failed.json beside a custom -LastValidPassPath so isolated callers do not inherit live failures.
+$effectiveLastFailedPath = if ($LastFailedPath) {
+    $LastFailedPath
+} elseif ($LastValidPassPath) {
+    $lastValidDir = Split-Path -Parent $LastValidPassPath
+    if ($lastValidDir) {
+        Join-Path $lastValidDir (Get-LastFailedFileName)
+    } else {
+        Join-Path $maestroLogDir (Get-LastFailedFileName)
+    }
+} else {
+    Join-Path $maestroLogDir (Get-LastFailedFileName)
+}
+$effectiveLastFailedDir = Split-Path -Parent $effectiveLastFailedPath
+if (-not $effectiveLastFailedDir) { $effectiveLastFailedDir = $maestroLogDir }
 $walkPlan = $null
 if ($Suite.ToLower() -eq 'all') {
     $resolvedAllFlows = Get-DefaultSuiteFlowFiles -MaestroDir $maestroRoot
     $walkCfg = Read-WalkSectionsConfig -Path $effectiveSectionsPath
     $lastValidDoc = if ($FullWalk) { $null } else { Read-WalkLastValidPass -Path $effectiveLastValidPath }
     $previouslyFailed = @()
-    $lastFailedPath = Join-Path $maestroLogDir (Get-LastFailedFileName)
+    $lastFailedPath = $effectiveLastFailedPath
     if (Test-Path -LiteralPath $lastFailedPath -PathType Leaf) {
         try {
             $previouslyFailed = @((Get-Content -LiteralPath $lastFailedPath -Raw | ConvertFrom-Json) | ForEach-Object { [string]$_ })
@@ -363,6 +387,9 @@ foreach ($shard in $activeShards) {
         } else {
             "-Suite '{0}'" -f $Suite
         }
+        if ($LastFailedPath -or $LastValidPassPath) {
+            $runnerArgStr += (" -LastFailedPath '{0}'" -f $effectiveLastFailedPath)
+        }
         $wrapper = "& '{0}' {1} -DeviceId '{2}' -ShardIndex {3} -ShardCount {4} -Json | Set-Content -LiteralPath '{5}' -Encoding utf8NoBOM; exit `$LASTEXITCODE" -f `
             (Join-Path $RepoRoot 'maestro/run-tests.ps1'), $runnerArgStr, $d, $shard.Index, $activeShardTotal, $resultFile
         $steps += [pscustomobject]@{ Name = "shard$($shard.Index)"; Device = $d; Requires = @('sessions-clear', "capture-$d")
@@ -436,7 +463,11 @@ $runnerCodes = @($activeShards | ForEach-Object { $codes["shard$($_.Index)"] })
 
 $mergeStart = Get-Date
 $mergeInputs = @($activeShards | ForEach-Object { $shardOut[$_.Index] }) -join ','
-& $pwshExe -NoProfile -File (Join-Path $RepoRoot 'maestro/merge-shard-results.ps1') -Inputs $mergeInputs -Output $merged -ExpectedCount $activeShards.Count *> (Join-Path $ChildDir 'merge.out')
+$mergeArgs = @('-NoProfile', '-File', (Join-Path $RepoRoot 'maestro/merge-shard-results.ps1'), '-Inputs', $mergeInputs, '-Output', $merged, '-ExpectedCount', $activeShards.Count)
+if ($LastFailedPath -or $LastValidPassPath) {
+    $mergeArgs += @('-LastFailedDir', $effectiveLastFailedDir)
+}
+& $pwshExe @mergeArgs *> (Join-Path $ChildDir 'merge.out')
 $mergeCode = $LASTEXITCODE
 $stages.Add((New-StageRecord -Name 'merge' -Device $null -Start $mergeStart -End (Get-Date) -Exit $mergeCode))
 $summary.mergeExit = $mergeCode

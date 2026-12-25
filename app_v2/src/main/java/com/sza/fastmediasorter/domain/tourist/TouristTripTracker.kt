@@ -4,6 +4,7 @@ import com.sza.fastmediasorter.domain.model.tourist.ElevationSource
 import com.sza.fastmediasorter.domain.model.tourist.PressureSample
 import com.sza.fastmediasorter.domain.model.tourist.PressureTrendResult
 import com.sza.fastmediasorter.domain.model.tourist.TouristTripSnapshot
+import com.sza.fastmediasorter.domain.model.tourist.TripMotionPolicy
 import com.sza.fastmediasorter.domain.repository.TouristTripRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +44,10 @@ class TouristTripTracker @Inject constructor(
     @Volatile
     private var lastStepsSinceBoot: Long? = null
 
+    /** In memory only: the persisted anchor is stale after a restart, the weather moved meanwhile. */
+    @Volatile
+    private var lastElevationAtMillis: Long? = null
+
     val snapshot: StateFlow<TouristTripSnapshot> = state.asStateFlow()
 
     suspend fun ensureLoaded() {
@@ -58,9 +63,17 @@ class TouristTripTracker @Inject constructor(
         state.update { accumulator.onMotion(it, speedKmh, distanceDeltaMeters, horizontalAccuracyM, atMillis) }
     }
 
-    fun onElevation(metres: Double, source: ElevationSource) {
-        val updated = state.updateAndGet { accumulator.onElevation(it, metres, source) }
+    /**
+     * [moving] matters for GPS only, whose altitude wanders far past the hysteresis at a standstill; the
+     * barometer also counts stairs, where GPS reports no speed.
+     */
+    fun onElevation(metres: Double, source: ElevationSource, atMillis: Long, moving: Boolean = true) {
+        val previous = lastElevationAtMillis
+        val continuous = previous != null && atMillis - previous in 0..TripMotionPolicy.SAMPLE_GAP_MS
+        val counts = continuous && (source == ElevationSource.BAROMETER || moving)
+        val updated = state.updateAndGet { accumulator.onElevation(it, metres, source, counts) }
         if (updated.elevationSource == source) {
+            lastElevationAtMillis = atMillis
             slopeWindow.update { (it + (updated.distanceMeters to metres)).takeLast(SLOPE_WINDOW_SIZE) }
         }
     }
@@ -121,6 +134,7 @@ class TouristTripTracker @Inject constructor(
     suspend fun reset() {
         state.update { accumulator.reset(it) }
         slopeWindow.value = emptyList()
+        lastElevationAtMillis = null
         persist()
     }
 

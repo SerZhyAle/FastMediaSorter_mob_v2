@@ -26,6 +26,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/quality/lib/detekt-report.ps1')
 
@@ -128,7 +130,7 @@ try {
     Assert-That 'F3 a missing report is not refreshed' ((Get-DetektRefreshedReportCount -Stamps @($null) -RunStart $startLocal) -eq 0) 'null stamp counted'
 }
 finally {
-    foreach ($r in $roots) { Remove-Item -LiteralPath $r -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $roots -Permanent -IgnoreErrors
     Write-Host 'fake repos removed' -ForegroundColor DarkGray
 }
 

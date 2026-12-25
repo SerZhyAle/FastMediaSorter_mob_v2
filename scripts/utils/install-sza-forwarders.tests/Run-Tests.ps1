@@ -29,6 +29,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $generator = Join-Path $repoRoot 'scripts\utils\install-sza-forwarders.ps1'
 if (-not (Test-Path -LiteralPath $generator)) {
@@ -86,8 +88,7 @@ function Get-SzaFwdTestMarker { 'harness-reached' }
             # stub harness and the forwarder has to append tools\harness itself.
             $canonRoot = Join-Path $sandbox 'canon'
             New-Item -ItemType Directory -Force -Path (Join-Path $canonRoot 'tools\harness') | Out-Null
-            Copy-Item -LiteralPath (Join-Path $harnessRoot 'probe-lib.ps1') `
-                -Destination (Join-Path $canonRoot 'tools\harness\probe-lib.ps1') -Force
+            Copy-FmsFileDoItem -Source (Join-Path $harnessRoot 'probe-lib.ps1') -Destination (Join-Path $canonRoot 'tools\harness\probe-lib.ps1') -Replace -Permanent
             New-Item -ItemType Directory -Force -Path (Join-Path $sandbox 'scripts\utils') | Out-Null
             Set-Content -LiteralPath (Join-Path $sandbox 'scripts\utils\project-paths.ps1') -Encoding UTF8 -Value @"
 function Get-CanonRoot { '$canonRoot' }
@@ -132,7 +133,7 @@ function Get-CanonRoot { '$canonRoot' }
         }
         return ($json | ConvertFrom-Json)
     } finally {
-        Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
     }
 }
 
@@ -262,7 +263,7 @@ param([Parameter(Mandatory = $true)][string]$Required)
     }
 }
 finally {
-    Remove-Item -LiteralPath $sandbox4 -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox4 -Permanent -IgnoreErrors
 }
 
 # --- Case 5: no home variable at all - the shape a Linux CI runner has --------------------------
@@ -306,7 +307,7 @@ try {
         $(if ($said5 -match "parameter 'Path'") { 'crashed' } else { 'clean' })
 }
 finally {
-    Remove-Item -LiteralPath $sandbox5 -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox5 -Permanent -IgnoreErrors
 }
 
 if ($failures.Count -gt 0) {

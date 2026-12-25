@@ -16,6 +16,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-site-head.ps1')).Path
 $Base = 'https://example.test/site/'
 $passed = 0
@@ -114,10 +116,10 @@ try {
         Set-Content -LiteralPath (Join-Path $d 'docs/FAQ-ru.md') -Value "---`nlayout: doc`ntitle: FAQ`n---`n# FAQ" } 1 'description'
     Invoke-Case 'a layout without the WebPage block fails' { param($d)
         $l = Join-Path $d '_layouts/doc.html'; (Get-Content $l -Raw) -replace '(?s)<script.*</script>', '' | Set-Content $l } 1 'jsonld'
-    Invoke-Case 'a missing root exits 2' { param($d) Remove-Item -Recurse -Force (Join-Path $d 'documentation') } 2 ''
+    Invoke-Case 'a missing root exits 2' { param($d) Remove-FmsFileDoItem -Path (Join-Path $d 'documentation') -Permanent } 2 ''
 }
 finally {
-    foreach ($f in $fixtures) { Remove-Item -Recurse -Force -LiteralPath $f -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Output "assert-site-head.tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

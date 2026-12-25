@@ -34,9 +34,9 @@ try {
 # Clean stale Gradle CMake .tmp files that cause "Access is denied" lock errors.
 $cxxReleaseDir = Join-Path $projectRoot "app_v2\build\intermediates\cxx\Release"
 if (Test-Path $cxxReleaseDir) {
-    $tmpFiles = @(Get-ChildItem -Path $cxxReleaseDir -Recurse -Filter "*.tmp" -ErrorAction SilentlyContinue)
+    $tmpFiles = @(Get-FmsFileDoChildItem -Path $cxxReleaseDir -Recurse -Filter "*.tmp" -ErrorAction SilentlyContinue -File)
     foreach ($f in $tmpFiles) {
-        Remove-FileDoItem -Path $f.FullName -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $f.FullName -Permanent -IgnoreErrors
         if (-not (Test-Path $f.FullName)) {
             Write-Host "  Cleaned stale lock: $($f.Name)" -ForegroundColor DarkGray
         }
@@ -81,7 +81,7 @@ if (!(Test-Path -Path $downloadsDir)) {
     New-Item -ItemType Directory -Path $downloadsDir | Out-Null
 }
 $destName = "FastMediaSorter_nolegal_release.apk"
-Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal

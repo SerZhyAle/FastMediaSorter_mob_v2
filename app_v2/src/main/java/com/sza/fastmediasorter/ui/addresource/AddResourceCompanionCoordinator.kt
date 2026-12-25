@@ -55,9 +55,9 @@ internal class AddResourceCompanionCoordinator(
         result.onSuccess { r ->
             Timber.i("Companion import outcome: added=%d updated=%d", r.addedNames.size, r.updatedNames.size)
             bridge.emit(AddResourceEvent.ShowMessage(buildSummary(r)))
-            // S1423: a companion config import restores many resources at once and is not the
-            // single-resource creation act this ticket pins for, so it names no subject to pin.
-            bridge.emit(AddResourceEvent.ResourcesAdded(emptyList()))
+            // S1423 excluded system-launcher pin prompts for multi-resource companion imports,
+            // while FMSAND-5746 still places tiles on our own launcher desktop for newly inserted rows.
+            bridge.emit(AddResourceEvent.ResourcesAdded(r.createdResourceIds, requestSystemPin = false))
         }.onFailure { e ->
             // The reason only: an exception message here can name the host.
             Timber.i("Companion import outcome: refused, %s", (e as? CompanionConfigException)?.reason ?: "error")

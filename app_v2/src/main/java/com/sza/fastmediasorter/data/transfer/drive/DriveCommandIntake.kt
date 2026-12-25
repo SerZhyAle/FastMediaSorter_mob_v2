@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeSealing
+import com.sza.fastmediasorter.data.remotecontrol.DriveCommandTrustState
 import com.sza.fastmediasorter.data.remotecontrol.DriveCommandTrustStore
 import com.sza.fastmediasorter.data.security.e2e.E2eSelf
 import com.sza.fastmediasorter.domain.exchange.RemoteCommandAnswerManager
@@ -19,13 +20,17 @@ import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePayloadKind
 import com.sza.fastmediasorter.domain.model.transfer.DriveCommandPackets
 import com.sza.fastmediasorter.domain.model.transfer.DriveCommandParty
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentity
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteTrustedController
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import com.sza.fastmediasorter.domain.transfer.CrossDeviceTransferRepository
+import com.sza.fastmediasorter.domain.transfer.OwnDriveDevices
 import com.sza.fastmediasorter.domain.usecase.transfer.ReceiveCrossDevicePacketUseCase
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
@@ -42,6 +47,8 @@ class DriveCommandIntake @Inject constructor(
     private val answers: RemoteCommandAnswerManager,
     private val trustStore: DriveCommandTrustStore,
     private val keyStore: DeviceExchangeE2eKeyStore,
+    private val driveDevices: OwnDriveDevices,
+    private val remoteControl: RemoteControlRepository,
     @ApplicationScope private val scope: CoroutineScope,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
@@ -70,6 +77,7 @@ class DriveCommandIntake @Inject constructor(
         manifest: CrossDevicePacketManifest,
         self: LocalDeviceIdentity
     ) {
+        reconcileDriveControllersSafely(self)
         val command = answers.open(requestEnvelope(manifest), RemoteTransport.VIA_GD) { driveSealing(self) }
             // sealed-failed is logged inside; the packet is never deleted by the target (item HH).
             ?: return
@@ -77,6 +85,34 @@ class DriveCommandIntake @Inject constructor(
             is RemoteCommandTurn.Ready -> deliver(entry, self, turn.reply)
             // REMOTE-CONTROL rule 12: the poll goes on while a question waits for the person.
             is RemoteCommandTurn.Waiting -> scope.launch(ioDispatcher) { deliverLater(entry, self, turn) }
+        }
+    }
+
+    private suspend fun reconcileDriveControllersSafely(self: LocalDeviceIdentity) {
+        val records = driveDevices.records()
+            .onFailure { Timber.d(it, "Drive device records not read for remote-control reconciliation") }
+            .getOrNull() ?: return
+        try {
+            val trusted = mutableListOf<RemoteTrustedController>()
+            val changed = LinkedHashSet<String>()
+            records
+                .filter { it.deviceId != self.deviceId && it.canReceiveSealed }
+                .forEach { device ->
+                    val kem = device.e2eKem?.takeIf(String::isNotBlank) ?: return@forEach
+                    when (trustStore.state(self.deviceId, device.deviceId, kem)) {
+                        DriveCommandTrustState.TRUSTED -> trusted += RemoteTrustedController(
+                            device.deviceId,
+                            device.deviceName,
+                            kem,
+                            RemoteTransport.VIA_GD,
+                        )
+                        DriveCommandTrustState.KEY_CHANGED -> changed += device.deviceId
+                        DriveCommandTrustState.E2E_MISSING -> Unit
+                    }
+                }
+            remoteControl.reconcileControllers(RemoteTransport.VIA_GD, trusted, changed, complete = true)
+        } catch (error: IOException) {
+            Timber.w(error, "Could not reconcile Google Drive remote-control controllers")
         }
     }
 

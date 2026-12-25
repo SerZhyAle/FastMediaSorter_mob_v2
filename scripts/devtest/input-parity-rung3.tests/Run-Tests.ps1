@@ -25,6 +25,8 @@ param()
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
@@ -227,7 +229,7 @@ switch ($Verb) {
     Assert-Equal 'PERMANENT_VARIANT' $wlEntry.status 'water-flashlight records PERMANENT_VARIANT on live pass'
 
     # 8. Live watch pass
-    Remove-Item -LiteralPath $fakeLog -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fakeLog -Permanent -IgnoreErrors
     $liveWatchDir = Join-Path $tmpRoot 'live-watch'
     $rLiveWatch = Invoke-Runner @('-Module', 'watch', '-Screens', 'home,apps-water-flashlight', '-AdbWrapper', $fakeAdb, '-OutDir', $liveWatchDir)
     Assert-Equal 0 $rLiveWatch.Exit 'live fake-ADB watch pass exits 0'
@@ -235,7 +237,7 @@ switch ($Verb) {
     Assert-True ($watchLog -contains 'shell|||input rotary_encoder scroll 1') 'live watch exercises rotary_encoder scroll'
 
     # 9. Failure with guaranteed finally cleanup (no focus under keyboard)
-    Remove-Item -LiteralPath $fakeLog -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fakeLog -Permanent -IgnoreErrors
     $env:FMS_FAKE_ADB_MODE = 'no-focus'
     $failDir = Join-Path $tmpRoot 'fail-nofocus'
     $rFail = Invoke-Runner @('-Module', 'phone', '-Screens', 'main', '-Devices', 'keyboard', '-AdbWrapper', $fakeAdb, '-OutDir', $failDir)
@@ -259,7 +261,7 @@ switch ($Verb) {
 }
 finally {
     Remove-Item -Path 'Env:FMS_FAKE_ADB_LOG', 'Env:FMS_FAKE_ADB_PNG', 'Env:FMS_FAKE_ADB_MODE' -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $tmpRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $tmpRoot -Permanent -IgnoreErrors
 }
 
 Write-Host ''

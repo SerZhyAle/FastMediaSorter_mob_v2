@@ -1,4 +1,6 @@
-﻿$modulePath = Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Delivery.ps1'
+﻿. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
+$modulePath = Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Delivery.ps1'
 $AllowFaviconlessPublish = $false
 $ExistingCsv = ''
 $PublishTag = 'test-tag'
@@ -58,8 +60,8 @@ Describe 'StreamPublisher.Delivery' {
         $zip = Join-Path $TestDrive 'catalog.zip'
         Set-Content -LiteralPath $csv -Value 'name,url' -Encoding utf8NoBOM
         Set-Content -LiteralPath $atlas -Value 'atlas' -Encoding utf8NoBOM
-        Compress-Archive -Path $csv -DestinationPath $zip -Force
-        Compress-Archive -Path $atlas -DestinationPath $zip -Update
+        Add-FmsFileDoZipEntry -Archive $zip -Source $csv
+        Add-FmsFileDoZipEntry -Archive $zip -Source $atlas
         $entries = @(Assert-CatalogZipEntries -ZipPath $zip -BundledAtlas $true)
         $entries[0] | Should Be 'streams.csv'
         ($entries -contains 'favicon-atlas.png') | Should Be $true
@@ -69,7 +71,7 @@ Describe 'StreamPublisher.Delivery' {
         $csv = Join-Path $TestDrive 'wrong.csv'
         $zip = Join-Path $TestDrive 'wrong-order.zip'
         Set-Content -LiteralPath $csv -Value 'name,url' -Encoding utf8NoBOM
-        Compress-Archive -Path $csv -DestinationPath $zip -Force
+        Add-FmsFileDoZipEntry -Archive $zip -Source $csv
         $threw = $false
         try { Assert-CatalogZipEntries -ZipPath $zip -BundledAtlas $false } catch { $threw = $true }
         $threw | Should Be $true
@@ -261,7 +263,7 @@ Describe 'StreamPublisher.Delivery' {
             $PruneFromReport = ''
             Invoke-CatalogMaintenance
             (Get-Content -LiteralPath $report -Raw).Trim() | Should Be ($expectedReport.Trim())
-            @(Get-ChildItem -LiteralPath $dir -Filter 'liveness.*.csv').Count | Should Be 0
+            @(Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'liveness.*.csv' -File).Count | Should Be 0
         }
         finally {
             $ExistingCsv = $oldExisting
@@ -375,10 +377,10 @@ Describe 'StreamPublisher.Delivery' {
             (@($kept | ForEach-Object { $_.name }) -join ',') | Should Be 'Alive FM,Unknown FM,Unmeasured TV'
             (@($kept | ForEach-Object { $_.access }) -join ',') | Should Be ',,geo'
             (Get-Content -LiteralPath $liveReport -Raw).Trim() | Should Be 'keep-me-untouched'
-            @(Get-ChildItem -Path 'temp' -Filter 's5277-test-streams.csv.*.bak' -ErrorAction SilentlyContinue).Count | Should Be 1
+            @(Get-FmsFileDoChildItem -Path 'temp' -Filter 's5277-test-streams.csv.*.bak' -ErrorAction SilentlyContinue -File).Count | Should Be 1
         }
         finally {
-            Get-ChildItem -Path 'temp' -Filter 's5277-test-streams.csv.*.bak' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path @(Get-FmsFileDoChildItem -Path 'temp' -Filter 's5277-test-streams.csv.*.bak' -ErrorAction SilentlyContinue -File | ForEach-Object FullName) -Permanent -IgnoreErrors
             $ExistingCsv = $oldExisting
             $CatalogLivenessReport = $oldReport
             $SkipLiveness = $oldSkip
@@ -513,7 +515,7 @@ Describe 'StreamPublisher.Delivery' {
             (@($kept | ForEach-Object { $_.url }) -join ',') | Should Be 'https://alive.example.test/live,https://new.example.test/live.m3u8'
         }
         finally {
-            Get-ChildItem -Path 'temp' -Filter 's5620-skip-urls.csv.*.bak' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path @(Get-FmsFileDoChildItem -Path 'temp' -Filter 's5620-skip-urls.csv.*.bak' -ErrorAction SilentlyContinue -File | ForEach-Object FullName) -Permanent -IgnoreErrors
             ${function:Invoke-SignalProbe} = $origSignalProbe
             $ExistingCsv = $oldExisting
             $CatalogLivenessReport = $oldReport

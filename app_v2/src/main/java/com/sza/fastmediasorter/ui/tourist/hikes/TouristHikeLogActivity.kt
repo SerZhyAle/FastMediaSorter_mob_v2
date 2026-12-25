@@ -42,7 +42,7 @@ class TouristHikeLogActivity : BaseActivity<ActivityTouristHikeLogBinding>() {
         binding.toolbar.setUpNavigation(this)
         HelpToolbarEntryManager.install(binding.toolbar, this, getHelpSurfaceId(), null)
         val valueFormatter = TouristTileValueFormatter(this, quantityFormatter) { unitSystemProvider.value }
-        val renderer = TouristHikeTextRenderer(this, valueFormatter, quantityFormatter)
+        val renderer = TouristHikeTextRenderer(this, valueFormatter)
         adapter = TouristHikeLogAdapter(renderer, valueFormatter) { hike ->
             startActivity(TouristHikeSummaryActivity.createIntent(this, hike.id))
         }

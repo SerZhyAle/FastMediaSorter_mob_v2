@@ -22,7 +22,7 @@
     <string name="image_resolution_label">Resolução: %1$dx%2$d</string>
     <string name="image_scroll_too_fast">Por favor, diminua um pouco a velocidade.</string>
     <string name="image_size_limit">Limite de tamanho da imagem</string>
-    <string name="image_size_limits">Limites de tamanho de imagem (MB)</string>
+    <string name="image_size_limits">Limites de tamanho de imagem (KB)</string>
     <string name="images">Imagens</string>
     <string name="images_i">Imagens (I)</string>
     <string name="gif_animations">Animações GIF</string>

@@ -23,7 +23,7 @@ Este guia agora tem duas camadas:
 
 ## Nota: Disponibilidade de recursos por variante
 
-Alguns recursos estão disponíveis apenas em variantes (flavors) específicas. A tabela abaixo é derivada de [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md), que é gerada a partir do próprio build; a superfície XR / noLegal é mantida intencionalmente como uma única coluna porque depende do hardware do headset e das regras de build para instalação manual (sideload).
+Alguns recursos estão disponíveis apenas em variantes (flavors) específicas. A tabela abaixo é derivada de [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md), que é gerada a partir do próprio build; a superfície XR / noLegal é mantida intencionalmente como uma única coluna porque depende do hardware do headset e das regras de build para instalação manual (sideload).
 
 | Recurso | Standard | Lite | Photos | Legacy | XR / noLegal | FOSS |
 |---------|----------|------|--------|--------|--------------|------|
@@ -1221,7 +1221,7 @@ O Fast Media Sorter & Organizer roda em qualquer Android TV box ou set-top box (
 
 **O que você precisa:**
 
-- Android TV box rodando Android 8.0+ (Standard/Lite/Photos) ou Android 6.0+ (variante Legacy)
+- Android TV box rodando Android 8.0+ (Standard/Lite/Photos) ou Android 7.0+ (variante Legacy)
 - Controle remoto de TV com D-pad, ou um teclado Bluetooth
 - Opcional: NAS doméstico (SMB), pen drive USB ou cartão SD com mídia
 

@@ -65,6 +65,16 @@ class StreamPropertiesFormatterTest {
     }
 
     @Test
+    fun `an audio channel drops the empty video rows and names its codec`() {
+        val formats = StreamMeasuredFormats(audioMimeType = "audio/mpeg")
+
+        val group = formatter.measuredGroup(formats, mediaKind = "AUDIO")
+
+        assertEquals(R.string.stream_info_label_audio_codec, group.properties.first().labelRes)
+        assertEquals(StreamInfoValue.Text("MP3"), group.properties.first().value)
+    }
+
+    @Test
     fun `clipboard text carries one line per row with both label and value`() {
         val readout = formatter.readout(entity(), StreamMeasuredFormats(), lastPlayOutcome = null)
 

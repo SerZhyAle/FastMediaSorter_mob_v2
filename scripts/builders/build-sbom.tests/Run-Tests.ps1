@@ -14,6 +14,8 @@
 param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $fixture = Join-Path ([IO.Path]::GetTempPath()) "sbom-$([guid]::NewGuid().ToString('n'))"
 $pwsh = (Get-Process -Id $PID).Path
@@ -26,7 +28,7 @@ function Assert-Case([string]$Name, [bool]$Condition) {
 function Invoke-Case([string]$Mode, [string]$Module = 'app_v2', [string]$OutDir = 'artifacts/sbom') {
     $env:SBOM_TEST_MODE = $Mode
     foreach ($f in @('acquired.txt', 'released.txt', 'args.txt')) {
-        Remove-Item -LiteralPath (Join-Path $fixture $f) -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path (Join-Path $fixture $f) -Permanent -IgnoreErrors
     }
     $result = & $pwsh -NoProfile -NonInteractive -File (Join-Path $fixture 'scripts/builders/build-sbom.ps1') -Module $Module -OutDir $OutDir 2>&1
     $code = $LASTEXITCODE
@@ -38,7 +40,8 @@ $oldMode = $env:SBOM_TEST_MODE
 $oldDomains = $env:SBOM_TEST_DOMAINS
 try {
     $null = New-Item -ItemType Directory -Path (Join-Path $fixture 'scripts/builders'), (Join-Path $fixture 'scripts/utils') -Force
-    Copy-Item (Join-Path $repo 'scripts/builders/build-sbom.ps1') (Join-Path $fixture 'scripts/builders/build-sbom.ps1')
+    Copy-FmsFileDoItem -Source (Join-Path $repo 'scripts/builders/build-sbom.ps1') -Destination (Join-Path $fixture 'scripts/builders/build-sbom.ps1') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repo 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $fixture 'scripts/utils/filedo-cli.ps1') -Replace -Permanent
     # SBOM_TEST_DOMAINS stands for the active domain table: unset is this repo's profile, a
     # value is a checkout without one (the canon defaults, as on a CI runner).
     Set-Content (Join-Path $fixture 'scripts/utils/agent-lock.ps1') @'
@@ -104,7 +107,7 @@ exit 0
     $null = Invoke-Case 'success' 'wear' (Join-Path $fixture 'absolute-output')
     Assert-Case 'Gradle home uses the configured or portable default' ((Get-Content (Join-Path $fixture 'gradle-home.txt') -Raw).Trim() -eq $(if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $HOME '.gradle' }))
     Assert-Case 'absolute output directory is supported' (Test-Path (Join-Path $fixture 'absolute-output/sbom-wear.json'))
-    Remove-Item (Join-Path $fixture $(if ($IsWindows) { 'gradlew.bat' } else { 'gradlew' }))
+    Remove-FmsFileDoItem -Path (Join-Path $fixture $(if ($IsWindows) { 'gradlew.bat' } else { 'gradlew' })) -Permanent
     $result = & $pwsh -NoProfile -NonInteractive -File (Join-Path $fixture 'scripts/builders/build-sbom.ps1') 2>&1
     Assert-Case 'missing wrapper returns tooling exit 2' ($LASTEXITCODE -eq 2)
     Assert-Case 'missing wrapper prints a reason' (($result -join "`n") -match 'not found')
@@ -121,7 +124,7 @@ exit 0
 } finally {
     $env:SBOM_TEST_MODE = $oldMode
     $env:SBOM_TEST_DOMAINS = $oldDomains
-    Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
 }
 Write-Host "build-sbom tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"
 if ($failed -gt 0) { Write-Host 'SBOM regression suite failed.'; exit 1 }

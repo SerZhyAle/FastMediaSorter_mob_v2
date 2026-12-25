@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.keybinding
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sza.fastmediasorter.core.util.XrDeviceProbe
 import com.sza.fastmediasorter.core.xr.VrMediaSectionContract
 import com.sza.fastmediasorter.data.input.InputBindingRepository
 import com.sza.fastmediasorter.data.local.preferences.CollapsibleSectionStore
@@ -41,7 +42,9 @@ data class RemapUiState(
     val pendingConfirmation: PendingConfirmation? = null,
     // Every resolved binding of this build, not only the already conflicting ones: a capture collides
     // with a trigger that so far has a single owner.
-    val bindings: List<InputBinding> = emptyList()
+    val bindings: List<InputBinding> = emptyList(),
+    // Computed over the unfiltered rows: a search must not dim the reset of a changed section.
+    val overriddenGroups: Set<CommandGroup> = emptySet()
 )
 
 data class KeybindingRow(
@@ -71,6 +74,9 @@ class KeybindingRemapViewModel @Inject constructor(
     private val vrMediaSection: VrMediaSectionContract,
 ) : ViewModel() {
 
+    // A VR-capable build still runs on ordinary phones, where no VR event can ever arrive.
+    private val isVrUsable = vrMediaSection.isAvailable && XrDeviceProbe.isXrDevice(appContext)
+
     // S0535: command groups are a stable set, so expansion persists between sessions (research 02 D3).
     private val sectionStore: CollapsibleSectionStore = SharedPreferencesCollapsibleSectionStore(appContext)
 
@@ -82,8 +88,10 @@ class KeybindingRemapViewModel @Inject constructor(
         viewModelScope.launch {
             repo.observeResolvedBindings().collect { bindings ->
                 val visibleBindings = filterForBuild(bindings)
-                allRows.value = buildRows(visibleBindings, detectConflicts(visibleBindings))
-                _state.update { it.copy(bindings = visibleBindings) }
+                val rows = buildRows(visibleBindings, detectConflicts(visibleBindings))
+                allRows.value = rows
+                val overridden = rows.filter { it.hasOverride }.mapTo(mutableSetOf()) { it.group }
+                _state.update { it.copy(bindings = visibleBindings, overriddenGroups = overridden) }
                 refreshState()
             }
         }
@@ -182,10 +190,10 @@ class KeybindingRemapViewModel @Inject constructor(
         }
     }
 
-    // Drop VR triggers on flavors without a VR runtime so cross-device commands (e.g. Pause / Play)
-    // do not display unusable VR bindings or offer a VR remap slot.
+    // Drop VR triggers where VR is unusable (no runtime in the build, or not a headset) so
+    // cross-device commands (e.g. Pause / Play) do not offer a dead VR remap slot.
     private fun filterForBuild(bindings: List<InputBinding>): List<InputBinding> =
-        if (vrMediaSection.isAvailable) {
+        if (isVrUsable) {
             bindings
         } else {
             bindings.filterNot { it.trigger is InputTrigger.VrEvent }
@@ -211,9 +219,9 @@ class KeybindingRemapViewModel @Inject constructor(
                 conflictWith = conflictingCommands
             )
         }
-            // S1134: drop the VR_ONLY section on builds without a VR runtime; its bindings are never
+            // S1134: drop the VR_ONLY section where VR is unusable; its bindings are never
             // dispatched there, so the rows are pure confusion (owner decision, spec-quiz 2026-07-20).
-            .filter { vrMediaSection.isAvailable || it.group != CommandGroup.VR_ONLY }
+            .filter { isVrUsable || it.group != CommandGroup.VR_ONLY }
             .sortedWith(compareBy({ it.group.ordinal }, { it.commandId }))
     }
 

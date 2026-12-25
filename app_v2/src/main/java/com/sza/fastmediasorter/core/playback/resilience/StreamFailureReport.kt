@@ -87,6 +87,7 @@ enum class StreamFailureCode(val wireName: String) {
             StreamFailureReason.UNTRUSTED_CERTIFICATE -> UNTRUSTED_CERTIFICATE
             StreamFailureReason.REFUSED -> REFUSED
             StreamFailureReason.UNREACHABLE -> UNREACHABLE
+            StreamFailureReason.DECODER -> DECODER_ERROR
             null -> null
         }
 

@@ -96,13 +96,13 @@ try {
     }
 
     $bundleDir = Join-Path $projectRoot 'app_v2\build\outputs\bundle\xrRelease'
-    $bundles = @(Get-ChildItem -Path $bundleDir -Filter *.aab -File -ErrorAction SilentlyContinue)
+    $bundles = @(Get-FmsFileDoChildItem -Path $bundleDir -Filter *.aab -File -ErrorAction SilentlyContinue)
     if ($bundles.Count -ne 1) {
         Write-Host "Error: expected one .aab in $bundleDir, found $($bundles.Count)" -ForegroundColor Red
         exit 1
     }
 
-    $mergedManifest = Get-ChildItem -Path (Join-Path $projectRoot 'app_v2\build\intermediates\merged_manifest\xrRelease') `
+    $mergedManifest = Get-FmsFileDoChildItem -Path (Join-Path $projectRoot 'app_v2\build\intermediates\merged_manifest\xrRelease') `
         -Filter AndroidManifest.xml -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1
     if (-not $mergedManifest) {
         Write-Host 'Error: no merged xrRelease manifest to judge' -ForegroundColor Red
@@ -126,7 +126,7 @@ try {
     }
     $destName = 'FastMediaSorter_xr_release.aab'
     $destPath = Join-Path $downloadsDir $destName
-    Copy-FileDoItem -Source $bundles[0].FullName -Destination $destPath -Replace -Permanent
+    Copy-FmsFileDoItem -Source $bundles[0].FullName -Destination $destPath -Replace -Permanent
     Write-Host "AAB copied to $destPath" -ForegroundColor Green
 
     $timestamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'

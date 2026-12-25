@@ -32,6 +32,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:pass = 0
 $script:fail = 0
 
@@ -71,9 +73,9 @@ New-Item -ItemType Directory -Path (Join-Path $sandbox 'scripts/quality'), (Join
 $savedSecretsRoot = [Environment]::GetEnvironmentVariable('SZA_SECRETS_ROOT')
 try {
     foreach ($name in 'assert-16kb-alignment.ps1', 'assert-meta-packaging-limits.ps1', 'assert-wear-64bit-abi.ps1', 'store-prepublish-thresholds.psd1') {
-        Copy-Item -LiteralPath (Join-Path $repoRoot "scripts/quality/$name") -Destination (Join-Path $sandbox 'scripts/quality') -Force
+        Copy-FmsFileDoItem -Source (Join-Path $repoRoot "scripts/quality/$name") -Destination (Join-Path $sandbox 'scripts/quality') -Replace -Permanent
     }
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils') -Force
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils') -Replace -Permanent
     $align = Join-Path $sandbox 'scripts/quality/assert-16kb-alignment.ps1'
     $meta = Join-Path $sandbox 'scripts/quality/assert-meta-packaging-limits.ps1'
     $wear = Join-Path $sandbox 'scripts/quality/assert-wear-64bit-abi.ps1'
@@ -224,7 +226,7 @@ try {
     # --- assert-wear-phone-identity-parity ------------------------------------------------------
     $identityRoot = Join-Path $sandbox 'identity'
     New-Item -ItemType Directory -Path (Join-Path $identityRoot 'scripts/quality') -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-wear-phone-identity-parity.ps1') -Destination (Join-Path $identityRoot 'scripts/quality') -Force
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/assert-wear-phone-identity-parity.ps1') -Destination (Join-Path $identityRoot 'scripts/quality') -Replace -Permanent
     $identity = Join-Path $identityRoot 'scripts/quality/assert-wear-phone-identity-parity.ps1'
     # The gate reads the machine-level vault before the repository path, so on a workstation that
     # holds the real signing properties the "no keystore" case would resolve them. An empty vault
@@ -406,7 +408,7 @@ try {
     }
 
     # --- every gate that calls the helper declares the switch and hands it over -----------------
-    foreach ($gateName in (Get-ChildItem -LiteralPath (Join-Path $repoRoot 'scripts/quality') -Filter 'assert-*.ps1' -File)) {
+    foreach ($gateName in (Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'scripts/quality') -Filter 'assert-*.ps1' -File)) {
         $gateText = Get-Content -LiteralPath $gateName.FullName -Raw
         if ($gateText -notmatch 'Exit-InputAbsent\s+-Gate') { continue }
         Test-Case "absent-input: $($gateName.BaseName) declares -AllowAbsentInput and passes it to the helper" {
@@ -429,7 +431,7 @@ try {
 }
 finally {
     [Environment]::SetEnvironmentVariable('SZA_SECRETS_ROOT', $savedSecretsRoot)
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 Write-Host ''

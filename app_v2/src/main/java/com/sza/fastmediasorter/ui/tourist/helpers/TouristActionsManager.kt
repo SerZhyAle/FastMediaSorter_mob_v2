@@ -7,8 +7,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.widget.Toast
+import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.panel.AppLaunchPanelRouteIntents
+import com.sza.fastmediasorter.domain.model.tourist.TouristDashboardState
+import com.sza.fastmediasorter.domain.model.tourist.TouristTileType
 import com.sza.fastmediasorter.ui.tourist.counter.TouristCounterActivity
 import com.sza.fastmediasorter.ui.tourist.customization.TouristTileCustomizationActivity
 import com.sza.fastmediasorter.ui.tourist.hikes.TouristHikeLogActivity
@@ -21,7 +24,11 @@ class TouristActionsManager(
     private val context: Context,
 ) {
 
-    fun openMap(latitude: Double?, longitude: Double?) {
+    fun openMap(
+        latitude: Double?,
+        longitude: Double?,
+        @StringRes missingLocationMessageRes: Int = R.string.tourist_status_no_fix,
+    ) {
         if (latitude != null && longitude != null) {
             val uriStr = String.format(Locale.US, "geo:%f,%f?q=%f,%f", latitude, longitude, latitude, longitude)
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uriStr))
@@ -33,12 +40,16 @@ class TouristActionsManager(
         } else {
             val genericGeo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0"))
             tryStartActivity(genericGeo) {
-                Toast.makeText(context, R.string.tourist_status_no_fix, Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, missingLocationMessageRes, Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-    fun shareLocation(latitude: Double?, longitude: Double?) {
+    fun shareLocation(
+        latitude: Double?,
+        longitude: Double?,
+        @StringRes missingLocationMessageRes: Int = R.string.tourist_status_no_fix,
+    ) {
         if (latitude != null && longitude != null) {
             val mapUrl = String.format(Locale.US, "https://maps.google.com/?q=%f,%f", latitude, longitude)
             val latStr = String.format(Locale.US, "%.5f", latitude)
@@ -53,7 +64,7 @@ class TouristActionsManager(
             val chooser = Intent.createChooser(sendIntent, context.getString(R.string.tourist_action_share_location))
             tryStartActivity(chooser)
         } else {
-            Toast.makeText(context, R.string.tourist_status_no_fix, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, missingLocationMessageRes, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -64,6 +75,43 @@ class TouristActionsManager(
             val clip = ClipData.newPlainText("Coordinates", text)
             clipboard?.setPrimaryClip(clip)
             Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
+     * FMSAND-5773: copies any displayed Tourist tile value, preserving [copyCoordinates] for GPS
+     * coordinates and guarding missing ("--") readings with a brief explanation.
+     */
+    fun copyTileValue(
+        tile: TouristTileType,
+        content: TouristTileContent,
+        state: TouristDashboardState,
+    ): Boolean = if (tile == TouristTileType.COORDINATES) {
+        copyCoordinatesOrExplain(state.latitude, state.longitude)
+    } else {
+        copyFormattedTile(content)
+    }
+
+    private fun copyCoordinatesOrExplain(latitude: Double?, longitude: Double?): Boolean =
+        if (latitude != null && longitude != null) {
+            copyCoordinates(latitude, longitude)
+            true
+        } else {
+            Toast.makeText(context, R.string.tourist_copy_no_value, Toast.LENGTH_SHORT).show()
+            false
+        }
+
+    private fun copyFormattedTile(content: TouristTileContent): Boolean {
+        val text = content.formatCopyText(context)
+        return if (text == null) {
+            Toast.makeText(context, R.string.tourist_copy_no_value, Toast.LENGTH_SHORT).show()
+            false
+        } else {
+            val label = context.getString(content.labelRes)
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
+            Toast.makeText(context, context.getString(R.string.tourist_copied_value, text), Toast.LENGTH_SHORT).show()
+            true
         }
     }
 

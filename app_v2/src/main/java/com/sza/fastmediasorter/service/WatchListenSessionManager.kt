@@ -97,6 +97,9 @@ class WatchListenSessionManager @Inject constructor(
     /** S2881: held for the life of the session so the state can say whether it is being recorded. */
     private var recordRequested: Boolean = false
 
+    /** True for a session started by a surface with no screen of its own, which hears how it ended. */
+    private var announceOutcome: Boolean = false
+
     private var listenTimeoutJob: Job? = null
 
     init {
@@ -126,14 +129,16 @@ class WatchListenSessionManager @Inject constructor(
      *
      * @param record S2881: start the session with the recording variant. The flag never reaches the
      * watch - the wire contract is unchanged and recording is entirely a phone-side concern.
+     * @param announce say the failure or recording verdict aloud, for a caller that shows no state.
      */
-    fun start(record: Boolean = false) {
+    fun start(record: Boolean = false, announce: Boolean = false) {
         if (_listenState.value !is WearListenState.Idle) {
             return
         }
         val requestId = UUID.randomUUID().toString()
         listenRequestId = requestId
         recordRequested = record
+        announceOutcome = announce
         _listenState.value = WearListenState.Awaiting
         playback.prepareSession()
         startListenTimeout(requestId)
@@ -249,8 +254,13 @@ class WatchListenSessionManager @Inject constructor(
             }
         }
         _listenState.value = WearListenState.Idle(messageRes)
+        val announce = announceOutcome
+        announceOutcome = false
+        if (announce && messageRes != null) {
+            stateRenderer.announce(messageRes)
+        }
         if (recording != null) {
-            saveRecording(recording)
+            saveRecording(recording, announce)
         }
     }
 
@@ -261,12 +271,15 @@ class WatchListenSessionManager @Inject constructor(
      * idle: a session started in the meantime owns the control, and its own outcome is the one the
      * owner is waiting on.
      */
-    private fun saveRecording(recording: File) {
+    private fun saveRecording(recording: File, announce: Boolean) {
         applicationScope.launch {
             val outcome = listenRecordingStore.finish(recording)
             withContext(mainDispatcher) {
                 if (_listenState.value is WearListenState.Idle) {
                     _listenState.value = WearListenState.Idle(messageFor(outcome))
+                }
+                if (announce) {
+                    stateRenderer.announce(messageFor(outcome))
                 }
             }
         }

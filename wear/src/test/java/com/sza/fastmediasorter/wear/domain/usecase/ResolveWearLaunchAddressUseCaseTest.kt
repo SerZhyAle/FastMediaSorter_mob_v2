@@ -249,6 +249,34 @@ class ResolveWearLaunchAddressUseCaseTest {
     }
 
     @Test
+    fun `a stream target with folded http scheme resolves to https channel`() = runTest {
+        val channel = WearStreamChannel("ch1", "Kiss FM", "https://radio.example/kiss", "AUDIO")
+        val streamRepo = mockk<WearStreamChannelRepository> {
+            coEvery { getAllChannels() } returns listOf(channel)
+        }
+        val prepareStream = mockk<PrepareWearStreamPlaybackUseCase> {
+            coEvery { this@mockk.invoke(channel) } returns WearStreamPlaybackTarget(fileId = 77L, isVideo = false)
+        }
+        val resolver = ResolveWearLaunchAddressUseCase(
+            networkSourceRepository = dagger.Lazy { mockk<NetworkSourceRepository>() },
+            streamChannelRepository = streamRepo,
+            prepareWearStreamPlayback = prepareStream,
+            prepareWearFilePlayback = mockk<PrepareWearFilePlaybackUseCase>(),
+            capabilities = FakeCapabilities(),
+            debugToolsGate = WearDebugToolsGate.Enabled,
+            prepareWearNetworkFilePlayback = mockk<PrepareWearNetworkFilePlaybackUseCase>(),
+            wearMediaRepository = dagger.Lazy { mockk<WearMediaRepository>() },
+            selectedMediaManager = mockk<SelectedMediaManager>(relaxed = true),
+            focusRequests = WearTouristFocusRequests(),
+        )
+
+        val resolved = resolver(WearLaunchTarget.Open(WearTileTargetRef.Stream("http://radio.example/kiss/")))
+
+        assertEquals(WearLaunchAddress.StreamPlayback(fileId = 77L, isVideo = false), resolved)
+        coVerify(exactly = 1) { prepareStream(channel) }
+    }
+
+    @Test
     fun `an available network file target resolves to media file`() = runTest {
         val source = NetworkSource(
             id = "src-1",

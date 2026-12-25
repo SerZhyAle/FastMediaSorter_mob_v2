@@ -76,6 +76,7 @@ class SettingsDropdownRow @JvmOverloads constructor(
     // -1 (MATCH_PARENT) keeps the legacy fill behaviour; a positive value caps the field to a fixed width.
     private var fieldWidthPx: Int = LayoutParams.MATCH_PARENT
     private var valueAsText: Boolean = false
+    private var pinChevronEnd: Boolean = false
     private var labelColumnWidthPx: Int = 0
 
     // null until value text mode picks a form; then true = hugging the content, false = weighted group.
@@ -172,6 +173,14 @@ class SettingsDropdownRow @JvmOverloads constructor(
      * Currently selected entry index, or -1 when nothing is selected.
      */
     fun getSelectedIndex(): Int = selectedIndex
+
+    /**
+     * Pins the trailing chevron to the end edge in value-as-text mode regardless of value width.
+     */
+    fun setPinChevronEnd(enabled: Boolean) {
+        pinChevronEnd = enabled
+        if (valueAsText) syncValueAsTextTextGroup()
+    }
 
     /**
      * Registers the listener invoked when a dropdown entry is chosen. Replaces any previous listener.
@@ -368,6 +377,7 @@ class SettingsDropdownRow @JvmOverloads constructor(
             )
             val fieldMaxWidthPx = typedArray.getDimensionPixelSize(R.styleable.SettingsDropdownRow_sdr_fieldMaxWidth, 0)
             if (fieldMaxWidthPx > 0) inputLayout.maxWidth = fieldMaxWidthPx
+            pinChevronEnd = typedArray.getBoolean(R.styleable.SettingsDropdownRow_sdr_pinChevronEnd, false)
             valueAsText = typedArray.getBoolean(R.styleable.SettingsDropdownRow_sdr_valueAsText, false)
             if (valueAsText) {
                 applyValueAsTextLayout()
@@ -442,8 +452,8 @@ class SettingsDropdownRow @JvmOverloads constructor(
      * [SettingsSelectionRow], which reached it first (S0644).
      */
     private fun syncValueAsTextTextGroup() {
-        // A stacked value needs the full row width below the caption, so the group stops hugging then.
-        val hug = subtitleView.visibility == View.GONE && !valueStacked
+        // A stacked value or pinned chevron needs the full row width, so the group stops hugging then.
+        val hug = !pinChevronEnd && subtitleView.visibility == View.GONE && !valueStacked
         // The subtitle is rewritten on every settings emission, and updateLayoutParams always requests
         // a layout pass - so re-apply only when the form actually changes.
         if (hug == valueAsTextHugged) return

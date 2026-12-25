@@ -100,7 +100,7 @@ function Copy-VersionedArtifact([string]$Directory) {
     $versionedName = "${stem}_$version$extension"
     $destination = Join-Path $Directory $versionedName
     try {
-        Copy-FileDoItem -Source $Path[0] -Destination $destination -Replace -Permanent
+        Copy-FmsFileDoItem -Source $Path[0] -Destination $destination -Replace -Permanent
     }
     catch {
         Write-Error "publish-artifact: version-named copy failed: $_" -ErrorAction Continue
@@ -110,10 +110,10 @@ function Copy-VersionedArtifact([string]$Directory) {
 
     # Only names this function writes are removed: the stem, a dotted numeric version, the extension.
     $superseded = "^$([regex]::Escape($stem))_\d+(\.\d+){1,3}$([regex]::Escape($extension))$"
-    Get-ChildItem -LiteralPath $Directory -File |
+    Get-FmsFileDoChildItem -LiteralPath $Directory -File |
         Where-Object { $_.Name -match $superseded -and $_.Name -ne $versionedName } |
         ForEach-Object {
-            try { Remove-FileDoItem -Path $_.FullName -Permanent }
+            try { Remove-FmsFileDoItem -Path $_.FullName -Permanent }
             catch { Write-Warning "publish-artifact: superseded copy left in place: $($_.Exception.Message)" }
         }
 }
@@ -178,7 +178,7 @@ $commanderName = if ($Path.Count -eq 1 -and -not [string]::IsNullOrWhiteSpace($N
 $destPath = Join-Path $CommanderDir $commanderName
 
 try {
-    Copy-FileDoItem -Source $source.FullName -Destination $destPath -Replace -Permanent
+    Copy-FmsFileDoItem -Source $source.FullName -Destination $destPath -Replace -Permanent
 }
 catch {
     Write-Error "publish-artifact: Commander copy failed: $_" -ErrorAction Continue

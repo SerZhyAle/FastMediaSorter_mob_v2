@@ -29,6 +29,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot '..\lib\nested-worktrees.ps1')
 
 $passed = 0
@@ -105,7 +107,7 @@ Test-Case 'git unavailable falls back to the static prefix instead of throwing' 
         Assert-True ($result -contains '.claude/worktrees') `
             "expected the static fallback, got: $($result -join ', ')"
     } finally {
-        Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $tmp -Permanent -IgnoreErrors
     }
 }
 

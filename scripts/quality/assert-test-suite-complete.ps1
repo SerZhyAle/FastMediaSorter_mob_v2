@@ -37,6 +37,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/flavor-source-map.ps1')
 
 # S1453: overridable so the regression suite can point the gate at a synthetic repository instead of
@@ -123,7 +125,7 @@ function Get-PackageFromPath([string]$fullPath, [string]$root) {
 $sourceClasses = [System.Collections.Generic.List[object]]::new()
 $sourcePackages = @{}
 foreach ($root in $sourceRoots) {
-    foreach ($file in @(Get-ChildItem -Path $root -Recurse -Filter "*Test.kt" -File -ErrorAction SilentlyContinue)) {
+    foreach ($file in @(Get-FmsFileDoChildItem -Path $root -Recurse -Filter "*Test.kt" -File -ErrorAction SilentlyContinue)) {
         $sourceClasses.Add($file)
         $pkg = Get-PackageFromPath -fullPath $file.FullName -root $root
         if ($pkg) { $sourcePackages[$pkg] = $true }
@@ -138,7 +140,7 @@ if ($sourceClasses.Count -eq 0) {
 
 Write-Host "assert-test-suite-complete: source roots for $flavor - $($sourceRootsRelative -join ', ')"
 
-$reports = Get-ChildItem -Path $reportRoot -Filter "TEST-*.xml" -File
+$reports = Get-FmsFileDoChildItem -Path $reportRoot -Filter "TEST-*.xml" -File
 $reportPackages = @{}
 foreach ($report in $reports) {
     # TEST-<fqcn>.xml -> package is the fqcn minus the class name. The file name is only a fallback: Gradle

@@ -98,7 +98,7 @@ if ($editors.Count -eq 0) {
 # while needlessly sparing the one that is closed.
 $skipped = @()
 foreach ($editor in $editors) {
-    $editor | Add-Member -NotePropertyName Running -NotePropertyValue (Test-FileDoProcessRunning -Name $editor.Process) -Force
+    $editor | Add-Member -NotePropertyName Running -NotePropertyValue (Test-FmsFileDoProcessRunning -Name $editor.Process) -Force
 }
 foreach ($editor in $editors | Where-Object Running) {
     if ($Force) {
@@ -129,7 +129,7 @@ function Get-EntrySize {
     $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
     if (-not $item) { return 0 }
     if (-not $item.PSIsContainer) { return $item.Length }
-    return (Get-ChildItem -LiteralPath $Path -Recurse -File -Force -ErrorAction SilentlyContinue |
+    return (Get-FmsFileDoChildItem -LiteralPath $Path -Recurse -File -Force -ErrorAction SilentlyContinue |
         Measure-Object -Property Length -Sum).Sum
 }
 
@@ -197,7 +197,7 @@ if ($Tier -ge 2) {
         $wsRoot = Join-Path $user 'workspaceStorage'
 
         if (Test-Path -LiteralPath $wsRoot) {
-            foreach ($entry in Get-ChildItem -LiteralPath $wsRoot -Directory -Force -ErrorAction SilentlyContinue) {
+            foreach ($entry in Get-FmsFileDoChildItem -LiteralPath $wsRoot -Directory -Force -ErrorAction SilentlyContinue) {
                 $target = Get-WorkspaceTarget -EntryPath $entry.FullName
                 # An entry whose workspace folder is gone keeps no useful state.
                 if ($target -and -not (Test-Path -LiteralPath $target)) {
@@ -209,14 +209,14 @@ if ($Tier -ge 2) {
 
                 $chatDir = Join-Path $entry.FullName 'chatSessions'
                 if (Test-Path -LiteralPath $chatDir) {
-                    Get-ChildItem -LiteralPath $chatDir -File -Force -Filter *.jsonl -ErrorAction SilentlyContinue |
+                    Get-FmsFileDoChildItem -LiteralPath $chatDir -File -Force -Filter *.jsonl -ErrorAction SilentlyContinue |
                         Where-Object { $_.LastWriteTime -lt $chatCutoff } |
                         ForEach-Object { Add-Target -Path $_.FullName -Action move -Group "T2 chatSessions/$($editor.Name)" -Bucket "workspaceStorage/$($entry.Name)/chatSessions" }
                 }
 
                 $editDir = Join-Path $entry.FullName 'chatEditingSessions'
                 if (Test-Path -LiteralPath $editDir) {
-                    Get-ChildItem -LiteralPath $editDir -Directory -Force -ErrorAction SilentlyContinue |
+                    Get-FmsFileDoChildItem -LiteralPath $editDir -Directory -Force -ErrorAction SilentlyContinue |
                         Where-Object { $_.LastWriteTime -lt $chatCutoff } |
                         ForEach-Object { Add-Target -Path $_.FullName -Action move -Group "T2 chatEditing/$($editor.Name)" -Bucket "workspaceStorage/$($entry.Name)/chatEditingSessions" }
                 }
@@ -227,14 +227,14 @@ if ($Tier -ge 2) {
 
         $webRoot = Join-Path $editor.Data 'WebStorage'
         if (Test-Path -LiteralPath $webRoot) {
-            Get-ChildItem -LiteralPath $webRoot -Directory -Force -ErrorAction SilentlyContinue |
+            Get-FmsFileDoChildItem -LiteralPath $webRoot -Directory -Force -ErrorAction SilentlyContinue |
                 Where-Object { $_.LastWriteTime -lt $webCutoff } |
                 ForEach-Object { Add-Target -Path $_.FullName -Action move -Group "T2 WebStorage/$($editor.Name)" -Bucket 'WebStorage' }
         }
 
         $historyRoot = Join-Path $user 'History'
         if (Test-Path -LiteralPath $historyRoot) {
-            Get-ChildItem -LiteralPath $historyRoot -Directory -Force -ErrorAction SilentlyContinue |
+            Get-FmsFileDoChildItem -LiteralPath $historyRoot -Directory -Force -ErrorAction SilentlyContinue |
                 Where-Object { $_.LastWriteTime -lt $historyCutoff } |
                 ForEach-Object { Add-Target -Path $_.FullName -Action move -Group "T2 History/$($editor.Name)" -Bucket 'History' }
         }
@@ -248,12 +248,12 @@ if ($Tier -ge 3) {
     $claudeProjects = Join-Path $env:USERPROFILE '.claude\projects'
     if (Test-Path -LiteralPath $claudeProjects) {
         $claudeCutoff = (Get-Date).AddDays(-$ClaudeOlderThanDays)
-        foreach ($project in Get-ChildItem -LiteralPath $claudeProjects -Directory -Force -ErrorAction SilentlyContinue) {
+        foreach ($project in Get-FmsFileDoChildItem -LiteralPath $claudeProjects -Directory -Force -ErrorAction SilentlyContinue) {
             # A session is a pair: <id>.jsonl plus an optional <id>/ directory holding
             # subagent and workflow transcripts. Age is judged on the newest of the two
             # so an active session is never split in half.
             $sessions = @{}
-            foreach ($item in Get-ChildItem -LiteralPath $project.FullName -Force -ErrorAction SilentlyContinue) {
+            foreach ($item in Get-FmsFileDoChildItem -LiteralPath $project.FullName -Force -ErrorAction SilentlyContinue) {
                 $id = if ($item.PSIsContainer) { $item.Name } else { [System.IO.Path]::GetFileNameWithoutExtension($item.Name) }
                 if (-not $sessions.ContainsKey($id)) { $sessions[$id] = [System.Collections.Generic.List[object]]::new() }
                 $sessions[$id].Add($item)
@@ -262,7 +262,7 @@ if ($Tier -ge 3) {
                 $parts = $sessions[$id]
                 $newest = ($parts | ForEach-Object {
                     if ($_.PSIsContainer) {
-                        $inner = Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
+                        $inner = Get-FmsFileDoChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
                             Measure-Object -Property LastWriteTime -Maximum
                         if ($inner.Maximum) { $inner.Maximum } else { $_.LastWriteTime }
                     } else { $_.LastWriteTime }
@@ -280,7 +280,7 @@ if ($Tier -ge 3) {
             (Join-Path $editor.Data 'User\globalStorage\state.vscdb'),
             (Join-Path $editor.Data 'User\workspaceStorage\*\state.vscdb')
         )) {
-            $vacuumTargets += Get-ChildItem -Path $db -File -Force -ErrorAction SilentlyContinue
+            $vacuumTargets += Get-FmsFileDoChildItem -Path $db -File -Force -ErrorAction SilentlyContinue
         }
     }
 }
@@ -312,7 +312,7 @@ if ($Tier -ge 3) {
             Join-Path $env:USERPROFILE '.vscode\extensions'
         }
         if (-not (Test-Path -LiteralPath $extRoot)) { continue }
-        Get-ChildItem -LiteralPath $extRoot -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object {
+        Get-FmsFileDoChildItem -LiteralPath $extRoot -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object {
             [pscustomobject]@{ MB = [math]::Round((Get-EntrySize -Path $_.FullName) / 1MB, 1); Name = $_.Name }
         } | Sort-Object MB -Descending | Select-Object -First 5 |
             ForEach-Object { Write-Host ("  {0,8:N1} MB  {1}  [{2}]" -f $_.MB, $_.Name, $editor.Name) }
@@ -347,14 +347,14 @@ $failed = 0
 foreach ($entry in $plan) {
     try {
         if ($entry.Action -eq 'delete') {
-            Remove-FileDoItem -Path $entry.Path -Permanent
+            Remove-FmsFileDoItem -Path $entry.Path -Permanent
             $deleted++
         } else {
             $destDir = if ($entry.Bucket) { Join-Path $ArchiveRoot $entry.Bucket } else { $ArchiveRoot }
             if (-not (Test-Path -LiteralPath $destDir)) {
                 New-Item -ItemType Directory -Path $destDir -Force | Out-Null
             }
-            Move-FileDoItem -Source $entry.Path -Destination $destDir -Replace -Permanent
+            Move-FmsFileDoItem -Source $entry.Path -Destination $destDir -Replace -Permanent
             $moved++
         }
     } catch {

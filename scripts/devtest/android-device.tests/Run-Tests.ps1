@@ -33,6 +33,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $androidDeviceFwd = Join-Path $repoRoot 'scripts\devtest\android-device.ps1'
 $adbScript = Join-Path $repoRoot 'scripts\devtest\adb.ps1'
@@ -44,7 +46,7 @@ function Resolve-HarnessDir {
     if ($homeDir) {
         $cache = Join-Path $homeDir '.claude/plugins/cache/sza-unified-rules/sza'
         if (Test-Path -LiteralPath $cache) {
-            $vers = @(Get-ChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)
+            $vers = @(Get-FmsFileDoChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)
             $cands += @($vers | ForEach-Object { Join-Path $_.FullName 'tools/harness' })
         }
     }
@@ -219,8 +221,8 @@ finally {
     foreach ($k in $savedEnv.Keys) {
         [Environment]::SetEnvironmentVariable($k, $savedEnv[$k])
     }
-    Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $leaseRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $scratch -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $leaseRoot -Permanent -IgnoreErrors
 }
 
 Write-Host ""

@@ -16,8 +16,8 @@ import androidx.core.graphics.drawable.DrawableCompat
 import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellKind
-import com.sza.fastmediasorter.domain.usecase.launcher.LauncherStarterPreview
-import com.sza.fastmediasorter.domain.usecase.launcher.LauncherStarterPreviewTile
+import com.sza.fastmediasorter.domain.model.launcher.LauncherStarterPreview
+import com.sza.fastmediasorter.domain.model.launcher.LauncherStarterPreviewTile
 import timber.log.Timber
 import kotlin.math.min
 

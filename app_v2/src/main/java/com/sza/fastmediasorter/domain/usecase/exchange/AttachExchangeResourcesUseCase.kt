@@ -59,6 +59,9 @@ class AttachExchangeResourcesUseCase @Inject constructor(
     fun observe(): Flow<ExchangeDirectoryView> =
         combine(directory.observe(playableModes()), verifyPin.refusals) { listing, _ -> listing }.map { sync(it) }
 
+    /** Restarts the active directory streams so newly re-sealed peer records can be fetched. */
+    fun refresh() = directory.refresh()
+
     /**
      * Replaces the access of every attached resource whose record changed it, attaches what an auto-attach entry
      * lists (item AD), and judges each attached resource by section 9.3.
@@ -89,18 +92,29 @@ class AttachExchangeResourcesUseCase @Inject constructor(
      * Attaches [items] that need no PIN, skipping any already attached under the same binding (9.8). A protected
      * item is not attached here: its binding comes back in [ExchangeAttachResult.needPin].
      */
-    suspend fun attach(items: List<ExchangeListedResource>): ExchangeAttachResult {
-        return attach(items, accounts.entries.first())
+    suspend fun attach(
+        items: List<ExchangeListedResource>,
+        includeSubfolders: Boolean = true,
+    ): ExchangeAttachResult {
+        return attach(items, accounts.entries.first(), includeSubfolders)
     }
 
     /**
      * Attaches the protected [item] with [pin]. The PIN is presented to the resource's owner through a session of
      * its own; only an accepted PIN is kept and only then is the resource added (17 item AJ).
      */
-    suspend fun attachProtected(item: ExchangeListedResource, pin: String): ExchangePinAttempt {
+    suspend fun attachProtected(
+        item: ExchangeListedResource,
+        pin: String,
+        includeSubfolders: Boolean = true,
+    ): ExchangePinAttempt {
         val access = usableAccess(item)
         val proven = access?.let { verifyPin(it, pin) } ?: ExchangePinAttempt.FAILED
-        return if (access != null && proven == ExchangePinAttempt.ACCEPTED) keepAndAdd(item, access, pin) else proven
+        return if (access != null && proven == ExchangePinAttempt.ACCEPTED) {
+            keepAndAdd(item, access, pin, includeSubfolders)
+        } else {
+            proven
+        }
     }
 
     /** Replaces the PIN of an attached resource once the owner accepts the new one (17 item AI). */
@@ -118,6 +132,7 @@ class AttachExchangeResourcesUseCase @Inject constructor(
     private suspend fun attach(
         items: List<ExchangeListedResource>,
         entries: List<DeviceExchangeAccountEntry>,
+        includeSubfolders: Boolean = true,
     ): ExchangeAttachResult {
         val held = attached().mapTo(HashSet()) { it.binding() }
         val fresh = items.filterNot { ExchangeBinding(it.sourceKey, it.record.resourceId) in held }
@@ -130,10 +145,11 @@ class AttachExchangeResourcesUseCase @Inject constructor(
             when {
                 access == null || credentialsId == null -> null
                 join(item, access) -> null.also { joined++ }
-                else -> ExchangeAttachPlanner.newResource(item, access, credentialsId, defaults)
+                else -> ExchangeAttachPlanner.newResource(item, access, credentialsId, defaults, includeSubfolders)
             }
         }
-        val added = if (made.isEmpty()) 0 else addResource.addMultiple(made).getOrNull()?.addedCount ?: 0
+        val addResult = if (made.isEmpty()) null else addResource.addMultiple(made).getOrNull()
+        val added = addResult?.addedCount ?: 0
         val failed = open.size - added - joined
         if (failed > 0) Timber.i("AttachExchangeResourcesUseCase: %d of %d not attached", failed, open.size)
         return ExchangeAttachResult(
@@ -141,6 +157,7 @@ class AttachExchangeResourcesUseCase @Inject constructor(
             alreadyAttached = items.size - fresh.size,
             failed = failed,
             needPin = protectedItems.map { ExchangeBinding(it.sourceKey, it.record.resourceId) },
+            createdResourceIds = addResult?.createdResourceIds.orEmpty(),
         )
     }
 
@@ -152,6 +169,7 @@ class AttachExchangeResourcesUseCase @Inject constructor(
         item: ExchangeListedResource,
         access: ExchangeAttachPlanner.Access,
         pin: String,
+        includeSubfolders: Boolean = true,
     ): ExchangePinAttempt {
         val binding = ExchangeBinding(item.sourceKey, item.record.resourceId)
         val credentialsId = if (pinStore.save(binding, pin)) saveCredentials(access) else null
@@ -159,7 +177,7 @@ class AttachExchangeResourcesUseCase @Inject constructor(
             if (join(item, access)) {
                 1
             } else {
-                val resource = ExchangeAttachPlanner.newResource(item, access, id, defaults())
+                val resource = ExchangeAttachPlanner.newResource(item, access, id, defaults(), includeSubfolders)
                 addResource.addMultiple(listOf(resource)).getOrNull()?.addedCount
             }
         } ?: 0
@@ -183,11 +201,14 @@ class AttachExchangeResourcesUseCase @Inject constructor(
         entries: List<DeviceExchangeAccountEntry>,
     ) {
         val binding = bound.binding()
-        val access = listing.resource(binding.sourceKey, binding.resourceId)
-            ?.let { item -> ExchangeAttachPlanner.access(item, endpointOf(item.sourceKey, entries)) } ?: return
-        val credentialsId = saveCredentials(access) ?: return
-        val entryHost = endpointOf(binding.sourceKey, entries)?.host
-        ExchangeAttachPlanner.refreshed(bound, access, credentialsId, entryHost)?.let { resources.updateResource(it) }
+        val listed = listing.resource(binding.sourceKey, binding.resourceId)
+        val access = listed?.let { ExchangeAttachPlanner.access(it, endpointOf(it.sourceKey, entries)) }
+        val credentialsId = access?.let { saveCredentials(it) }
+        if (listed != null && access != null && credentialsId != null) {
+            val entryHost = endpointOf(binding.sourceKey, entries)?.host
+            ExchangeAttachPlanner.refreshed(bound, access, credentialsId, entryHost, listed.deviceName)
+                ?.let { resources.updateResource(it) }
+        }
     }
 
     // Credentials are looked up per host:port at connect time, so every path of the share needs its own row.

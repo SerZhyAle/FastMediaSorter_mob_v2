@@ -4,7 +4,7 @@
 #>
 
 
-if (-not (Get-Command Get-FileDoZipEntries -ErrorAction SilentlyContinue)) {
+if (-not (Get-Command Get-FmsFileDoZipEntries -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 }
 
@@ -273,7 +273,7 @@ function Assert-CatalogZipEntries {
         [Parameter(Mandatory = $true)][bool]$BundledAtlas,
         [bool]$BundledCollections = $false
     )
-    $entries = @(Get-FileDoZipEntries -Archive (Resolve-Path $ZipPath).Path)
+    $entries = @(Get-FmsFileDoZipEntries -Archive (Resolve-Path $ZipPath).Path)
     $entryNames = @($entries | ForEach-Object { $_.FullName })
     $first = if ($entryNames.Count -gt 0) { $entryNames[0] } else { '' }
     if ($first -cne 'streams.csv') {
@@ -344,8 +344,8 @@ function Invoke-PublishCatalog {
     Write-Host ("Publishing catalog ({0} rows): zipping {1} -> {2} .." -f $rowCount, $CsvPath, $zip) -ForegroundColor Cyan
 
     # CSV first (entry 0) - always present.
-    if (Test-Path -LiteralPath $zip) { Remove-FileDoItem -Path $zip -Permanent }
-    Add-FileDoZipEntry -Archive $zip -Source $CsvPath -Replace
+    if (Test-Path -LiteralPath $zip) { Remove-FmsFileDoItem -Path $zip -Permanent }
+    Add-FmsFileDoZipEntry -Archive $zip -Source $CsvPath -Replace
     Write-Host ("  + {0} ({1:N1} KB) [entry 0]" -f (Split-Path -Leaf $CsvPath), ((Get-Item $CsvPath).Length / 1KB)) -ForegroundColor DarkGray
 
     # Atlas appended after the CSV, only if it exists and fits the size budget.
@@ -353,7 +353,7 @@ function Invoke-PublishCatalog {
     if (Test-Path $AtlasFile) {
         $atlasBytes = (Get-Item $AtlasFile).Length
         if ($atlasBytes -le $MaxAtlasBytes) {
-            Add-FileDoZipEntry -Archive $zip -Source $AtlasFile -Replace
+            Add-FmsFileDoZipEntry -Archive $zip -Source $AtlasFile -Replace
             $bundledAtlas = $true
             Write-Host ("  + {0} ({1:N1} KB) [appended]" -f (Split-Path -Leaf $AtlasFile), ($atlasBytes / 1KB)) -ForegroundColor DarkGray
         }
@@ -372,7 +372,7 @@ function Invoke-PublishCatalog {
     # which is what an app with no collections is specified to see.
     $bundledCollections = $false
     if (Test-Path $CollectionsFile) {
-        Add-FileDoZipEntry -Archive $zip -Source $CollectionsFile -Replace
+        Add-FmsFileDoZipEntry -Archive $zip -Source $CollectionsFile -Replace
         $bundledCollections = $true
         Write-Host ("  + {0} ({1:N1} KB) [appended]" -f (Split-Path -Leaf $CollectionsFile), ((Get-Item $CollectionsFile).Length / 1KB)) -ForegroundColor DarkGray
     }
@@ -987,7 +987,7 @@ if ($NormalizeFacets) {
     }
     $stamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
     $backup = Join-Path $OutDir ("streams.csv.{0}.bak" -f $stamp)
-    Copy-FileDoItem -Source $ExistingCsv -Destination $backup -Replace -Permanent
+    Copy-FmsFileDoItem -Source $ExistingCsv -Destination $backup -Replace -Permanent
     if (-not (Test-Path -LiteralPath $backup)) { throw "Facet-normalization backup failed: $backup" }
     Write-CsvUtf8 -Rows $result.Rows -Path $ExistingCsv -Columns $Schema
     Write-Host ("Facets: rewrote {0}; moves -> {1}; backup -> {2}" -f $ExistingCsv, $mapReport, $backup) `

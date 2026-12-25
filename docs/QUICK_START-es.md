@@ -20,14 +20,14 @@ permalink: /docs/QUICK_START-es.html
 
 ## Elige tu variante 📱
 
-Fast Media Sorter & Organizer se distribuye en **cinco variantes para teléfonos y tablets de uso diario** - Standard, Lite, Photos, Legacy, FOSS - más **dos compilaciones para visores y carga lateral**, VR y noLegal. Siete en total; la cuadrícula exacta de capacidades se genera a partir de la propia compilación en [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md). Elige la que mejor se adapte a tus necesidades:
+Fast Media Sorter & Organizer se distribuye en **cinco variantes para teléfonos y tablets de uso diario** - Standard, Lite, Photos, Legacy, FOSS - más **dos compilaciones para visores y carga lateral**, VR y noLegal. Siete en total; la cuadrícula exacta de capacidades se genera a partir de la propia compilación en [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md). Elige la que mejor se adapte a tus necesidades:
 
 | Variante | Mejor para | Funciones clave |
 |--------|----------|--------------|
 | **Standard** ⭐ | Todo el mundo | Funciones completas: vídeos, fotos, audio, documentos, almacenamiento en la nube, traducción + radio por Internet / Streams |
 | **Lite** | Descargas más pequeñas | Fotos, vídeos y archivos de audio locales; sin nube, sin carpetas de red, sin Emisiones de Internet, sin documentos ni traducción, y el audio se detiene cuando la app deja de estar en primer plano |
 | **Photos** | Entusiastas de la fotografía | Solo imágenes, con almacenamiento en la nube y carpetas de red; sin vídeo, sin audio, sin Streams |
-| **Legacy** | Android más antiguo (API 23+) | Multimedia completa + SMB/FTP/SFTP y nube; creada para Android más antiguo (API 23+) |
+| **Legacy** | Android más antiguo (API 24+) | Multimedia completa + SMB/FTP/SFTP y nube; creada para Android más antiguo (API 24+) |
 | **FOSS** | Usuarios de F-Droid | Vídeos, fotos, audio, documentos y EPUB desde el dispositivo y desde SMB/FTP/SFTP; sin SDK propietarios, por lo que no hay nube, ni Streams, ni OCR ni traducción |
 | **VR / noLegal** | Visor XR / carga lateral | VR es la compilación de tienda limpia para visores; noLegal es la compilación de carga lateral que añade el reproductor inmersivo y extras exclusivos de carga lateral |
 

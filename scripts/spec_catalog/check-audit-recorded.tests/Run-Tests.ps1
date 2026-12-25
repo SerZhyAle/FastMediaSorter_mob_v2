@@ -40,6 +40,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
@@ -100,8 +102,8 @@ $sandboxDir = Join-Path $repoRoot ('temp/scratch/check-audit-recorded-sandbox-{0
 $fixtureDir = Join-Path $sandboxDir 'specs'
 try {
     New-Item -ItemType Directory -Force -Path $fixtureDir | Out-Null
-    Copy-Item (Join-Path $repoRoot 'PLAN/spec-catalog.jsonl') (Join-Path $sandboxDir 'spec-catalog.jsonl') -Force
-    Copy-Item (Join-Path $repoRoot 'PLAN/spec-catalog-archive.jsonl') (Join-Path $sandboxDir 'spec-catalog-archive.jsonl') -Force
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'PLAN/spec-catalog.jsonl') -Destination (Join-Path $sandboxDir 'spec-catalog.jsonl') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'PLAN/spec-catalog-archive.jsonl') -Destination (Join-Path $sandboxDir 'spec-catalog-archive.jsonl') -Replace -Permanent
 
     # Ids from the FIXED reserved block far above the live maximum, never from next-id.ps1: a
     # generated id can collide with one a sibling session is allocating right now (S1490).
@@ -145,7 +147,7 @@ try {
 finally {
     Remove-Item Env:\FMS_SPEC_CATALOG_DIR -ErrorAction SilentlyContinue
     Remove-Item Env:\FMS_SKIP_RELEASE_QUEUE -ErrorAction SilentlyContinue
-    if (Test-Path -LiteralPath $sandboxDir) { Remove-Item -LiteralPath $sandboxDir -Recurse -Force }
+    if (Test-Path -LiteralPath $sandboxDir) { Remove-FmsFileDoItem -Path $sandboxDir -Permanent }
 }
 
 # The sandbox is gone, so these run against production again - which is the point: the fixture

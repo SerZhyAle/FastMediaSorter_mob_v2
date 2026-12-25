@@ -47,6 +47,9 @@ if _UTILS_DIR not in sys.path:
     sys.path.insert(0, _UTILS_DIR)
 from ticket_id_grammar import get_ticket_id_token_regex  # noqa: E402
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "utils"))
+from filedo_cli import list_files  # noqa: E402
+
 TICKET = get_ticket_id_token_regex()
 MD_LINK = re.compile(r"\]\(([^)]+\.md)\)")
 READ_TOOLS = frozenset({
@@ -118,16 +121,12 @@ def discover_sessions(root):
     top-level session id so that one conversation counts once.
     """
     found = []
-    for dirpath, _dirnames, filenames in os.walk(root):
-        for fn in filenames:
-            if not fn.endswith(".jsonl"):
-                continue
-            path = os.path.join(dirpath, fn)
-            rel = os.path.relpath(path, root).replace("\\", "/")
-            sid = rel.split("/", 1)[0]
-            if sid.endswith(".jsonl"):
-                sid = sid[:-6]
-            found.append((path, sid))
+    for path in list_files(root, "*.jsonl"):
+        rel = os.path.relpath(path, root).replace("\\", "/")
+        sid = rel.split("/", 1)[0]
+        if sid.endswith(".jsonl"):
+            sid = sid[:-6]
+        found.append((path, sid))
     return found
 
 
@@ -147,9 +146,7 @@ def normalize_blob(text):
 
 def load_memory_files(memory_dir, ticket_rx=None):
     rx = ticket_rx or TICKET
-    names = sorted(fn for fn in os.listdir(memory_dir)
-                   if fn.lower().endswith(".md")
-                   and os.path.isfile(os.path.join(memory_dir, fn)))
+    names = [os.path.basename(path) for path in list_files(memory_dir, "*.md", depth=1)]
     files = {}
     for fn in names:
         full = os.path.join(memory_dir, fn)

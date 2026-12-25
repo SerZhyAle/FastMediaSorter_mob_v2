@@ -51,9 +51,12 @@ class ExternalControlElementIdsTest {
     @Test
     fun `bulk, group and send words use the keys of section 6`() {
         assertEquals(
-            listOf("bulk-none", "bulk-safe", "bulk-ask", "bulk-always", "bulk-copy"),
+            listOf("bulk-none", "bulk-safe", "bulk-ask", "bulk-always", "bulk-copy", "bulk-all-to-all"),
             RemoteBulkAction.entries.map(ExternalControlElementIds::bulk),
         )
+        assertEquals("new-devices", ExternalControlElementIds.NEW_DEVICES)
+        assertEquals("bulk-all-to-all", ExternalControlElementIds.BULK_ALL_TO_ALL)
+        assertEquals("bulk-all-to-all-body", ExternalControlElementIds.BULK_ALL_TO_ALL_BODY)
         assertEquals("g-sound", ExternalControlElementIds.group(ControlPanelGroupId.SOUND))
         assertNull(
             "the target names its own program group, so no word key fits it",

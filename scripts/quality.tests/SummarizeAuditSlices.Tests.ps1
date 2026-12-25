@@ -27,6 +27,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:pass = 0
 $script:fail = 0
 
@@ -113,11 +115,11 @@ function Invoke-Summarize([string[]]$Extra = @(), [string]$ParentArg = $parent) 
 }
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
     foreach ($rel in $sources) {
         $dest = Join-Path $fixture $rel
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
-        Copy-Item -LiteralPath (Join-Path $repoRoot $rel) -Destination $dest
+        Copy-FmsFileDoItem -Source (Join-Path $repoRoot $rel) -Destination $dest -Replace -Permanent
     }
     New-Item -ItemType Directory -Force -Path (Join-Path $fixture 'PLAN'), (Join-Path $fixture 'dev'), (Join-Path $fixture 'temp') | Out-Null
     Set-Content -LiteralPath $journal -Value '' -NoNewline
@@ -272,7 +274,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
 }
 
 Write-Host "SummarizeAuditSlices.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

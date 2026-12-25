@@ -61,6 +61,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
 function Resolve-RepoPath {
@@ -160,7 +162,7 @@ $fileCache = @{}
 $results = @()
 foreach ($entry in $baselineEntries) {
     if (-not $fileCache.ContainsKey($entry.File)) {
-        $fileCache[$entry.File] = @(Get-ChildItem -Path $scanRoot -Recurse -Filter $entry.File -File -ErrorAction SilentlyContinue)
+        $fileCache[$entry.File] = @(Get-FmsFileDoChildItem -Path $scanRoot -Recurse -Filter $entry.File -File -ErrorAction SilentlyContinue)
     }
     $matches = $fileCache[$entry.File]
 

@@ -76,6 +76,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 # S2824: the chargeability test, shared with the other fixed-input gates.
 . (Join-Path $PSScriptRoot 'lib/fixed-input-scope.ps1')
 
@@ -183,7 +185,7 @@ if (-not (Test-Path -LiteralPath $docPath)) { Fail-Unverifiable "cost-map docume
 # --- side one: the workflow files -------------------------------------------------------------
 
 $workflowFacts = @{}
-$workflowFiles = @(Get-ChildItem -LiteralPath $workflowDir -Filter '*.yml' -File | Sort-Object Name)
+$workflowFiles = @(Get-FmsFileDoChildItem -LiteralPath $workflowDir -Filter '*.yml' -File | Sort-Object Name)
 if ($workflowFiles.Count -eq 0) { Fail-Unverifiable "no *.yml workflow files under $workflowDir" }
 
 foreach ($file in $workflowFiles) {

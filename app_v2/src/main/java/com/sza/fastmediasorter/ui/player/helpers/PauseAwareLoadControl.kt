@@ -9,15 +9,15 @@ import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId
 import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.exoplayer.trackselection.ExoTrackSelection
 import androidx.media3.exoplayer.upstream.Allocator
-import timber.log.Timber
 
 /**
- * Wraps [DefaultLoadControl] and returns false from [shouldContinueLoading] while the player
- * is paused. Prevents network DataSources (SFTP/SMB/FTP/Cloud) from continuing to fill the
- * ExoPlayer buffer - and holding open connections - while playback is stopped by the user.
- * On resume, ExoPlayer calls shouldContinueLoading with playWhenReady restored and buffering restarts.
+ * Wraps [DefaultLoadControl] and stops background loading while the player is paused and already
+ * has enough buffered data for the current position. Prevents network DataSources
+ * (SFTP/SMB/FTP/Cloud) from filling the full maxBufferMs window - and holding open connections -
+ * while playback is stopped by the user, while still letting paused seeks (and paused initial
+ * prepare) load and render the target frame instead of stalling in [Player.STATE_BUFFERING].
  *
- * Register this instance as a Player.Listener after ExoPlayer is built so the flag is kept
+ * Register this instance as a [Player.Listener] after ExoPlayer is built so [isBuffering] stays
  * in sync with the player state.
  *
  * S2914: media3 1.11.0 eliminated the cross-calling default overloads that caused StackOverflowError
@@ -32,8 +32,9 @@ internal class PauseAwareLoadControl(
     private val rebufferThresholdMs: Int,
 ) : LoadControl, Player.Listener {
 
+    // Written on the main thread by Player.Listener, read on the playback thread.
     @Volatile
-    private var isPlayWhenReady = true
+    private var isBuffering = false
 
     // Written on the playback thread, read by the buffering progress sampler on the main thread.
     @Volatile
@@ -44,12 +45,20 @@ internal class PauseAwareLoadControl(
         get() = if (isRebuffering) rebufferThresholdMs else playbackThresholdMs
 
     override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean {
-        if (!isPlayWhenReady) return false
+        // When paused, allow loading only while buffering a seek/prepare or until a short
+        // decode window is buffered (avoiding any main-thread race right after seekTo()).
+        if (!parameters.playWhenReady && !isBuffering && parameters.bufferedDurationUs >= PAUSED_SEEK_BUFFER_US) {
+            return false
+        }
         return delegate.shouldContinueLoading(parameters)
     }
 
     override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean {
         isRebuffering = parameters.rebuffering
+        // ExoPlayer calls shouldStartPlayback only after renderers are ready with the target frame.
+        // While paused, transitioning to STATE_READY does not start playback and dismisses the
+        // buffering spinner immediately without waiting for the full playbackThresholdMs buffer.
+        if (!parameters.playWhenReady) return true
         return delegate.shouldStartPlayback(parameters)
     }
 
@@ -89,7 +98,13 @@ internal class PauseAwareLoadControl(
         playbackPositionUs: Long,
     ): Boolean = delegate.shouldContinuePreloading(playerId, timeline, mediaPeriodId, playbackPositionUs)
 
-    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-        isPlayWhenReady = playWhenReady
+    override fun onPlaybackStateChanged(playbackState: Int) {
+        isBuffering = playbackState == Player.STATE_BUFFERING
+    }
+
+    companion object {
+        // Short buffer window past the seek target while paused - enough for frame decode and
+        // B-frame reordering without filling maxBufferMs on network sources.
+        internal const val PAUSED_SEEK_BUFFER_US = 1_000_000L
     }
 }

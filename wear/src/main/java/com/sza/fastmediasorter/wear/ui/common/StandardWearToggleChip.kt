@@ -1,19 +1,27 @@
 package com.sza.fastmediasorter.wear.ui.common
 
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -32,9 +40,9 @@ private const val NARROW_MAX_LINES = 2
 // BOOLEAN-OPTION 2.1 section 2: the checkbox leads the row with an 8 dp gap to its caption.
 private val CHECKBOX_CAPTION_GAP = 8.dp
 
-// The toolkit always reserves its trailing control box, which stays empty on a checkbox row; the
-// end padding is dropped so that empty box does not also take the chip's own end inset.
-private val CHECKBOX_ROW_PADDING = PaddingValues(start = 14.dp, top = 6.dp, end = 0.dp, bottom = 6.dp)
+// Standard Wear chip horizontal padding (14 dp start/end, 6 dp top/bottom) without the empty
+// trailing 28 dp toggleControl box that Wear Material's ToggleChip reserves unconditionally.
+private val CHECKBOX_ROW_PADDING = PaddingValues(start = 14.dp, top = 6.dp, end = 14.dp, bottom = 6.dp)
 
 /**
  * The standard Wear toggle row: one label and a checkbox or radio glyph, drawn with the geometry and
@@ -46,9 +54,11 @@ private val CHECKBOX_ROW_PADDING = PaddingValues(start = 14.dp, top = 6.dp, end 
  *
  * A boolean row (`radio = false`) follows the `BOOLEAN-OPTION` checkbox pattern: the square checkbox
  * sits at reading start in the label slot, top-aligned with the caption's first line, and the row is
- * exposed as one checkbox. The toolkit places its toggle control at the trailing end, which the
- * contract refuses, so that slot stays empty. A radio row is a single choice outside the contract and
- * keeps the toolkit's trailing radio glyph.
+ * exposed as one checkbox. It renders directly with [ToggleChipDefaults] colors and stadium shape
+ * instead of delegating to [ToggleChip], because Wear Material's `ToggleButton` unconditionally
+ * reserves a trailing 28 dp control slot (`4 dp` spacing + `24 dp` box) even when empty, which
+ * broke "Slideshow" mid-word on the 192 dp round watch (FMSAND-5949). A radio row is a single
+ * choice outside the contract and keeps [ToggleChip]'s trailing radio glyph.
  *
  * No `secondaryLabel` or `enabled` slot: detekt refuses the eighth parameter and no settings row in
  * the module asks for either, so both stay at the library default until one does.
@@ -73,17 +83,27 @@ fun StandardWearToggleChip(
     } else {
         WearAppTheme.colors.toggleOff
     }
-    // The toolkit leaves the role to its toggle control, and the glyph here is a plain icon, so the
-    // boolean row names its checkbox role itself. Two settings can offer the same three mode names,
-    // so a caller that needs the group spoken replaces the description without clearing the chip's
-    // own toggle action.
-    val described = modifier.semantics {
-        if (!radio) {
-            role = Role.Checkbox
-        }
-        if (accessibilityLabel != label) {
+    // Two settings can offer the same three mode names, so a caller that needs the group spoken
+    // replaces the description without clearing the chip's own toggle action.
+    val described = if (accessibilityLabel != label) {
+        modifier.semantics {
             contentDescription = accessibilityLabel
         }
+    } else {
+        modifier
+    }
+
+    if (!radio) {
+        CheckboxToggleRow(
+            label = label,
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            glyph = glyph,
+            tint = tint,
+            narrow = narrow,
+            modifier = described
+        )
+        return
     }
 
     ToggleChip(
@@ -95,10 +115,6 @@ fun StandardWearToggleChip(
             .fillMaxWidth()
             .heightIn(min = 52.dp),
         label = {
-            if (!radio) {
-                StateGlyph(glyph, tint, Modifier.align(Alignment.Top))
-                Spacer(Modifier.width(CHECKBOX_CAPTION_GAP))
-            }
             Text(
                 text = label,
                 style = MaterialTheme.typography.caption1,
@@ -111,13 +127,56 @@ fun StandardWearToggleChip(
             )
         },
         toggleControl = {
-            if (radio) {
-                StateGlyph(glyph, tint)
-            }
+            StateGlyph(glyph, tint)
         },
         colors = ToggleChipDefaults.toggleChipColors(),
-        contentPadding = if (radio) ToggleChipDefaults.ContentPadding else CHECKBOX_ROW_PADDING
+        contentPadding = ToggleChipDefaults.ContentPadding
     )
+}
+
+@Composable
+private fun CheckboxToggleRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    glyph: ImageVector,
+    tint: Color,
+    narrow: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val colors = ToggleChipDefaults.toggleChipColors()
+    val backgroundPainter = colors.background(enabled = true, checked = checked).value
+    val contentColor = colors.contentColor(enabled = true, checked = checked).value
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = ToggleChipDefaults.Height)
+            .height(IntrinsicSize.Min)
+            .clip(MaterialTheme.shapes.large)
+            .paint(painter = backgroundPainter, contentScale = ContentScale.Crop)
+            .toggleable(
+                value = checked,
+                onValueChange = onCheckedChange,
+                role = Role.Checkbox
+            )
+            .padding(CHECKBOX_ROW_PADDING),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Inner Row keeps the checkbox top-aligned with the caption's first line on multi-line
+        // rows while letting the whole glyph + caption block stay centered inside the 52 dp chip.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StateGlyph(glyph, tint, Modifier.align(Alignment.Top))
+            Spacer(Modifier.width(CHECKBOX_CAPTION_GAP))
+            Text(
+                text = label,
+                color = contentColor,
+                style = MaterialTheme.typography.caption1,
+                maxLines = if (narrow) NARROW_MAX_LINES else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 @Composable

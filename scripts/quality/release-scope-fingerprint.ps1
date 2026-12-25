@@ -80,6 +80,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $RepoRoot = if ($env:FMS_REPO_ROOT) { $env:FMS_REPO_ROOT } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $RecordName = if ($Scope -eq 'wear') { 'temp\RELEASE-FREEZE-FINGERPRINTS-WEAR.json' } else { 'temp\RELEASE-FREEZE-FINGERPRINTS.json' }
 $RecordPath = Join-Path $RepoRoot $RecordName
@@ -132,7 +134,7 @@ function Get-GroupHash {
     foreach ($relative in $RelativePaths) {
         $full = Join-Path $RepoRoot ($relative -replace '/', '\')
         if (-not (Test-Path -LiteralPath $full)) { continue }
-        $files = Get-ChildItem -LiteralPath $full -Recurse -File -Force -ErrorAction SilentlyContinue
+        $files = Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File -Force -ErrorAction SilentlyContinue
         foreach ($file in ($files | Sort-Object FullName)) {
             [void]$builder.Append($file.FullName).Append('|').Append($file.Length).Append('|').Append($file.LastWriteTimeUtc.Ticks).Append("`n")
             $count++

@@ -46,7 +46,7 @@ class UndoOperationManager(
             }
             com.sza.fastmediasorter.domain.model.FileOperationType.COPY -> {
                 val destination = operation.destinationFolder?.substringAfterLast('/') ?: "destination"
-                context.getString(R.string.msg_copy_success_count, count, destination)
+                context.resources.getQuantityString(R.plurals.msg_copy_success_count_plural, count, count, destination)
             }
             com.sza.fastmediasorter.domain.model.FileOperationType.MOVE -> {
                 val destination = operation.destinationFolder?.substringAfterLast('/') ?: "destination"

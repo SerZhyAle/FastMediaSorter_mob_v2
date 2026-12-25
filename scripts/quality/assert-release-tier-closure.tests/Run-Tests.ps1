@@ -20,6 +20,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $gate = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-release-tier-closure.ps1'
 if (-not (Test-Path -LiteralPath $gate -PathType Leaf)) {
     Write-Error "assert-release-tier-closure.tests: gate not found: $gate" -ErrorAction Continue
@@ -99,7 +101,7 @@ $gateFile = 'scripts/quality/mock-gate.ps1'
 
 function New-FixtureRepo {
     if (Test-Path -LiteralPath $fixture) {
-        Remove-Item -LiteralPath $fixture -Recurse -Force
+        Remove-FmsFileDoItem -Path $fixture -Permanent
     }
     New-Item -ItemType Directory -Path $fixture -Force | Out-Null
 
@@ -142,8 +144,8 @@ function Invoke-ClosureTest {
     $cachePath = Join-Path $fixture 'cache.json'
     $stubPath = Join-Path $fixture 'stub-post-change.ps1'
     $logPath = Join-Path $fixture 'stub.log'
-    if (Test-Path -LiteralPath $logPath) { Remove-Item -LiteralPath $logPath -Force }
-    if (Test-Path -LiteralPath "$logPath.flags") { Remove-Item -LiteralPath "$logPath.flags" -Force }
+    if (Test-Path -LiteralPath $logPath) { Remove-FmsFileDoItem -Path $logPath -Permanent }
+    if (Test-Path -LiteralPath "$logPath.flags") { Remove-FmsFileDoItem -Path "$logPath.flags" -Permanent }
 
     $prevLog = $env:FMS_TEST_STUB_LOG
     $prevRoot = $env:FMS_TEST_STUB_ROOT
@@ -351,14 +353,14 @@ try {
             if ($r.Flags[$n] -ne $want) { return "chunk call $($n + 1) - expected: $want | actual: $($r.Flags[$n])" }
         }
         if ($env:FMS_GATE_REPLAY_LEDGER) { return "FMS_GATE_REPLAY_LEDGER outlived the run: $env:FMS_GATE_REPLAY_LEDGER" }
-        $left = @(Get-ChildItem -LiteralPath $fixture -Filter 'release-tier-gate-replay-*.jsonl' -File -ErrorAction SilentlyContinue)
+        $left = @(Get-FmsFileDoChildItem -LiteralPath $fixture -Filter 'release-tier-gate-replay-*.jsonl' -File -ErrorAction SilentlyContinue)
         if ($left.Count -gt 0) { return "replay ledger left behind: $($left[0].Name)" }
         return $null
     }
 }
 finally {
     if (Test-Path -LiteralPath $fixture) {
-        Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
     }
 }
 

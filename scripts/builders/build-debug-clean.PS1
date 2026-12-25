@@ -38,13 +38,13 @@ Write-Host "Cleaning project..." -ForegroundColor Yellow
 $appBuild = Join-Path $projectRoot "app_v2\build"
 if (Test-Path $appBuild) {
     Write-Host "Removing app_v2\build..." -ForegroundColor Gray
-    Remove-FileDoItem -Path $appBuild -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $appBuild -Permanent -IgnoreErrors
 }
 
 $rootBuild = Join-Path $projectRoot "build"
 if (Test-Path $rootBuild) {
     Write-Host "Removing root build..." -ForegroundColor Gray
-    Remove-FileDoItem -Path $rootBuild -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $rootBuild -Permanent -IgnoreErrors
 }
 
 # Run Gradle Clean with no build cache
@@ -127,7 +127,7 @@ if (!(Test-Path -Path $downloadsDir)) {
     New-Item -ItemType Directory -Path $downloadsDir | Out-Null
 }
 $destName = "FastMediaSorter_standard_debug.apk"
-Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal

@@ -23,6 +23,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'mono-mode.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Error "script not found: $script" -ErrorAction Continue
@@ -98,9 +100,9 @@ try {
     }
 
     Assert-Case 'M2 -DryRun posts nothing to the chat' {
-        $before = @(Get-ChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
+        $before = @(Get-FmsFileDoChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
         $null = Invoke-Mono @('-Verb', 'Start', '-Stores', 'Leases', '-DryRun')
-        $after = @(Get-ChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
+        $after = @(Get-FmsFileDoChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
         if ($after -ne $before) { return "chat files went from $before to $after" }
     }
 
@@ -112,9 +114,9 @@ try {
     }
 
     Assert-Case 'M4 Start posts one journal note into the fixture chat' {
-        $before = @(Get-ChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
+        $before = @(Get-FmsFileDoChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
         $null = Invoke-Mono @('-Verb', 'Start', '-Stores', 'Leases', '-Note', 'MONO start - suite')
-        $after = @(Get-ChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
+        $after = @(Get-FmsFileDoChildItem -LiteralPath $chatRoot -Recurse -File -ErrorAction SilentlyContinue).Count
         if ($after -le $before) { return "no chat file was written ($before -> $after)" }
     }
 
@@ -126,7 +128,7 @@ try {
 finally {
     $env:FMS_TICKET_LEASE_ROOT = $previousLeaseRoot
     $env:FMS_AGENT_CHAT_ROOT = $previousChatRoot
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($failures -gt 0) {

@@ -51,7 +51,7 @@ $filedoLib = Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1'
 if (Test-Path -LiteralPath $filedoLib) {
     . $filedoLib
 }
-$hasFileDo = [bool](Get-Command Copy-FileDoItem -ErrorAction SilentlyContinue)
+$hasFileDo = [bool](Get-Command Copy-FmsFileDoItem -ErrorAction SilentlyContinue)
 $inlineIdPatterns = @('^S\d{4}$')
 if (-not $hasGrammarHelper) {
     $profilePath = Join-Path $repoRoot '.sza-profile.json'
@@ -187,7 +187,9 @@ function Find-ProbeSpans {
 foreach ($sourceRoot in @('app_v2/src', 'wear/src')) {
     $root = Join-Path $repoRoot $sourceRoot
     if (-not (Test-Path -LiteralPath $root)) { continue }
-    foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.kt') {
+    $sources = if ($hasFileDo) { Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' }
+    else { Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' }
+    foreach ($file in $sources) {
         $before = [System.IO.File]::ReadAllText($file.FullName)
         $spans = @(Find-ProbeSpans -Content $before | Sort-Object Start -Descending)
         $fileRemoved = $spans.Count
@@ -234,7 +236,7 @@ foreach ($sourceRoot in @('app_v2/src', 'wear/src')) {
             $backupName = ($relative -replace '[\\/]', '__') + '.backup'
             $backupPath = Join-Path $backupRoot $backupName
             if ($hasFileDo) {
-                Copy-FileDoItem -Source $file.FullName -Destination $backupPath -Replace -Permanent
+                Copy-FmsFileDoItem -Source $file.FullName -Destination $backupPath -Replace -Permanent
             } else {
                 Copy-Item -LiteralPath $file.FullName -Destination $backupPath -Force
             }

@@ -20,6 +20,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 # Four levels: room-databases.tests -> lib -> quality -> scripts -> repo root. The sibling suites
 # under scripts/quality/*.tests need three; this one sits one directory deeper.
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..' '..')).Path
@@ -117,7 +119,7 @@ try {
         $findings = @(Test-RoomDatabaseRegistry -RepoRoot $sandbox)
         Assert-That 'complete sandbox is silent' ($findings.Count -eq 0) "findings: $(($findings | ForEach-Object { $_.Message }) -join '; ')"
     }
-    finally { Remove-Item -Recurse -Force $sandbox -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
 
     # --- case 5: a missing schema directory names its database ------------------------------------
     # Only the voice-note schema directory is withheld: it is the one path in the row that no sibling
@@ -130,7 +132,7 @@ try {
         ($findings.Count -eq 1 -and $named.Count -eq 1) `
             "findings: $(($findings | ForEach-Object { $_.Message }) -join '; ')"
     }
-    finally { Remove-Item -Recurse -Force $sandbox -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
 
     # --- case 6: absent migration dir and androidTest dir are not findings ------------------------
     # A module carrying an exported schema, no migration and no instrumented test is the wear row's
@@ -149,7 +151,7 @@ try {
         ($wearFindings.Count -eq 3 -and $fields.Count -eq 1 -and $fields[0] -eq 'MigrationDir') `
             "wear findings: $(($wearFindings | ForEach-Object { $_.Field }) -join ', ')"
     }
-    finally { Remove-Item -Recurse -Force $sandbox -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
 
     # --- case 7: an empty root reports every database -----------------------------------------------
     $sandbox = New-Sandbox -Present @()
@@ -160,7 +162,7 @@ try {
         ($keys.Count -eq 4) `
             "keys: $($keys -join ', ')"
     }
-    finally { Remove-Item -Recurse -Force $sandbox -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
 
     # --- case 8: running the library as a script refuses -------------------------------------------
     & $pwshExe -NoProfile -File $librarySource 2>$null

@@ -426,7 +426,7 @@ $bookPath = Join-Path $workFull 'book.html'
 # 3. Print. The throwaway profile keeps the headless run away from the owner's open browser.
 $outputFull = Resolve-RepoPath $OutputPath
 $stagingPdf = Join-Path $workFull 'book.pdf'
-if (Test-Path -LiteralPath $stagingPdf) { Remove-FileDoItem -Path $stagingPdf -Permanent }
+if (Test-Path -LiteralPath $stagingPdf) { Remove-FmsFileDoItem -Path $stagingPdf -Permanent }
 $profileDir = Join-Path $workFull 'profile'
 
 $browserArgs = @(
@@ -456,7 +456,7 @@ if ([Text.Encoding]::ASCII.GetString($head) -ne '%PDF-') {
 }
 
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $outputFull) | Out-Null
-Move-FileDoItem -Source $stagingPdf -Destination $outputFull -Replace -Permanent
+Move-FmsFileDoItem -Source $stagingPdf -Destination $outputFull -Replace -Permanent
 $sizeMb = [Math]::Round((Get-Item -LiteralPath $outputFull).Length / 1MB, 2)
 Write-Host "build-docs-pdf: PASS - $built pages, $sizeMb MB -> $([IO.Path]::GetRelativePath($repoRoot, $outputFull))" -ForegroundColor Green
 exit 0

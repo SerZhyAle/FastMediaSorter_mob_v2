@@ -5,7 +5,7 @@ description: "Open the photos, videos and music of one of your devices on your o
 category: "Media exchange"
 permalink: /docs/media-exchange-portal/
 ---
-<sub class="doc-stamp">26.12.06 06:22</sub>
+<sub class="doc-stamp">26.12.21 09:59</sub>
 
 # Your files on all your devices {#media-exchange-between-your-devices}
 
@@ -45,6 +45,11 @@ Two more sections cover what needs no setup of your own:
 - **Windows PC** - [STREAMS Player](https://serzhyale.github.io/StreamsPlayer/) plays live broadcasts from a phone or a watch. [Media exchange guide for STREAMS Player](streamsplayer.html).
 - **Android phone and Wear OS watch** - [StreamsPlayer](https://serzhyale.github.io/StreamsPlayer_Android/) plays live broadcasts and goes live with the phone's microphone or camera and the watch's microphone.
 - **Browser** - [FastMediaSorter for Web](https://serzhyale.github.io/FastMediaSorter_WEB/) joins the same exchange account as another device in your browser and uses the same exchange protocol as the native programs.
+
+<a id="filedo-commander-and-fms-a"></a>
+## FileDO Commander and Fast Media Sorter {#filedo-commander-and-fast-media-sorter}
+
+[FileDO Commander](https://serzhyale.github.io/FileDO/commander/) is the two-panel file manager included with FileDO for Windows, while Fast Media Sorter & Organizer (Android) and Fast Media Sorter & Sharing (Windows) handle media browsing, folder sharing and device exchange across your devices. Together, these programs connect your devices and the files they share through your home network, your own exchange server or Google Drive (see [Windows servers](windows-servers.html) for optional FileDO virtual disks). The Android app also offers opt-in External control: a device accepts a command only when listening is enabled there and that controller and command type are allowed. See the [step-by-step guides](#step-by-step-guides-by-scenario) for the programs and connection methods.
 
 ## Step-by-step guides by scenario {#step-by-step-guides-by-scenario}
 

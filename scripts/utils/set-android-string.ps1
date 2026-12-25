@@ -203,6 +203,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot '..\quality\lib\android-string-format.ps1')
 . (Join-Path $PSScriptRoot '..\quality\lib\android-string-liveness.ps1')
 . (Join-Path $PSScriptRoot '..\quality\lib\house-text-style.ps1')
@@ -445,7 +447,7 @@ function Assert-FormatParity([string]$KeyName, [hashtable]$ValuesByLocale) {
 
 function Get-StringFiles([string]$dir) {
     if (-not (Test-Path $dir)) { return @() }
-    Get-ChildItem -Path $dir -Filter 'strings*.xml' -File | Sort-Object Name
+    Get-FmsFileDoChildItem -Path $dir -Filter 'strings*.xml' -File | Sort-Object Name
 }
 
 function Save-File([string]$path, [string]$content) {
@@ -552,7 +554,7 @@ function Get-ResourceSourceSets {
     $srcRoot = Join-Path $repoRoot (Join-Path $Module 'src')
     if (-not (Test-Path -LiteralPath $srcRoot)) { return @() }
     return @(
-        Get-ChildItem -LiteralPath $srcRoot -Directory -ErrorAction SilentlyContinue |
+        Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -ne $SourceSet } |
             Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'res') } |
             ForEach-Object { $_.Name }
@@ -566,7 +568,7 @@ function Find-KeyInOtherSourceSets {
     $hits = @()
     foreach ($set in @(Get-ResourceSourceSets)) {
         $setRes = Join-Path $repoRoot (Join-Path $Module "src/$set/res")
-        $files = @(Get-ChildItem -LiteralPath $setRes -Recurse -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue)
+        $files = @(Get-FmsFileDoChildItem -LiteralPath $setRes -Recurse -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue)
         foreach ($f in $files) {
             if ([System.IO.File]::ReadAllText($f.FullName) -match $declaration) { $hits += $set; break }
         }

@@ -66,6 +66,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ($Help) {
     Get-Help $PSCommandPath
     exit 0
@@ -86,11 +88,11 @@ $Root = (Resolve-Path -LiteralPath $Root).Path
 $portalRoot = Join-Path $Root 'documentation'
 $portalFiles = @()
 if (Test-Path -LiteralPath $portalRoot -PathType Container) {
-    $portalFiles = @(Get-ChildItem -LiteralPath $portalRoot -Recurse -File -Include '*.html' |
+    $portalFiles = @(Get-FmsFileDoChildItem -LiteralPath $portalRoot -Recurse -File -Include '*.html' |
             Where-Object { $_.FullName -notmatch '[\\/]documentation[\\/]temp[\\/]' })
     $portalAssets = Join-Path $portalRoot 'assets'
     if (Test-Path -LiteralPath $portalAssets -PathType Container) {
-        $portalFiles += @(Get-ChildItem -LiteralPath $portalAssets -File -Filter '*.js')
+        $portalFiles += @(Get-FmsFileDoChildItem -LiteralPath $portalAssets -File -Filter '*.js')
     }
 }
 

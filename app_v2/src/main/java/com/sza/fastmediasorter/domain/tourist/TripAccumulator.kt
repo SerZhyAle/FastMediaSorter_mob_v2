@@ -36,12 +36,20 @@ class TripAccumulator {
     /**
      * Once the barometer has spoken it owns the trip's elevation: mixing in GPS altitude would add the
      * offset between the two sources as a climb.
+     *
+     * A reading with [counts] false only moves the anchor: nothing proves the change since the last one
+     * was walked.
      */
-    fun onElevation(snapshot: TouristTripSnapshot, metres: Double, source: ElevationSource): TouristTripSnapshot {
+    fun onElevation(
+        snapshot: TouristTripSnapshot,
+        metres: Double,
+        source: ElevationSource,
+        counts: Boolean = true,
+    ): TouristTripSnapshot {
         val anchor = snapshot.lastElevationMeters
         return when {
             source == ElevationSource.GPS && snapshot.elevationSource == ElevationSource.BAROMETER -> snapshot
-            anchor == null || snapshot.elevationSource != source ->
+            anchor == null || !counts || snapshot.elevationSource != source ->
                 snapshot.copy(elevationSource = source, lastElevationMeters = metres)
             else -> accumulate(snapshot, anchor, metres, hysteresisFor(source))
         }

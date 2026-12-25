@@ -13,7 +13,7 @@
     <string name="playback_control_no_subtitles">कोई सबटाइटल उपलब्ध नहीं हैं</string>
     <string name="playback_control_speed_value">गति: %1$.2fx</string>
     <string name="playback_control_tab_audio">ऑडियो ट्रैक</string>
-    <string name="playback_control_tab_brightness">रोशनी</string>
+    <string name="playback_control_tab_brightness">चमक</string>
     <string name="playback_control_tab_hue">रंग</string>
     <string name="playback_control_tab_speed">रफ़्तार</string>
     <string name="playback_control_tab_subtitles">उपशीर्षक</string>
@@ -75,7 +75,7 @@
     <string name="playback_control_no_balance">मोनो ऑडियो - संतुलित करने के लिए कोई चैनल नहीं</string>
     <string name="playback_control_balance_value">संतुलन: %1$s</string>
     <string name="playback_control_balance_description">संतुलन %1$d प्रतिशत बाएं, %2$d प्रतिशत दाएं</string>
-    <string name="player_file_grid">थंबनेल ग्रिड व्यू</string>
+    <string name="player_file_grid">फ़ाइल ग्रिड व्यू</string>
     <string name="player_file_list">फ़ाइल सूची व्यू</string>
     <string name="player_file_jump">फ़ाइल पर जाएँ</string>
     <string name="player_file_number_hint">फ़ाइल संख्या (1..%1$d)</string>

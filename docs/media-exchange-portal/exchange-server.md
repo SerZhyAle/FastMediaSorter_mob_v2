@@ -5,7 +5,7 @@ description: "One account for all your devices and access from any network witho
 category: "Media exchange"
 permalink: /docs/media-exchange-portal/exchange-server.html
 ---
-<sub class="doc-stamp">26.11.23 11:22</sub>
+<sub class="doc-stamp">26.12.21 09:59</sub>
 
 # Exchange server: your devices from any network
 
@@ -14,6 +14,8 @@ permalink: /docs/media-exchange-portal/exchange-server.html
 The exchange server is for the case the [home network](home-network.html) cannot cover: a provider that gives you no address of your own, a hotel Wi-Fi, a mobile network. Every device connects out to the server, so nothing has to be opened in a router on the devices' side - only the server itself needs an address the devices can reach.
 
 Short versions: [what the server is for and everything you can do with it](exchange-server-purpose.html) and [deploying your own server in steps](exchange-server-quick-start.html).
+
+The server is one connection method for Fast Media Sorter and compatible apps, alongside the separate Windows file manager [FileDO Commander](https://serzhyale.github.io/FileDO/commander/). It connects enrolled devices so compatible apps can reach shared folders across networks; see [what each program does](index.html#which-program-does-what) and [FileDO Commander and Fast Media Sorter](index.html#filedo-commander-and-fast-media-sorter).
 
 ![An exchange server on the internet in the middle. Home and office Windows PCs share folders, a laptop sends and receives media, one phone opens any folder and another shares its own, and a watch and a TV receive media - all through the server.](diagrams/exchange-simple-en.svg)
 

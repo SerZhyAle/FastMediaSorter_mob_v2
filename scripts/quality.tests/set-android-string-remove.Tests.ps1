@@ -17,6 +17,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $sandbox = Join-Path $repoRoot 'temp/S1568/remove-tests'
 $pwshExe = (Get-Process -Id $PID).Path
@@ -46,12 +48,13 @@ function New-SandboxFile {
 # The tool walks up two levels from its own directory to find the repo root, and reads the locale set
 # from res/xml/locales_config.xml - so the sandbox mirrors that shape exactly.
 function New-Sandbox {
-    if (Test-Path $sandbox) { Remove-Item -Recurse -Force $sandbox }
+    if (Test-Path $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 
     New-Item -ItemType Directory -Force (Join-Path $sandbox 'scripts/utils') | Out-Null
     New-Item -ItemType Directory -Force (Join-Path $sandbox 'scripts/quality/lib') | Out-Null
-    Copy-Item (Join-Path $repoRoot 'scripts/utils/set-android-string.ps1') (Join-Path $sandbox 'scripts/utils/')
-    Copy-Item (Join-Path $repoRoot 'scripts/utils/locale-set.ps1') (Join-Path $sandbox 'scripts/utils/')
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/set-android-string.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/locale-set.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
     # S2126: the whole lib directory, never a hand-listed subset. Naming the tool's dependencies here
     # is a registry that has to be kept in sync with a file it is not part of, and it fell out of sync
     # exactly once already - S1824 gave the tool a fourth dot-source (locale-fingerprints.ps1), the
@@ -172,7 +175,7 @@ $both = Invoke-Tool @('-Action', 'remove', '-Key', 'dead_two', '-KeyList', $clea
 Assert-Equal 'passing -Key and -KeyList fails'             $true ($both.ExitCode -ne 0)
 Assert-Equal 'and says why'                                $true ($both.Output -match 'not both')
 
-Remove-Item -Recurse -Force $sandbox
+Remove-FmsFileDoItem -Path $sandbox -Permanent
 
 Write-Host "set-android-string-remove.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -eq 0) { exit 0 } else { exit 1 }

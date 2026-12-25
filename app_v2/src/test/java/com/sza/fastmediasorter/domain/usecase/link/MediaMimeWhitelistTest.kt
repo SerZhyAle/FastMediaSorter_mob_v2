@@ -42,6 +42,8 @@ class MediaMimeWhitelistTest {
     fun `unknown subtype within known type is rejected`() {
         assertFalse(MediaMimeWhitelist.isAllowed("image/tiff"))
         assertFalse(MediaMimeWhitelist.isAllowed("video/x-flv"))
+        assertFalse(MediaMimeWhitelist.isAllowed("audio/wav"))
+        assertFalse(MediaMimeWhitelist.isAllowed("audio/x-wav"))
     }
 
     @Test
@@ -72,5 +74,6 @@ class MediaMimeWhitelistTest {
         assertNull(MediaMimeWhitelist.mimeForExtension(null))
         assertNull(MediaMimeWhitelist.mimeForExtension("  "))
         assertNull(MediaMimeWhitelist.mimeForExtension("exe"))
+        assertNull(MediaMimeWhitelist.mimeForExtension("wav"))
     }
 }

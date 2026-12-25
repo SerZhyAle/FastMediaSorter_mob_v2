@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.domain.usecase.ExtractGifFramesUseCase
 import com.sza.fastmediasorter.domain.usecase.SaveGifFirstFrameUseCase
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.dialog.helpers.GifEditorHelper
+import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -57,13 +58,15 @@ class GifEditorDialog(
         super.onCreate(savedInstanceState)
         binding = DialogGifEditorBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // A bare Dialog draws the platform's square window; the rest of the app's dialogs are rounded.
+        window?.setBackgroundDrawableResource(R.drawable.bg_rename_dialog)
 
         setupUI()
     }
 
     private fun setupUI() {
         binding.apply {
-            tvGifPath.text = gifPath
+            tvGifPath.text = SafHelper.formatDisplayFileName(gifPath)
             
             // Close button
             btnClose.setOnClickListener { dismiss() }

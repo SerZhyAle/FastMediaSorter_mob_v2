@@ -41,6 +41,7 @@ class PlayerUiStateCoordinatorControlsTest {
         showControls: Boolean,
         useTouchZones: Boolean,
         animatedContent: Boolean,
+        inPipMode: Boolean = false,
     ) {
         val file = MediaFile(
             name = "sample",
@@ -58,6 +59,7 @@ class PlayerUiStateCoordinatorControlsTest {
             every { isSlideshowModeRequested() } returns false
             every { getUseTouchZones() } returns useTouchZones
             every { isCurrentAnimatedContent() } returns animatedContent
+            every { isInPipMode() } returns inPipMode
             every { isTvExperience() } returns true
         }
         val coordinator = PlayerUiStateCoordinator(
@@ -121,6 +123,20 @@ class PlayerUiStateCoordinatorControlsTest {
             showControls = true,
             useTouchZones = true,
             animatedContent = false,
+        )
+
+        assertFalse(binding.controlsOverlay.isVisible)
+    }
+
+    @Test
+    fun `PiP mode keeps controlsOverlay hidden even when showControls is true in fullscreen`() {
+        render(
+            type = MediaType.VIDEO,
+            showCommandPanel = false,
+            showControls = true,
+            useTouchZones = false,
+            animatedContent = false,
+            inPipMode = true,
         )
 
         assertFalse(binding.controlsOverlay.isVisible)

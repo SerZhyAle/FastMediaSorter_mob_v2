@@ -13,6 +13,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.FragmentSettingsGeneralBinding
 import com.sza.fastmediasorter.domain.model.FavoritesConflictStrategy
+import com.sza.fastmediasorter.domain.model.FavoritesImportPreview
 import com.sza.fastmediasorter.domain.model.FavoritesImportResult
 import com.sza.fastmediasorter.domain.model.ResourceShareFormat
 import com.sza.fastmediasorter.domain.model.SettingsRestorePreview
@@ -49,6 +50,8 @@ class GeneralSettingsBackupHelper(
             binding.btnRestore.visibility = View.GONE
             binding.iconHelpBackupInfo.visibility = View.GONE
             binding.layoutBackupInfo.visibility = View.GONE
+            binding.tvFullBackupCaption.visibility = View.GONE
+            binding.dividerAppDataGroups.visibility = View.GONE
             return
         }
         binding.btnBackup.setOnClickListener { backupViewModel.startBackup() }
@@ -156,7 +159,7 @@ class GeneralSettingsBackupHelper(
         binding.btnExportFavorites.setOnClickListener { backupViewModel.exportFavorites() }
         binding.btnImportFavorites.setOnClickListener {
             try {
-                importFavoritesLauncher.launch(arrayOf("application/json"))
+                importFavoritesLauncher.launch(arrayOf("application/json", "*/*"))
             } catch (e: ActivityNotFoundException) {
                 Timber.w(e, "Favorites import: file picker not available")
                 showBackupSnackbar(fragment.getString(R.string.save_logs_not_supported))
@@ -218,7 +221,7 @@ class GeneralSettingsBackupHelper(
         binding.btnImportFavorites.isEnabled =
             state !is FavoritesImportUiState.LoadingPreview && state !is FavoritesImportUiState.Importing
         when (state) {
-            is FavoritesImportUiState.Preview -> showImportFavPreviewDialog(state.uri)
+            is FavoritesImportUiState.Preview -> showImportFavPreviewDialog(state)
             is FavoritesImportUiState.Success -> {
                 showImportFavResultDialog(state.result)
                 backupViewModel.resetImportFavState()
@@ -283,13 +286,14 @@ class GeneralSettingsBackupHelper(
             .showBoundTo(fragment)
     }
 
-    private fun showImportFavPreviewDialog(uri: Uri) {
+    private fun showImportFavPreviewDialog(state: FavoritesImportUiState.Preview) {
+        val uri: Uri = state.uri
         val dialogView = fragment.layoutInflater.inflate(R.layout.dialog_import_favorites_preview, null)
         val radioSkip = dialogView.findViewById<RadioButton>(R.id.radioSkipDuplicates)
         radioSkip.isChecked = true
         MaterialAlertDialogBuilder(fragment.requireContext())
             .setTitle(R.string.import_fav_preview_title)
-            .setMessage(R.string.import_fav_preview_message)
+            .setMessage(favoritesPreviewMessage(state.preview))
             .setView(dialogView)
             .setPositiveButton(R.string.import_fav_action) { _, _ ->
                 val strategy = if (radioSkip.isChecked) FavoritesConflictStrategy.SKIP else FavoritesConflictStrategy.OVERWRITE
@@ -299,6 +303,18 @@ class GeneralSettingsBackupHelper(
             .setOnCancelListener { backupViewModel.resetImportFavState() }
             .showBoundTo(fragment)
             ?.let { DialogHelpEntryManager.attach(it, "dialog_import_favorites_preview") }
+    }
+
+    private fun favoritesPreviewMessage(preview: FavoritesImportPreview): String = buildString {
+        append(fragment.getString(R.string.import_fav_preview_message))
+        append("\n\n").append(fragment.getString(R.string.import_fav_preview_new, preview.willBeAdded))
+        append("\n").append(fragment.getString(R.string.import_fav_preview_existing, preview.alreadyExisting))
+        if (preview.sampleNames.isNotEmpty()) {
+            append("\n")
+            preview.sampleNames.forEach { append("\n- ").append(it) }
+            val rest = preview.alreadyExisting + preview.willBeAdded - preview.sampleNames.size
+            if (rest > 0) append("\n").append(fragment.getString(R.string.import_fav_preview_more, rest))
+        }
     }
 
     private fun showImportFavResultDialog(result: FavoritesImportResult) {

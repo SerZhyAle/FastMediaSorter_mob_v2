@@ -102,6 +102,11 @@ class StreamInlineAudioManager(
     // True from a start or resume until the first audio: without it the row shows no marker during a slow
     // first connect, which reads as playback.
     private var connecting = false
+        set(value) {
+            if (field == value) return
+            field = value
+            callbacks.onConnectingChanged(value)
+        }
     private val toleranceRunnable = Runnable { handleToleranceTimeout() }
     private val retryRunnable = Runnable { retryLocalPlayback() }
 
@@ -513,7 +518,7 @@ class StreamInlineAudioManager(
             trackInfoWatch.isUnavailable && nowPlaying.value == null -> R.string.streams_no_track_info
             else -> null
         }
-        views.titleView.text = marker?.let { "$displayTitle - [${views.miniControl.context.getString(it)}]" }
+        views.titleView.text = marker?.let { "$displayTitle - ${views.miniControl.context.getString(it)}" }
             ?: displayTitle
     }
 

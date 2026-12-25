@@ -35,11 +35,25 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerKey
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerSummary
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerTargetRef
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
+import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlPickerTarget
 import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlUndoState
 import com.sza.fastmediasorter.ui.settings.helpers.RemoteCommandLogText
 
+internal data class AccessTableBindState(
+    val visible: Boolean,
+    val controllers: List<RemoteControlController>,
+    val grants: List<RemoteControllerGrant>,
+    val commands: List<RemoteVerbSpec>,
+    val newDeviceTemplates: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+    val activeTransports: List<RemoteTransport>,
+    val pickerTarget: ExternalControlPickerTarget,
+    val undoState: ExternalControlUndoState?,
+    val saveFailed: Boolean,
+)
+
 internal interface ExternalControlAccessTableListener {
-    fun onSelectController(key: RemoteControllerKey?)
+    fun onSelectPickerTarget(target: ExternalControlPickerTarget)
     fun onSelectRow(row: RemoteCommandTableRow, level: RemoteAccessLevel)
     fun onSelectGroup(group: RemoteCommandTableGroup, level: RemoteAccessLevel)
     fun onBulkAction(action: RemoteBulkAction)
@@ -108,7 +122,7 @@ internal class ExternalControlAccessTableView(
     }
     private val headerRow = buildHeaderRow()
 
-    private var pickerKeys: List<RemoteControllerKey?> = emptyList()
+    private var pickerTargets: List<ExternalControlPickerTarget> = emptyList()
     private var updatingPicker = false
     private var lastCommands: List<RemoteVerbSpec>? = null
     private var groups: List<RemoteCommandTableGroup> = emptyList()
@@ -159,8 +173,8 @@ internal class ExternalControlAccessTableView(
         pickerSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 if (updatingPicker) return
-                val picked = pickerKeys.getOrNull(position)
-                listener.onSelectController(picked)
+                val picked = pickerTargets.getOrNull(position) ?: return
+                listener.onSelectPickerTarget(picked)
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) = Unit
@@ -180,6 +194,7 @@ internal class ExternalControlAccessTableView(
             RemoteBulkAction.ASK to R.string.external_control_bulk_ask,
             RemoteBulkAction.ALWAYS to R.string.external_control_bulk_always,
             RemoteBulkAction.COPY_TO_ALL to R.string.external_control_bulk_copy,
+            RemoteBulkAction.ALL_TO_ALL to R.string.external_control_bulk_all_to_all,
         )
         defs.forEach { (action, labelRes) ->
             val button = MaterialButton(
@@ -258,30 +273,43 @@ internal class ExternalControlAccessTableView(
         setContractElementId(elementId)
     }
 
-    fun bind(
-        visible: Boolean,
-        controllers: List<RemoteControlController>,
-        grants: List<RemoteControllerGrant>,
-        commands: List<RemoteVerbSpec>,
-        selectedKey: RemoteControllerKey?,
-        undoState: ExternalControlUndoState?,
-        saveFailed: Boolean,
-    ) {
-        root.isVisible = visible && controllers.isNotEmpty() && commands.isNotEmpty()
+    fun bind(state: AccessTableBindState) {
+        root.isVisible = state.visible && state.controllers.isNotEmpty() && state.commands.isNotEmpty()
         if (!root.isVisible) return
 
-        if (commands != lastCommands) {
-            lastCommands = commands
-            groups = RemoteCommandGrantTable.buildGroups(commands)
+        if (state.commands != lastCommands) {
+            lastCommands = state.commands
+            groups = RemoteCommandGrantTable.buildGroups(state.commands)
             rebuildTableRows()
         }
 
-        val grantsByKey = grants.associateBy(RemoteControllerGrant::key)
-        bindPicker(controllers, grantsByKey, commands, selectedKey)
-        bindBulkButtons(controllers, grantsByKey, commands, selectedKey)
-        bindUndoBar(undoState)
-        saveErrorText.isVisible = saveFailed
-        bindTableRows(controllers, grantsByKey, commands, selectedKey)
+        val grantsByKey = state.grants.associateBy(RemoteControllerGrant::key)
+        bindPicker(
+            state.controllers,
+            grantsByKey,
+            state.commands,
+            state.newDeviceTemplates,
+            state.activeTransports,
+            state.pickerTarget,
+        )
+        bindBulkButtons(
+            state.controllers,
+            grantsByKey,
+            state.commands,
+            state.newDeviceTemplates,
+            state.activeTransports,
+            state.pickerTarget,
+        )
+        bindUndoBar(state.undoState)
+        saveErrorText.isVisible = state.saveFailed
+        bindTableRows(
+            state.controllers,
+            grantsByKey,
+            state.commands,
+            state.newDeviceTemplates,
+            state.activeTransports,
+            state.pickerTarget,
+        )
     }
 
     fun updateStickyHeader(scrollView: ViewGroup) {
@@ -301,13 +329,24 @@ internal class ExternalControlAccessTableView(
         controllers: List<RemoteControlController>,
         grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
         commands: List<RemoteVerbSpec>,
-        selectedKey: RemoteControllerKey?,
+        newDeviceTemplates: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+        activeTransports: List<RemoteTransport>,
+        pickerTarget: ExternalControlPickerTarget,
     ) {
-        val keys = mutableListOf<RemoteControllerKey?>(null)
-        val labels = mutableListOf(context.getString(R.string.external_control_all_devices, controllers.size))
+        val templateSummary = summaryWord(
+            RemoteCommandGrantTable.summarizeTemplates(activeTransports, newDeviceTemplates, groups, commands),
+        )
+        val targets = mutableListOf<ExternalControlPickerTarget>(
+            ExternalControlPickerTarget.AllDevices,
+            ExternalControlPickerTarget.NewDevices,
+        )
+        val labels = mutableListOf(
+            context.getString(R.string.external_control_all_devices, controllers.size),
+            "${context.getString(R.string.external_control_new_devices)} - $templateSummary",
+        )
         controllers.forEach { controller ->
             val device = controller.device
-            keys += controller.key
+            targets += ExternalControlPickerTarget.Device(controller.key)
             val summaryWord = summaryWord(
                 RemoteCommandGrantTable.summarizeDevice(grantsByKey[controller.key], groups, commands),
             )
@@ -323,10 +362,10 @@ internal class ExternalControlAccessTableView(
                 transportLabel,
             )
         }
-        pickerKeys = keys
+        pickerTargets = targets
         updatingPicker = true
         pickerSpinner.adapter = DevicePickerAdapter(context, labels)
-        val selectedIndex = keys.indexOf(selectedKey).takeIf { it >= 0 } ?: 0
+        val selectedIndex = targets.indexOf(pickerTarget).takeIf { it >= 0 } ?: 0
         pickerSpinner.setSelection(selectedIndex, false)
         updatingPicker = false
     }
@@ -335,22 +374,46 @@ internal class ExternalControlAccessTableView(
         controllers: List<RemoteControlController>,
         grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
         commands: List<RemoteVerbSpec>,
-        selectedKey: RemoteControllerKey?,
+        newDeviceTemplates: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+        activeTransports: List<RemoteTransport>,
+        pickerTarget: ExternalControlPickerTarget,
     ) {
         val refs = controllers.map { RemoteControllerTargetRef(it.key, it.device.deviceName) }
+        val selectedKey = (pickerTarget as? ExternalControlPickerTarget.Device)?.key
         bulkButtons.forEach { (action, button) ->
-            if (action == RemoteBulkAction.COPY_TO_ALL) {
-                button.isVisible = selectedKey != null && controllers.size > 1
+            when (action) {
+                RemoteBulkAction.COPY_TO_ALL ->
+                    button.isVisible = pickerTarget is ExternalControlPickerTarget.Device && controllers.size > 1
+                RemoteBulkAction.ALL_TO_ALL -> button.isVisible = true
+                else -> button.isVisible = true
             }
             if (button.isVisible) {
-                val plan = RemoteCommandGrantTable.planBulkAction(
-                    action = action,
-                    groups = groups,
-                    selectedKey = selectedKey,
-                    allControllers = refs,
-                    grantsByKey = grantsByKey,
-                    allSpecs = commands,
-                )
+                val plan = when {
+                    action == RemoteBulkAction.ALL_TO_ALL -> RemoteCommandGrantTable.planAllToAll(
+                        groups = groups,
+                        allControllers = refs,
+                        grantsByKey = grantsByKey,
+                        activeTransports = activeTransports,
+                        templatesByTransport = newDeviceTemplates,
+                        allSpecs = commands,
+                    )
+                    pickerTarget is ExternalControlPickerTarget.NewDevices ->
+                        RemoteCommandGrantTable.planTemplateBulkAction(
+                            action = action,
+                            groups = groups,
+                            transports = activeTransports,
+                            templatesByTransport = newDeviceTemplates,
+                            allSpecs = commands,
+                        )
+                    else -> RemoteCommandGrantTable.planBulkAction(
+                        action = action,
+                        groups = groups,
+                        selectedKey = selectedKey,
+                        allControllers = refs,
+                        grantsByKey = grantsByKey,
+                        allSpecs = commands,
+                    )
+                }
                 button.isEnabled = plan.changedCellCount > 0
             }
         }
@@ -385,20 +448,31 @@ internal class ExternalControlAccessTableView(
         controllers: List<RemoteControlController>,
         grantsByKey: Map<RemoteControllerKey, RemoteControllerGrant>,
         commands: List<RemoteVerbSpec>,
-        selectedKey: RemoteControllerKey?,
+        newDeviceTemplates: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+        activeTransports: List<RemoteTransport>,
+        pickerTarget: ExternalControlPickerTarget,
     ) {
-        val targetKeys = if (selectedKey == null) {
-            controllers.map(RemoteControlController::key)
-        } else {
-            listOf(selectedKey)
+        val isTemplate = pickerTarget is ExternalControlPickerTarget.NewDevices
+        val targetKeys = when (pickerTarget) {
+            ExternalControlPickerTarget.AllDevices -> controllers.map(RemoteControlController::key)
+            ExternalControlPickerTarget.NewDevices -> emptyList()
+            is ExternalControlPickerTarget.Device -> listOf(pickerTarget.key)
         }
         groups.forEach { group ->
             val groupHolder = groupHolders[group] ?: return@forEach
-            val groupLevel = RemoteCommandGrantTable.commonGroupLevel(group, targetKeys, grantsByKey, commands)
+            val groupLevel = if (isTemplate) {
+                RemoteCommandGrantTable.commonTemplateGroupLevel(group, activeTransports, newDeviceTemplates, commands)
+            } else {
+                RemoteCommandGrantTable.commonGroupLevel(group, targetKeys, grantsByKey, commands)
+            }
             groupHolder.bindSelection(groupLevel, mixed = false)
             group.rows.forEach { row ->
                 val rowHolder = rowHolders[row.id] ?: return@forEach
-                val common = RemoteCommandGrantTable.commonRowLevel(row, targetKeys, grantsByKey, commands)
+                val common = if (isTemplate) {
+                    RemoteCommandGrantTable.commonTemplateRowLevel(row, activeTransports, newDeviceTemplates, commands)
+                } else {
+                    RemoteCommandGrantTable.commonRowLevel(row, targetKeys, grantsByKey, commands)
+                }
                 rowHolder.bindSelection(common, mixed = common == null)
             }
         }
@@ -614,8 +688,11 @@ internal class ExternalControlAccessTableView(
         override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
             super.getDropDownView(position, convertView, parent).apply { setContractElementId(elementId(position)) }
 
-        private fun elementId(position: Int): String =
-            if (position == 0) ExternalControlElementIds.ALL_DEVICES else ExternalControlElementIds.device(position - 1)
+        private fun elementId(position: Int): String = when (position) {
+            0 -> ExternalControlElementIds.ALL_DEVICES
+            1 -> ExternalControlElementIds.NEW_DEVICES
+            else -> ExternalControlElementIds.device(position - 2)
+        }
     }
 
     private class LevelCell(

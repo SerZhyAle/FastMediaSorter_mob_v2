@@ -46,51 +46,62 @@ object AppErrorNotifier {
         showDetailedErrors: Boolean = false,
         onDismissed: (() -> Unit)? = null,
     ) {
-        // DEBUG_ONLY suppressed in release builds
-        if (severity == ErrorSeverity.DEBUG_ONLY && !BuildConfig.DEBUG) {
-            Timber.d("AppErrorNotifier: suppressed DEBUG_ONLY in release build")
+        val snackbar = buildSnackbar(activity, message, severity, screenName, onDismissed) ?: return
+        snackbar.show()
+    }
+
+    /** Shows an error snackbar with a single inline action button (e.g. jump to Downloadable Extensions). */
+    fun showWithAction(
+        activity: Activity,
+        message: String,
+        severity: ErrorSeverity,
+        actionLabel: String,
+        onAction: () -> Unit,
+        onDismissed: (() -> Unit)? = null,
+    ) {
+        val snackbar = buildSnackbar(activity, message, severity, null, onDismissed) ?: return
+        if (actionLabel.isNotBlank()) {
+            snackbar.setAction(actionLabel) { onAction() }
+            snackbar.setActionTextColor(textColorFor(severity))
+        }
+        snackbar.show()
+    }
+
+    private fun buildSnackbar(
+        activity: Activity,
+        message: String,
+        severity: ErrorSeverity,
+        screenName: String?,
+        onDismissed: (() -> Unit)?,
+    ): Snackbar? {
+        val skipReason = when {
+            severity == ErrorSeverity.DEBUG_ONLY && !BuildConfig.DEBUG -> {
+                Timber.d("AppErrorNotifier: suppressed DEBUG_ONLY in release build")
+                true
+            }
+            activity.isFinishing || activity.isDestroyed -> {
+                Timber.w("AppErrorNotifier: Activity is finishing/destroyed - skipping notification")
+                true
+            }
+            else -> false
+        }
+        if (skipReason) {
             onDismissed?.invoke()
-            return
+            return null
         }
 
-        if (activity.isFinishing || activity.isDestroyed) {
-            Timber.w("AppErrorNotifier: Activity is finishing/destroyed - skipping notification")
-            onDismissed?.invoke()
-            return
-        }
-
-        val durationMs = when (severity) {
-            ErrorSeverity.CRITICAL -> DURATION_CRITICAL_MS
-            ErrorSeverity.DEBUG_ONLY -> DURATION_DEBUG_MS
-        }
-
-        val bgColorRes = when (severity) {
-            ErrorSeverity.CRITICAL -> R.color.error_color
-            ErrorSeverity.DEBUG_ONLY -> R.color.warning_color
-        }
-
-        val textColor = when (severity) {
-            ErrorSeverity.CRITICAL -> Color.WHITE
-            ErrorSeverity.DEBUG_ONLY -> Color.BLACK
-        }
-
-        val prefix = when (severity) {
-            ErrorSeverity.CRITICAL -> "⚠ "
-            ErrorSeverity.DEBUG_ONLY -> "● "
-        }
-
-        val displayMessage = "$prefix$message"
-
+        val durationMs = if (severity == ErrorSeverity.CRITICAL) DURATION_CRITICAL_MS else DURATION_DEBUG_MS
+        val bgColorRes = if (severity == ErrorSeverity.CRITICAL) R.color.error_color else R.color.warning_color
+        val prefix = if (severity == ErrorSeverity.CRITICAL) "⚠ " else "● "
         val rootView = activity.window.decorView.rootView
 
         // A custom duration lets SnackbarManager own the dismiss, so nothing outside the snackbar holds
         // the activity once it is gone (a bare Handler dismiss kept it alive for up to 6 s).
-        val snackbar = Snackbar.make(rootView, displayMessage, durationMs.toInt())
+        val snackbar = Snackbar.make(rootView, "$prefix$message", durationMs.toInt())
         // backgroundTintList is required on Material3/Android 12+ - setBackgroundColor() only sets
         // the SnackbarLayout outer shell and is overridden by the inner SnackbarContentLayout tint.
-        val bgColor = ContextCompat.getColor(activity, bgColorRes)
-        snackbar.view.backgroundTintList = ColorStateList.valueOf(bgColor)
-        snackbar.setTextColor(textColor)
+        snackbar.view.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(activity, bgColorRes))
+        snackbar.setTextColor(textColorFor(severity))
         // Material caps the Snackbar text at two lines (design_snackbar_text_max_lines); a companion
         // guidance runs to several paragraphs and must reach the user whole.
         snackbar.setTextMaxLines(Int.MAX_VALUE)
@@ -98,21 +109,24 @@ object AppErrorNotifier {
         // S2394: the only trace a shown error surface leaves in logcat. Maestro logs plain Toasts
         // but never a Snackbar, so without this line the pre-release audit cannot see this path at
         // all. Level carries the severity, so the audit classifies red vs amber without parsing text.
-        val logLine = "AppErrorNotifier: shown [$severity]${screenName?.let { " ($it)" } ?: ""}: $message"
-        when (severity) {
-            ErrorSeverity.CRITICAL -> Timber.e(logLine)
-            ErrorSeverity.DEBUG_ONLY -> Timber.w(logLine)
-        }
+        logShown(severity, screenName, message)
 
-        val notifyDismissed = onDismissed
-        if (notifyDismissed != null) {
+        if (onDismissed != null) {
             snackbar.addCallback(object : Snackbar.Callback() {
                 override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
                     transientBottomBar?.removeCallback(this)
-                    notifyDismissed()
+                    onDismissed()
                 }
             })
         }
-        snackbar.show()
+        return snackbar
+    }
+
+    private fun textColorFor(severity: ErrorSeverity): Int =
+        if (severity == ErrorSeverity.CRITICAL) Color.WHITE else Color.BLACK
+
+    private fun logShown(severity: ErrorSeverity, screenName: String?, message: String) {
+        val logLine = "AppErrorNotifier: shown [$severity]${screenName?.let { " ($it)" } ?: ""}: $message"
+        if (severity == ErrorSeverity.CRITICAL) Timber.e(logLine) else Timber.w(logLine)
     }
 }

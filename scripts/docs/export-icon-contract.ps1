@@ -548,7 +548,7 @@ if ($Check) {
     }
     foreach ($dir in @(@($glyphDir, 'glyphs/', ''), @($looksDir, 'looks/', '::looks/'))) {
         if (-not (Test-Path -LiteralPath $dir[0] -PathType Container)) { continue }
-        foreach ($f in Get-ChildItem -LiteralPath $dir[0] -File | Sort-Object Name) {
+        foreach ($f in Get-FmsFileDoChildItem -LiteralPath $dir[0] -File | Sort-Object Name) {
             if (-not $files.Contains($dir[2] + $f.Name)) { $differs.Add($dir[1] + $f.Name + ' - extraneous, a run would prune it') }
         }
     }
@@ -571,11 +571,11 @@ foreach ($k in $files.Keys) {
     $written++
 }
 $pruned = 0
-foreach ($f in Get-ChildItem -LiteralPath $glyphDir -File) {
-    if (-not $files.Contains($f.Name)) { Remove-FileDoItem -Path $f.FullName -Permanent; $pruned++ }
+foreach ($f in Get-FmsFileDoChildItem -LiteralPath $glyphDir -File) {
+    if (-not $files.Contains($f.Name)) { Remove-FmsFileDoItem -Path $f.FullName -Permanent; $pruned++ }
 }
-foreach ($f in Get-ChildItem -LiteralPath $looksDir -File) {
-    if (-not $files.Contains('::looks/' + $f.Name)) { Remove-FileDoItem -Path $f.FullName -Permanent; $pruned++ }
+foreach ($f in Get-FmsFileDoChildItem -LiteralPath $looksDir -File) {
+    if (-not $files.Contains('::looks/' + $f.Name)) { Remove-FmsFileDoItem -Path $f.FullName -Permanent; $pruned++ }
 }
 $flattened = @($notesOf.Keys | Sort-Object)
 if ($flattened.Count) { Write-Host ('  note: gradient flattened to one colour in ' + ($flattened -join ', ')) }

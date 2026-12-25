@@ -129,6 +129,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     private val viewModel: MainViewModel by viewModels()
     private var forwardedBeforeContent = false
+    private var knownResourceIds: Set<Long>? = null
+    private var lastObservedResourceTab: ResourceTab? = null
+    private var lastObservedFilterKey: Triple<Set<ResourceType>?, Set<MediaType>?, String?>? = null
     private lateinit var resourceAdapter: ResourceAdapter
     private lateinit var tablePane: ResourceTablePaneManager
 
@@ -149,8 +152,12 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         MainFirstRunHintsManager(
             activity = this,
             hints = binding.mainFirstRunHints,
+            mediaTypeLegendContainer = binding.layoutMediaTypeLegend,
+            btnDismissMediaTypeLegend = binding.btnDismissMediaTypeLegend,
             onAddResource = viewModel::addResource,
             showMediaTypeLegend = { layoutChrome.updateMediaTypeLegend(it) },
+            onMediaTypeLegendVisibilityChanged = { layoutChrome.refreshMediaTypeLegendInsets() },
+            focusFallback = { binding.rvResources.takeIf { it.isVisible } ?: binding.btnAddResource },
             ioDispatcher = ioDispatcher,
             onFirstStepHintShown = {
                 val defaultHoldingFocus = currentFocus == null ||
@@ -488,7 +495,8 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                     context = this,
                     resourceId = AudioPlaybackService.currentResourceId,
                     initialIndex = AudioPlaybackService.currentInitialIndex,
-                    skipAvailabilityCheck = true
+                    skipAvailabilityCheck = true,
+                    initialFilePath = AudioPlaybackService.resumeFilePath
                 )
                 playerIntent.flags = Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                 recordLastPlayedResource(AudioPlaybackService.currentResourceId)
@@ -727,7 +735,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             return
         }
         // Audio playback is inherently a 2D surface - createPanelIntent makes that intent explicit at call sites. All flavors open PlayerActivity directly (immersive VR removed in S0241).
-        val playerIntent = PlayerActivity.createPanelIntent(this, resourceId, index, skipAvailabilityCheck = true)
+        val playerIntent = PlayerActivity.createPanelIntent(
+            this,
+            resourceId,
+            index,
+            skipAvailabilityCheck = true,
+            initialFilePath = AudioPlaybackService.resumeFilePath
+        )
         recordLastPlayedResource(resourceId)
         startActivity(playerIntent)
     }
@@ -894,8 +908,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         // are appended after it and sort above it on their own order.
         val programsCount = if (isProgramsPanelEnabled) 0 else populateMainWindowDropdownMenu(popup)
         val itemCount = programsCount + commandOverflowMenuManager.populate(popup)
-        popup.menu.add(0, R.id.action_help, MainProgramsMenuOrder.MENU_ORDER_HELP, R.string.help)
-            .setIcon(R.drawable.ic_help_outline)
+        // FMSAND-5774: avoid duplicating Help in the popup when the top-bar Help button is visible (tablet).
+        if (layoutChrome.isOverflowed(R.id.btnHelp) || !binding.btnHelp.isVisible) {
+            popup.menu.add(0, R.id.action_help, MainProgramsMenuOrder.MENU_ORDER_HELP, R.string.help)
+                .setIcon(R.drawable.ic_help_outline)
+        }
 
         val items = (0 until popup.menu.size()).map { popup.menu.getItem(it) }
         dropdownMenuPopupManager.show(
@@ -1191,20 +1208,21 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                     onEdit = openResourceEditor,
                 )
             },
-            onItemFocused = viewModel::selectResource
+            onItemFocused = { resource ->
+                // Focus recovery fires inside a layout pass, and the state collector reshapes this same
+                // RecyclerView synchronously - which it refuses with IllegalStateException until the pass ends.
+                if (binding.rvResources.isComputingLayout) {
+                    binding.rvResources.post { viewModel.selectResource(resource) }
+                } else {
+                    viewModel.selectResource(resource)
+                }
+            }
         )
 
         binding.rvResources.adapter = resourceAdapter
 
-        // Configure LayoutManager based on available width / orientation (Tablet + wide-portrait support)
-        if (isWideLayout()) {
-            // Tablet / Large screen: Use Grid Layout with columns from resources
-            val columnCount = resources.getInteger(R.integer.resource_grid_column_count)
-            binding.rvResources.layoutManager = androidx.recyclerview.widget.GridLayoutManager(this, columnCount)
-        } else {
-            // Phone / Small screen: Use Linear Layout
-            binding.rvResources.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(this)
-        }
+        // Configure LayoutManager via layoutChrome so narrow split-screen windows obey the column cap.
+        layoutChrome.updateLayoutManagerForScreenSize()
 
         tablePane = ResourceTablePaneManager(
             activity = this,
@@ -1310,7 +1328,28 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     override fun observeData() {
         collectOnLifecycle(viewModel.state) { state ->
-            resourceAdapter.submitList(state.resources)
+            val currentIds = state.resources.mapTo(HashSet()) { it.id }
+            val filterKey = Triple(state.filterByType, state.filterByMediaType, state.filterByName)
+            val previousIds = knownResourceIds
+            val scrollToPos = if (
+                previousIds != null &&
+                lastObservedResourceTab == state.activeResourceTab &&
+                lastObservedFilterKey == filterKey
+            ) {
+                state.resources.indexOfFirst { it.id !in previousIds }
+            } else {
+                -1
+            }
+            if (state.resources.isNotEmpty() || viewModel.resourceListUiState.value !is UiState.Loading) {
+                knownResourceIds = currentIds
+                lastObservedResourceTab = state.activeResourceTab
+                lastObservedFilterKey = filterKey
+            }
+            resourceAdapter.submitList(state.resources) {
+                if (scrollToPos >= 0 && !tablePane.isShowing) {
+                    binding.rvResources.smoothScrollToPosition(scrollToPos)
+                }
+            }
             resourceAdapter.setSelectedResource(state.selectedResource?.id)
             resourceAdapter.setViewMode(state.isResourceGridMode)
 

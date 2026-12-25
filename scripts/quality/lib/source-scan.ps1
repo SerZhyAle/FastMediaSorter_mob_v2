@@ -46,6 +46,8 @@
     Optional regex a file's forward-slashed repo-relative path must match. Use it for a rule
     scoped tighter than its extension - layout colours live only under res/layout*.
 #>
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 function New-SourceMatcher {
     [CmdletBinding()]
     param(
@@ -120,7 +122,7 @@ function Invoke-SourceScan {
         foreach ($root in $Roots) {
             $absRoot = if ([System.IO.Path]::IsPathRooted($root)) { $root } else { Join-Path $RepoRoot $root }
             if (-not (Test-Path -LiteralPath $absRoot)) { continue }
-            Get-ChildItem -LiteralPath $absRoot -Recurse -File -ErrorAction SilentlyContinue |
+            Get-FmsFileDoChildItem -LiteralPath $absRoot -Recurse -File -ErrorAction SilentlyContinue |
                 Where-Object {
                     $wantedExtensions -contains $_.Extension.ToLower() -and
                     $_.FullName -notmatch '[\\/](build|\.gradle|\.kotlin|\.idea)[\\/]'

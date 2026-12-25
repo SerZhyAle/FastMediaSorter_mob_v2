@@ -224,6 +224,23 @@ Describe 'StreamPublisher.Common' {
             Should BeExactly 'repair'
     }
 
+    It 'drops a parenthetical that only repeats the name' {
+        (Repair-CatalogName '24 Kanal (24 Kanal)') | Should BeExactly '24 Kanal'
+        (Repair-CatalogName 'Dnipro TV (DniproTV)') | Should BeExactly 'Dnipro TV'
+        (Repair-CatalogName '1+1 International (1+1 International HD)') | Should BeExactly '1+1 International HD'
+        (Repair-CatalogName 'Canal HD (Canal)') | Should BeExactly 'Canal HD'
+        (Repair-CatalogName 'Euronews (FR)') | Should BeExactly 'Euronews (FR)'
+        (Repair-CatalogName 'Canal (Canal+)') | Should BeExactly 'Canal (Canal+)'
+        (Repair-CatalogName '(((EBM Radio))) strange music') | Should BeExactly '(((EBM Radio))) strange music'
+    }
+
+    It 'reads a bracketed encoder default as the default' {
+        (Resolve-CatalogName -Name '(MBStudioCloud)' -Url 'http://a.test:8000/s').Name |
+            Should BeExactly 'a.test:8000'
+        (Resolve-CatalogName -Name '( RVV Team )' -Url 'http://a.test:8000/s').Name |
+            Should BeExactly '( RVV Team )'
+    }
+
     It 'restores an accented letter the upstream directory destroyed' {
         $fffd = [char]0xFFFD
         (Repair-CatalogName "Roxy R${fffd}di${fffd}") | Should BeExactly 'Roxy Rádió'

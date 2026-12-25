@@ -21,7 +21,6 @@
     <string name="settings_stereo_vr_default_projection_label">डिफ़ॉल्ट प्रक्षेपण</string>
     <string name="settings_stereo_vr_auto_immersive_title">इमर्सिव अनुभव में स्वतः प्रवेश करें</string>
     <string name="settings_stereo_vr_auto_immersive_summary">बिना किसी अतिरिक्त टैप के हेडसेट व्यू में 3D/VR मीडिया खोलें</string>
-    <string name="settings_stereo_vr_render_mode_label">रेंडर मोड</string>
     <string name="settings_stereo_vr_show_fps_title">FPS ओवरले दिखाएँ</string>
     <string name="settings_stereo_vr_show_fps_summary">इमर्सिव व्यू में फ्रेम-रेट काउंटर प्रदर्शित करें</string>
     <string-array name="settings_stereo_vr_layout_entries">
@@ -32,11 +31,6 @@
     <string-array name="settings_stereo_vr_projection_entries">
         <item>समतल</item>
         <item>सिलेंडर</item>
-    </string-array>
-    <string-array name="settings_stereo_vr_render_mode_entries">
-        <item>सिनेमा</item>
-        <item>पूर्ण अगल-बगल</item>
-        <item>पूर्ण ओवर-अंडर</item>
     </string-array>
     <string name="vr_hud_audio_label">ऑडियो</string>
     <string name="vr_hud_subs_label">बाद के चरणों</string>

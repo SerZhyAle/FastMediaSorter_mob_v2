@@ -57,11 +57,10 @@ class RemoteScheduledOperationsAdapter(
             val state = op.state
 
             b.switchRemoteEnabled.setOnCheckedChangeListener(null)
-            b.switchRemoteEnabled.isChecked = def.enabled
-            b.switchRemoteEnabled.setOnCheckedChangeListener { _, _ -> onToggle(op) }
-
-            b.ivRemoteOpTypeIcon.setImageResource(iconFor(def.action))
-            b.tvRemoteTitle.text = def.name?.takeIf { it.isNotBlank() } ?: actionLabel(ctx, def.action)
+            b.switchRemoteEnabled.setCheckedSilently(def.enabled)
+            b.switchRemoteEnabled.setIcon(iconFor(def.action))
+            b.switchRemoteEnabled.setTitle(def.name?.takeIf { it.isNotBlank() } ?: actionLabel(ctx, def.action))
+            b.switchRemoteEnabled.setOnCheckedChangeListener { _ -> onToggle(op) }
             b.progressRemoteRunning.isVisible = state.running
 
             val sourceLabel = formatLocation(ctx, def.source)

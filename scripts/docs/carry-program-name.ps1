@@ -52,6 +52,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $extensions = @('.md', '.html', '.htm', '.xml', '.json', '.jsonl', '.txt')
 $followers = 'Watch|watch|VR|LITE|Lite|Web|Widgets|for Windows'
 $rewriteRx = [regex]::new(
@@ -127,7 +129,7 @@ foreach ($p in $Paths) {
             exit 2
         }
         if ((Get-Item -LiteralPath $item).PSIsContainer) {
-            Get-ChildItem -LiteralPath $item -Recurse -File |
+            Get-FmsFileDoChildItem -LiteralPath $item -Recurse -File |
                 Where-Object { $extensions -contains $_.Extension.ToLowerInvariant() } |
                 ForEach-Object { $files.Add($_.FullName) }
         } else {

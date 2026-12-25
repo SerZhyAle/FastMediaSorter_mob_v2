@@ -34,6 +34,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $writer = Join-Path $repoRoot 'scripts/utils/dev-monitor-writer.ps1'
@@ -56,7 +58,7 @@ function Read-Data([string]$path) {
     try { return ($json.Substring(0, $json.Length - 2) | ConvertFrom-Json -ErrorAction Stop) } catch { return $null }
 }
 function Get-TempTopLevel {
-    return @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'temp') -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Sort-Object)
+    return @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'temp') -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.Name } | Sort-Object)
 }
 
 $run = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -68,7 +70,7 @@ $tempBefore = Get-TempTopLevel
 try {
     Write-Host 'Once'
     $once = Invoke-Writer @('-Once', '-OutDir', $fixture, '-NoBrowser')
-    $files = @(Get-ChildItem -LiteralPath $fixture -File | ForEach-Object { $_.Name } | Sort-Object)
+    $files = @(Get-FmsFileDoChildItem -LiteralPath $fixture -File | ForEach-Object { $_.Name } | Sort-Object)
     Assert-That '-Once exits 0 and writes exactly index.html and snapshot.js' ($once.Code -eq 0 -and ($files -join ',') -eq 'index.html,snapshot.js') "exit=$($once.Code) files=$($files -join ',') $($once.Text)"
     $data = Read-Data (Join-Path $fixture 'snapshot.js')
     Assert-That 'data script is window.__devMonitor(<json>) with schema 1 and the writer block' ($null -ne $data -and $data.schema -eq 1 -and $data.writer.state -eq 'once' -and $data.writer.intervalSeconds -eq 3) ''
@@ -221,7 +223,7 @@ try {
         } | ConvertTo-Json -Compress | Set-Content -LiteralPath (Join-Path $registryDir "$seedSerial.json") -Encoding utf8NoBOM
         # The read-only baseline is taken AFTER seeding: what must not change is what the WRITER
         # does to the store, not what this fixture just put there.
-        $filesBefore = @(Get-ChildItem -LiteralPath $registryDir -File -ErrorAction SilentlyContinue).Count
+        $filesBefore = @(Get-FmsFileDoChildItem -LiteralPath $registryDir -File -ErrorAction SilentlyContinue).Count
         $fixture2 = Join-Path $fixture '../monitor-devices'
         $once2 = Invoke-Writer @('-Once', '-OutDir', $fixture2, '-NoBrowser')
         $data2 = Read-Data (Join-Path $fixture2 'snapshot.js')
@@ -246,24 +248,24 @@ try {
             $row.lease.sessionId -eq $claim.sessionId -and $row.lease.reason -eq 'monitor fixture'
         ) "exit=$($once2.Code) row=$($null -ne $row)"
         # Read-only proof: the registry is unchanged and the shared lease still belongs to its holder.
-        $filesAfter = @(Get-ChildItem -LiteralPath $registryDir -File -ErrorAction SilentlyContinue).Count
+        $filesAfter = @(Get-FmsFileDoChildItem -LiteralPath $registryDir -File -ErrorAction SilentlyContinue).Count
         $leaseAfter = @(& $leaseCli -Verb Status -Json | ConvertFrom-Json | Where-Object { $_.id -eq $seedSerial })
         Assert-That 'the writer left the install record and the shared lease in place' (
             $leaseAfter.Count -eq 1 -and $leaseAfter[0].sessionId -eq $claim.sessionId -and $filesAfter -eq $filesBefore
         ) "before=$filesBefore after=$filesAfter"
     }
     finally {
-        Remove-Item -LiteralPath (Join-Path $registryDir "$seedSerial.json") -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path (Join-Path $registryDir "$seedSerial.json") -Permanent -IgnoreErrors
         & $leaseCli -Verb Release -Id $seedSerial -Json | Out-Null
         $env:SZA_PORTFOLIO_ROOT = $previousPortfolio
         if (Test-Path -LiteralPath $portfolioRoot -PathType Container) {
             $resolved = (Resolve-Path -LiteralPath $portfolioRoot).Path
             $expectedParent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
             if ((Split-Path -Parent $resolved) -eq $expectedParent -and (Split-Path -Leaf $resolved) -like 'fms-monitor-leases-*') {
-                Remove-Item -LiteralPath $resolved -Recurse -Force
+                Remove-FmsFileDoItem -Path $resolved -Permanent
             }
         }
-        if (-not $regExisted) { Remove-Item -LiteralPath $registryDir -Force -ErrorAction SilentlyContinue }
+        if (-not $regExisted) { Remove-FmsFileDoItem -Path $registryDir -Permanent -IgnoreErrors }
     }
 
     Write-Host 'Status before start'
@@ -297,7 +299,7 @@ try {
         if ($null -ne $probe) { $d2 = $probe }
     }
     Assert-That 'the tick grows while the writer runs, state running' ($null -ne $d1 -and $null -ne $d2 -and $d2.writer.tick -gt $d1.writer.tick -and $d2.writer.state -eq 'running') "t1=$($d1.writer.tick) t2=$($d2.writer.tick) waited up to 30s"
-    Assert-That 'no staging file is left between ticks' (@(Get-ChildItem -LiteralPath $fixture -Filter '*.tmp-*' -File).Count -eq 0) ''
+    Assert-That 'no staging file is left between ticks' (@(Get-FmsFileDoChildItem -LiteralPath $fixture -Filter '*.tmp-*' -File).Count -eq 0) ''
     $st1 = Invoke-Writer @('-Status', '-OutDir', $fixture)
     Assert-That '-Status reports the running writer' ($st1.Code -eq 0 -and $st1.Text -match 'running, pid') $st1.Text
 
@@ -337,7 +339,7 @@ finally {
         if (Test-Path (Join-Path $fixture 'writer.pid')) { $left = (Get-Content -LiteralPath (Join-Path $fixture 'writer.pid') -Raw | ConvertFrom-Json).pid }
         if ($left) { Stop-Process -Id ([int]$left) -Force -ErrorAction SilentlyContinue }
     } catch { }
-    Remove-Item -LiteralPath (Split-Path -Parent $fixture) -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path (Split-Path -Parent $fixture) -Permanent -IgnoreErrors
 }
 
 Write-Host ''

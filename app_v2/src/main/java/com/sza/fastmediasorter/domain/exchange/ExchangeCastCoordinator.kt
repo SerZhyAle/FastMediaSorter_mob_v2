@@ -14,7 +14,6 @@ import com.sza.fastmediasorter.data.remote.exchange.ExchangeReceiverControlStrea
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeSealedContentOpener
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpServerTunnelManager
 import com.sza.fastmediasorter.data.repository.DeviceExchangeAccountRepository
-import com.sza.fastmediasorter.data.repository.settings.RemoteScheduleConsentPolicy
 import com.sza.fastmediasorter.data.repository.settings.RemoteScheduleConsentStore
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeCastAction
@@ -26,6 +25,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeCastTarget
 import com.sza.fastmediasorter.domain.model.ExchangeEndpointPair
 import com.sza.fastmediasorter.domain.player.BackgroundPlaybackActivity
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
+import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleConsentPolicy
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.streams.ImportStreamBroadcastUseCase
 import kotlinx.coroutines.CoroutineDispatcher
@@ -162,7 +162,7 @@ class ExchangeCastCoordinator internal constructor(
         val holdStreams = combine(wantStreams, canHoldStreams) { want, canHold -> want && canHold }
             .distinctUntilChanged()
         scope.launch { streamsOn.collect { castsOn = it } }
-        scope.launch {
+        scope.launch(ioDispatcher) {
             combine(accounts.outgoing, holdStreams) { outgoing, on -> outgoing?.identity?.takeIf { on } }
                 .distinctUntilChanged()
                 .collect(tunnel::setReceiving)

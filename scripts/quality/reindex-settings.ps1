@@ -77,7 +77,7 @@ function Get-Fingerprint {
     $sb = [System.Text.StringBuilder]::new()
     foreach ($f in $tracked) {
         if (Test-Path $f) {
-            $h = Get-FileDoSha256 -Path $f -Upper
+            $h = Get-FmsFileDoSha256 -Path $f -Upper
         } else {
             $h = 'MISSING'
         }

@@ -33,19 +33,30 @@ import javax.inject.Singleton
  * the latest draft immediately on resume without main-thread disk IO.
  */
 @Singleton
-class ActiveNoteDraftStoreImpl internal constructor(
-    private val file: File,
+class ActiveNoteDraftStoreImpl private constructor(
+    private val fileProvider: () -> File,
     private val ioDispatcher: CoroutineDispatcher,
 ) : ActiveNoteDraftStore {
+
+    internal constructor(
+        file: File,
+        ioDispatcher: CoroutineDispatcher,
+    ) : this(
+        fileProvider = { file },
+        ioDispatcher = ioDispatcher,
+    )
 
     @Inject
     constructor(
         @ApplicationContext context: Context,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ) : this(
-        file = File(File(context.filesDir, DIRECTORY), FILE_NAME),
+        // Defer context.filesDir until an IO call so Hilt construction on main never hits disk.
+        fileProvider = { File(File(context.filesDir, DIRECTORY), FILE_NAME) },
         ioDispatcher = ioDispatcher,
     )
+
+    private val file: File by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { fileProvider() }
 
     private val ioScope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val ioMutex = Mutex()

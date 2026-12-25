@@ -28,7 +28,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -55,13 +54,9 @@ class AutoSortRulesViewModel @Inject constructor(
     val resources: StateFlow<List<MediaResource>> = getResourcesUseCase()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
-    val writableResources: StateFlow<List<MediaResource>> = resources
-        .map { list -> list.filter { it.allowsWriteOperations() } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
-
-    val resourceNames: StateFlow<Map<Long, String>> = resources
-        .map { list -> list.associate { it.id to it.name } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyMap())
+    // Derived on read, not a second StateFlow: a WhileSubscribed flow nobody collects stays empty.
+    val writableResources: List<MediaResource>
+        get() = resources.value.filter { it.allowsWriteOperations() }
 
     private val allRules: StateFlow<List<AutoSortRule>> = getAutoSortRulesUseCase()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
@@ -100,7 +95,7 @@ class AutoSortRulesViewModel @Inject constructor(
         _selectedSourceId.value = sourceResourceId
     }
 
-    fun resourceNameOf(id: Long): String? = resourceNames.value[id]
+    fun resourceNameOf(id: Long): String? = resources.value.firstOrNull { it.id == id }?.name
 
     fun saveRule(rule: AutoSortRule) {
         viewModelScope.launch {
@@ -129,18 +124,19 @@ class AutoSortRulesViewModel @Inject constructor(
     fun applyStarterTemplate(
         template: AutoSortStarterTemplate,
         labels: ApplyAutoSortStarterTemplateUseCase.TemplateRuleLabels,
-    ) {
-        val targetSourceId = _selectedSourceId.value ?: writableResources.value.firstOrNull()?.id ?: return
+    ): Boolean {
+        val targetSourceId = _selectedSourceId.value ?: writableResources.firstOrNull()?.id ?: return false
         if (_selectedSourceId.value == null) _selectedSourceId.value = targetSourceId
         viewModelScope.launch {
             applyStarterTemplateUseCase(targetSourceId, template, labels)
         }
+        return true
     }
 
     fun buildPreview(singleRuleId: Long? = null) {
         val sourceId = _selectedSourceId.value
             ?: rules.value.firstOrNull()?.sourceResourceId
-            ?: writableResources.value.firstOrNull()?.id
+            ?: writableResources.firstOrNull()?.id
             ?: return
         viewModelScope.launch {
             val preview = previewAutoSortRulesUseCase(

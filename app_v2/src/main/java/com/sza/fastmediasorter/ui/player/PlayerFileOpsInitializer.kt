@@ -157,7 +157,9 @@ internal class PlayerFileOpsInitializer(
             val source = activity.viewModel.state.value.currentFile?.toTransferSource() ?: return
             afterEditorCommit(closeEditor = true) { activity.fileOperationsHandler.performMove(destination, source) }
         }
-        override fun onCustomPathPickerRequested(operationType: com.sza.fastmediasorter.domain.model.FileOperationType) {
+        override fun onCustomPathPickerRequested(
+            operationType: com.sza.fastmediasorter.domain.model.FileOperationType
+        ) {
             val source = activity.viewModel.state.value.currentFile?.toTransferSource() ?: return
             val isMove = operationType == com.sza.fastmediasorter.domain.model.FileOperationType.MOVE
             afterEditorCommit(closeEditor = isMove) {
@@ -179,8 +181,10 @@ internal class PlayerFileOpsInitializer(
             // The same race for the centre-tap toggle: a populate in flight must not undo the hide.
             val type = state.currentFile?.type
             val chromeHidden = state.commandChromeHidden && (type == MediaType.IMAGE || type == MediaType.GIF)
-            if (editOverlay || chromeHidden) return false
-            return state.showCommandPanel || state.currentFile?.type == MediaType.AUDIO
+            return !activity.isInPipModeNow() &&
+                !editOverlay &&
+                !chromeHidden &&
+                (state.showCommandPanel || type == MediaType.AUDIO)
         }
     }
 
@@ -201,13 +205,22 @@ internal class PlayerFileOpsInitializer(
             op is PlayerFileOperation.MoveToPath
 
     private fun handleQueueEvent(event: PlayerFileOperationEvent) = when (event) {
-        is PlayerFileOperationEvent.Enqueued -> Timber.i("PlayerFileOperationQueue: enqueued %s for %s", event.op.id, event.op.sourcePath)
+        is PlayerFileOperationEvent.Enqueued -> Timber.i(
+            "PlayerFileOperationQueue: enqueued %s for %s",
+            event.op.id,
+            event.op.sourcePath
+        )
         is PlayerFileOperationEvent.Started -> {
             Timber.i("PlayerFileOperationQueue: started %s for %s", event.op.id, event.op.sourcePath)
             showStartedToast(event.op)
         }
         is PlayerFileOperationEvent.Succeeded -> {
-            Timber.i("PlayerFileOperationQueue: succeeded %s for %s (processed=%s)", event.op.id, event.op.sourcePath, event.processedCount)
+            Timber.i(
+                "PlayerFileOperationQueue: succeeded %s for %s (processed=%s)",
+                event.op.id,
+                event.op.sourcePath,
+                event.processedCount
+            )
             if (wasSourceRemoved(event)) {
                 recordQueuedOperationMutation(event.op)
                 showSuccessToast(event.op)
@@ -292,9 +305,17 @@ internal class PlayerFileOpsInitializer(
         if (activity.isFinishing || activity.isDestroyed) return
         when (operation) {
             is PlayerFileOperation.MoveToResource ->
-                Toast.makeText(activity, activity.getString(R.string.msg_move_started, operation.destination.name), Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    activity,
+                    activity.getString(R.string.msg_move_started, operation.destination.name),
+                    Toast.LENGTH_LONG
+                ).show()
             is PlayerFileOperation.MoveToPath ->
-                Toast.makeText(activity, activity.getString(R.string.msg_move_started, destinationLabel(operation.destinationPath)), Toast.LENGTH_LONG).show()
+                Toast.makeText(
+                    activity,
+                    activity.getString(R.string.msg_move_started, destinationLabel(operation.destinationPath)),
+                    Toast.LENGTH_LONG
+                ).show()
             else -> Unit
         }
     }
@@ -303,9 +324,17 @@ internal class PlayerFileOpsInitializer(
         if (activity.isFinishing || activity.isDestroyed) return
         when (operation) {
             is PlayerFileOperation.MoveToResource ->
-                Toast.makeText(activity, activity.getString(R.string.msg_move_success, operation.destination.name), Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    activity,
+                    activity.getString(R.string.msg_move_success, operation.destination.name),
+                    Toast.LENGTH_SHORT
+                ).show()
             is PlayerFileOperation.MoveToPath ->
-                Toast.makeText(activity, activity.getString(R.string.msg_move_success, destinationLabel(operation.destinationPath)), Toast.LENGTH_SHORT).show()
+                Toast.makeText(
+                    activity,
+                    activity.getString(R.string.msg_move_success, destinationLabel(operation.destinationPath)),
+                    Toast.LENGTH_SHORT
+                ).show()
             is PlayerFileOperation.Delete ->
                 Toast.makeText(activity, R.string.msg_delete_success, Toast.LENGTH_SHORT).show()
             is PlayerFileOperation.Rename ->
@@ -331,8 +360,14 @@ internal class PlayerFileOpsInitializer(
     private fun queuedFailureMessage(operation: PlayerFileOperation): String = when (operation) {
         is PlayerFileOperation.MoveToResource, is PlayerFileOperation.MoveToPath ->
             activity.getString(R.string.error_queued_operation_move, operation.displayName)
-        is PlayerFileOperation.Delete -> activity.getString(R.string.error_queued_operation_delete, operation.displayName)
-        is PlayerFileOperation.Rename -> activity.getString(R.string.error_queued_operation_rename, operation.displayName)
+        is PlayerFileOperation.Delete -> activity.getString(
+            R.string.error_queued_operation_delete,
+            operation.displayName
+        )
+        is PlayerFileOperation.Rename -> activity.getString(
+            R.string.error_queued_operation_rename,
+            operation.displayName
+        )
     }
 
     private fun cloneQueuedOperation(op: PlayerFileOperation): PlayerFileOperation = when (op) {

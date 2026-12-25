@@ -476,7 +476,10 @@ class LauncherSettingsDialogFragment : DialogFragment() {
             binding.rowLauncherDensity.setSelection(if (densityIndex >= 0) densityIndex else DENSITY_DEFAULT_INDEX)
             // S2730: the row leads to the launcher screens screen, so it states that screen's subject -
             // how many desktops there are - rather than the wallpaper mode it used to preview.
-            binding.rowLauncherWallpaper.setValue(settings.launcherScreenCount.toString())
+            val screenCount = settings.launcherScreenCount
+            binding.rowLauncherWallpaper.setValue(
+                resources.getQuantityString(R.plurals.launcher_screen_count, screenCount, screenCount),
+            )
             screenTimeoutSettingsManager?.render(settings)
             renderWidgetBackdropAlphaRow(settings)
             renderLookRows(settings)

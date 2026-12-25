@@ -6,8 +6,14 @@ import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeAccountClient
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeRefusedException
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeTokenStore
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeWireException
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeLiveControlAccess
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeLiveControlRouter
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePinStore
+import com.sza.fastmediasorter.data.remote.exchange.LiveControlLookup
+import com.sza.fastmediasorter.data.remote.exchange.LiveControlStream
 import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAddressChange
@@ -26,13 +32,17 @@ import com.sza.fastmediasorter.domain.remotecontrol.DeviceQuestionRepository
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.IOException
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -42,7 +52,8 @@ import javax.inject.Singleton
  * are the rules; a screen calls these operations and never re-derives them.
  */
 @Singleton
-class DeviceExchangeAccountRepository @Inject constructor(
+@Suppress("LongParameterList") // Hilt injects each exchange collaborator; liveControl is the tenth.
+class DeviceExchangeAccountRepository internal constructor(
     private val client: DeviceExchangeAccountClient,
     private val store: DeviceExchangeAccountStore,
     private val tokens: DeviceExchangeTokenStore,
@@ -51,8 +62,37 @@ class DeviceExchangeAccountRepository @Inject constructor(
     private val e2eKeys: DeviceExchangeE2eKeyStore,
     private val remoteControl: RemoteControlRepository,
     private val deviceQuestions: DeviceQuestionRepository,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val ioDispatcher: CoroutineDispatcher,
+    private val liveControl: ExchangeLiveControlAccess = ExchangeLiveControlAccess.NONE,
 ) {
+
+    @Inject
+    @Suppress("LongParameterList") // Mirrors the internal constructor with a lazy Hilt router binding.
+    constructor(
+        client: DeviceExchangeAccountClient,
+        store: DeviceExchangeAccountStore,
+        tokens: DeviceExchangeTokenStore,
+        pins: ExchangeResourcePinStore,
+        resourceDao: ResourceDao,
+        e2eKeys: DeviceExchangeE2eKeyStore,
+        remoteControl: RemoteControlRepository,
+        deviceQuestions: DeviceQuestionRepository,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        liveControl: dagger.Lazy<ExchangeLiveControlRouter>,
+    ) : this(
+        client = client,
+        store = store,
+        tokens = tokens,
+        pins = pins,
+        resourceDao = resourceDao,
+        e2eKeys = e2eKeys,
+        remoteControl = remoteControl,
+        deviceQuestions = deviceQuestions,
+        ioDispatcher = ioDispatcher,
+        liveControl = ExchangeLiveControlAccess { identity -> liveControl.get().lookup(identity) },
+    )
+
+    private val directoryLocks = ConcurrentHashMap<String, Mutex>()
 
     val entries: Flow<List<DeviceExchangeAccountEntry>> = store.entries
 
@@ -285,11 +325,57 @@ class DeviceExchangeAccountRepository @Inject constructor(
 
     /**
      * Every device, resource and broadcast of [entry]'s account as its server lists them now (7.4).
+     * Reuses the live persistent control stream when present and serializes standalone requests per identity so
+     * concurrent `hello` handshakes for the same `deviceId` do not displace each other on the server (7.3).
      *
      * @throws IOException when the server cannot be reached or refused the request.
      */
     suspend fun directory(entry: DeviceExchangeAccountEntry): DeviceExchangeDirectory =
-        withContext(ioDispatcher) { client.listDirectory(entry) }
+        withContext(ioDispatcher) {
+            directoryLocks.computeIfAbsent(entry.identity) { Mutex() }.withLock {
+                val live = awaitLiveControlOrNull(entry.identity)
+                if (live != null) {
+                    listDirectoryOverLiveStream(entry, live)
+                } else {
+                    client.listDirectory(entry)
+                }
+            }
+        }
+
+    private suspend fun awaitLiveControlOrNull(identity: String): LiveControlStream? {
+        var lookup = liveControl.lookup(identity)
+        var attempt = 0
+        while (lookup == LiveControlLookup.Connecting && attempt < CONNECTING_WAIT_ATTEMPTS) {
+            delay(CONNECTING_POLL_MS)
+            attempt++
+            lookup = liveControl.lookup(identity)
+        }
+        return (lookup as? LiveControlLookup.Live)?.stream
+    }
+
+    private suspend fun listDirectoryOverLiveStream(
+        entry: DeviceExchangeAccountEntry,
+        stream: LiveControlStream,
+    ): DeviceExchangeDirectory {
+        val answer = try {
+            stream.request(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST), DIRECTORY_ANSWERS)
+        } catch (error: IOException) {
+            if (liveControl.lookup(entry.identity) == LiveControlLookup.None) {
+                return client.listDirectory(entry)
+            }
+            throw error
+        }
+        return decodeDirectoryAnswer(answer)
+    }
+
+    private fun decodeDirectoryAnswer(answer: DeviceExchangeEnvelope): DeviceExchangeDirectory =
+        when (answer.type) {
+            DeviceExchangeEnvelope.TYPE_DIRECTORY -> DeviceExchangeDirectory.from(answer)
+            DeviceExchangeEnvelope.TYPE_REFUSED -> throw DeviceExchangeRefusedException(
+                answer.string(DeviceExchangeEnvelope.KEY_REASON) ?: DeviceExchangeAccountClient.REASON_UNKNOWN
+            )
+            else -> throw DeviceExchangeWireException("list was not answered with directory")
+        }
 
     /**
      * Revokes another device of [entry]'s account (5.2). Revoking the entry's own device is [remove], which also
@@ -385,4 +471,13 @@ class DeviceExchangeAccountRepository @Inject constructor(
 
     private fun DeviceExchangeEnrollResult.isIdCollision(): Boolean =
         this is DeviceExchangeEnrollResult.Refused && reason == DeviceExchangeEnvelope.REASON_ID_COLLISION
+
+    private companion object {
+        const val CONNECTING_POLL_MS = 50L
+        const val CONNECTING_WAIT_ATTEMPTS = 40
+        val DIRECTORY_ANSWERS = setOf(
+            DeviceExchangeEnvelope.TYPE_DIRECTORY,
+            DeviceExchangeEnvelope.TYPE_REFUSED,
+        )
+    }
 }

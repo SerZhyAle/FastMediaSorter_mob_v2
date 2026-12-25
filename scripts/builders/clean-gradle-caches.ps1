@@ -25,7 +25,7 @@ $pathsToRemove = @(
 foreach ($path in $pathsToRemove) {
     if (Test-Path -Path $path) {
         Write-Host "Removing: $path" -ForegroundColor Gray
-        Remove-FileDoItem -Path $path -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $path -Permanent -IgnoreErrors
     }
 }
 

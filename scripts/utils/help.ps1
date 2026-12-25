@@ -50,6 +50,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 if (-not $Root) {
     $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 }
@@ -66,7 +68,7 @@ function Get-ScriptFiles {
         (Join-Path $RepoRoot 'dev\ACTIVITY_CATALOG\scripts')
     ) | Where-Object { Test-Path $_ }
     $files = foreach ($r in $roots) {
-        Get-ChildItem -Path $r -Recurse -Filter *.ps1 -File -ErrorAction SilentlyContinue |
+        Get-FmsFileDoChildItem -Path $r -Recurse -Filter *.ps1 -File -ErrorAction SilentlyContinue |
             Where-Object { $_.FullName -notmatch '\\node_modules\\' }
     }
     $files | Sort-Object FullName -Unique
@@ -177,7 +179,7 @@ function Resolve-SignatureSource {
     if ($env:SZA_HARNESS_ROOT) { $candidates += $env:SZA_HARNESS_ROOT }
     $cache = Join-Path $env:USERPROFILE '.claude\plugins\cache\sza-unified-rules\sza'
     if (Test-Path -LiteralPath $cache) {
-        $candidates += @(Get-ChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
+        $candidates += @(Get-FmsFileDoChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
             ForEach-Object {
                 $v = $null
                 [void][version]::TryParse($_.Name, [ref]$v)

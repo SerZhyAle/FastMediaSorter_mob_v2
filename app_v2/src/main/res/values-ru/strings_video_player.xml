@@ -11,7 +11,7 @@
     <string name="playback_control_no_subtitles">Субтитры недоступны</string>
     <string name="playback_control_speed_value">Скорость: %1$.2fx</string>
     <string name="playback_control_tab_audio">Аудиодорожка</string>
-    <string name="playback_control_tab_brightness">Свет</string>
+    <string name="playback_control_tab_brightness">Яркость</string>
     <string name="playback_control_tab_hue">Оттенок</string>
     <string name="playback_control_tab_speed">Скорость</string>
     <string name="playback_control_tab_subtitles">Субтит.</string>
@@ -88,7 +88,7 @@
     <string name="playback_control_no_balance">Моно-звук - каналов для баланса нет</string>
     <string name="playback_control_balance_value">Баланс: %1$s</string>
     <string name="playback_control_balance_description">Баланс %1$d процентов левый, %2$d процентов правый</string>
-    <string name="player_file_grid">Сетка миниатюр</string>
+    <string name="player_file_grid">Сетка файлов</string>
     <string name="player_file_list">Список файлов</string>
     <string name="player_file_jump">Перейти к файлу</string>
     <string name="player_file_number_hint">Номер файла (1..%1$d)</string>

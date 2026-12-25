@@ -174,6 +174,10 @@ class PlayerBindingSafeViews private constructor(
         }
 
     val searchPanel: LinearLayout get() = required(R.id.searchPanel)
+    val epubReadAloudBar: View get() = required(R.id.epubReadAloudBar)
+    val tvEpubReadAloudStatus: TextView get() = required(R.id.tvEpubReadAloudStatus)
+    val btnEpubReadAloudPause: MaterialButton get() = required(R.id.btnEpubReadAloudPause)
+    val btnEpubReadAloudStop: MaterialButton get() = required(R.id.btnEpubReadAloudStop)
     val etSearchQuery: EditText get() = required(R.id.etSearchQuery)
     val tvSearchCounter: TextView get() = required(R.id.tvSearchCounter)
     val btnSearchOptions: MaterialButton get() = required(R.id.btnSearchOptions)
@@ -223,7 +227,7 @@ class PlayerBindingSafeViews private constructor(
     // PDF navigation controls (live in player_pdf_controls_overlay_content).
     val btnPdfPrevPage: ImageButton get() = required(R.id.btnPdfPrevPage)
     val btnPdfNextPage: ImageButton get() = required(R.id.btnPdfNextPage)
-    val btnPdfHome: ImageButton get() = required(R.id.btnPdfHome)
+    val btnPdfHome: View get() = required(R.id.btnPdfHome)
 
     // Portrait keeps a zero-size hidden To end button and some hosts trim it, so it is looked up on demand.
     val btnPdfEndOrNull: ImageButton? get() = root.findViewById(R.id.btnPdfEnd)
@@ -236,7 +240,7 @@ class PlayerBindingSafeViews private constructor(
     // EPUB navigation controls (live in player_epub_controls_overlay_content).
     val btnEpubPrevChapter: ImageButton get() = required(R.id.btnEpubPrevChapter)
     val btnEpubNextChapter: ImageButton get() = required(R.id.btnEpubNextChapter)
-    val btnEpubHome: ImageButton get() = required(R.id.btnEpubHome)
+    val btnEpubHome: View get() = required(R.id.btnEpubHome)
     val btnEpubToc: ImageButton get() = required(R.id.btnEpubToc)
     val btnEpubFontSizeDecrease: ImageButton get() = required(R.id.btnEpubFontSizeDecrease)
     val btnEpubFontSizeIncrease: ImageButton get() = required(R.id.btnEpubFontSizeIncrease)
@@ -327,6 +331,7 @@ class PlayerBindingSafeViews private constructor(
     val audioTouchZonesOverlay: GridLayout get() = required(R.id.audioTouchZonesOverlay)
     val firstRunHintOverlay: FrameLayout get() = required(R.id.firstRunHintOverlay)
     val tvFirstRunHintText: TextView get() = required(R.id.tvFirstRunHintText)
+    val btnDismissFirstRunHint: MaterialButton get() = required(R.id.btnDismissFirstRunHint)
 }
 
 private fun <T : View> ActivityPlayerUnifiedBinding.requiredFromRoot(@IdRes id: Int): T {
@@ -457,7 +462,7 @@ val ActivityPlayerUnifiedBinding.pdfControlsLayout: LinearLayout
 val ActivityPlayerUnifiedBinding.btnPdfPrevPage: ImageButton
     get() = requiredFromRoot(R.id.btnPdfPrevPage)
 
-val ActivityPlayerUnifiedBinding.btnPdfHome: ImageButton
+val ActivityPlayerUnifiedBinding.btnPdfHome: View
     get() = requiredFromRoot(R.id.btnPdfHome)
 
 val ActivityPlayerUnifiedBinding.btnPdfZoomOut: ImageButton
@@ -496,7 +501,7 @@ val ActivityPlayerUnifiedBinding.epubControlsLayout: LinearLayout
 val ActivityPlayerUnifiedBinding.btnEpubPrevChapter: ImageButton
     get() = requiredFromRoot(R.id.btnEpubPrevChapter)
 
-val ActivityPlayerUnifiedBinding.btnEpubHome: ImageButton
+val ActivityPlayerUnifiedBinding.btnEpubHome: View
     get() = requiredFromRoot(R.id.btnEpubHome)
 
 val ActivityPlayerUnifiedBinding.tvEpubChapterIndicator: TextView

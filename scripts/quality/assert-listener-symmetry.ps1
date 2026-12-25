@@ -41,6 +41,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
@@ -58,7 +60,7 @@ function Test-InSymmetryScope([string]$path) {
 $scanRoots = @(foreach ($m in $scopedModules) {
     $srcDir = Join-Path $repoRoot "$m/src"
     if (Test-Path $srcDir) {
-        Get-ChildItem -LiteralPath $srcDir -Directory |
+        Get-FmsFileDoChildItem -LiteralPath $srcDir -Directory |
             Where-Object { Test-InSymmetryScope ("$m/src/" + $_.Name) } |
             ForEach-Object { $_.FullName }
     }
@@ -110,12 +112,11 @@ if ($ChangedFiles) {
 }
 
 $files = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
-foreach ($root in $scanRoots) {
-    if (Test-Path $root) {
-        Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -notmatch '[\\/](build|\.gradle|\.kotlin)[\\/]' } |
-            ForEach-Object { $files.Add($_) }
-    }
+$presentRoots = @($scanRoots | Where-Object { Test-Path $_ })
+if ($presentRoots.Count -gt 0) {
+    Get-FmsFileDoChildItem -LiteralPath $presentRoots -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -notmatch '[\\/](build|\.gradle|\.kotlin)[\\/]' } |
+        ForEach-Object { $files.Add($_) }
 }
 
 $current = 0

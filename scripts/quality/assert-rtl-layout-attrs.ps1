@@ -47,6 +47,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
@@ -86,7 +88,7 @@ else {
         Write-Host 'assert-rtl-layout-attrs: COULD NOT VERIFY (see the error above)'
         exit 2
     }
-    $targets = @(Get-ChildItem -Path $scanRoot -Recurse -Filter '*.xml' -File |
+    $targets = @(Get-FmsFileDoChildItem -Path $scanRoot -Recurse -Filter '*.xml' -File |
         Where-Object { $_.DirectoryName -match '[\\/]res[\\/]layout' })
 }
 

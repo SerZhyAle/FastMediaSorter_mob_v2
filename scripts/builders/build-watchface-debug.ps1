@@ -106,7 +106,7 @@ Write-Host "versionName=$versionName" -ForegroundColor Green
 Write-Host "versionCode=$versionCode" -ForegroundColor Green
 
 # Verify res/raw/watchface.xml packaged in the APK
-$entries = @(Get-FileDoZipEntries -Archive $apkPath)
+$entries = @(Get-FmsFileDoZipEntries -Archive $apkPath)
 $hasEntry = @($entries | Where-Object { $_.Path -ceq 'res/raw/watchface.xml' }).Count -gt 0
 if (-not $hasEntry) {
     Write-Host "Error: res/raw/watchface.xml not found inside $apkPath." -ForegroundColor Red
@@ -115,12 +115,12 @@ if (-not $hasEntry) {
 
 $tmpWatchfaceXml = Join-Path $projectRoot ("temp\watchface-verify-" + [guid]::NewGuid().ToString('N').Substring(0, 8) + ".xml")
 try {
-    Expand-FileDoZipEntry -Archive $apkPath -Entry 'res/raw/watchface.xml' -Destination $tmpWatchfaceXml -Replace
+    Expand-FmsFileDoZipEntry -Archive $apkPath -Entry 'res/raw/watchface.xml' -Destination $tmpWatchfaceXml -Replace
     $apkXml = [System.IO.File]::ReadAllText($tmpWatchfaceXml)
 }
 finally {
     if (Test-Path -LiteralPath $tmpWatchfaceXml) {
-        Remove-FileDoItem -Path $tmpWatchfaceXml -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $tmpWatchfaceXml -Permanent -IgnoreErrors
     }
 }
 

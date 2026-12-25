@@ -1396,13 +1396,13 @@ function Invoke-DaAccessProbe {
         $r.FontScales = $scaleResults.ToArray()
 
         if ($restoreFailed.Count -eq 0 -and (Test-Path -LiteralPath $recordPath -PathType Leaf)) {
-            Remove-Item -LiteralPath $recordPath -Force
+            Remove-FmsFileDoItem -Path $recordPath -Permanent
         }
     }
     catch {
         $why = "cannot verify: the probe stopped: $($_.Exception.Message)"
         if ($restoreFailed.Count -gt 0) { $why += '; restore incomplete (' + ($restoreFailed -join '; ') + ')' }
-        elseif ($recordPath -and (Test-Path -LiteralPath $recordPath -PathType Leaf)) { Remove-Item -LiteralPath $recordPath -Force }
+        elseif ($recordPath -and (Test-Path -LiteralPath $recordPath -PathType Leaf)) { Remove-FmsFileDoItem -Path $recordPath -Permanent }
         return (& $finish $codes.Refused 'refused' $why)
     }
 
@@ -1442,7 +1442,7 @@ function Invoke-DaAccessRecover {
         $steps.Add("locale: $(if ($b.Ok) { 'restored' } else { $b.Reason })")
         if (-not $b.Ok) { $ok = $false }
     }
-    if ($ok) { Remove-Item -LiteralPath $Path -Force }
+    if ($ok) { Remove-FmsFileDoItem -Path $Path -Permanent }
     return [pscustomobject]@{ Ok = $ok; Reason = $(if ($ok) { 'originals restored' } else { 'restore incomplete; the record is kept' }); Steps = $steps.ToArray() }
 }
 

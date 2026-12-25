@@ -24,7 +24,7 @@
         android:layout_height="wrap_content"
         android:paddingBottom="@dimen/token_spacing_4"
         android:text="@string/remote_schedule_history_truncated"
-        android:textAppearance="?attr/textAppearanceCaption"
+        android:textAppearance="?attr/textAppearanceBodySmall"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:visibility="gone" />
 

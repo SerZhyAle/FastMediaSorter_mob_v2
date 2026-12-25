@@ -8,4 +8,8 @@
     <plurals name="delete_n_files_confirm_plural"><item quantity="one">%1$d টি ফাইল মুছে ফেলবেন? এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।</item><item quantity="other">%1$d টি ফাইল মুছে ফেলবেন? এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।</item></plurals>
     <plurals name="copied_n_files_plural"><item quantity="one">%1$d টি ফাইল কপি করা হয়েছে।</item><item quantity="other">%1$d টি ফাইল কপি করা হয়েছে।</item></plurals>
     <plurals name="deleted_n_files_plural"><item quantity="one">%1$d টি ফাইল মুছে ফেলা হয়েছে।</item><item quantity="other">%1$d টি ফাইল মুছে ফেলা হয়েছে।</item></plurals>
+    <plurals name="msg_copy_success_count_plural">
+        <item quantity="one">%2$s-এ %1$d-টি ফাইল কপি করা হয়েছে।</item>
+        <item quantity="other">%2$s-এ %1$d-টি ফাইল কপি করা হয়েছে।</item>
+    </plurals>
 </resources>

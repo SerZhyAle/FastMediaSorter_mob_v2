@@ -113,4 +113,22 @@ class TouristTileLayoutResolverTest {
         )
         assertNull(TouristTileLayoutResolver.activePresetOrNull(config, expandedOffered))
     }
+
+    @Test
+    fun `all weather tiles are grouped contiguously right after sun time`() {
+        val weatherGroup = listOf(
+            TouristTileType.WEATHER,
+            TouristTileType.FEELS_LIKE,
+            TouristTileType.DEW_POINT,
+            TouristTileType.HUMIDITY,
+            TouristTileType.WIND,
+            TouristTileType.PRECIPITATION_PROBABILITY,
+            TouristTileType.UV_INDEX,
+            TouristTileType.CLOUD_COVER,
+            TouristTileType.VISIBILITY,
+        )
+        val entries = TouristTileType.entries
+        val startIndex = entries.indexOf(TouristTileType.SUN_TIME) + 1
+        assertEquals(weatherGroup, entries.subList(startIndex, startIndex + weatherGroup.size))
+    }
 }

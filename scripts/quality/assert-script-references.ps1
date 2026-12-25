@@ -148,6 +148,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/script-reference-resolution.ps1')
 . (Join-Path $PSScriptRoot 'lib/nested-worktrees.ps1')
 . (Join-Path $PSScriptRoot 'lib/absent-input.ps1')
@@ -229,17 +231,8 @@ function Get-Relative {
 # object store, and descending into them costs more than the rest of the repository together.
 function Get-KnownScriptPaths {
     $paths = New-Object System.Collections.Generic.List[string]
-    $stack = New-Object System.Collections.Generic.Stack[string]
-    $stack.Push($RepoRoot)
-    while ($stack.Count -gt 0) {
-        $dir = $stack.Pop()
-        foreach ($sub in [IO.Directory]::EnumerateDirectories($dir)) {
-            if ($knownScriptExclusions -contains (Split-Path $sub -Leaf)) { continue }
-            $stack.Push($sub)
-        }
-        foreach ($f in [IO.Directory]::EnumerateFiles($dir, '*.ps1')) {
-            $paths.Add((Get-Relative $f).Replace('\', '/'))
-        }
+    foreach ($f in (Get-FmsFileDoFilePath -Path $RepoRoot -Filter '*.ps1' -ExcludeDir $knownScriptExclusions)) {
+        $paths.Add((Get-Relative $f).Replace('\', '/'))
     }
     return $paths
 }
@@ -266,7 +259,7 @@ foreach ($root in $scriptRoots) {
         Write-Host "assert-script-references: COULD NOT VERIFY - script root missing: $root" -ForegroundColor Yellow
         exit 2
     }
-    foreach ($f in Get-ChildItem -LiteralPath $full -Recurse -File -Filter *.ps1) {
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File -Filter *.ps1) {
         $rel = Get-Relative $f.FullName
         if (Test-Excluded $rel) { continue }
         $scriptPaths.Add($rel.Replace('\', '/'))
@@ -332,7 +325,7 @@ if ($Memory) {
         exit 2
     }
     $knownScripts = Get-KnownScriptNames -Paths $knownScriptPaths
-    $memoryFiles = @(Get-ChildItem -LiteralPath $memoryRoot -Recurse -File -Filter *.md | ForEach-Object { $_.FullName })
+    $memoryFiles = @(Get-FmsFileDoChildItem -LiteralPath $memoryRoot -Recurse -File -Filter *.md | ForEach-Object { $_.FullName })
     $unresolved = New-Object System.Collections.Generic.List[string]
     foreach ($finding in (Find-UnresolvedTokens -Files $memoryFiles -Known $knownScripts)) {
         $unresolved.Add(("{0}: {1}" -f $finding.File, $finding.Token))
@@ -361,7 +354,7 @@ if ($Docs) {
     foreach ($root in $docRoots) {
         $full = Join-Path $RepoRoot ($root -replace '/', [IO.Path]::DirectorySeparatorChar)
         if (-not (Test-Path -LiteralPath $full)) { continue }
-        foreach ($f in Get-ChildItem -LiteralPath $full -Recurse -File) {
+        foreach ($f in Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File) {
             if ($docExtensions -notcontains $f.Extension.ToLowerInvariant()) { continue }
             $rel = (Get-Relative $f.FullName).Replace('\', '/')
             if (Test-Excluded $rel) { continue }
@@ -468,7 +461,7 @@ function Get-CorpusFiles {
     foreach ($root in $Roots) {
         $full = Join-Path $RepoRoot ($root -replace '/', [IO.Path]::DirectorySeparatorChar)
         if (-not (Test-Path -LiteralPath $full)) { continue }
-        foreach ($f in Get-ChildItem -LiteralPath $full -Recurse -File) {
+        foreach ($f in Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File) {
             if ($corpusExtensions -notcontains $f.Extension.ToLowerInvariant()) { continue }
             $rel = (Get-Relative $f.FullName).Replace('\', '/')
             if (Test-Excluded $rel) { continue }

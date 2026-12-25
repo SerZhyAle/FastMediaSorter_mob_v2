@@ -14,6 +14,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-page-style.ps1')).Path
 $passed = 0
 $failed = 0
@@ -156,7 +158,7 @@ try {
     Invoke-Case 'an expired exception fails' $f 1 'expired on 2026-09-01'
 
     $f = New-Fixture ''
-    Copy-Item -LiteralPath (Join-Path $f.Catalog 'product-web-pages/reference/sza-kit.css') -Destination (Join-Path $f.Site 'sza-kit.css')
+    Copy-FmsFileDoItem -Source (Join-Path $f.Catalog 'product-web-pages/reference/sza-kit.css') -Destination (Join-Path $f.Site 'sza-kit.css') -Replace -Permanent
     foreach ($name in $pageNames) {
         Set-Page $f $name ($cleanPage -replace '<link rel="stylesheet" href="styles.css">', "<link rel=`"stylesheet`" href=`"sza-kit.css`">`n    <link rel=`"stylesheet`" href=`"styles.css`">")
     }
@@ -225,11 +227,11 @@ try {
     Invoke-Case 'no catalog cannot verify' $f 2 'COULD NOT VERIFY' -CatalogOverride (Join-Path $f.Site 'no-such-catalog')
 
     $f = New-Fixture
-    Remove-Item -LiteralPath (Join-Path $f.Site 'index-uk.html')
+    Remove-FmsFileDoItem -Path (Join-Path $f.Site 'index-uk.html') -Permanent
     Invoke-Case 'a missing page cannot verify' $f 2 'page not found: index-uk.html'
 }
 finally {
-    foreach ($dir in $fixtures) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-page-style tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

@@ -11,8 +11,11 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.inspector.MetadataRetriever
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
@@ -30,12 +33,16 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
@@ -93,6 +100,7 @@ class Media3ClipTrimmer @Inject constructor(
                     videoMimeType = parsed.videoMime,
                     audioMimeType = parsed.audioMime,
                     outputExtension = extension,
+                    hasSubtitleTracks = mediaKind == ClipMediaKind.VIDEO && hasSubtitleTracks(localFile),
                 )
             )
         } catch (e: IOException) {
@@ -110,6 +118,24 @@ class Media3ClipTrimmer @Inject constructor(
         } finally {
             extractor.release()
         }
+    }
+
+    // Asked through Media3 because the platform MediaExtractor does not list container subtitle
+    // tracks on every API level, and a missed track means a silent loss in the export.
+    private suspend fun hasSubtitleTracks(localFile: File): Boolean = try {
+        MetadataRetriever.Builder(context, MediaItem.fromUri(Uri.fromFile(localFile))).build().use { retriever ->
+            val future = retriever.retrieveTrackGroups()
+            val groups = runInterruptible { future.get(TRACK_PROBE_TIMEOUT_SEC, TimeUnit.SECONDS) }
+            (0 until groups.length).any { index ->
+                MimeTypes.getTrackType(groups[index].getFormat(0).sampleMimeType) == C.TRACK_TYPE_TEXT
+            }
+        }
+    } catch (e: ExecutionException) {
+        Timber.w(e, "Media3ClipTrimmer: subtitle track probe failed")
+        false
+    } catch (e: TimeoutException) {
+        Timber.w(e, "Media3ClipTrimmer: subtitle track probe timed out")
+        false
     }
 
     override fun decideMode(
@@ -577,6 +603,7 @@ class Media3ClipTrimmer @Inject constructor(
         const val MAX_KEYFRAME_SAMPLES = 256
         const val DEFAULT_BUFFER_SIZE_BYTES = 1024 * 1024
         const val PROGRESS_POLL_MS = 150L
+        const val TRACK_PROBE_TIMEOUT_SEC = 5L
         const val PERCENT_SCALE = 100L
         const val PERCENT_NEAR_DONE = 99
         const val MIN_BAR_HEIGHT = 0.15f

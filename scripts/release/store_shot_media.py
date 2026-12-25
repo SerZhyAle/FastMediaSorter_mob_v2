@@ -42,6 +42,9 @@ import zipfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'utils'))
+from filedo_cli import delete_folder  # noqa: E402
+
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, '..', '..'))
 DEFAULT_OUT = os.path.join(REPO_ROOT, 'temp', 'store-shot-media')
@@ -420,8 +423,8 @@ def main():
     out_root = DEFAULT_OUT
     if '--out' in sys.argv:
         out_root = sys.argv[sys.argv.index('--out') + 1]
-    if '--clean' in sys.argv and os.path.isdir(out_root):
-        shutil.rmtree(out_root)
+    if '--clean' in sys.argv:
+        delete_folder(out_root)
 
     ffmpeg = resolve_ffmpeg()
     print(f"ffmpeg: {ffmpeg}")
@@ -436,7 +439,11 @@ def main():
     written += write_music(os.path.join(out_root, 'Music'), work_dir, ffmpeg, rng)
     written += write_books(os.path.join(out_root, 'Books'))
 
-    shutil.rmtree(work_dir, ignore_errors=True)
+    try:
+        delete_folder(work_dir)
+    except OSError:
+        # A held scratch file does not spoil the media already written.
+        pass
 
     for path in written:
         print(f"  {os.path.relpath(path, out_root)} ({os.path.getsize(path)} bytes)")

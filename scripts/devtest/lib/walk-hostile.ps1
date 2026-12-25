@@ -16,11 +16,13 @@
       7 - a device command failed.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 function New-WalkHostileCorpus {
     param([string]$OutDir, [string]$Generator, [AllowNull()][string]$Ffmpeg)
     $python = Get-Command python -ErrorAction SilentlyContinue
     if (-not $python) { Stop-Walk 2 'python not found - begin -Hostile needs Python with Pillow' }
-    if (Test-Path -LiteralPath $OutDir) { Remove-Item -LiteralPath $OutDir -Recurse -Force }
+    if (Test-Path -LiteralPath $OutDir) { Remove-FmsFileDoItem -Path $OutDir -Permanent }
     $genArgs = @($Generator, '--out', $OutDir)
     if ($Ffmpeg) { $genArgs += @('--ffmpeg', $Ffmpeg) }
     $out = & $python.Source @genArgs 2>&1

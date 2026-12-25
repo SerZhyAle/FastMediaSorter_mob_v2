@@ -59,6 +59,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $srcRoot = Join-Path $root 'app_v2/src'
 $exceptionsPath = Join-Path $PSScriptRoot 'orientation-layout-pairing-exceptions.txt'
@@ -109,15 +111,15 @@ if (Test-Path -LiteralPath $exceptionsPath) {
 
 # --- Index every landscape layout base name across all resource trees. -----------------
 $landscapeLayouts = @{}
-$layoutDirs = Get-ChildItem -Path $srcRoot -Recurse -Directory -Filter 'layout-land' -ErrorAction SilentlyContinue
+$layoutDirs = Get-FmsFileDoChildItem -Path $srcRoot -Recurse -Directory -Filter 'layout-land' -ErrorAction SilentlyContinue
 foreach ($dir in $layoutDirs) {
-    foreach ($file in (Get-ChildItem -Path $dir.FullName -Filter '*.xml' -File -ErrorAction SilentlyContinue)) {
+    foreach ($file in (Get-FmsFileDoChildItem -Path $dir.FullName -Filter '*.xml' -File -ErrorAction SilentlyContinue)) {
         $landscapeLayouts[$file.BaseName] = $true
     }
 }
 
 # --- Walk every manifest and correlate each <activity> against the landscape set. ------
-$manifests = @(Get-ChildItem -Path $srcRoot -Recurse -Filter 'AndroidManifest.xml' -File -ErrorAction SilentlyContinue)
+$manifests = @(Get-FmsFileDoChildItem -Path $srcRoot -Recurse -Filter 'AndroidManifest.xml' -File -ErrorAction SilentlyContinue)
 if ($manifests.Count -eq 0) {
     Write-Error "assert-orientation-layout-pairing: no AndroidManifest.xml found under $srcRoot" -ErrorAction Continue
     Write-Host "assert-orientation-layout-pairing: COULD NOT VERIFY (no AndroidManifest.xml found under $srcRoot)"

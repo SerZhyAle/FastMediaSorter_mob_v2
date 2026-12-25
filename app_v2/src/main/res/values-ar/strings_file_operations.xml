@@ -158,4 +158,13 @@
     <string name="addresource_connection_auth_failed">لم يقبل الخادم تسجيل الدخول. تحقق من اسم المستخدم وكلمة المرور أو المفتاح.</string>
     <string name="addresource_connection_unreachable">تعذّر الوصول إلى الخادم. تحقق من العنوان والمنفذ ومن أن الخادم يعمل.</string>
     <string name="addresource_connection_host_not_found">لم يُعثر على اسم الخادم. تحقق من كتابة العنوان.</string>
+    <string name="file_info_type_image">صورة</string>
+    <string name="file_info_type_video">فيديو</string>
+    <string name="file_info_type_audio">صوت</string>
+    <string name="file_info_type_text">نص</string>
+    <string name="file_info_type_archive">أرشيف</string>
+    <string name="file_info_type_disk_image">صورة قرص</string>
+    <string name="file_info_type_binary">ملف آخر</string>
+    <string name="file_info_type_office">مستند مكتبي</string>
+    <string name="file_info_type_program">برنامج</string>
 </resources>

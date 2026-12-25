@@ -19,6 +19,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:pass = 0
 $script:fail = 0
 
@@ -149,13 +151,13 @@ try {
     }
 
     Test-Case 'no stamp at all cannot be verified' {
-        Remove-Item -LiteralPath $stampPath -Force
+        Remove-FmsFileDoItem -Path $stampPath -Permanent
         $r = Invoke-Subject @()
         Assert-Equal 2 $r.ExitCode "no-stamp verdict - output: $($r.Output)"
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixtureRoot -Permanent -IgnoreErrors
 }
 
 Write-Host "restamp-canon.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

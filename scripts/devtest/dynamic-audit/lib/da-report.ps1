@@ -17,6 +17,8 @@
     ticket scratch root; what leaves it is a per-run aggregate of counts, verdicts and distributions.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 function Get-DaSecretPatterns {
     <#
     .SYNOPSIS
@@ -118,7 +120,7 @@ function Get-DaRunRecords {
     #>
     param([Parameter(Mandatory)][string]$RunsRoot)
     if (-not (Test-Path -LiteralPath $RunsRoot)) { return @() }
-    $out = foreach ($d in (Get-ChildItem -LiteralPath $RunsRoot -Directory | Sort-Object Name -Descending)) {
+    $out = foreach ($d in (Get-FmsFileDoChildItem -LiteralPath $RunsRoot -Directory | Sort-Object Name -Descending)) {
         $scene = Read-DaJson -Path (Join-Path $d.FullName 'scene.json')
         if (-not $scene -or [string]$scene.kind -ne 'scene') { continue }
         $analysis = Read-DaJson -Path (Join-Path $d.FullName 'analysis.json')

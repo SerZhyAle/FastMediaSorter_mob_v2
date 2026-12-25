@@ -8,4 +8,9 @@
     <plurals name="delete_n_files_confirm_plural"><item quantity="one">¿Eliminar %1$d archivo? Esta acción no se puede deshacer.</item><item quantity="many">¿Eliminar %1$d de archivos? Esta acción no se puede deshacer.</item><item quantity="other">¿Eliminar %1$d archivos? Esta acción no se puede deshacer.</item></plurals>
     <plurals name="copied_n_files_plural"><item quantity="one">Se copió %1$d archivo.</item><item quantity="many">Se copiaron %1$d archivos.</item><item quantity="other">Se copiaron %1$d archivos.</item></plurals>
     <plurals name="deleted_n_files_plural"><item quantity="one">Se eliminó %1$d archivo.</item><item quantity="many">Se eliminaron %1$d archivos.</item><item quantity="other">Se eliminaron %1$d archivos.</item></plurals>
+    <plurals name="msg_copy_success_count_plural">
+        <item quantity="one">Se copiaron %1$d archivos en %2$s.</item>
+        <item quantity="many">Se copiaron %1$d archivos en %2$s.</item>
+        <item quantity="other">Se copiaron %1$d archivos en %2$s.</item>
+    </plurals>
 </resources>

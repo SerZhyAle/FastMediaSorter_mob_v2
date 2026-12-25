@@ -83,6 +83,8 @@ trap {
     exit 2
 }
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 function Write-Refusal([string] $Text) { Write-Host "summarize-audit-slices: $Text" -ForegroundColor Red }
 
 . (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/utils/ticket-id-grammar.ps1')
@@ -158,7 +160,7 @@ function Get-TicketText([string] $TicketId) {
         $sb = [System.Text.StringBuilder]::new([IO.File]::ReadAllText($specFile))
         $folder = [IO.Path]::ChangeExtension($specFile, $null).TrimEnd('.')
         if (Test-Path -LiteralPath $folder -PathType Container) {
-            foreach ($md in @(Get-ChildItem -LiteralPath $folder -Recurse -File -Filter '*.md')) { [void]$sb.Append([IO.File]::ReadAllText($md.FullName)) }
+            foreach ($md in @(Get-FmsFileDoChildItem -LiteralPath $folder -Recurse -File -Filter '*.md')) { [void]$sb.Append([IO.File]::ReadAllText($md.FullName)) }
         }
         $text = $sb.ToString()
     }
@@ -261,12 +263,12 @@ $treePaths = [System.Collections.Generic.HashSet[string]]::new([System.StringCom
 foreach ($module in $modules) {
     $srcRoot = Join-Path $RepoRoot "$module/src"
     if (-not (Test-Path -LiteralPath $srcRoot -PathType Container)) { continue }
-    foreach ($set in @(Get-ChildItem -LiteralPath $srcRoot -Directory)) {
+    foreach ($set in @(Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory)) {
         if (Test-SetExcluded $set.Name) { continue }
         foreach ($langRoot in @('java', 'kotlin')) {
             $root = Join-Path $set.FullName $langRoot
             if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
-            foreach ($f in @(Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.kt')) {
+            foreach ($f in @(Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt')) {
                 $relToRoot = $f.FullName.Substring($root.Length).TrimStart('\', '/') -replace '\\', '/'
                 [void]$treePaths.Add("$module/src/$($set.Name)/$langRoot/$relToRoot")
             }

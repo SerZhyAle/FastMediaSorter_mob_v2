@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Shared device-profile picker. A rounded card (sized to its content and centred by the window)
-     holding a title and a pressable tile grid. Tapping a tile selects + closes - there are no
-     confirm/cancel buttons (tap-outside / Back cancels). Column count is set at runtime. -->
+     holding a title, a pressable tile grid and a Cancel button. Tapping a tile selects + closes;
+     Cancel, tap-outside and Back close without a change. Column count is set at runtime. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -45,6 +45,7 @@
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:layout_marginTop="16dp"
             android:clipToPadding="false">
 
@@ -57,6 +58,16 @@
                 tools:itemCount="11" />
 
         </androidx.core.widget.NestedScrollView>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancel"
+            style="@style/Widget.FastMediaSorter.Button.DialogCancel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="@dimen/token_spacing_12"
+            android:focusable="true"
+            android:text="@string/cancel" />
 
     </LinearLayout>
 

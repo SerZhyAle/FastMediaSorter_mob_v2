@@ -22,6 +22,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
@@ -115,10 +117,10 @@ finally {
     foreach ($log in $created) {
         foreach ($ext in '.log', '.done', '.err') {
             $p = [System.IO.Path]::ChangeExtension($log, $ext)
-            if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
+            if (Test-Path -LiteralPath $p) { Remove-FmsFileDoItem -Path $p -Permanent -IgnoreErrors }
         }
     }
-    Remove-Item -LiteralPath (Join-Path $repoRoot 'temp/S2400/outdir-case') -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path (Join-Path $repoRoot 'temp/S2400/outdir-case') -Permanent -IgnoreErrors
 }
 
 Write-Host "start-detached.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

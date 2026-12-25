@@ -79,4 +79,8 @@
     <string name="media_exchange_portal_link">Media exchange between devices</string>
     <string name="media_exchange_portal_open">Open the media exchange portal</string>
     <string name="broadcast_portal_help">How broadcasting works between devices</string>
+    <string name="drive_app_folder_info">In Google Drive the app sees only the folders and files it created itself. Create a folder here, then copy your files into it from the app.</string>
+    <string name="drive_app_folder_create">Create app folder</string>
+    <string name="drive_app_folder_default_name">FastMediaSorter media</string>
+    <string name="drive_app_folder_notice">The app can now open only the Google Drive folders it created itself, so this folder looks empty. The app did not delete your files. To keep using Google Drive here, create an app folder and copy files into it.</string>
 </resources>

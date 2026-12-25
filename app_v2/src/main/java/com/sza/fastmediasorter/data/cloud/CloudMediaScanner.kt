@@ -151,12 +151,11 @@ class CloudMediaScanner @Inject constructor(
                         return@mapNotNull null
                     }
 
-                    val mediaType = if (MediaTypeUtils.isBrowsingJunk(cloudFile.name)) {
-                        null
-                    } else {
-                        MediaTypeUtils.getMediaTypeFromMime(cloudFile.mimeType)
-                            ?: MediaTypeUtils.getMediaTypeForAllFiles(cloudFile.name, isAllFilesMode)
-                    }
+                    val mediaType = MediaTypeUtils.getBrowsableMediaTypeForAllFiles(
+                        cloudFile.mimeType,
+                        cloudFile.name,
+                        isAllFilesMode
+                    )
 
                     if (mediaType != null && supportedTypes.contains(mediaType)) {
                         if (sizeFilter != null && !MediaTypeUtils.isFileSizeInRange(cloudFile.size, mediaType, sizeFilter)) {

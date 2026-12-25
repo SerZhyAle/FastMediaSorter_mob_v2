@@ -110,4 +110,4 @@ If the `vr` APK is launched on a regular phone without an XR runtime, it works e
 - [VR Sideloading Guide](VR_SIDELOAD.md) - how to install the VR APK on Quest without a store
 - [VR Immersive Controls](VR_CONTROLS.md) - controller bindings in the headset
 - [Features](FEATURES.md) - full feature inventory
-- [Architecture](ARCHITECTURE.md) - project architecture overview
+- [Architecture](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/ARCHITECTURE.md) - project architecture overview

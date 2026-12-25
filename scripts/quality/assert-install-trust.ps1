@@ -68,6 +68,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ($Help) {
     Get-Help $PSCommandPath
     exit 0
@@ -185,10 +187,10 @@ foreach ($surface in $decl.Surfaces) {
 $exempt = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($entry in $decl.Exempt) { [void]$exempt.Add($entry.Prefix) }
 $candidates = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
-foreach ($item in Get-ChildItem -LiteralPath $Root -Force) {
+foreach ($item in Get-FmsFileDoChildItem -LiteralPath $Root -Force) {
     if ($exempt.Contains($item.Name)) { continue }
     if ($item.PSIsContainer) {
-        foreach ($file in Get-ChildItem -LiteralPath $item.FullName -Recurse -File -Include '*.md', '*.html' -ErrorAction SilentlyContinue) {
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $item.FullName -Recurse -File -Include '*.md', '*.html' -ErrorAction SilentlyContinue) {
             if ($file.FullName -notmatch '[\\/]node_modules[\\/]') { $candidates.Add($file) }
         }
     }
@@ -213,7 +215,7 @@ foreach ($file in $candidates) {
 $manifestDir = Join-Path $Root (Split-Path -Parent (Split-Path -Parent $decl.ManifestGlob))
 $manifests = @()
 if (Test-Path -LiteralPath $manifestDir) {
-    $manifests = @(Get-ChildItem -Path (Join-Path $Root $decl.ManifestGlob) -File -ErrorAction SilentlyContinue)
+    $manifests = @(Get-FmsFileDoChildItem -Path (Join-Path $Root $decl.ManifestGlob) -File -ErrorAction SilentlyContinue)
 }
 foreach ($manifest in $manifests) {
     $text = Get-Content -LiteralPath $manifest.FullName -Raw -Encoding utf8

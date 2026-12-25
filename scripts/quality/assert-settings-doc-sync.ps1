@@ -239,7 +239,7 @@ if ($annotationsExit -ne 0) {
 
 # Stage 4 - reference freshness (re-render + diff) ------------------------------
 $tmp = Join-Path $RepoRoot 'temp/_settings_ref_gate'
-if (Test-Path $tmp) { Remove-FileDoItem -Path $tmp -Permanent }
+if (Test-Path $tmp) { Remove-FmsFileDoItem -Path $tmp -Permanent }
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 try {
     & (Join-Path $RepoRoot 'scripts/docs/render-settings-reference.ps1') -RepoRoot $RepoRoot -OutDir $tmp | Out-Null
@@ -259,7 +259,7 @@ try {
         }
     }
 } finally {
-    if (Test-Path $tmp) { Remove-FileDoItem -Path $tmp -Permanent }
+    if (Test-Path $tmp) { Remove-FmsFileDoItem -Path $tmp -Permanent }
 }
 
 # Stage 5 - HOW_TO settings-path freshness (S0558) ------------------------------

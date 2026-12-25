@@ -180,7 +180,7 @@
     <string name="setting_show_video_thumbnails_desc">फ़ाइल ब्राउज़र में वीडियो फ़ाइलों के पूर्वावलोकन फ़्रेम बनाता है</string>
     <string name="setting_skip_camera_filename_dialog">खींची गई तस्वीर और वीडियो के लिए फ़ाइल का नाम न पूछें</string>
     <string name="setting_skip_camera_filename_dialog_summary">कैप्चर के बाद बिना पूछे समय-मुहर वाला नाम इस्तेमाल करें</string>
-    <string name="setting_slideshow_background_music_desc">देखते समय एक ऑडियो सूची (छवियाँ चुनें - ऑडियो सुनें)</string>
+    <string name="setting_slideshow_background_music_desc">फ़ोटो स्लाइड शो के दौरान धीमी आवाज़ में पृष्ठभूमि संगीत चलाएँ</string>
     <string name="setting_small_controls_desc">जगह बचाने के लिए प्लेयर के निचले नियंत्रण बटन छोटे करें</string>
     <string name="setting_support_audio_desc">MP3, FLAC, AAC, OGG और अन्य ऑडियो प्रारूपों का प्लेबैक</string>
     <string name="setting_support_epub_desc">बुकमार्क और विषय-सूची के साथ EPUB पुस्तकें पढ़ता है</string>
@@ -305,4 +305,8 @@
     <string name="setting_video_recording_destination_default_camera">डिफ़ॉल्ट: अगर मौजूदा संसाधन उपलब्ध नहीं है, तो डिवाइस का कैमरा फ़ोल्डर</string>
     <string name="setting_translation_desc_without_ocr">दस्तावेज़ों और किताबों में टेक्स्ट का अनुवाद करता है। इस डिवाइस पर कैमरा अनुवादक उपलब्ध नहीं है।</string>
     <string name="settings_category_statistics_logs">आँकड़े और डीबग लॉग</string>
+    <string name="skip_videos_in_slideshow">स्लाइड शो के दौरान वीडियो छोड़ें</string>
+    <string name="setting_skip_videos_in_slideshow_desc">स्लाइड शो आगे बढ़ने पर वीडियो फ़ाइलें अपने आप छोड़ें</string>
+    <string name="settings_category_sorting_slideshow_summary">क्रम, अंतराल और स्लाइड शो संगीत</string>
+    <string name="background_audio_group_summary">ऐप छोटा करने पर भी ऑडियो चलाते रहें</string>
 </resources>

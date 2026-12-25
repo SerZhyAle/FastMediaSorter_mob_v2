@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.exchange
 
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.AttachmentPin
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeAttachResult
@@ -11,24 +12,34 @@ import com.sza.fastmediasorter.domain.model.ExchangeDirectoryRules
 import com.sza.fastmediasorter.domain.model.ExchangeDirectorySource
 import com.sza.fastmediasorter.domain.model.ExchangeDirectoryView
 import com.sza.fastmediasorter.domain.model.ExchangePinAttempt
+import com.sza.fastmediasorter.domain.model.ExchangeSealIssue
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.model.SftpRendezvousResource
 import com.sza.fastmediasorter.domain.usecase.exchange.AttachExchangeResourcesUseCase
+import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeDirectoryAdapter
+import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -95,8 +106,8 @@ class ExchangeDirectoryViewModelTest {
 
     private fun asking(vm: ExchangeDirectoryViewModel) = vm.pinPrompt.value as ExchangePinPrompt.Asking
 
-    private fun TestScope.completions(vm: ExchangeDirectoryViewModel): List<Unit> {
-        val events = mutableListOf<Unit>()
+    private fun TestScope.completions(vm: ExchangeDirectoryViewModel): List<List<Long>> {
+        val events = mutableListOf<List<Long>>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             vm.attachmentsCompleted.toList(events)
         }
@@ -108,39 +119,52 @@ class ExchangeDirectoryViewModelTest {
         val vm = viewModel(viewOf(listingOf(record("r1", "Public", protectedPin = false))))
         val events = completions(vm)
         val persisted = kotlinx.coroutines.CompletableDeferred<ExchangeAttachResult>()
-        coEvery { useCase.attach(any()) } coAnswers { persisted.await() }
+        coEvery { useCase.attach(any(), any()) } coAnswers { persisted.await() }
         vm.toggle(vm.resourceRows().single(), true)
 
         vm.attachSelected()
         vm.attachSelected()
         assertTrue(events.isEmpty())
-        persisted.complete(ExchangeAttachResult(1, 0, 0, emptyList()))
+        persisted.complete(ExchangeAttachResult(1, 0, 0, emptyList(), createdResourceIds = listOf(101L)))
 
-        assertEquals(1, events.size)
-        coVerify(exactly = 1) { useCase.attach(any()) }
+        assertEquals(listOf(listOf(101L)), events)
+        coVerify(exactly = 1) { useCase.attach(any(), true) }
     }
 
     @Test
     fun `mixed batch completes after the last protected resource succeeds`() = runTest {
-        val vm = viewModel(viewOf(listingOf(record("r1", "Public", false), record("r2", "Private"))))
+        val listing = listingOf(record("r1", "Public", false), record("r2", "Private"))
+        val vm = viewModel(viewOf(listing))
         val events = completions(vm)
-        coEvery { useCase.attach(any()) } returns
-            ExchangeAttachResult(1, 0, 0, listOf(ExchangeBinding(SERVER, "r2")))
-        coEvery { useCase.attachProtected(any(), "4711") } returns ExchangePinAttempt.ACCEPTED
+        coEvery { useCase.attach(any(), any()) } returns ExchangeAttachResult(
+            attached = 1,
+            alreadyAttached = 0,
+            failed = 0,
+            needPin = listOf(ExchangeBinding(SERVER, "r2")),
+            createdResourceIds = listOf(11L),
+        )
+        coEvery { useCase.attachProtected(any(), "4711", any()) } returns ExchangePinAttempt.ACCEPTED
+        coEvery { useCase.sync(any()) } returns viewOf(
+            listing,
+            listOf(
+                attachment("r1", AttachmentPin.NONE).copy(localId = 11L),
+                attachment("r2", AttachmentPin.SAVED).copy(localId = 22L),
+            ),
+        )
 
         vm.attachAll()
         assertTrue(events.isEmpty())
         vm.submitPin("4711")
 
         assertEquals(ExchangePinPrompt.None, vm.pinPrompt.value)
-        assertEquals(1, events.size)
+        assertEquals(listOf(listOf(11L, 22L)), events)
     }
 
     @Test
     fun `partial failure and empty result leave the wizard open`() = runTest {
         val vm = viewModel(viewOf(listingOf(record("r1", "Public", false))))
         val events = completions(vm)
-        coEvery { useCase.attach(any()) } returnsMany listOf(
+        coEvery { useCase.attach(any(), any()) } returnsMany listOf(
             ExchangeAttachResult(1, 0, 1, emptyList()),
             ExchangeAttachResult(0, 1, 0, emptyList()),
         )
@@ -166,13 +190,13 @@ class ExchangeDirectoryViewModelTest {
         val listing = listingOf(record("r1", "First"), record("r2", "Second"))
         val vm = viewModel(viewOf(listing))
         val events = completions(vm)
-        coEvery { useCase.attach(any()) } returns ExchangeAttachResult(
+        coEvery { useCase.attach(any(), any()) } returns ExchangeAttachResult(
             attached = 0,
             alreadyAttached = 0,
             failed = 0,
             needPin = listOf(ExchangeBinding(SERVER, "r1"), ExchangeBinding(SERVER, "r2")),
         )
-        coEvery { useCase.attachProtected(any(), "4711") } returns ExchangePinAttempt.ACCEPTED
+        coEvery { useCase.attachProtected(any(), "4711", any()) } returns ExchangePinAttempt.ACCEPTED
 
         vm.attachAll()
         assertEquals("First", asking(vm).resourceName)
@@ -183,16 +207,16 @@ class ExchangeDirectoryViewModelTest {
         vm.skipPin()
         assertEquals(ExchangePinPrompt.None, vm.pinPrompt.value)
         assertTrue(events.isEmpty())
-        coVerify(exactly = 1) { useCase.attachProtected(any(), any()) }
+        coVerify(exactly = 1) { useCase.attachProtected(any(), any(), true) }
     }
 
     @Test
     fun `a refused PIN keeps the prompt open in its refused phase`() = runTest {
         val vm = viewModel(viewOf(listingOf(record("r1", "Private"))))
-        coEvery { useCase.attach(any()) } returns
+        coEvery { useCase.attach(any(), any()) } returns
             ExchangeAttachResult(0, 0, 0, listOf(ExchangeBinding(SERVER, "r1")))
-        coEvery { useCase.attachProtected(any(), "0000") } returns ExchangePinAttempt.REFUSED
-        coEvery { useCase.attachProtected(any(), "4711") } returns ExchangePinAttempt.UNREACHABLE
+        coEvery { useCase.attachProtected(any(), "0000", any()) } returns ExchangePinAttempt.REFUSED
+        coEvery { useCase.attachProtected(any(), "4711", any()) } returns ExchangePinAttempt.UNREACHABLE
 
         vm.attachAll()
         vm.submitPin("0000")
@@ -206,14 +230,14 @@ class ExchangeDirectoryViewModelTest {
     @Test
     fun `an empty PIN is not presented`() = runTest {
         val vm = viewModel(viewOf(listingOf(record("r1", "Private"))))
-        coEvery { useCase.attach(any()) } returns
+        coEvery { useCase.attach(any(), any()) } returns
             ExchangeAttachResult(0, 0, 0, listOf(ExchangeBinding(SERVER, "r1")))
 
         vm.attachAll()
         vm.submitPin("")
 
         assertEquals(ExchangePinPhase.IDLE, asking(vm).phase)
-        coVerify(exactly = 0) { useCase.attachProtected(any(), any()) }
+        coVerify(exactly = 0) { useCase.attachProtected(any(), any(), any()) }
     }
 
     @Test
@@ -288,6 +312,214 @@ class ExchangeDirectoryViewModelTest {
         vm.askPin(vm.resourceRows().single())
 
         assertEquals(ExchangePinPrompt.None, vm.pinPrompt.value)
+    }
+
+    @Test
+    fun `partial batch exposes created ids for dialog dismiss cleanup`() = runTest {
+        val vm = viewModel(viewOf(listingOf(record("r1", "Public", false), record("r2", "Private"))))
+        val events = completions(vm)
+        coEvery { useCase.attach(any(), any()) } returns ExchangeAttachResult(
+            attached = 1,
+            alreadyAttached = 0,
+            failed = 1,
+            needPin = emptyList(),
+            createdResourceIds = listOf(55L),
+        )
+
+        vm.attachAll()
+
+        assertTrue(events.isEmpty())
+        assertEquals(listOf(55L), vm.consumePendingCreatedResourceIds())
+        assertTrue(vm.consumePendingCreatedResourceIds().isEmpty())
+    }
+
+    @Test
+    fun `drive-only unreachable source does not report unreachable servers`() = runTest {
+        val driveOnlyUnreachable = ExchangeDirectoryListing(
+            devices = emptyList(),
+            listedSources = emptySet(),
+            unreachableSources = setOf(ExchangeDirectorySource.DRIVE_SOURCE),
+        )
+        val vm = viewModel(viewOf(driveOnlyUnreachable))
+
+        assertEquals(0, (vm.state.value as ExchangeDirectoryState.Loaded).unreachable)
+
+        val serverAndDriveUnreachable = ExchangeDirectoryListing(
+            devices = emptyList(),
+            listedSources = emptySet(),
+            unreachableSources = setOf(SERVER, ExchangeDirectorySource.DRIVE_SOURCE),
+        )
+        val vmWithServer = viewModel(viewOf(serverAndDriveUnreachable))
+
+        assertEquals(1, (vmWithServer.state.value as ExchangeDirectoryState.Loaded).unreachable)
+    }
+
+    @Test
+    fun `online unaddressed sealed-failed resource shows waiting hint and auto-refreshes until keys arrive`() =
+        runTest {
+            Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+            val updates = MutableSharedFlow<ExchangeDirectoryView>(replay = 1)
+            every { useCase.observe() } returns updates
+            every { useCase.refresh() } just Runs
+            val vm = ExchangeDirectoryViewModel(useCase, mockk(relaxed = true)).also { it.open() }
+
+            val sealedPending = record("r1", "Photos", protectedPin = false).copy(
+                descriptor = null,
+                sealIssue = ExchangeSealIssue.SEALED_FAILED,
+                sealNotAddressed = true,
+            )
+            updates.emit(viewOf(listingOf(sealedPending)))
+
+            val waitingState = vm.state.value as ExchangeDirectoryState.Loaded
+            assertTrue(waitingState.awaitingSealRefresh)
+            assertTrue(vm.resourceRows().single().awaitingSealRefresh)
+            assertEquals(
+                R.string.exchange_directory_resource_waiting_keys,
+                ExchangeDirectoryAdapter.resourceText(vm.resourceRows().single()),
+            )
+
+            advanceTimeBy(ExchangeDirectoryViewModel.SEAL_REFRESH_INTERVAL_MS)
+            runCurrent()
+            verify(exactly = 1) { useCase.refresh() }
+
+            // Transient pending snapshot during refresh keeps existing rows visible without flicker.
+            updates.emit(viewOf(ExchangeDirectoryListing(emptyList(), emptySet(), emptySet(), pending = true)))
+            assertEquals(1, vm.resourceRows().size)
+
+            updates.emit(viewOf(listingOf(record("r1", "Photos", protectedPin = false))))
+            val resolvedState = vm.state.value as ExchangeDirectoryState.Loaded
+            assertFalse(resolvedState.awaitingSealRefresh)
+            assertTrue(resolvedState.anyAttachable)
+            assertFalse(vm.resourceRows().single().awaitingSealRefresh)
+            assertEquals(
+                R.string.exchange_devices_device_online,
+                ExchangeDirectoryAdapter.resourceText(vm.resourceRows().single()),
+            )
+
+            advanceTimeBy(ExchangeDirectoryViewModel.SEAL_REFRESH_INTERVAL_MS * 3)
+            runCurrent()
+            verify(exactly = 1) { useCase.refresh() }
+            vm.close()
+        }
+
+    @Test
+    fun `online unaddressed sealed-failed resource falls back to sealed-failed after timeout`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val updates = MutableSharedFlow<ExchangeDirectoryView>(replay = 1)
+        every { useCase.observe() } returns updates
+        every { useCase.refresh() } just Runs
+        val vm = ExchangeDirectoryViewModel(useCase, mockk(relaxed = true)).also { it.open() }
+
+        val sealedPending = record("r1", "Photos", protectedPin = false).copy(
+            descriptor = null,
+            sealIssue = ExchangeSealIssue.SEALED_FAILED,
+            sealNotAddressed = true,
+        )
+        updates.emit(viewOf(listingOf(sealedPending)))
+
+        val fullWindowMs = ExchangeDirectoryViewModel.SEAL_REFRESH_INTERVAL_MS *
+            (ExchangeDirectoryViewModel.SEAL_REFRESH_MAX_ATTEMPTS + 1)
+        advanceTimeBy(fullWindowMs)
+        runCurrent()
+
+        verify(exactly = ExchangeDirectoryViewModel.SEAL_REFRESH_MAX_ATTEMPTS) { useCase.refresh() }
+        val timedOut = vm.state.value as ExchangeDirectoryState.Loaded
+        assertFalse(timedOut.awaitingSealRefresh)
+        assertFalse(vm.resourceRows().single().awaitingSealRefresh)
+        assertEquals(
+            R.string.exchange_failure_sealed_failed,
+            ExchangeDirectoryAdapter.resourceText(vm.resourceRows().single()),
+        )
+        vm.close()
+    }
+
+    @Test
+    fun `permanent sealed-failed without not-addressed flag does not auto-refresh`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val updates = MutableSharedFlow<ExchangeDirectoryView>(replay = 1)
+        every { useCase.observe() } returns updates
+        every { useCase.refresh() } just Runs
+        val vm = ExchangeDirectoryViewModel(useCase, mockk(relaxed = true)).also { it.open() }
+
+        val broken = record("r1", "Photos", protectedPin = false).copy(
+            descriptor = null,
+            sealIssue = ExchangeSealIssue.SEALED_FAILED,
+            sealNotAddressed = false,
+        )
+        updates.emit(viewOf(listingOf(broken)))
+
+        val state = vm.state.value as ExchangeDirectoryState.Loaded
+        assertFalse(state.awaitingSealRefresh)
+        assertEquals(
+            R.string.exchange_failure_sealed_failed,
+            ExchangeDirectoryAdapter.resourceText(vm.resourceRows().single()),
+        )
+
+        advanceTimeBy(ExchangeDirectoryViewModel.SEAL_REFRESH_INTERVAL_MS * 2)
+        runCurrent()
+        verify(exactly = 0) { useCase.refresh() }
+        vm.close()
+    }
+
+    @Test
+    fun `closing the dialog cancels pending sealed refresh`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val updates = MutableSharedFlow<ExchangeDirectoryView>(replay = 1)
+        every { useCase.observe() } returns updates
+        every { useCase.refresh() } just Runs
+        val vm = ExchangeDirectoryViewModel(useCase, mockk(relaxed = true)).also { it.open() }
+
+        val sealedPending = record("r1", "Photos", protectedPin = false).copy(
+            descriptor = null,
+            sealIssue = ExchangeSealIssue.SEALED_FAILED,
+            sealNotAddressed = true,
+        )
+        updates.emit(viewOf(listingOf(sealedPending)))
+        vm.close()
+
+        advanceTimeBy(ExchangeDirectoryViewModel.SEAL_REFRESH_INTERVAL_MS * 3)
+        runCurrent()
+        verify(exactly = 0) { useCase.refresh() }
+    }
+
+    @Test
+    fun `includeSubfolders toggle defaults true and forwards false to attach and attachProtected`() = runTest {
+        val listing = listingOf(record("r1", "Public", false), record("r2", "Private", true))
+        val vm = viewModel(viewOf(listing))
+        assertTrue(vm.includeSubfolders.value)
+
+        coEvery { useCase.attach(any(), false) } returns ExchangeAttachResult(
+            attached = 1,
+            alreadyAttached = 0,
+            failed = 0,
+            needPin = listOf(ExchangeBinding(SERVER, "r2")),
+        )
+        coEvery { useCase.attachProtected(any(), "4711", false) } returns ExchangePinAttempt.ACCEPTED
+
+        vm.setIncludeSubfolders(false)
+        assertFalse(vm.includeSubfolders.value)
+        vm.attachAll()
+        vm.submitPin("4711")
+
+        coVerify(exactly = 1) { useCase.attach(any(), false) }
+        coVerify(exactly = 1) { useCase.attachProtected(any(), "4711", false) }
+    }
+
+    @Test
+    fun `single non-drive source omits header and duplicate folder names show path hint`() = runTest {
+        val listing = listingOf(
+            record("r1", "photos", false).copy(root = "/photos"),
+            record("r2", "PHOTO", false).copy(root = "/PHOTO"),
+            record("r3", "Music", false).copy(root = "/Music"),
+        )
+        val vm = viewModel(viewOf(listing))
+        val rows = (vm.state.value as ExchangeDirectoryState.Loaded).rows
+
+        assertTrue(rows.filterIsInstance<ExchangeDirectoryRow.SourceHeader>().isEmpty())
+        val resources = rows.filterIsInstance<ExchangeDirectoryRow.Resource>().associateBy { it.item.record.resourceId }
+        assertEquals("/photos", resources["r1"]?.disambiguationHint)
+        assertEquals("/PHOTO", resources["r2"]?.disambiguationHint)
+        assertEquals(null, resources["r3"]?.disambiguationHint)
     }
 
     private companion object {

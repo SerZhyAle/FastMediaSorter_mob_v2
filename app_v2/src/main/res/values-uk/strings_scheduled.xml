@@ -36,8 +36,8 @@
     <string name="scheduled_ops_enabled">Операцію увімкнено</string>
     <string name="scheduled_ops_error_source_required">Оберіть джерело</string>
     <string name="scheduled_ops_error_target_required">Оберіть призначення</string>
-    <string name="scheduled_ops_every_hours">Кожних годин</string>
-    <string name="scheduled_ops_every_minutes">Кожних хвилин</string>
+    <string name="scheduled_ops_hours_hint">Години</string>
+    <string name="scheduled_ops_minutes_hint">Хвилини</string>
     <string name="scheduled_ops_filter_all_files">Усі файли (включаючи немедіафайли)</string>
     <string name="scheduled_ops_filter_audio">Аудіо</string>
     <string name="scheduled_ops_filter_documents">Документи (PDF, EPUB, текст, Office)</string>
@@ -58,9 +58,8 @@
     <string name="scheduled_ops_operation">Операція</string>
     <string name="scheduled_ops_overwrite">Перезаписувати існуючі файли</string>
     <string name="scheduled_ops_readonly_source">Ресурс тільки для читання</string>
-    <string name="scheduled_ops_save">Зберегти в список операцій</string>
     <string name="scheduled_ops_schedule_accuracy_hint">Точність запуску залежить від налаштувань енергозбереження</string>
-    <string name="scheduled_ops_section_title">Заплановані операції за розкладом</string>
+    <string name="scheduled_ops_section_title">Заплановані операції</string>
     <string name="scheduled_ops_silent_mode">Не показувати сповіщення</string>
     <string name="scheduled_ops_source">Джерело</string>
     <string name="scheduled_ops_starting_from">Починаючи з</string>
@@ -76,7 +75,7 @@
     <string name="scheduled_ops_toggle_hint">Копіювання, переміщення, видалення у фоні</string>
     <string name="scheduled_ops_notif_permission_title">Запланованій операції потрібен дозвіл</string>
     <string name="scheduled_ops_notif_permission_text">Надайте доступ до всіх файлів, щоб фонове переміщення/видалення могло видаляти оригінали.</string>
-    <string name="scheduled_ops_screen_title">Операції над файлами за розкладом</string>
+    <string name="scheduled_ops_screen_title">Операції за розкладом</string>
     <string name="scheduled_ops_action_run_all">Запустити всі зараз</string>
     <string name="scheduled_ops_action_pause_all">Пауза всіх</string>
     <string name="scheduled_ops_action_resume_all">Відновити всі</string>
@@ -197,4 +196,5 @@
     <string name="remote_schedule_outcome_cancelled">Скасовано</string>
     <string name="remote_schedule_outcome_none">Ще не запускалося</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (файлів: %4$d, помилок: %5$d)</string>
+    <string name="scheduled_ops_repeat_every">Повторювати кожні</string>
 </resources>

@@ -49,6 +49,15 @@ internal data class RemoteControlController(
     val key: RemoteControllerKey get() = RemoteControllerKey(device.deviceId, transport)
 }
 
+/** Whether this device has an account that C1 can speak of (WINDOW.md section 4 C1, "No account"). */
+internal enum class ControllerAccount {
+    IN_USE,
+    NONE,
+
+    /** No account, in a build that also has the Google Drive carrier. */
+    NONE_WITH_CHANNEL,
+}
+
 internal data class ExternalControlDirectory(
     val devices: List<SftpRendezvousDevice> = emptyList(),
     val controllers: List<RemoteControlController> = devices.map {
@@ -65,6 +74,7 @@ internal data class ExternalControlDirectory(
     val driveChecked: Boolean = true,
     val driveComplete: Boolean = false,
     val driveChangedKeys: Set<String> = emptySet(),
+    val controllerAccount: ControllerAccount = ControllerAccount.IN_USE,
 )
 
 internal class ExternalControlDirectoryManager @Inject constructor(
@@ -181,10 +191,31 @@ internal class ExternalControlDirectoryManager @Inject constructor(
 
     /** The controller's view (C1): the server directory plus the devices only a Drive device record reaches. */
     fun observeTargets(): Flow<ExternalControlDirectory> =
-        combine(observe(), accounts.entries, driveTargets()) { server, held, drive ->
+        combine(observe(), accounts.entries, driveTargets(), driveSignedIn()) { server, held, drive, signedIn ->
             val ownIds = held.mapTo(HashSet(), DeviceExchangeAccountEntry::deviceId)
             withDrive(server, drive.filterNot { it.device.deviceId in ownIds })
+                .copy(controllerAccount = controllerAccount(held, signedIn))
         }
+
+    private fun driveSignedIn(): Flow<Boolean> =
+        combine(driveQueue.pollState, googleIdentity.state) { poll, identity ->
+            capabilities.isCloudAvailable() &&
+                identity !is PrimaryGoogleAccountState.Unbound &&
+                poll !is DrivePollState.SignInRequired &&
+                poll !is DrivePollState.ConsentRequired
+        }.distinctUntilChanged()
+
+    private fun controllerAccount(
+        held: List<DeviceExchangeAccountEntry>,
+        driveSignedIn: Boolean,
+    ): ControllerAccount {
+        val inUse = held.any { it.accountKind != DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST }
+        return when {
+            inUse || driveSignedIn -> ControllerAccount.IN_USE
+            capabilities.isCloudAvailable() -> ControllerAccount.NONE_WITH_CHANNEL
+            else -> ControllerAccount.NONE
+        }
+    }
 
     // The Drive records are read once per subscription; an empty start keeps the server rows from waiting on Drive.
     private fun driveTargets(): Flow<List<RemoteControlTarget>> = flow {

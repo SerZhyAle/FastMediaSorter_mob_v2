@@ -26,6 +26,8 @@ class AutoSortRulesAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val binding = ItemAutoSortRuleBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        // Collapse SettingsToggleRow's weighted text group so sibling tvRuleName keeps its width.
+        binding.switchRuleEnabled.setHugsTextContent(true)
         return ViewHolder(binding)
     }
 

@@ -21,6 +21,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-site-origins.ps1')).Path
 $passed = 0
 $failed = 0
@@ -143,7 +145,7 @@ try {
     } 1 '[PRIVACY] docs/PRIVACY.md: does not name badges.example.com'
 
     Invoke-Case 'missing privacy page fails' {
-        param($r) Remove-Item -LiteralPath (Join-Path $r 'docs/PRIVACY.md')
+        param($r) Remove-FmsFileDoItem -Path (Join-Path $r 'docs/PRIVACY.md') -Permanent
     } 1 '[PRIVACY] docs/PRIVACY.md is missing'
 
     Invoke-Case 'advertisement on a trust page fails' {
@@ -216,11 +218,11 @@ try {
     } 2 'COULD NOT VERIFY'
 
     Invoke-Case 'missing _config.yml cannot verify' {
-        param($r) Remove-Item -LiteralPath (Join-Path $r '_config.yml')
+        param($r) Remove-FmsFileDoItem -Path (Join-Path $r '_config.yml') -Permanent
     } 2 'COULD NOT VERIFY'
 }
 finally {
-    foreach ($f in $fixtures) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-site-origins tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

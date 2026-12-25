@@ -86,6 +86,6 @@ if (-not $line) {
 }
 $src  = ($line -replace '^SHOT ', '').Trim()
 $dest = Join-Path $outDir "$Slot.png"
-Move-FileDoItem -Source $src -Destination $dest -Replace -Permanent
+Move-FmsFileDoItem -Source $src -Destination $dest -Replace -Permanent
 
 Write-Host "CAPTURED $Slot -> $dest"

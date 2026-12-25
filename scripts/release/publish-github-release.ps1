@@ -14,7 +14,7 @@
 
     The script:
       - Reads versionName from the built artifacts' AGP output-metadata.json (S1873)
-      - Resolves each spectrum release APK (standard, vr, lite, photos, legacy,
+      - Resolves each spectrum release APK (standard, vr, lite, photos,
         noLegal, wear) through scripts/utils/find-build-artifact.ps1, which refuses
         to guess rather than picking the newest file (S1972)
       - Stages each in a temp dir as FastMediaSorter-<flavor>-<version>.apk
@@ -46,7 +46,8 @@
 
 .PARAMETER Flavors
     Subset of the spectrum to publish. Accepts any of:
-      standard, lite, photos, legacy, vr, wear, noLegal
+      standard, lite, photos, vr, wear, noLegal
+    (legacy ships only through Google Play and is refused by name)
     plus the alias 'all' (== 'full' == 'spectrum'). Case-insensitive,
     order-independent, de-duplicated. Omitted / empty => the full spectrum
     (backward-compatible default). Must match the flavors actually built by
@@ -101,7 +102,6 @@ $spectrum = [ordered]@{
     vr       = "app_v2/build/outputs/apk/vr/release"
     lite     = "app_v2/build/outputs/apk/lite/release"
     photos   = "app_v2/build/outputs/apk/photos/release"
-    legacy   = "app_v2/build/outputs/apk/legacy/release"
     noLegal  = "app_v2/build/outputs/apk/noLegal/release"
     # S2090: the watch has its own flavor dimension now. The published asset is the store variant, the
     # same one the Play track gets - the sideload watch variant is built on request and is not part of
@@ -122,6 +122,9 @@ if ($Flavors -and $Flavors.Count -gt 0) {
         if ($t -in @('all', 'full', 'spectrum')) { $picked = @($spectrum.Keys); break }
         $key = @($spectrum.Keys) | Where-Object { $_ -ieq $t }
         if (-not $key) {
+            if ($t -ieq 'legacy') {
+                throw "legacy has no APK to publish: it ships as the second phone bundle of the Google Play listing, built by 'a.ps1 r' beside standard."
+            }
             throw "Unknown flavor '$t'. Valid: $(@($spectrum.Keys) -join ', '), or 'all'."
         }
         $picked += $key
@@ -187,7 +190,7 @@ Write-Host "Version: $version (from $($reference.MetadataPath))" -ForegroundColo
 # ----------------------------------------------------------------------
 $stagingDir = Join-Path $repoRoot "temp/release/$version"
 if (Test-Path -LiteralPath $stagingDir) {
-    Remove-FileDoItem -Path $stagingDir -Permanent
+    Remove-FmsFileDoItem -Path $stagingDir -Permanent
 }
 $null = New-Item -ItemType Directory -Path $stagingDir -Force
 
@@ -221,7 +224,7 @@ foreach ($flavor in $spectrum.Keys) {
     }
 
     $staged = Join-Path $stagingDir ("FastMediaSorter-$flavor-$version.apk")
-    Copy-FileDoItem -Source $apk.FullName -Destination $staged -Replace -Permanent
+    Copy-FmsFileDoItem -Source $apk.FullName -Destination $staged -Replace -Permanent
     $stagedAssets += $staged
     Write-Host ("  {0,-9} {1} -> {2}" -f $flavor, $apk.Name, [System.IO.Path]::GetFileName($staged)) -ForegroundColor DarkGray
 }
@@ -241,7 +244,7 @@ function Resolve-Apksigner {
     if (-not (Test-Path -LiteralPath $sdkRoot)) { return $null }
     $btDir = Join-Path $sdkRoot "build-tools"
     if (-not (Test-Path -LiteralPath $btDir)) { return $null }
-    $latest = Get-ChildItem -LiteralPath $btDir -Directory |
+    $latest = Get-FmsFileDoChildItem -LiteralPath $btDir -Directory |
         Sort-Object Name -Descending |
         Select-Object -First 1
     if (-not $latest) { return $null }

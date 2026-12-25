@@ -51,6 +51,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/house-text-style.ps1')
 
 # The pattern is data owned by the house-style library (S1544). Re-declaring it here is how the
@@ -133,7 +135,7 @@ else {
         Write-Host "assert-doc-house-style: COULD NOT VERIFY - docs directory missing: $docsRoot" -ForegroundColor Yellow
         exit 2
     }
-    foreach ($f in (Get-ChildItem -LiteralPath $docsRoot -Recurse -File -Filter *.md)) { $judged.Add($f.FullName) }
+    foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $docsRoot -Recurse -File -Filter *.md)) { $judged.Add($f.FullName) }
 }
 
 $all = New-Object System.Collections.Generic.List[object]

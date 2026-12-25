@@ -10,6 +10,8 @@ param (
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Resolve-Path "$PSScriptRoot/../.."
 $contentRoot = Join-Path $repoRoot $ContentDir
 $snippetRoot = Join-Path $repoRoot $SnippetDir
@@ -44,7 +46,7 @@ if (Test-Path $manifestPath) {
 
 # 3. Validate Markdown Recipes
 if (Test-Path $contentRoot) {
-    $recipes = Get-ChildItem -Path $contentRoot -Filter *.md
+    $recipes = Get-FmsFileDoChildItem -Path $contentRoot -Filter *.md -File
     Write-Host "Scanned $($recipes.Count) external Markdown recipe file(s)." -ForegroundColor Green
 
     if ($recipes.Count -eq 0) {
@@ -107,7 +109,7 @@ if (Test-Path $generatorScript) {
 # block scalar (|) takes \" literally, so the published text would show the backslash (S3503).
 $docsRoot = Join-Path $repoRoot 'documentation'
 if (Test-Path $docsRoot) {
-    foreach ($hit in (Get-ChildItem -Path $docsRoot -Filter *.html -Recurse | Select-String -Pattern '\"' -SimpleMatch)) {
+    foreach ($hit in (Get-FmsFileDoChildItem -Path $docsRoot -Filter *.html -Recurse -File | Select-String -Pattern '\"' -SimpleMatch)) {
         $rel = [IO.Path]::GetRelativePath($repoRoot, $hit.Path)
         $errors.Add("Escaped quote \"" reached $($rel):$($hit.LineNumber) - fix the recipe source (a block scalar takes it literally).")
     }

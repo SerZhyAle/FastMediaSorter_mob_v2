@@ -75,7 +75,7 @@ function Stop-NoCatalog([string] $message) {
 }
 
 function Get-Sha256([string] $path) {
-    return Get-FileDoSha256 -Path $path
+    return Get-FmsFileDoSha256 -Path $path
 }
 
 if (-not (Test-Path -LiteralPath $recordPath)) { Deny "cannot run - $recordPath missing." }
@@ -101,8 +101,8 @@ if (-not (Test-Path -LiteralPath $catalogDir)) {
     Stop-NoCatalog "the FDSEC-FORMAT vectors are not readable at '$catalogDir'"
 }
 
-$vendoredMap = Get-FileDoDirSha256Map -Path $vendoredDir
-$catalogMap = Get-FileDoDirSha256Map -Path $catalogDir
+$vendoredMap = Get-FmsFileDoDirSha256Map -Path $vendoredDir
+$catalogMap = Get-FmsFileDoDirSha256Map -Path $catalogDir
 $findings = @()
 foreach ($file in $rows.Keys) {
     $expected = $rows[$file]
@@ -121,7 +121,7 @@ foreach ($file in $rows.Keys) {
         $findings += "the catalog's $file differs from its PROVENANCE.txt row - the catalog regenerated it"
     }
 }
-foreach ($published in Get-ChildItem -LiteralPath $catalogDir -File) {
+foreach ($published in Get-FmsFileDoChildItem -LiteralPath $catalogDir -File) {
     if ($published.Name -eq 'PROVENANCE.txt') { continue }
     if (-not $rows.Contains($published.Name)) {
         $findings += "the catalog publishes $($published.Name), which PROVENANCE.txt does not list"

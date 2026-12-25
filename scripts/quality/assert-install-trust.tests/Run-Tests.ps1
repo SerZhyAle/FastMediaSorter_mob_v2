@@ -16,6 +16,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-install-trust.ps1')).Path
 $passed = 0
 $failed = 0
@@ -115,7 +117,7 @@ try {
     } 1 '[SURFACE] docs/DOWNLOADS.md'
 
     Invoke-Case 'declared surface deleted fails' {
-        param($r) Remove-Item -LiteralPath (Join-Path $r 'docs/DOWNLOADS.md')
+        param($r) Remove-FmsFileDoItem -Path (Join-Path $r 'docs/DOWNLOADS.md') -Permanent
     } 1 '[SURFACE] docs/DOWNLOADS.md is declared'
 
     Invoke-Case 'sections out of order fail' {
@@ -126,7 +128,7 @@ try {
     } 1 '[ORDER]'
 
     Invoke-Case 'deleted trust page fails' {
-        param($r) Remove-Item -LiteralPath (Join-Path $r 'docs/TRUST.md')
+        param($r) Remove-FmsFileDoItem -Path (Join-Path $r 'docs/TRUST.md') -Permanent
     } 1 '[ORDER] docs/TRUST.md (en) is missing'
 
     Invoke-Case 'claim absent from the privacy policy fails' {
@@ -156,7 +158,7 @@ try {
     } 2 'COULD NOT VERIFY'
 }
 finally {
-    foreach ($f in $fixtures) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-install-trust tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

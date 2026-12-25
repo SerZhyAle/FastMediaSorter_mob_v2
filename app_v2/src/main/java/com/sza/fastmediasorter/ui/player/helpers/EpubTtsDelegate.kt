@@ -15,6 +15,8 @@ class EpubTtsDelegate(private val context: Context) {
 
     private var ttsManager: TtsReadAloudManager? = null
 
+    var onStateChanged: (TtsReadAloudManager.TtsState) -> Unit = {}
+
     /** Toggle TTS for the chapter text currently loaded in [webView]. */
     fun toggle(webView: WebView?) {
         if (webView == null) {
@@ -22,8 +24,8 @@ class EpubTtsDelegate(private val context: Context) {
             return
         }
 
-        // If already reading, stop immediately without JS extraction.
-        if (ttsManager?.isReading() == true) {
+        // If already reading or paused, stop immediately without JS extraction.
+        if (isActive()) {
             ttsManager?.stop()
             return
         }
@@ -49,6 +51,14 @@ class EpubTtsDelegate(private val context: Context) {
         ttsManager?.stop()
     }
 
+    fun pause() {
+        ttsManager?.pause()
+    }
+
+    fun resume() {
+        ttsManager?.resume()
+    }
+
     /** Speak [text] directly (used for selected-text TTS from ActionMode). */
     fun speakText(text: String) {
         if (text.isBlank()) return
@@ -64,12 +74,16 @@ class EpubTtsDelegate(private val context: Context) {
 
     fun isReading(): Boolean = ttsManager?.isReading() == true
 
+    private fun isActive(): Boolean =
+        isReading() || ttsManager?.getState() == TtsReadAloudManager.TtsState.PAUSED
+
     // ── private ──────────────────────────────────────────────────────────────
 
     private fun ensureManager() {
         if (ttsManager == null) {
             ttsManager = TtsReadAloudManager(context) { state ->
                 Timber.d("EpubTtsDelegate: TTS state -> $state")
+                onStateChanged(state)
             }
         }
     }

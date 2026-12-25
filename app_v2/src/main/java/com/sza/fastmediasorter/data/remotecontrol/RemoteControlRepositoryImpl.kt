@@ -1,18 +1,24 @@
 package com.sza.fastmediasorter.data.remotecontrol
 
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandGrantTable
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerKey
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerSummary
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerVerbUpdate
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteNewDeviceTemplateUpdate
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteTrustedController
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onStart
 import timber.log.Timber
 import java.io.IOException
 import javax.inject.Inject
+import javax.inject.Provider
 import javax.inject.Singleton
 
 @Singleton
@@ -20,9 +26,13 @@ class RemoteControlRepositoryImpl @Inject constructor(
     private val decisions: RemoteControlDecisionStore,
     private val ring: RemoteCommandRing,
     private val log: RemoteCommandLog,
+    // Provider avoids a DI cycle with verbs that inject RemoteControlRepository.
+    private val handlers: Provider<Set<@JvmSuppressWildcards RemoteVerbHandler>>,
 ) : RemoteControlRepository {
     override val listening: Flow<Boolean> = decisions.listening
     override val grants: Flow<List<RemoteControllerGrant>> = decisions.grants.onStart { ensureMigratedSafely() }
+    override val newDeviceTemplates: Flow<Map<RemoteTransport, Map<String, RemoteAccessLevel>>> =
+        decisions.newDeviceTemplates
     override val recentLog: Flow<List<RemoteCommandLogEntry>> = log.entries.onStart { log.refresh() }
     override val firstSignInPrompted: Flow<Boolean> = decisions.firstSignInPrompted
     override val refusalReofferDismissed: Flow<Boolean> = decisions.refusalReofferDismissed
@@ -44,62 +54,69 @@ class RemoteControlRepositoryImpl @Inject constructor(
     override suspend fun markDevicesOffered(deviceIds: Set<String>) = decisions.markDevicesOffered(deviceIds)
 
     override suspend fun grant(deviceId: String, deviceName: String, transport: RemoteTransport) =
-        decisions.updateGrants { current, specs ->
-            val key = RemoteControllerKey(deviceId, transport)
-            if (current.any { it.key == key }) {
-                current
-            } else {
-                current + RemoteControllerGrant.defaultFor(deviceId, deviceName, specs, transport)
-            }
-        }
+        decisions.grantController(deviceId, deviceName, transport)
 
     override suspend fun revoke(deviceId: String, transport: RemoteTransport) =
-        decisions.updateGrants { current, _ ->
-            val key = RemoteControllerKey(deviceId, transport)
-            current.filterNot { it.key == key }
-        }
+        decisions.revokeController(deviceId, transport)
 
     override suspend fun revokeCarrier(transport: RemoteTransport) =
-        decisions.updateGrants { current, _ ->
-            current.filterNot { it.transport == transport }
-        }
+        decisions.revokeCarrierScope(transport)
 
-    override suspend fun applyCommandLevels(updates: List<RemoteControllerVerbUpdate>) {
-        if (updates.isEmpty()) return
-        decisions.updateGrants { current, specs ->
-            val byKey = current.associateBy(RemoteControllerGrant::key).toMutableMap()
-            for (update in updates) {
-                val updated = RemoteCommandGrantTable.applyVerbUpdates(
-                    current = byKey[update.key],
-                    deviceId = update.deviceId,
-                    deviceName = update.deviceName,
-                    changes = update.changes,
-                    allSpecs = specs,
-                    transport = update.transport,
-                )
-                if (updated == null) {
-                    byKey.remove(update.key)
-                } else {
-                    byKey[update.key] = updated
-                }
-            }
-            byKey.values.toList()
-        }
-    }
+    override suspend fun applyCommandLevels(updates: List<RemoteControllerVerbUpdate>) =
+        decisions.applyGrantChanges(updates, emptyList())
 
-    override suspend fun restoreGrants(snapshots: Map<RemoteControllerKey, RemoteControllerGrant?>) {
-        if (snapshots.isEmpty()) return
-        decisions.updateGrants { current, _ ->
-            val byKey = current.associateBy(RemoteControllerGrant::key).toMutableMap()
-            for ((key, snapshot) in snapshots) {
-                if (snapshot == null) {
-                    byKey.remove(key)
-                } else {
-                    byKey[key] = snapshot
-                }
+    override suspend fun applyGrantChanges(
+        updates: List<RemoteControllerVerbUpdate>,
+        templateUpdates: List<RemoteNewDeviceTemplateUpdate>,
+    ) = decisions.applyGrantChanges(updates, templateUpdates)
+
+    override suspend fun restoreGrants(snapshots: Map<RemoteControllerKey, RemoteControllerGrant?>) =
+        decisions.restoreGrantSnapshots(snapshots, emptyMap())
+
+    override suspend fun restoreGrantSnapshots(
+        grantSnapshots: Map<RemoteControllerKey, RemoteControllerGrant?>,
+        templateSnapshots: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+    ) = decisions.restoreGrantSnapshots(grantSnapshots, templateSnapshots)
+
+    override suspend fun clearNewDeviceTemplates() = decisions.clearNewDeviceTemplates()
+
+    override suspend fun reconcileControllers(
+        transport: RemoteTransport,
+        trusted: List<RemoteTrustedController>,
+        changedKeyDeviceIds: Set<String>,
+        complete: Boolean,
+    ): List<RemoteControllerGrant> {
+        val inherited = decisions.reconcileControllers(transport, trusted, changedKeyDeviceIds, complete)
+        if (inherited.isEmpty()) return emptyList()
+        val specs = handlers.get().map(RemoteVerbHandler::spec)
+        val groups = RemoteCommandGrantTable.buildGroups(specs)
+        for (grant in inherited) {
+            val reason = when (RemoteCommandGrantTable.summarizeDevice(grant, groups, specs)) {
+                RemoteControllerSummary.ALL -> RemoteCommandLogEntry.REASON_INHERITED_ALL
+                RemoteControllerSummary.SAFE -> RemoteCommandLogEntry.REASON_INHERITED_SAFE
+                else -> RemoteCommandLogEntry.REASON_INHERITED_CUSTOM
             }
-            byKey.values.toList()
+            Timber.i(
+                "RemoteControl: auto-inherited %s for %s (%s) on %s",
+                reason,
+                grant.deviceName,
+                grant.deviceId,
+                grant.transport.wire,
+            )
+            log.append(
+                RemoteCommandLogEntry(
+                    timeMillis = System.currentTimeMillis(),
+                    controllerName = grant.deviceName,
+                    deviceId = grant.deviceId,
+                    verified = true,
+                    verb = RemoteCommandLogEntry.VERB_NEW_DEVICE_INHERITED,
+                    riskClass = null,
+                    status = RemoteCommandAnswer.STATUS_DONE,
+                    reason = reason,
+                ),
+            )
         }
+        return inherited
     }
 
     private suspend fun ensureMigratedSafely() {

@@ -81,5 +81,5 @@ try {
     Write-Host 'assert-site-languages-current: PASS (_data/languages.yml matches locales_config.xml)' -ForegroundColor Green
     exit 0
 } finally {
-    Remove-FileDoItem -Path $fresh -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $fresh -Permanent -IgnoreErrors
 }

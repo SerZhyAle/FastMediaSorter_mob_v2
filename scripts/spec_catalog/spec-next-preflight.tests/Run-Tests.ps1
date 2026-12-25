@@ -39,6 +39,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $preflight = Join-Path $repoRoot 'scripts/spec_catalog/spec-next-preflight.ps1'
@@ -119,7 +121,7 @@ try {
     Write-Host 'Read-only by default'
     $plain = Invoke-Preflight @()
     $leaseDir = Join-Path $sandbox 'temp/SPEC-TICKET.LEASES'
-    $leaseCount = @(Get-ChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue).Count
+    $leaseCount = @(Get-FmsFileDoChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue -File).Count
     Assert-That 'a plain call exits 0 with a JSON payload' ($plain.Exit -eq 0 -and $null -ne $plain.Payload) $plain.Text
     Assert-That 'a plain call writes no lease and attaches none' `
         ($leaseCount -eq 0 -and $null -eq (Get-SelectedLease $plain.Payload) -and -not $plain.Payload.claimed) `
@@ -246,7 +248,7 @@ if ($script:fail -gt 0) {
     Write-Host "spec-next-preflight tests: FAIL (run=$($script:pass + $script:fail) skipped=$script:skipped)" -ForegroundColor Red
     exit 1
 }
-Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 if ($couldNotVerify) {
     Write-Host "spec-next-preflight tests: COULD NOT VERIFY (run=$($script:pass + $script:fail) skipped=$script:skipped; no claimable ticket)" -ForegroundColor Yellow
     exit 2

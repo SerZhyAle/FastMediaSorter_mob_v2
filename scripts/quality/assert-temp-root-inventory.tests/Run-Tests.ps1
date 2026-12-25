@@ -25,6 +25,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $gate = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-temp-root-inventory.ps1'
 if (-not (Test-Path -LiteralPath $gate)) {
     Write-Error "gate not found: $gate" -ErrorAction Continue
@@ -42,7 +44,7 @@ $failures = 0
 $cases = 0
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
     New-Item -ItemType Directory -Path $fixture -Force | Out-Null
 }
 
@@ -132,14 +134,14 @@ try {
     }
 
     Assert-Case 'E7 a missing root cannot verify' {
-        if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+        if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
         $r = Invoke-Gate
         if ($r.Code -ne 2) { return "expected exit 2, got $($r.Code): $($r.Text)" }
         return $null
     }
 }
 finally {
-    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors }
 }
 
 if ($failures -gt 0) {

@@ -22,6 +22,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'release-freeze.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Error "script not found: $script" -ErrorAction Continue
@@ -50,6 +52,10 @@ $queueSeed = (@(
 
 $previousRoot = $env:FMS_REPO_ROOT
 $env:FMS_REPO_ROOT = $root
+# Every verb runs in its own process. Without a session id (the nightly task) each would resolve a
+# different owner and refuse its own freeze as foreign, so the run pins one identity.
+$previousAgentId = $env:FMS_AGENT_ID
+$env:FMS_AGENT_ID = 'release-freeze-tests-holder'
 
 function Invoke-Freeze {
     param([string[]] $FreezeArgs)
@@ -64,9 +70,9 @@ function Get-FreezeJson {
 }
 
 function Reset-Fixture {
-    Remove-Item -LiteralPath $markerPath -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $endedPath -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $stopPath -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $markerPath -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $endedPath -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $stopPath -Permanent -IgnoreErrors
 }
 
 # A marker owned by somebody else. 'live' gives it a transcript written just now, which is the signal
@@ -91,7 +97,7 @@ function New-ForeignMarker {
         $when = $now.AddMinutes(-60)
     }
     else {
-        Remove-Item -LiteralPath $transcript -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $transcript -Permanent -IgnoreErrors
         $transcript = Join-Path $root 'no-such-transcript.jsonl'
         $when = $now.AddHours(-6)
     }
@@ -117,8 +123,8 @@ $wearEndedPath = Join-Path $root 'temp\RELEASE-FREEZE-WEAR-ENDED.json'
 
 function Reset-WearFixture {
     Reset-Fixture
-    Remove-Item -LiteralPath $wearMarkerPath -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $wearEndedPath -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $wearMarkerPath -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $wearEndedPath -Permanent -IgnoreErrors
 }
 
 function Get-WearAnnounceLines { return @((Get-QueueText) -split "`r`n" | Where-Object { $_.StartsWith('# freeze-wear:') }) }
@@ -478,8 +484,8 @@ try {
         $code = Invoke-Freeze @('-Verb', 'Take', '-Scope', 'phone', '-Reason', 'phone sweep')
         if ($code -ne 0) { return "phone Take beside a foreign wear freeze expected exit 0, got $code" }
         if (-not (Test-Path -LiteralPath $wearMarkerPath)) { return 'the phone Take touched the wear marker' }
-        Remove-Item -LiteralPath $markerPath -Force
-        Remove-Item -LiteralPath $wearMarkerPath -Force
+        Remove-FmsFileDoItem -Path $markerPath -Permanent
+        Remove-FmsFileDoItem -Path $wearMarkerPath -Permanent
         New-ForeignMarker -Kind live -Path $markerPath
         $code = Invoke-Freeze @('-Verb', 'Take', '-Scope', 'wear', '-Reason', 'watch sweep')
         if ($code -ne 0) { return "wear Take beside a foreign phone freeze expected exit 0, got $code" }
@@ -507,7 +513,7 @@ try {
         if (-not (Test-Path -LiteralPath $stopPath)) { return 'the stop file was removed under a held wear freeze' }
         $wear = Get-Content -LiteralPath $wearMarkerPath -Raw -Encoding UTF8 | ConvertFrom-Json
         if (-not $wear.stoppedQueue) { return 'the wear marker did not receive stoppedQueue=true' }
-        Remove-Item -LiteralPath $wearMarkerPath -Force
+        Remove-FmsFileDoItem -Path $wearMarkerPath -Permanent
         return $null
     }
 
@@ -523,7 +529,7 @@ try {
         [void](Invoke-Freeze @('-Verb', 'Release', '-Scope', 'phone'))
         if (@(Get-AnnounceLines).Count -ne 0) { return 'the phone line survived its Release' }
         if (@(Get-WearAnnounceLines).Count -ne 1) { return 'the phone Release removed the wear line' }
-        Remove-Item -LiteralPath $wearMarkerPath -Force
+        Remove-FmsFileDoItem -Path $wearMarkerPath -Permanent
         [void](Invoke-Freeze @('-Verb', 'Status', '-Scope', 'wear'))
         if ((Get-QueueText) -cne $queueSeed) { return 'the queue differs from its seed after both scopes ended' }
         return $null
@@ -532,7 +538,8 @@ try {
 finally {
     if ($null -eq $previousRoot) { Remove-Item Env:\FMS_REPO_ROOT -ErrorAction SilentlyContinue }
     else { $env:FMS_REPO_ROOT = $previousRoot }
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    $env:FMS_AGENT_ID = $previousAgentId
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($failures -gt 0) {

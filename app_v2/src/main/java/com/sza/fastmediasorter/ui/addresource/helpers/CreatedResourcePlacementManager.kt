@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.addresource.helpers
 
+import android.content.Context
 import com.sza.fastmediasorter.core.launcher.LauncherRoleManager
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
 import com.sza.fastmediasorter.domain.model.launcher.LauncherResourceMode
@@ -37,4 +38,31 @@ class CreatedResourcePlacementManager @Inject constructor(
 
     /** False when this app is the active home screen - the pin request would duplicate the tile. */
     fun shouldRequestSystemPin(): Boolean = !roleManager.isHomeRoleHeld()
+
+    /**
+     * FMSAND-5746: single post-creation placement contract shared across every resource-creation
+     * surface (AddResourceActivity, Cloud folder pickers, ResourceEditorActivity, Exchange directory).
+     * Places launcher tiles (`sectionOnly = !pinShortcutOnCreate`) and optionally requests S1423
+     * system-launcher pins when [requestSystemPin] is true and this app does not hold the home role.
+     * Returns the string resource to show if any system pin request was unsupported, or null.
+     */
+    suspend fun completeResourceCreation(
+        context: Context,
+        resourceIds: List<Long>,
+        pinShortcutOnCreate: Boolean,
+        pinManager: CreatedResourcePinManager,
+        requestSystemPin: Boolean = pinShortcutOnCreate,
+    ): Int? {
+        if (resourceIds.isEmpty()) return null
+        placeLauncherTiles(resourceIds, sectionOnly = !pinShortcutOnCreate)
+        return if (requestSystemPin && shouldRequestSystemPin()) {
+            pinManager.pinCreatedResources(context = context, resourceIds = resourceIds)
+        } else {
+            null
+        }
+    }
+
+    companion object {
+        const val EXTRA_PIN_SHORTCUT_ON_CREATE = "extra_pin_shortcut_on_create"
+    }
 }

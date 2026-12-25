@@ -69,7 +69,7 @@
 
     <!-- S0427: floor width of the quick-actions popup. A desktop cell can be ~63dp across, and a popup
          that narrow would ellipsize every action label to two words. -->
-    <dimen name="launcher_shortcut_popup_width">220dp</dimen>
+    <dimen name="launcher_shortcut_popup_width">260dp</dimen>
 
     <!-- S1401: smallest comfortable all-apps cell. The screen divides its measured width by this, so
          one layout serves both orientations and a wide screen simply gets more columns. -->

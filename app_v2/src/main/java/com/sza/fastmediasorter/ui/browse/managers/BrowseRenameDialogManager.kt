@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.browse.managers
 import android.content.Context
 import android.text.InputType
 import android.view.LayoutInflater
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -157,6 +158,9 @@ internal class BrowseRenameDialogManager(
             )
             .setView(dialogBinding.root)
             .create()
+        // Without it the keyboard pans the window over the action row instead of shrinking the file list.
+        @Suppress("DEPRECATION")
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         dialogBinding.btnCancel.setOnClickListener {
             dialog.dismiss()

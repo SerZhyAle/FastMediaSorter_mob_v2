@@ -58,95 +58,130 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="@string/game_title"
                 android:textSize="@dimen/text_size_large"
                 android:textStyle="bold" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnGameReset"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:insetTop="@dimen/dimension_zero"
-                android:insetBottom="@dimen/dimension_zero"
-                android:minHeight="@dimen/button_height_small"
-                android:minWidth="@dimen/button_height"
-                android:paddingTop="@dimen/padding_small"
-                android:paddingBottom="@dimen/padding_small"
-                android:text="@string/game_new_game" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/txtGameLevel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/margin_small"
-            android:textSize="@dimen/text_size_small" />
-
-        <TextView
-            android:id="@+id/txtGameScore"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textSize="@dimen/text_size_small" />
-
-        <TextView
-            android:id="@+id/txtGameTurns"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textSize="@dimen/text_size_small" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnGameHelp"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:layout_marginTop="@dimen/margin_normal"
-            android:insetTop="@dimen/dimension_zero"
-            android:insetBottom="@dimen/dimension_zero"
-            android:minHeight="@dimen/button_height_small"
-            android:paddingTop="@dimen/padding_small"
-            android:paddingBottom="@dimen/padding_small"
-            android:text="@string/game_how_to_play" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnGameMode"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:insetTop="@dimen/dimension_zero"
-            android:insetBottom="@dimen/dimension_zero"
-            android:minHeight="@dimen/button_height_small"
-            android:paddingTop="@dimen/padding_small"
-            android:paddingBottom="@dimen/padding_small"
-            android:text="@string/game_mode_classic" />
-
-        <!-- S1359: shown only while a level is running - in GAME_OVER btnGameReset already carries
-             this very label, and two identical captions would read as a defect. -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnGameRestartLevel"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:focusable="true"
-            android:insetTop="@dimen/dimension_zero"
-            android:insetBottom="@dimen/dimension_zero"
-            android:minHeight="@dimen/button_height_small"
-            android:paddingTop="@dimen/padding_small"
-            android:paddingBottom="@dimen/padding_small"
-            android:nextFocusUp="@id/btnGameMode"
-            android:nextFocusRight="@id/btnGameMode"
-            android:nextFocusDown="@id/btnGameUp"
-            android:text="@string/game_restart_level"
-            android:visibility="gone" />
-
-        <Space
+        <!-- The D-pad below is measured first and keeps its full height; only this block scrolls
+             when a short landscape window cannot hold both. -->
+        <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1">
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:id="@+id/layoutGameStats"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent">
+
+                    <TextView
+                        android:id="@+id/txtGameLevel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/margin_normal"
+                        android:textSize="@dimen/text_size_small" />
+
+                    <TextView
+                        android:id="@+id/txtGameScore"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/margin_normal"
+                        android:textSize="@dimen/text_size_small" />
+
+                    <TextView
+                        android:id="@+id/txtGameTurns"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="@dimen/margin_normal"
+                        android:textSize="@dimen/text_size_small" />
+                </LinearLayout>
+
+                <androidx.constraintlayout.helper.widget.Flow
+                    android:id="@+id/flowGameActions"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/margin_small"
+                    app:constraint_referenced_ids="btnGameReset,btnGameRestartLevel,btnGameHelp,btnGameMode"
+                    app:flow_horizontalStyle="spread_inside"
+                    app:flow_wrapMode="chain"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/txtGamePlayerHint" />
+
+                <TextView
+                    android:id="@+id/txtGamePlayerHint"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/layoutGameStats" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGameReset"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:insetTop="@dimen/dimension_zero"
+                    android:insetBottom="@dimen/dimension_zero"
+                    android:minHeight="@dimen/button_height_small"
+                    android:minWidth="@dimen/button_height"
+                    android:paddingTop="@dimen/padding_small"
+                    android:paddingBottom="@dimen/padding_small"
+                    android:text="@string/game_new_game" />
+
+                <!-- S1359: shown only while a level is running - in GAME_OVER btnGameReset already carries
+                     this very label, and two identical captions would read as a defect. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGameRestartLevel"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:focusable="true"
+                    android:insetTop="@dimen/dimension_zero"
+                    android:insetBottom="@dimen/dimension_zero"
+                    android:minHeight="@dimen/button_height_small"
+                    android:paddingTop="@dimen/padding_small"
+                    android:paddingBottom="@dimen/padding_small"
+                    android:nextFocusDown="@id/btnGameUp"
+                    android:text="@string/game_restart_level"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGameHelp"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:insetTop="@dimen/dimension_zero"
+                    android:insetBottom="@dimen/dimension_zero"
+                    android:minHeight="@dimen/button_height_small"
+                    android:paddingTop="@dimen/padding_small"
+                    android:paddingBottom="@dimen/padding_small"
+                    android:text="@string/game_how_to_play" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGameMode"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:insetTop="@dimen/dimension_zero"
+                    android:insetBottom="@dimen/dimension_zero"
+                    android:minHeight="@dimen/button_height_small"
+                    android:paddingTop="@dimen/padding_small"
+                    android:paddingBottom="@dimen/padding_small"
+                    android:text="@string/game_mode_classic" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+        </androidx.core.widget.NestedScrollView>
 
         <GridLayout
             android:id="@+id/layoutGameControls"

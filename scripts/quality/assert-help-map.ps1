@@ -48,6 +48,11 @@
 .PARAMETER Quiet
     Print only the subject, the findings and the verdict line.
 
+.PARAMETER ReleaseMode
+    Release preparation: every finding is charged, so no documentation debt may ship. Also selected by
+    FMS_TIER=Release, which the release-tier closure sets. Absent: between releases, the findings are printed
+    as a debt count and the gate passes.
+
 .PARAMETER Help
     Show help documentation and usage.
 
@@ -59,8 +64,9 @@
     placement row in gate-placement.jsonl.
 
     Exit codes (CLAUDE.md Rule 7):
-      0 - the map covers every surface and every page row is complete.
-      1 - at least one finding, charged to this run.
+      0 - the map covers every surface and every page row is complete, or (between releases) the findings
+          stand as a documentation debt count.
+      1 - at least one finding, charged to this run - release mode only (-ReleaseMode or FMS_TIER=Release).
       2 - cannot verify: the map, the baseline, the enumerator or the surface sources are missing or unreadable;
           the watch sources exist and wear/help-map.json does not.
       3 - findings stand in the tree, but no declared input is in -ChangedFiles; reported, not charged.
@@ -71,11 +77,14 @@ param(
     [string[]]$ChangedFiles,
     [switch]$Gate,
     [switch]$Quiet,
+    [switch]$ReleaseMode,
     [switch]$Help
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help $PSCommandPath
@@ -220,7 +229,7 @@ foreach ($pageHelp in $helpIds) {
 
 $pageFiles = @()
 if (Test-Path -LiteralPath $helpRoot -PathType Container) {
-    $pageFiles = @(Get-ChildItem -LiteralPath $helpRoot -Recurse -File -Filter '*.html')
+    $pageFiles = @(Get-FmsFileDoChildItem -LiteralPath $helpRoot -Recurse -File -Filter '*.html')
 }
 $idCache = @{}
 function Get-PageIds([string]$path) {
@@ -291,9 +300,22 @@ foreach ($file in $pageFiles) {
     foreach ($part in ($shape | Select-Object -Unique)) { Add-Finding 'PAGE-SHAPE' "${rel}: missing $part" }
 }
 
+# Two modes over one judgement (S5824). Between releases the open documentation debt is a count that
+# passes, so an ordinary change is not refused for a page another ticket owes. Release preparation
+# (-ReleaseMode, or the closure's FMS_TIER=Release) charges every finding: no debt may ship.
+$releaseMode = [bool]$ReleaseMode -or ($env:FMS_TIER -eq 'Release')
+$modeLabel = if ($releaseMode) { 'release' } else { 'between releases' }
+
 if ($findings.Count -eq 0) {
     $wearVerdict = if ($judgeWear) { ", $($wearSurfaces.Count) watch routes" } else { '' }
     Write-Host "assert-help-map: PASS ($($surfaces.Count) surfaces, $($rows.Count) rows, $($baseline.Count) baseline, $($pageFiles.Count) pages$wearVerdict)"
+    Write-Host "assert-help-map: documentation debt 0 ($modeLabel)"
+    exit 0
+}
+
+if (-not $releaseMode) {
+    foreach ($f in $findings) { Write-Host "  DEBT $f" }
+    Write-Host "assert-help-map: documentation debt $($findings.Count) ($modeLabel, not charged)"
     exit 0
 }
 
@@ -305,7 +327,7 @@ if ($judgeWear) {
 }
 foreach ($dir in @($helpRoot, (Join-Path $Root 'docs/content/help'))) {
     if (Test-Path -LiteralPath $dir -PathType Container) {
-        Get-ChildItem -LiteralPath $dir -Recurse -File | ForEach-Object { $inputs.Add($_.FullName) }
+        Get-FmsFileDoChildItem -LiteralPath $dir -Recurse -File | ForEach-Object { $inputs.Add($_.FullName) }
     }
 }
 if (-not (Test-FixedInputsChargeable -ChangedFiles $ChangedFiles -InputPaths $inputs.ToArray())) {

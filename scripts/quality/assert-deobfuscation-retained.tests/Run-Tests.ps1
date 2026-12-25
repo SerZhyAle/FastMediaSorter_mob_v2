@@ -22,6 +22,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -91,13 +93,33 @@ try {
     Assert-Gate -Label 'a code older than the baseline passes' -Expected 0 -Match 'predates the retention baseline' `
         -Arguments @('-Watch', '-WearVersionCode', '26082501', '-ArchiveRoot', $archive)
 
+    # 2027-01-02 03:15 - a release of the paired era: standard 270102031, legacy 27010203.
+    $paired = '2.70.1020.315'
+    $retainPhone = {
+        param([string]$Variant, [string]$Code)
+        $null = & pwsh -NoProfile -File $retain -Variant $Variant -VersionCode $Code -VersionName $paired `
+            -Mapping $mapping -ArchiveRoot $archive 2>&1
+        if ($LASTEXITCODE -ne 0) { Write-Host "FAIL | fixture: retaining $Variant exited $LASTEXITCODE" -ForegroundColor Red; exit 1 }
+    }
+    & $retainPhone 'standard' '270102031'
+    Assert-Gate -Label 'a paired release without its legacy payload: exit 1 with the bundle repair command' -Expected 1 `
+        -Match 'retain-deobfuscation\.ps1 -Variant legacy -VersionCode 27010203 .*-Bundle' `
+        -Arguments @('-VersionName', $paired, '-ArchiveRoot', $archive)
+    & $retainPhone 'legacy' '27010203'
+    Assert-Gate -Label 'a paired release with both payloads: exit 0' -Expected 0 -Match 'verified for: standard, legacy' `
+        -Arguments @('-VersionName', $paired, '-ArchiveRoot', $archive)
+    $null = & pwsh -NoProfile -File $retain -Variant wear -VersionCode 270103047 -VersionName '2.70.1030.415' `
+        -Mapping $mapping -ArchiveRoot $archive 2>&1
+    Assert-Gate -Label 'a watch-only release of the paired era needs no phone payload: exit 0' -Expected 0 -Match 'verified for: wear' `
+        -Arguments @('-VersionName', '2.70.1030.415', '-ArchiveRoot', $archive)
+
     # Last: it damages the stored payload the cases above read.
     Set-Content -LiteralPath (Join-Path $archive '261030807/wear-deobfuscation.zip') -Value 'damaged'
     Assert-Gate -Label 'a damaged payload: exit 1' -Expected 1 -Match 'payload-unreadable' `
         -Arguments @('-Watch', '-WearVersionCode', '261030807', '-ArchiveRoot', $archive)
 }
 finally {
-    Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $scratch -Permanent -IgnoreErrors
 }
 
 Write-Host ""

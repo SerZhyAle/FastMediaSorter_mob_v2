@@ -31,6 +31,7 @@ data class LauncherMeasuredGrid(
         const val MAX_COLUMNS = 12
         const val DEFAULT_TASKBAR_HEIGHT_DP = 56f
         const val DEFAULT_STATUS_BAR_HEIGHT_DP = 28f
+        const val DEFAULT_PAGE_INDICATOR_HEIGHT_DP = 16f
         private const val MIN_GRID_DIMENSION = 1
         private const val DEFAULT_DENSITY_FACTOR = 1f
 
@@ -69,10 +70,12 @@ data class LauncherMeasuredGrid(
             densityFactor: Float,
             taskbarHeightDp: Float = DEFAULT_TASKBAR_HEIGHT_DP,
             statusBarHeightDp: Float = DEFAULT_STATUS_BAR_HEIGHT_DP,
+            pageIndicatorHeightDp: Float = DEFAULT_PAGE_INDICATOR_HEIGHT_DP,
         ): LauncherMeasuredGrid {
             val widthDp = screenWidthDp.coerceAtLeast(MIN_GRID_DIMENSION).toFloat()
-            val heightDp = (screenHeightDp.toFloat() - taskbarHeightDp - statusBarHeightDp)
-                .coerceAtLeast(BASE_CELL_DP)
+            val heightDp = (
+                screenHeightDp.toFloat() - taskbarHeightDp - statusBarHeightDp - pageIndicatorHeightDp
+                ).coerceAtLeast(BASE_CELL_DP)
             return forViewport(widthDp, heightDp, densityFactor)
         }
     }

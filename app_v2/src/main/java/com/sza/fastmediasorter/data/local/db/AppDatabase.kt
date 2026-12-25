@@ -43,7 +43,7 @@ import com.sza.fastmediasorter.data.input.InputBindingEntity
         StreamHiddenChannelEntity::class,
         AutoSortRuleEntity::class
     ],
-    version = 67,
+    version = 68,
     // Export the schema JSON (committed under app_v2/schemas/) so future migrations can be
     // validated and the schema diff is reviewable. Arms the migration-test guard (S0731).
     exportSchema = true
@@ -69,6 +69,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun streamUserStateDao(): StreamUserStateDao
     abstract fun streamCollectionDao(): StreamCollectionDao
     abstract fun streamHiddenChannelDao(): StreamHiddenChannelDao
+    abstract fun streamMarksDao(): StreamMarksDao
     abstract fun appLaunchPanelTileDao(): AppLaunchPanelTileDao
     abstract fun launcherCellDao(): LauncherCellDao
     abstract fun launcherJournalDao(): LauncherJournalDao

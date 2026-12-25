@@ -34,6 +34,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $subjects = @(
     'scripts/utils/spawn-handle-isolation.ps1',
@@ -189,7 +191,7 @@ finally {
         if (-not $case.Caller.WaitForExit(3000)) { $case.Caller.Kill($true) }
         $case.Caller.Dispose()
     }
-    Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $scratch -Permanent -IgnoreErrors
 }
 
 Write-Host "spawn-handle-isolation: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

@@ -181,7 +181,7 @@
     <string name="setting_show_video_thumbnails_desc">Crée des images d\'aperçu pour les vidéos dans l\'explorateur</string>
     <string name="setting_skip_camera_filename_dialog">Ne pas demander le nom de fichier des photos et vidéos capturées</string>
     <string name="setting_skip_camera_filename_dialog_summary">Utiliser un horodatage comme nom sans demander après la capture</string>
-    <string name="setting_slideshow_background_music_desc">Une liste audio pendant la visualisation (choisissez des images et écoutez de l\'audio)</string>
+    <string name="setting_slideshow_background_music_desc">Jouer doucement une musique de fond pendant les diaporamas de photos</string>
     <string name="setting_small_controls_desc">Réduire les boutons de commande du bas du lecteur pour gagner de la place</string>
     <string name="setting_support_audio_desc">Lecture des MP3, FLAC, AAC, OGG et autres formats audio</string>
     <string name="setting_support_epub_desc">Lit les livres EPUB avec signets et table des matières</string>
@@ -306,4 +306,8 @@
     <string name="setting_video_recording_destination_default_camera">Par défaut : si la ressource actuelle est indisponible, le dossier de l\'appareil photo</string>
     <string name="setting_translation_desc_without_ocr">Traduit le texte des documents et des livres. Le traducteur par caméra n\'est pas disponible sur cet appareil.</string>
     <string name="settings_category_statistics_logs">Statistiques et journaux de débogage</string>
+    <string name="skip_videos_in_slideshow">Ignorer les vidéos pendant le diaporama</string>
+    <string name="setting_skip_videos_in_slideshow_desc">Ignorer automatiquement les fichiers vidéo lorsque le diaporama avance</string>
+    <string name="settings_category_sorting_slideshow_summary">Ordre de tri, intervalle et musique du diaporama</string>
+    <string name="background_audio_group_summary">Continuer la lecture audio lorsque l\'application est réduite</string>
 </resources>

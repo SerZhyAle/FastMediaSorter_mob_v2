@@ -46,8 +46,18 @@ fun Context.permissionRationaleShort(permission: String, task: PermissionTask? =
         ?.let { getString(it.taskAddendumRes ?: it.summaryRes) }
         .orEmpty()
 
+private val SLASH_PATH_REGEX = Regex("(?<=[\\p{L}\\p{N}])/(?=[\\p{L}\\p{N}])")
+private const val NON_BREAKING_SLASH = "\u2060/\u2060"
+
+/**
+ * Keeps slash-joined path tokens such as `Android/media` on one line across all locales.
+ * UAX #14 allows a break right after `/`, which splits paths mid-token in narrow dialog bodies.
+ */
+internal fun keepSlashPathsWhole(text: String): String =
+    SLASH_PATH_REGEX.replace(text, NON_BREAKING_SLASH)
+
 private fun PermissionRationale.message(context: Context): String {
-    val base = context.getString(detailRes)
-    val addendum = taskAddendumRes?.let { context.getString(it) }
+    val base = keepSlashPathsWhole(context.getString(detailRes))
+    val addendum = taskAddendumRes?.let { keepSlashPathsWhole(context.getString(it)) }
     return if (addendum.isNullOrBlank()) base else "$base\n\n$addendum"
 }

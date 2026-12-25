@@ -69,6 +69,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 
 if (-not $Declaration) { $Declaration = Join-Path $PSScriptRoot 'site-origins.psd1' }
@@ -140,7 +142,7 @@ function Get-PublishedFiles {
     $excludes = Get-JekyllExcludes
     $files = [System.Collections.Generic.List[string]]::new()
     $extensions = @('.html', '.md', '.css', '.js')
-    foreach ($item in Get-ChildItem -LiteralPath $Root -Force) {
+    foreach ($item in Get-FmsFileDoChildItem -LiteralPath $Root -Force) {
         $name = $item.Name
         if ($excludes -contains $name) { continue }
         if ($name.StartsWith('.')) { continue }
@@ -149,7 +151,7 @@ function Get-PublishedFiles {
             if ($extensions -contains $item.Extension.ToLowerInvariant()) { $files.Add($name) }
             continue
         }
-        foreach ($file in Get-ChildItem -LiteralPath $item.FullName -Recurse -File -Force) {
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $item.FullName -Recurse -File -Force) {
             if ($extensions -notcontains $file.Extension.ToLowerInvariant()) { continue }
             $relative = [IO.Path]::GetRelativePath($Root, $file.FullName) -replace '\\', '/'
             $segments = $relative.Split('/')

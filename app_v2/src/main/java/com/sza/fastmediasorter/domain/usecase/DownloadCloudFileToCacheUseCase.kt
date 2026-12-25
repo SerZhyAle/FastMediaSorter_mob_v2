@@ -49,22 +49,23 @@ class DownloadCloudFileToCacheUseCase @Inject constructor(
             return@withContext null
         }
 
-        val destFile = fileCache.getCacheFile(cloudPath, fileSize)
+        val stagingFile = fileCache.createStagingFile(cloudPath, fileSize)
         var completed = false
         try {
             val resourceKey = "cloud://" + CloudLocations.authorityOf(pathInfo.provider.name, pathInfo.accountKey)
             val bufferSize = ConnectionThrottleManager.getRecommendedBufferSize(resourceKey)
             val result = cloudAuthHelper.get().executeWithAutoReauth(pathInfo) { client ->
-                BufferedOutputStream(destFile.outputStream(), bufferSize).use { out ->
+                BufferedOutputStream(stagingFile.outputStream(), bufferSize).use { out ->
                     client.downloadFile(pathInfo.fileId, out, null)
                 }
             }
             if (result is CloudResult.Success && result.data) {
+                val finalFile = fileCache.commitStagingFile(cloudPath, fileSize, stagingFile)
                 completed = true
                 Timber.d(
-                    "DownloadCloudFileToCache: downloaded $displayName (${destFile.length() / BYTES_PER_KIB} KB)"
+                    "DownloadCloudFileToCache: downloaded $displayName (${finalFile.length() / BYTES_PER_KIB} KB)"
                 )
-                destFile
+                finalFile
             } else {
                 Timber.w("DownloadCloudFileToCache: download failed for $displayName - $result")
                 null
@@ -73,9 +74,9 @@ class DownloadCloudFileToCacheUseCase @Inject constructor(
             e.errorUnlessCancellation("DownloadCloudFileToCache: download failed for $displayName")
             null
         } finally {
-            // Delete partial files on error AND on coroutine cancellation before CancellationException escapes.
+            // Delete partial staging files on error AND on coroutine cancellation before CancellationException escapes.
             if (!completed) {
-                destFile.delete()
+                stagingFile.delete()
             }
         }
     }

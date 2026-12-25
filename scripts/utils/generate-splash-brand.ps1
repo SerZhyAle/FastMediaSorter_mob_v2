@@ -38,6 +38,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $resRoot = Join-Path $repoRoot "$Module/src/main/res"
@@ -90,7 +91,7 @@ if ($code -ne 0) {
 }
 if (-not $Check) {
     # PRODUCT-IDENTITY rule 35: the identity manifest records which master the splash drawables were drawn from.
-    $written = @(Get-ChildItem -Path $resRoot -Directory -Filter 'drawable*' |
+    $written = @(Get-FmsFileDoChildItem -Path $resRoot -Directory -Filter 'drawable*' |
         ForEach-Object { Join-Path $_.FullName 'ic_splash_app_brand.xml' } | Where-Object { Test-Path $_ })
     & $pythonExe (Join-Path $repoRoot 'scripts/identity/composed_stamps.py') @written
     if ($LASTEXITCODE -ne 0) {

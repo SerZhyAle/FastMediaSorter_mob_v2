@@ -6,11 +6,13 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import com.sza.fastmediasorter.wear.domain.model.SOURCE_ID_STREAM
 import com.sza.fastmediasorter.wear.domain.model.WearComplicationKind
 import com.sza.fastmediasorter.wear.domain.model.WearFavoriteDeltaItem
 import com.sza.fastmediasorter.wear.domain.model.WearFavoriteRecord
 import com.sza.fastmediasorter.wear.domain.model.appendFavoriteDelta
 import com.sza.fastmediasorter.wear.domain.model.favoriteIdentityKey
+import com.sza.fastmediasorter.wear.domain.model.foldWearStreamIdentity
 import com.sza.fastmediasorter.wear.domain.model.mergeFavorites
 import com.sza.fastmediasorter.wear.domain.repository.WearFavoritesRepository
 import com.sza.fastmediasorter.wear.domain.usecase.RequestWearComplicationRefreshUseCase
@@ -58,6 +60,7 @@ class WearFavoritesRepositoryImpl internal constructor(
             saveFavorites(favorites)
             appendDelta(WearFavoriteDeltaItem(sourceId, filePath, true, System.currentTimeMillis()))
             requestWearComplicationRefreshUseCase(WearComplicationKind.FAVOURITES_COUNT)
+            markStreamChange(sourceId)
         }
     }
 
@@ -70,6 +73,7 @@ class WearFavoritesRepositoryImpl internal constructor(
                 WearFavoriteDeltaItem(record.sourceId, record.filePath, true, System.currentTimeMillis())
             )
             requestWearComplicationRefreshUseCase(WearComplicationKind.FAVOURITES_COUNT)
+            markStreamChange(record.sourceId)
         }
     }
 
@@ -100,6 +104,7 @@ class WearFavoritesRepositoryImpl internal constructor(
         if (removedLegacy || kept.size != records.size) {
             appendDelta(WearFavoriteDeltaItem(sourceId, filePath, false, System.currentTimeMillis()))
             requestWearComplicationRefreshUseCase(WearComplicationKind.FAVOURITES_COUNT)
+            markStreamChange(sourceId)
         }
     }
 
@@ -125,6 +130,50 @@ class WearFavoritesRepositoryImpl internal constructor(
         val sentSet = sent.toSet()
         prefs.edit().putString(keyDelta, gson.toJson(readDelta().filterNot { it in sentSet })).apply()
     }
+
+    override suspend fun applyPhoneStreamStars(added: List<WearFavoriteRecord>, removed: Set<String>) =
+        storeWrite {
+            val pending = readDelta()
+                .filter { it.sourceId == SOURCE_ID_STREAM }
+                .map { foldWearStreamIdentity(it.filePath) }
+                .toSet()
+            mergeStreamStars(added, removed, pending)
+        }
+
+    override suspend fun applySyncedStreamStars(added: List<WearFavoriteRecord>, removed: Set<String>) =
+        storeWrite { mergeStreamStars(added, removed, held = emptySet()) }
+
+    /** [held] are the identities that stay as they are here; call inside [storeWrite]. */
+    private fun mergeStreamStars(added: List<WearFavoriteRecord>, removed: Set<String>, held: Set<String>) {
+        val dropped = removed - held
+        val favorites = readFavorites()
+        val keptFavorites = favorites
+            .filterNot { isStreamIn(WearFavoriteRecord.fromLegacyKey(it), dropped) }
+            .toSet()
+        val records = readRecords()
+        val kept = records.filterNot { isStreamIn(it, dropped) }
+        val present = mergeFavorites(records = kept, legacyKeys = keptFavorites)
+            .filter { it.sourceId == SOURCE_ID_STREAM }
+            .map { foldWearStreamIdentity(it.filePath) }
+            .toMutableSet()
+        val fresh = added.filter {
+            val identity = foldWearStreamIdentity(it.filePath)
+            identity !in held && present.add(identity)
+        }
+        if (fresh.isNotEmpty() || kept.size != records.size || keptFavorites.size != favorites.size) {
+            saveFavorites(keptFavorites)
+            saveRecords(kept + fresh)
+            requestWearComplicationRefreshUseCase(WearComplicationKind.FAVOURITES_COUNT)
+        }
+    }
+
+    private fun markStreamChange(sourceId: String) {
+        if (sourceId == SOURCE_ID_STREAM) WearStreamMarksUserChanges.mark()
+    }
+
+    private fun isStreamIn(record: WearFavoriteRecord?, identities: Set<String>): Boolean =
+        record != null && record.sourceId == SOURCE_ID_STREAM &&
+            foldWearStreamIdentity(record.filePath) in identities
 
     /**
      * S3797: every write reads a whole key, edits it in memory and writes it back, and one edit

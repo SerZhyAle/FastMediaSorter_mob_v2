@@ -29,6 +29,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 . (Join-Path $repoRoot 'scripts/utils/build-version-stamp.ps1')
 
@@ -105,12 +107,24 @@ try {
     $winner = Get-ReleaseArtifactVersion -ProjectRoot $both
     Assert-That 'the first candidate wins' ($winner.VersionCode -eq 260912134) "got=$($winner.VersionCode)"
 
+    Write-Host 'The legacy bundle answers for itself'
+    $pair = New-Sandbox 'pair'
+    Write-Metadata -Dir (Get-ReleaseMetadataCandidate -ProjectRoot $pair)[1] -VersionName '2.60.9121.346' -VersionCode 260912134
+    $legacyDirs = @(Get-ReleaseMetadataCandidate -ProjectRoot $pair -Flavor legacy)
+    Write-Metadata -Dir (Join-Path $pair 'app_v2\build\outputs\apk\legacy\release') -VersionName '2.60.0101.000-Legacy' -VersionCode 26010100
+    Assert-That 'an APK alone does not answer for the legacy bundle' ($null -eq (Get-ReleaseArtifactVersion -ProjectRoot $pair -Flavor legacy)) 'expected $null'
+    Write-Metadata -Dir $legacyDirs[1] -VersionName '2.60.9121.346-Legacy' -VersionCode 26091213
+    $legacyFound = Get-ReleaseArtifactVersion -ProjectRoot $pair -Flavor legacy
+    Assert-That 'the legacy bundle carries the phone code without its last digit' (
+        $legacyFound.VersionCode -eq (ConvertTo-LegacyVersionCode 260912134)
+    ) "found=$($legacyFound | ConvertTo-Json -Compress)"
+
     Write-Host 'Nothing anywhere is not a wrong answer'
     $empty = New-Sandbox 'empty'
     Assert-That 'an unbuilt tree answers null' ($null -eq (Get-ReleaseArtifactVersion -ProjectRoot $empty)) 'expected $null'
 }
 finally {
-    Remove-Item -LiteralPath (Split-Path -Parent $sandboxRoot) -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path (Split-Path -Parent $sandboxRoot) -Permanent -IgnoreErrors
 }
 
 Write-Host ''

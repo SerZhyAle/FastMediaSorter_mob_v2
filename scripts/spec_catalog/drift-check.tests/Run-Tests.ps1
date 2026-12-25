@@ -33,6 +33,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
@@ -118,7 +120,7 @@ try {
     } else { Add-Pass 'both backends report the same marker set' }
 }
 finally {
-    if (Test-Path $probe) { Remove-Item $probe -Force }
+    if (Test-Path $probe) { Remove-FmsFileDoItem -Path $probe -Permanent }
 }
 
 # --- Case 4: with the probe gone, both backends agree it is clean -------------------------------

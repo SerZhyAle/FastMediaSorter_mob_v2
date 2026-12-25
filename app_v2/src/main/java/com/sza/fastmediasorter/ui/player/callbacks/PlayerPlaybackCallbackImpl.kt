@@ -153,6 +153,12 @@ class PlayerPlaybackCallbackImpl(
         }
     }
 
+    override fun onPausedOverPicture() {
+        // reset, not hide: the delayed show armed by playVideo must not fire over the paused picture.
+        activity.loadingIndicatorCoordinator.reset(LoadingSource.VIDEO_EXOPLAYER)
+        binding.streamWaitLabel.isVisible = false
+    }
+
     override fun onStreamWaitPhase(phase: VideoPlayerManager.StreamWaitPhase?) {
         val label = binding.streamWaitLabel
         if (phase == null) {

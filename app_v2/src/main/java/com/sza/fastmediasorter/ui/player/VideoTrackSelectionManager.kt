@@ -150,7 +150,6 @@ class VideoTrackSelectionManager(
             for (trackIndex in 0 until group.length) {
                 val format = group.getTrackFormat(trackIndex)
                 val lang = format.language?.uppercase() ?: ""
-                val codec = format.sampleMimeType?.substringAfter("/") ?: ""
                 val channels = when (format.channelCount) {
                     1 -> ctx.getString(R.string.player_audio_channel_mono)
                     2 -> ctx.getString(R.string.player_audio_channel_stereo)
@@ -165,7 +164,6 @@ class VideoTrackSelectionManager(
                 }
                 val parts = listOfNotNull(
                     lang.ifEmpty { null },
-                    codec.ifEmpty { null },
                     channels.ifEmpty { null }
                 )
                 // Mark tracks that the device cannot decode so the user is informed before selecting

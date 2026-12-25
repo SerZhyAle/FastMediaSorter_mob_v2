@@ -229,7 +229,6 @@
     <string name="touch_zone_previous">上一个</string>
     <string name="touch_zone_rename">重命名</string>
     <string name="touch_zone_slideshow">幻灯片</string>
-    <string name="touch_zones_help">帮助：显示触摸区域</string>
     <string name="touch_zones_legend_title">触球区域图例：</string>
     <string name="touch_zones_overlay_zoneBack_text">后退</string>
     <string name="touch_zones_overlay_zoneCommandPanel_text">命令面板</string>

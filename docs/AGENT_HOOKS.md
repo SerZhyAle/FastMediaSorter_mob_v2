@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.02 03:57</sub>
+<sub class="doc-stamp">26.12.24 16:38</sub>
 
 # Agent Hooks - the complete inventory
 
@@ -23,9 +23,9 @@ Until the *installed* plugin cache carries a given `.ps1`, a hand-wired registra
 | `guard-find-command.ps1` | PreToolUse / Bash | refuses | plugin, in `guard-bash.ps1` | 24 | - |
 | `guard-ps1-in-bash.ps1` | PreToolUse / Bash | refuses | plugin, in `guard-bash.ps1` | 25 | - |
 | `guard-fire-and-forget.ps1` | PreToolUse / Bash | refuses | plugin | 26 | - |
-| `guard-bash-unavailable-command.ps1` | PreToolUse / Bash | refuses | plugin, in `guard-bash.ps1` | 28 | `.claude/hooks/global-hook-tests/Run-GuardBashUnavailableCommand-Tests.ps1` |
+| `guard-bash-unavailable-command.ps1` | PreToolUse / Bash | refuses | plugin, in `guard-bash.ps1` | 28 | Historical: `.claude/hooks/global-hook-tests/Run-GuardBashUnavailableCommand-Tests.ps1` (absorbed into plugin) |
 | `guard-uncapped-read.ps1` | PreToolUse / Read | **rewrites** | plugin | - | `.claude/hooks/global-hook-tests/Run-GuardUncappedRead-Tests.ps1` |
-| `warn-context-size.ps1` | UserPromptSubmit / `*` | warns | plugin, in `on-user-prompt.ps1` | - | `.claude/hooks/global-hook-tests/Run-WarnContextSize-Tests.ps1` |
+| `warn-context-size.ps1` | UserPromptSubmit / `*` | warns | plugin, in `on-user-prompt.ps1` | - | Historical: `.claude/hooks/global-hook-tests/Run-WarnContextSize-Tests.ps1` (absorbed into plugin) |
 | `guard-catalog-before-kt-search.ps1` | PreToolUse / Grep, Glob | refuses | project | - | `.claude/hooks/tests/run-guard-catalog-cases.ps1` |
 | `guard-mcp-one-way-tools.ps1` | PreToolUse / one-way MCP device tools | refuses | project | 35 | `.claude/hooks/tests/Run-GuardMcpOneWayTools-Tests.ps1` |
 | `guard-release-freeze.ps1` | PreToolUse / Bash, PowerShell | refuses | project | 23 | `.claude/hooks/tests/Run-GuardReleaseFreeze-Tests.ps1` |

@@ -848,3 +848,18 @@
 -keepclassmembernames enum com.sza.fastmediasorter.domain.model.tourist.TouristHikeSource {
     <fields>;
 }
+# FMSAND-5988: DrawSaveMode and WriteConsentKind round-trip through a Bundle by member name in
+# ImageWriteConsentManager (toBundle / toPendingWriteConsent) and can outlive process death across
+# an app update.
+-keepclassmembernames enum com.sza.fastmediasorter.ui.player.helpers.DrawSaveMode {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.ui.player.helpers.WriteConsentKind {
+    <fields>;
+}
+# FMSAND-5988: StreamSyncErrorKind is in-memory UI state in StreamsViewModel.kt, credited by
+# assert-enum-persistence-contract because that file also matches SortMode/MediaKindFilter/
+# DisplayMode by `values().firstOrNull { it.name == this }`. Rule satisfies the contract.
+-keepclassmembernames enum com.sza.fastmediasorter.ui.streams.StreamSyncErrorKind {
+    <fields>;
+}

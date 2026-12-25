@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.15 11:24</sub>
+<sub class="doc-stamp">26.12.24 11:20</sub>
 
 # Phone size-profile record
 
@@ -38,16 +38,16 @@ every product. Written from the source on 2026-11-14 (S4625). The watch has its 
 
 - Smallest supported target: **24 by 24 dp**, in compact mode only. No compact target is drawn smaller.
 - Compact sizes in use, all at or above the floor:
-  - 24 dp: browse list action buttons (`MediaFileAdapter`), resource icons (`ResourceAdapter`), the portrait settings
-    title row (`toolbar_row_height_compact`).
+  - 24 dp: browse list action buttons (`MediaFileAdapter`), resource icons (`ResourceAdapter`).
   - Resource card buttons keep their declared `item_icon_size_small` in compact mode (24 dp on a phone, larger on a
     tablet).
   - 28 to 44 dp: player control buttons (`control_button_size_compact`, by smallest-width bucket).
   - 28 dp: compact dialog action buttons (`dialog_action_button_min_height_compact`).
-  - 40 dp floor: the landscape settings toolbar content row (`settings_tabs_height_compact`, 65% of the action bar).
+  - 40 dp: the portrait settings tab strip (`settings_tabs_height_compact`).
   - 32 dp: the launcher desktop's cell remove badge and gadget resize handle at launcher densities 1.25 and 1.5
     (`launcher_edit_target_size_compact`). Choosing one of those densities is an explicit user choice and a compact mode
     of its own, independent of "Compact elements".
+- The settings toolbar is outside compact sizing: its title row (portrait) and content row (wide) stay at 48 dp or more.
 - The 20 dp list placeholder is a drawing inside a row, not a target; the row around it is the target.
 - Compactness keeps every target focusable and labelled, so keyboard and screen-reader access is unchanged.
 

@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.xr.helpers
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 
 class HudPlaybackController(
@@ -36,9 +37,13 @@ class HudPlaybackController(
         }
     }
 
+    /** A film that has run to its end has nothing left to go on with, so it starts from the beginning. */
     fun play() {
         mainHandler.post {
-            exoPlayer?.play()
+            exoPlayer?.let { player ->
+                if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
+                player.play()
+            }
         }
     }
 

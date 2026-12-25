@@ -30,6 +30,9 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+# The walk's functions, taken out of the script below, list files through this library too.
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -268,8 +271,8 @@ try {
         -Expected 0 -Actual $verdictJson.breakdown.walk.failed
 }
 finally {
-    Remove-Item -LiteralPath $verdictTemp -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $verdictLog -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $verdictTemp -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $verdictLog -Permanent -IgnoreErrors
 }
 
 # --- S2782: a shape finding and a shape nobody could check are different answers -----------------
@@ -379,8 +382,8 @@ function Invoke-VerdictOnScreens {
         catch { return $null }
     }
     finally {
-        Remove-Item -LiteralPath $walkFile -Force -ErrorAction SilentlyContinue
-        Remove-Item -LiteralPath $logFile -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $walkFile -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $logFile -Permanent -IgnoreErrors
     }
 }
 
@@ -922,7 +925,7 @@ exit 0
     }
     finally {
         $env:FAKE_ADB_DIR = $previousDir
-        Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $dir -Permanent -IgnoreErrors
     }
 }
 

@@ -216,6 +216,7 @@ class StreamsViewModelPinUnionTest {
         val streamPinsRepository = mockk<WearStreamPinsRepository>(relaxed = true)
         val pinnedIdentities = pinnedUrls.map { foldWearStreamIdentity(it) }.toSet()
         every { streamPinsRepository.observeWatchPins() } returns MutableStateFlow(pinnedIdentities)
+        every { streamPinsRepository.observeWatchPinOrder() } returns MutableStateFlow(emptyList())
         every { streamPinsRepository.getWatchPins() } returns pinnedIdentities
         val phonePinsRepository = mockk<WearPhonePinsRepository>()
         every { phonePinsRepository.observe() } returns phonePinsFlow

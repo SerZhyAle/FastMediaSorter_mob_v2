@@ -8,11 +8,13 @@ import androidx.fragment.app.activityViewModels
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.letterbox.LetterboxFillMath
 import com.sza.fastmediasorter.databinding.FragmentSettingsImagesBinding
+import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.LetterboxHaloSettings
 import com.sza.fastmediasorter.ui.settings.SettingsOptionLabels
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.ui.settings.exitAllFilesForManualSupportToggle
 import com.sza.fastmediasorter.ui.settings.helpers.DefaultPlayerHelper
+import com.sza.fastmediasorter.ui.settings.helpers.SizeLimitInputManager
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 
 @android.annotation.SuppressLint("SetTextI18n")
@@ -22,6 +24,7 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
     private val binding get() = _binding!!
 
     private val viewModel: SettingsViewModel by activityViewModels()
+    private var sizeLimitInputManager: SizeLimitInputManager? = null
 
     companion object {
         private const val KB_TO_BYTES = 1024L
@@ -98,31 +101,38 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
             updateLetterboxHalo { copy(speed = speed) }
         }
 
-        // Image Size Min
-        binding.etImageSizeMin.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) {
-                if (!isUpdatingFromSettings && !s.isNullOrBlank()) {
-                    val minKb = s.toString().toLongOrNull() ?: 0L
-                    viewModel.updateSettings { it.copy(imageSizeMin = minKb * KB_TO_BYTES) }
+        // Image size limits: commit on focus loss / IME Done / pause instead of every keystroke (FMSAND-5797).
+        val defaults = AppSettings()
+        sizeLimitInputManager = SizeLimitInputManager(
+            views = SizeLimitInputManager.Views(
+                minLayout = binding.tilImageSizeMin,
+                minInput = binding.etImageSizeMin,
+                maxLayout = binding.tilImageSizeMax,
+                maxInput = binding.etImageSizeMax,
+            ),
+            config = SizeLimitInputManager.Config(
+                unitBytes = KB_TO_BYTES,
+                defaultMinBytes = defaults.imageSizeMin,
+                defaultMaxBytes = defaults.imageSizeMax,
+            ),
+            isUpdatingFromSettings = { isUpdatingFromSettings },
+            currentLimitsBytes = {
+                val current = viewModel.settings.value
+                current.imageSizeMin to current.imageSizeMax
+            },
+            onCommitBytes = { minBytes, maxBytes ->
+                viewModel.updateSettings {
+                    it.copy(imageSizeMin = minBytes, imageSizeMax = maxBytes)
                 }
-            }
-        })
-
-        // Image Size Max
-        binding.etImageSizeMax.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: android.text.Editable?) {
-                if (!isUpdatingFromSettings && !s.isNullOrBlank()) {
-                    val maxKb = s.toString().toLongOrNull() ?: 0L
-                    viewModel.updateSettings { it.copy(imageSizeMax = maxKb * KB_TO_BYTES) }
-                }
-            }
-        })
+            },
+        ).also { it.attach() }
 
         setupDefaultPlayerButton()
+    }
+
+    override fun onPause() {
+        sizeLimitInputManager?.commitPending()
+        super.onPause()
     }
 
     override fun onResume() {
@@ -163,19 +173,7 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
                 setSwitchChecked(binding.rowDynamicBackground, settings.dynamicBackgroundExtension)
                 renderLetterboxHalo(settings.dynamicBackgroundExtension, settings.letterboxHalo)
 
-                val minKb = settings.imageSizeMin / KB_TO_BYTES
-                val maxKb = settings.imageSizeMax / KB_TO_BYTES
-
-                if (binding.etImageSizeMin.text.toString() != minKb.toString()) {
-                    binding.etImageSizeMin.setText(
-                        getString(com.sza.fastmediasorter.R.string.string_format, minKb.toString())
-                    )
-                }
-                if (binding.etImageSizeMax.text.toString() != maxKb.toString()) {
-                    binding.etImageSizeMax.setText(
-                        getString(com.sza.fastmediasorter.R.string.string_format, maxKb.toString())
-                    )
-                }
+                sizeLimitInputManager?.render(settings.imageSizeMin, settings.imageSizeMax)
             }
         }
     }
@@ -198,6 +196,8 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
     }
 
     override fun onDestroyView() {
+        sizeLimitInputManager?.detach()
+        sizeLimitInputManager = null
         super.onDestroyView()
         _binding = null
     }

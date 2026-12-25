@@ -1,5 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $queueScript = Join-Path $repoRoot 'scripts\spec_catalog\release-queue.ps1'
 $queuePath = Join-Path $repoRoot 'PLAN\RELEASE_QUEUE.md'
@@ -294,10 +296,10 @@ try {
 }
 finally {
     if ($sandbox -and (Test-Path -LiteralPath $sandbox)) {
-        Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
     }
-    Remove-Item -LiteralPath $fixturePath -Force -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath (Join-Path $fixtureDirectory "release-queue-marked-$PID.md") -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixturePath -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path (Join-Path $fixtureDirectory "release-queue-marked-$PID.md") -Permanent -IgnoreErrors
     if ([string]::IsNullOrWhiteSpace($priorFixturePath)) {
         Remove-Item Env:\FMS_TICKET_LEASE_STATUS_FIXTURE -ErrorAction SilentlyContinue
     } else {

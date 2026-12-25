@@ -100,4 +100,44 @@ class MainCommandBarPlannerTest {
         assertTrue(result.visibleIds.isEmpty())
         assertTrue(result.overflowIds.isEmpty())
     }
+
+    @Test
+    fun `icon-only rollback uses the icon-only anchor reserve instead of the labelled reserve`() {
+        // Labelled: 9 * 200 + 250 = 2050 > 1000 -> drop labels.
+        // Icon-only: 9 * 100 + 80 = 980 <= 1000 -> all commands fit once the anchor drops its label too.
+        val result = MainCommandBarPlanner.plan(
+            availableWidthPx = 1000,
+            reservedWidthPx = 250,
+            labelsPreferred = true,
+            candidates = bar(),
+            reservedIconOnlyWidthPx = 80
+        )
+        assertFalse(result.labelsVisible)
+        assertEquals(allIds, result.visibleIds)
+        assertTrue(result.overflowIds.isEmpty())
+    }
+
+    @Test
+    fun `narrow 360dp bar reserves the menu anchor and evicts the trailing toggle icon into overflow`() {
+        // Mirrors 360dp (356dp inner): Exit(60) + 5 icons(48) + menu reserve(52) = 352 <= 356,
+        // while the 7th command (ToggleView, 48) would reach 400 and must move to overflowIds.
+        val narrowCandidates = listOf(
+            CommandCandidate(viewId = 1, labelledWidthPx = 60, iconOnlyWidthPx = 60),
+            CommandCandidate(viewId = 2, labelledWidthPx = 48, iconOnlyWidthPx = 48),
+            CommandCandidate(viewId = 3, labelledWidthPx = 48, iconOnlyWidthPx = 48),
+            CommandCandidate(viewId = 4, labelledWidthPx = 48, iconOnlyWidthPx = 48),
+            CommandCandidate(viewId = 5, labelledWidthPx = 48, iconOnlyWidthPx = 48),
+            CommandCandidate(viewId = 6, labelledWidthPx = 48, iconOnlyWidthPx = 48),
+            CommandCandidate(viewId = 7, labelledWidthPx = 48, iconOnlyWidthPx = 48)
+        )
+        val result = MainCommandBarPlanner.plan(
+            availableWidthPx = 356,
+            reservedWidthPx = 52,
+            labelsPreferred = false,
+            candidates = narrowCandidates
+        )
+        assertFalse(result.labelsVisible)
+        assertEquals(listOf(1, 2, 3, 4, 5, 6), result.visibleIds)
+        assertEquals(listOf(7), result.overflowIds)
+    }
 }

@@ -15,6 +15,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-uniform-glyph-sets.ps1'
 $pwshExe = (Get-Process -Id $PID).Path
@@ -55,7 +57,7 @@ function Test-Case([string]$name, [hashtable]$files, [int]$expectedExit, [string
         $ok = $LASTEXITCODE -eq $expectedExit -and (-not $expectedText -or $out.Contains($expectedText))
         Assert-That $name $ok "expected exit $expectedExit '$expectedText', got exit $($LASTEXITCODE):`n$out"
     }
-    finally { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors }
 }
 
 $menuClean = "$head<menu $ns><item android:id=`"@+id/a`" android:icon=`"@drawable/ic_a`" android:title=`"A`"/><item android:id=`"@+id/b`" android:icon=`"@drawable/ic_b`" android:title=`"B`"/></menu>"

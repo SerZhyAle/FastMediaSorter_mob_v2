@@ -130,6 +130,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 . "$PSScriptRoot/lib/device-form-factor.ps1"
@@ -194,6 +196,11 @@ function Get-ReuseCandidate {
         $storeScript = Join-Path $PSScriptRoot '..\utils\agent-chat-store.ps1'
         if (-not (Test-Path -LiteralPath $storeScript)) { return $null }
         . $storeScript
+        # The store calls Test-SzaFunction without loading it, so a direct dot-source threw inside the
+        # device check and every reuse silently fell back to the full probe. Drop once the canon loads it.
+        if (-not (Get-Command Test-SzaFunction -ErrorAction SilentlyContinue)) {
+            function Test-SzaFunction([string]$Name) { return [bool]($Name -and (Test-Path -LiteralPath "Function:\$Name")) }
+        }
         $topic = if ($DeviceId) { "device:$DeviceId" } else { "device:*" }
         $req = Get-CanonicalReadyRequest -DeviceId $DeviceId -Package $Package -ExpectedVersion $ExpectedVersion -CheckMcp $CheckMcp
         $match = Get-AgentChatCoveringFinding -Topic $topic -Request $req
@@ -323,7 +330,7 @@ function Start-AdbServerDetached([string]$AdbPath) {
         Write-Line "adb start-server could not be pre-started: $($_.Exception.Message)" 'DarkYellow'
     }
     finally {
-        Remove-Item -LiteralPath $outFile, $errFile -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $outFile, $errFile -Permanent -IgnoreErrors
     }
 }
 

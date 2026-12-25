@@ -55,6 +55,8 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot '../docs/Read-DocumentationSearchIndex.ps1')
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = 'docs-portal-ui-ux'; files = 'documentation/**/*.html,_layouts/doc.html,404.html,docs/**/*.md,documentation/assets/docs.css,documentation/assets/search.js' })
@@ -108,7 +110,7 @@ function Remove-CssPrintRules([string]$text) {
 # name (docs/howto/index.md -> /docs/howto/), so a link is live when it names a
 # published permalink even though no file of that name exists on disk.
 $publishedPermalinks = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-foreach ($mdPage in (Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'docs') -Filter *.md -File)) {
+foreach ($mdPage in (Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'docs') -Filter *.md -File)) {
     $mdHead = (Get-Content -LiteralPath $mdPage.FullName -TotalCount 12) -join "`n"
     if ($mdHead -match '(?m)^permalink:\s*(\S+)') {
         $null = $publishedPermalinks.Add([System.IO.Path]::GetFullPath((Join-Path $RepoRoot $Matches[1].Trim().TrimStart('/'))))
@@ -228,7 +230,7 @@ if (-not (Test-Path -LiteralPath $searchJsPath)) {
 # 3. HTML Pages Semantic Structure, Accessibility & Link Integrity
 # -------------------------------------------------------------------------
 $tempSubdir = Join-Path $docRoot 'temp'
-$htmlFiles = @(Get-ChildItem -LiteralPath $docRoot -Recurse -Filter *.html -File | Where-Object { -not $_.FullName.StartsWith($tempSubdir, [System.StringComparison]::OrdinalIgnoreCase) })
+$htmlFiles = @(Get-FmsFileDoChildItem -LiteralPath $docRoot -Recurse -Filter *.html -File | Where-Object { -not $_.FullName.StartsWith($tempSubdir, [System.StringComparison]::OrdinalIgnoreCase) })
 # The docs/ pages render through this layout, so the portal checks judge their chrome here; its own
 # hrefs are Liquid expressions, which the link check below already skips.
 $docLayoutPath = Join-Path $RepoRoot '_layouts/doc.html'
@@ -384,7 +386,7 @@ $docsSourceRoot = Join-Path $RepoRoot 'docs'
 $includesRoot = Join-Path $RepoRoot '_includes'
 $checkedDocsPages = 0
 if (Test-Path -LiteralPath $docsSourceRoot) {
-    foreach ($mdPage in (Get-ChildItem -LiteralPath $docsSourceRoot -Recurse -Filter *.md -File)) {
+    foreach ($mdPage in (Get-FmsFileDoChildItem -LiteralPath $docsSourceRoot -Recurse -Filter *.md -File)) {
         $mdText = Get-Content -LiteralPath $mdPage.FullName -Raw -Encoding utf8
         if ([string]::IsNullOrEmpty($mdText)) { continue }
         $mdRel = [System.IO.Path]::GetRelativePath($RepoRoot, $mdPage.FullName).Replace([char]92, '/')

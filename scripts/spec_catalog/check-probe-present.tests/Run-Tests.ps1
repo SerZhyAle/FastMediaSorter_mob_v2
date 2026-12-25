@@ -41,6 +41,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
@@ -77,7 +79,7 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 # Fixtures: a throwaway source root that looks like a module to the helper.
 # ---------------------------------------------------------------------------
 $fixtureRoot = Join-Path $repoRoot 'temp/scratch/s2324-probe-fixtures'
-if (Test-Path -LiteralPath $fixtureRoot) { Remove-Item -LiteralPath $fixtureRoot -Recurse -Force }
+if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
 $fixtureSrc = Join-Path $fixtureRoot 'src'
 New-Item -ItemType Directory -Path $fixtureSrc -Force | Out-Null
 
@@ -196,10 +198,10 @@ if (-not $hasShapeHalf) {
     # be silently discarded and the case would scan app_v2/ for real.
     $harnessGate = Get-SzaHarnessScript 'spec_catalog/check-probe-present.ps1'
     $sandbox = Join-Path $repoRoot 'temp/scratch/s2934-shape-sandbox'
-    if (Test-Path -LiteralPath $sandbox) { Remove-Item -LiteralPath $sandbox -Recurse -Force }
+    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
     New-Item -ItemType Directory -Path (Join-Path $sandbox 'PLAN') -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $sandbox 'app_v2/src') -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Destination (Join-Path $sandbox '.sza-profile.json')
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination (Join-Path $sandbox '.sza-profile.json') -Replace -Permanent
     $sandboxRecord = [ordered]@{ id = 'S9006'; title = 'sandbox subject'; status = 'BlockNeedUserTest'; priority = 50; file = 'PLAN/S9006_sandbox.md' }
     Set-Content -LiteralPath (Join-Path $sandbox 'PLAN/spec-catalog.jsonl') -Value ($sandboxRecord | ConvertTo-Json -Compress) -Encoding utf8
     Set-Content -LiteralPath (Join-Path $sandbox 'PLAN/S9006_sandbox.md') -Value '**Status:** BlockNeedUserTest' -Encoding utf8
@@ -243,7 +245,7 @@ class Sandbox {
     } finally {
         $env:SZA_PROJECT_ROOT = $priorProjectRoot
         $env:SZA_HARNESS_ROOT = $priorHarnessRoot
-        Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
     }
     Assert-That "the gate refuses a probe that shares its line, and admits it once split" `
         ($sharedCode -eq 1 -and $ownCode -eq 0) ("shared=$sharedCode (want 1), own=$ownCode (want 0)")
@@ -330,7 +332,7 @@ Assert-That "tree gate and closing gate agree on BlockNeedUserTest tickets" `
 Assert-That "no sampled parked ticket on the live tree carries a probe that shares its line" `
     ($shapeRefusals.Count -eq 0) (($shapeRefusals -join ', '))
 
-Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $fixtureRoot -Permanent -IgnoreErrors
 
 Write-Host ""
 $probeRun = $script:pass + $script:fail

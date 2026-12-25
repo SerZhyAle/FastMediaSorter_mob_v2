@@ -5,6 +5,10 @@
          All default-hidden; BrowseCommandOverflowManager decides per command via isOverflowed(). -->
     <group android:id="@+id/group_overflow_commands">
         <item
+            android:id="@+id/action_overflow_play"
+            android:title="@string/slideshow"
+            android:visible="false" />
+        <item
             android:id="@+id/action_overflow_sort"
             android:title="@string/sort"
             android:visible="false" />
@@ -29,16 +33,8 @@
             android:title="@string/deselect_all"
             android:visible="false" />
         <item
-            android:id="@+id/action_overflow_play"
-            android:title="@string/play"
-            android:visible="false" />
-        <item
             android:id="@+id/action_overflow_play_random"
             android:title="@string/play_random"
-            android:visible="false" />
-        <item
-            android:id="@+id/action_overflow_mic"
-            android:title="@string/mic_recording_button_content_desc"
             android:visible="false" />
     </group>
     <!-- S0096: audio-only - shown/hidden at runtime -->
@@ -63,15 +59,33 @@
     <item
         android:id="@+id/action_edit_metadata"
         android:title="@string/metadata_edit_action" />
+    <!-- Creation and capture commands grouped into one submenu; hidden when none apply. -->
     <item
-        android:id="@+id/action_create_folder"
-        android:title="@string/action_create_folder" />
-    <item
-        android:id="@+id/action_create_text_file"
-        android:title="@string/action_create_text_file" />
-    <item
-        android:id="@+id/action_create_drawing"
-        android:title="@string/action_create_drawing" />
+        android:id="@+id/action_create_group"
+        android:title="@string/menu_create_submenu">
+        <menu>
+            <item
+                android:id="@+id/action_create_folder"
+                android:title="@string/action_create_folder" />
+            <item
+                android:id="@+id/action_create_text_file"
+                android:title="@string/action_create_text_file" />
+            <item
+                android:id="@+id/action_create_drawing"
+                android:title="@string/action_create_drawing" />
+            <item
+                android:id="@+id/action_overflow_mic"
+                android:title="@string/mic_recording_button_content_desc"
+                android:visible="false" />
+            <item
+                android:id="@+id/action_camera_capture"
+                android:title="@string/cmd_camera_capture" />
+            <!-- S0371: record video into the current resource (sibling of camera capture). -->
+            <item
+                android:id="@+id/action_video_capture"
+                android:title="@string/cmd_video_capture" />
+        </menu>
+    </item>
     <item
         android:id="@+id/action_automate_resource"
         android:title="@string/menu_automate_source" />
@@ -81,13 +95,6 @@
     <item
         android:id="@+id/action_add_to_receivers"
         android:title="@string/menu_add_receiver" />
-    <item
-        android:id="@+id/action_camera_capture"
-        android:title="@string/cmd_camera_capture" />
-    <!-- S0371: record video into the current resource (sibling of camera capture). -->
-    <item
-        android:id="@+id/action_video_capture"
-        android:title="@string/cmd_video_capture" />
     <!-- S0184: multi-window - hidden unless the user setting allows a new window. -->
     <item
         android:id="@+id/action_open_in_separate_window"

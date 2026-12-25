@@ -173,6 +173,8 @@ class ManageExchangeAccountsUseCase @Inject constructor(
                 notes = mediaCapabilities.supportsDocuments,
                 // 1.36 item HT: phone builds accept targeted sealed file deliveries into incoming/.
                 fileInbox = true,
+                // STREAM-MARKS-SYNC rule 30; declared ahead of use like the notes.
+                streamMarks = receiver,
             ),
             receiver = if (receiver) {
                 SftpRendezvousCodec.receiverBody(ExchangeCastRules.phoneReceiver(BroadcastMode.entries.map { it.name }))

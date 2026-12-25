@@ -67,6 +67,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ($Help) {
     Get-Help $PSCommandPath -Detailed
     exit 0
@@ -382,7 +384,7 @@ if ($Extract) {
 function Get-DocLinkMap([string]$slug) {
     $map = @{}
     $suffix = "-$slug.md"
-    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Root 'docs') -Recurse -File -Filter "*$suffix") {
+    foreach ($file in Get-FmsFileDoChildItem -LiteralPath (Join-Path $Root 'docs') -Recurse -File -Filter "*$suffix") {
         $enFile = Join-Path $file.DirectoryName ($file.Name.Substring(0, $file.Name.Length - $suffix.Length) + '.md')
         if (-not (Test-Path -LiteralPath $enFile -PathType Leaf)) { continue }
         $enLink = [regex]::Match([System.IO.File]::ReadAllText($enFile, $utf8), '(?m)^permalink:\s*/(\S+)').Groups[1].Value

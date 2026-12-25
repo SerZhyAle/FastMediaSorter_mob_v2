@@ -114,6 +114,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 function Expand-ListArg {
@@ -740,7 +742,7 @@ foreach ($shape in $Shapes) {
             Write-Host ("  {0} - {1} rot={2} keep=({3},{4}) expected=({5},{6}) corr={7}" -f `
                     $label, $row.verdict, $row.rotation_deg, $row.keep_fx, $row.keep_fy, $expectFx, $expectFy, $row.correlation)
 
-            if (-not $KeepArtifacts) { Remove-Item $localPhoto -Force -ErrorAction SilentlyContinue }
+            if (-not $KeepArtifacts) { Remove-FmsFileDoItem -Path $localPhoto -Permanent -IgnoreErrors }
         }
         }
     }

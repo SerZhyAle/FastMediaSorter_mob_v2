@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.duplicates
 
+import android.content.Context
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
@@ -15,8 +16,33 @@ import com.sza.fastmediasorter.domain.model.DuplicateGroup
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.ui.common.dragselect.DragSelectTouchListener
 import com.sza.fastmediasorter.ui.common.recycler.notifyChangedRuns
+import com.sza.fastmediasorter.utils.SafHelper
 
 private const val PAYLOAD_SELECTION = "payload_selection"
+private const val PRIMARY_STORAGE_PREFIX = "/storage/emulated/0/"
+
+/** Keeps grouped byte counts and their unit together on one line in wrapped summaries. */
+internal fun formatNonBreakingFileSize(context: Context, bytes: Long): String =
+    formatFileSize(context, bytes).replace(' ', '\u00A0')
+
+/** Formats a duplicate entry's parent folder path without raw SAF URIs or redundant file name. */
+internal fun formatDuplicateParentPath(rawPath: String, fileName: String): String {
+    val displayPath = SafHelper.formatDisplayPath(rawPath).trimEnd('/')
+    val withoutPrimary = if (displayPath.startsWith(PRIMARY_STORAGE_PREFIX)) {
+        displayPath.removePrefix(PRIMARY_STORAGE_PREFIX)
+    } else {
+        displayPath
+    }
+    val trimmedName = fileName.trim('/')
+    val lastSlash = withoutPrimary.lastIndexOf('/')
+    return when {
+        trimmedName.isNotEmpty() && withoutPrimary == trimmedName -> "/"
+        trimmedName.isNotEmpty() && withoutPrimary.endsWith("/$trimmedName") ->
+            withoutPrimary.removeSuffix("/$trimmedName").ifEmpty { "/" }
+        lastSlash > 0 -> withoutPrimary.substring(0, lastSlash)
+        else -> withoutPrimary
+    }
+}
 
 class DuplicateGroupAdapter(
     private val onToggleSelection: (file: MediaFile) -> Unit,
@@ -105,8 +131,12 @@ class DuplicateGroupAdapter(
         // The selected count keeps a selection visible while its group is collapsed.
         private fun bindSummary(group: DuplicateGroup) {
             val context = itemView.context
-            val sizeText = formatFileSize(context, group.fileSize)
-            val countText = context.getString(R.string.duplicate_group_count, group.files.size)
+            val sizeText = formatNonBreakingFileSize(context, group.fileSize)
+            val countText = context.resources.getQuantityString(
+                R.plurals.file_count_format_plural,
+                group.files.size,
+                group.files.size,
+            )
             val selected = group.files.count { it.path in selectedFilePaths }
             val selectedText = if (selected > 0) {
                 " - " + context.getString(R.string.duplicate_group_selected, selected)
@@ -203,7 +233,7 @@ class DuplicateGroupAdapter(
 
             fun bind(file: MediaFile) {
                 binding.tvFileName.text = file.name
-                binding.tvFilePath.text = file.path
+                binding.tvFilePath.text = formatDuplicateParentPath(file.path, file.name)
                 bindSelection(file)
                 binding.root.setOnClickListener {
                     binding.cbSelect.performClick()

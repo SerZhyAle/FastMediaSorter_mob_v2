@@ -140,13 +140,11 @@ class PlayerUiStateCoordinatorCallbackImpl(
         }
     }
 
-    override fun updateTouchZonesHelpButtonVisibility(visible: Boolean) {
-        activity.activityBinding.btnTouchZonesHelp?.isVisible = visible
-    }
-
     override fun onFilenameOverlayFileShown(type: MediaType) {
         activity.dialogAndUiStateManager.filenameOverlayManager?.onFileShown(type)
     }
+
+    override fun isInPipMode(): Boolean = activity.isInPipModeNow()
 
     override fun onFilenameOverlayPauseInteraction(type: MediaType) {
         activity.dialogAndUiStateManager.filenameOverlayManager?.onPauseInteraction(type)

@@ -90,10 +90,10 @@ if (-not (Test-Path -LiteralPath $listPath)) {
 }
 
 try {
-    $hash = Get-FileDoSha256 -Path $listPath
+    $hash = Get-FmsFileDoSha256 -Path $listPath
     $listText = [System.IO.File]::ReadAllText($listPath, [System.Text.UTF8Encoding]::new($false))
 } finally {
-    if ($downloaded -and (Test-Path -LiteralPath $downloaded)) { Remove-FileDoItem -Path $downloaded -Permanent }
+    if ($downloaded -and (Test-Path -LiteralPath $downloaded)) { Remove-FmsFileDoItem -Path $downloaded -Permanent }
 }
 
 . $modulePath

@@ -121,6 +121,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 # One dot-source supplies Get-AgentTicketLiveness, Get-AgentSessionId, $Script:AgentLockTimings and,
 # transitively, Get-AgentIdentity and Get-SzaPath. Verified 2026-09-12 - four separate dot-sources
 # would only give this file four chances to diverge from the locks it must agree with.
@@ -226,7 +228,7 @@ function Get-FreezeEnded {
 }
 
 function Clear-FreezeEnded {
-    Remove-Item -LiteralPath $EndedPath -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $EndedPath -Permanent -IgnoreErrors
 }
 
 # A freeze ends three ways and only one of them used to lift the stand-down it imposed. Take writes
@@ -243,7 +245,7 @@ function Clear-StandDown($Record) {
     if (-not $Record.stoppedQueue) { return }
     if (-not (Test-Path -LiteralPath $StopPath)) { return }
     if (Send-StandDownHandOff) { return }
-    Remove-Item -LiteralPath $StopPath -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $StopPath -Permanent -IgnoreErrors
     Write-Line "release-freeze: the stand-down this freeze requested is lifted - $StopRelative removed." 'Yellow'
 }
 
@@ -305,7 +307,7 @@ function Sync-QueueAnnouncement($Record) {
         if ($payload -ceq $text) { return }
         $tmp = "$QueuePath.freeze.tmp"
         [System.IO.File]::WriteAllText($tmp, $payload, [System.Text.UTF8Encoding]::new($false))
-        Move-Item -LiteralPath $tmp -Destination $QueuePath -Force
+        Move-FmsFileDoItem -Source $tmp -Destination $QueuePath -Replace -Permanent -NoUndo
     }
     catch {
         Write-Line "release-freeze: could not update the announcement in $QueueRelative - $($_.Exception.Message)" 'Yellow'
@@ -337,7 +339,7 @@ function Get-Freeze {
         try { $expired = ([datetime]$record.expiresAt) -lt (Get-Date) } catch { $expired = $false }
     }
     if ($expired) {
-        Remove-Item -LiteralPath $MarkerPath -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $MarkerPath -Permanent -IgnoreErrors
         Write-Line "release-freeze: a freeze taken by $($record.ownerName) expired at $(Format-Stamp $record.expiresAt) - cleared." 'Yellow'
         Clear-StandDown $record
         Sync-QueueAnnouncement $null
@@ -356,7 +358,7 @@ function Get-Freeze {
     # the function's own contract says it must never be grounds for eviction, so it counts as held.
     $liveness = Get-AgentTicketLiveness -Ticket $probe -StaleMinutes $StaleMinutes
     if ($liveness -eq 'foreign-stale') {
-        Remove-Item -LiteralPath $MarkerPath -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $MarkerPath -Permanent -IgnoreErrors
         Write-Line "release-freeze: the session that took the freeze ($($record.ownerName)) is gone - cleared." 'Yellow'
         Clear-StandDown $record
         Sync-QueueAnnouncement $null
@@ -537,7 +539,7 @@ switch ($Verb) {
                 Write-Host "release-freeze: $StopRelative handed over to the $OtherScope freeze, still held." -ForegroundColor Green
             }
             else {
-                Remove-Item -LiteralPath $StopPath -Force -ErrorAction SilentlyContinue
+                Remove-FmsFileDoItem -Path $StopPath -Permanent -IgnoreErrors
                 Write-Host "release-freeze: queue runner released - $StopRelative removed." -ForegroundColor Green
             }
         }
@@ -545,7 +547,7 @@ switch ($Verb) {
             Write-Host "release-freeze: $StopRelative was not this freeze's to remove - left in place." -ForegroundColor DarkGray
         }
 
-        Remove-Item -LiteralPath $MarkerPath -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $MarkerPath -Permanent -IgnoreErrors
         Sync-QueueAnnouncement $null
         # An explicit Release is the one end nobody needs to be told about - its owner is the caller.
         Clear-FreezeEnded

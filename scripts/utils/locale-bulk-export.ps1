@@ -87,6 +87,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot 'locale-set.ps1')
 # ConvertFrom-ResourceBody comes from here rather than from a local copy: the `en` it produces is
@@ -174,7 +176,7 @@ foreach ($set in $SourceSet) {
         }
         $sourceFiles = @(Get-Item -LiteralPath $one)
     } else {
-        $sourceFiles = @(Get-ChildItem -LiteralPath $valuesDir -Filter 'strings*.xml' | Sort-Object Name)
+        $sourceFiles = @(Get-FmsFileDoChildItem -LiteralPath $valuesDir -Filter 'strings*.xml' -File | Sort-Object Name)
     }
 
     $before = $lines.Count

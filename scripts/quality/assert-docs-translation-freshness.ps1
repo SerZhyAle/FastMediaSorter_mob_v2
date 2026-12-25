@@ -29,6 +29,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = 'docs-translation-freshness'; files = 'docs/content/recipes/*.md,docs/content/recipes-ru/*.md,docs/content/recipes-uk/*.md,documentation/**/*-ru.html,documentation/**/*-uk.html' })
 
@@ -45,9 +47,9 @@ foreach ($dir in @($enRoot, $ruRoot, $ukRoot, $docRoot)) {
     }
 }
 
-$enFiles = Get-ChildItem -Path $enRoot -Filter *.md | Sort-Object Name
-$ruFiles = Get-ChildItem -Path $ruRoot -Filter *.md | Sort-Object Name
-$ukFiles = Get-ChildItem -Path $ukRoot -Filter *.md | Sort-Object Name
+$enFiles = Get-FmsFileDoChildItem -Path $enRoot -Filter *.md -File | Sort-Object Name
+$ruFiles = Get-FmsFileDoChildItem -Path $ruRoot -Filter *.md -File | Sort-Object Name
+$ukFiles = Get-FmsFileDoChildItem -Path $ukRoot -Filter *.md -File | Sort-Object Name
 
 Write-Host "=== Documentation Translation Freshness & Parity Gate ===" -ForegroundColor Cyan
 Write-Host "Found $($enFiles.Count) English, $($ruFiles.Count) Russian, and $($ukFiles.Count) Ukrainian recipe(s)."
@@ -183,7 +185,7 @@ if (Test-Path $BaselinePath) {
     }
 }
 
-$locPages = Get-ChildItem -Path $docRoot -Recurse -File | Where-Object { $_.Name -like '*-ru.html' -or $_.Name -like '*-uk.html' } | Sort-Object FullName
+$locPages = Get-FmsFileDoChildItem -Path $docRoot -Recurse -File | Where-Object { $_.Name -like '*-ru.html' -or $_.Name -like '*-uk.html' } | Sort-Object FullName
 $untranslated = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $newUntranslated = [System.Collections.Generic.List[string]]::new()
 foreach ($page in $locPages) {

@@ -159,6 +159,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $APP_BASE_PACKAGE = 'com.sza.fastmediasorter'
@@ -648,8 +650,8 @@ function Get-WalkCompanionHintTokens {
 
     $hintNames = @('wear_companion_hint_connect', 'wear_companion_hint_install')
     $resRoot = Join-Path $WearRoot 'src/main/res'
-    $valueDirs = @(Get-ChildItem -LiteralPath $resRoot -Directory -Filter 'values*' -ErrorAction SilentlyContinue)
-    foreach ($file in @($valueDirs | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter 'strings*.xml' -File })) {
+    $valueDirs = @(Get-FmsFileDoChildItem -LiteralPath $resRoot -Directory -Filter 'values*' -ErrorAction SilentlyContinue)
+    foreach ($file in @($valueDirs | ForEach-Object { Get-FmsFileDoChildItem -LiteralPath $_.FullName -Filter 'strings*.xml' -File })) {
         $xml = $null
         # One malformed locale must not cost the others their channel; the strings gates judge the
         # file itself, and a missing token here only moves this run toward walking the entry.

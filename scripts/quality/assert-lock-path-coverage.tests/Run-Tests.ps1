@@ -18,6 +18,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $gate = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-lock-path-coverage.ps1'
 if (-not (Test-Path -LiteralPath $gate)) {
     Write-Error "gate not found: $gate" -ErrorAction Continue
@@ -27,7 +29,7 @@ if (-not (Test-Path -LiteralPath $gate)) {
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $fixture = Join-Path $repoRoot 'temp/S3456/coverage-fixture'
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
 New-Item -ItemType Directory -Path $fixture -Force | Out-Null
 
 $profilePath = Join-Path $fixture 'profile.json'
@@ -105,7 +107,7 @@ Assert-Case 'a missing profile cannot verify' {
     if ($r.Code -ne 2) { "expected exit 2, got $($r.Code)" }
 }
 
-Remove-Item -LiteralPath $fixture -Recurse -Force
+Remove-FmsFileDoItem -Path $fixture -Permanent
 
 if ($failures -gt 0) {
     Write-Output "assert-lock-path-coverage tests: FAIL ($failures)"

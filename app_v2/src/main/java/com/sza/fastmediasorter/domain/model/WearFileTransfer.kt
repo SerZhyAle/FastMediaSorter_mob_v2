@@ -139,7 +139,8 @@ enum class WearFileReceiveOutcome {
 data class WearFileReceiveResult(
     val outcome: WearFileReceiveOutcome,
     val savedPath: String? = null,
-    val destinationName: String? = null
+    val destinationName: String? = null,
+    val resourceId: Long? = null
 )
 
 /** Immediate outcome acknowledgement sent by phone to watch after receiving a file. */

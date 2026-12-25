@@ -779,6 +779,34 @@ class DropboxClientImpl @Inject constructor(
         }
     }
 
+    override suspend fun updateFileContent(
+        fileId: String,
+        inputStream: InputStream,
+        mimeType: String,
+        fileSize: Long
+    ): CloudResult<CloudFile> = withContext(Dispatchers.IO) {
+        try {
+            val client = dbxClient ?: return@withContext CloudResult.Error(dropboxReauthRequiredMessage())
+            // A Dropbox id is the file's path; a parsed location may double its leading slash.
+            val address = if (fileId.startsWith("id:")) fileId else "/" + fileId.trimStart('/')
+            val request = DropboxUploadRequest(
+                filePath = address,
+                writeMode = WriteMode.OVERWRITE,
+                fileSize = fileSize,
+                progressCallback = null
+            )
+            val metadata = uploadSessionHelper.upload(client.files(), request, inputStream)
+            CloudResult.Success(metadataToCloudFile(metadata, address.substringBeforeLast('/', "")))
+        } catch (e: DbxException) {
+            Timber.e(e, "Failed to update file content: $fileId")
+            CloudResult.Error(context.getString(R.string.cloud_upload_failed), e)
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Timber.e(e, "Unexpected error updating file content")
+            CloudResult.Error(context.getString(R.string.cloud_upload_failed), e)
+        }
+    }
+
     override suspend fun createFolder(
         folderName: String,
         parentFolderId: String?

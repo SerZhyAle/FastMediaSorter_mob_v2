@@ -82,7 +82,8 @@ $compileSdk = Get-Capture $app ('compileSdk\s*=\s*(' + $d + '+)')
 $targetSdk = Get-Capture $app ('targetSdk\s*=\s*(' + $d + '+)')
 $minSdkAll = @(Get-AllCaptures $app ('minSdk\s*=\s*(' + $d + '+)'))
 $minStandard = if ($minSdkAll.Count -gt 0) { $minSdkAll[0] } else { $null }
-$minLegacy = if ($minSdkAll.Count -gt 1) { ($minSdkAll | Sort-Object { [int]$_ })[0] } else { $minStandard }
+# Read from the legacy block itself: foss sits below it, so the lowest floor in the file is not legacy's.
+$minLegacy = Get-Capture $app ('(?s)create\("legacy"\)\s*\{(?:(?!create\(").)*?minSdk\s*=\s*(' + $d + '+)')
 
 $kotlin = Get-Capture $rootText ('org\.jetbrains\.kotlin[^"]*"\)?\s*version\s*"' + $ver)
 $room = Get-Capture $toml ('androidx-room-runtime\s*=\s*"' + $ver + '"')

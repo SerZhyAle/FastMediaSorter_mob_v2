@@ -6,8 +6,8 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.data.cloud.GoogleDriveAuthPlugin
 import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.identity.IdentityFailureReason
 import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
@@ -92,6 +92,7 @@ sealed class BackupRestoreUiState {
 }
 
 @HiltViewModel
+@Suppress("LongParameterList") // Coordinates backup, restore, favorites, resources, and Drive scope policy.
 class BackupRestoreViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val backupUseCase: BackupToGoogleDriveUseCase,
@@ -103,7 +104,8 @@ class BackupRestoreViewModel @Inject constructor(
     private val szaResourcesImporter: SzaResourcesImporter,
     private val resourceRepository: ResourceRepository,
     // S0200 Phase 04b - direct identity-domain access for the new sign-in path.
-    private val identityRepository: GoogleIdentityRepository
+    private val identityRepository: GoogleIdentityRepository,
+    private val scopePolicy: GoogleDriveScopePolicy
 ) : ViewModel() {
 
     private val _exportResState = MutableStateFlow<ResourceShareExportUiState>(ResourceShareExportUiState.Idle)
@@ -161,7 +163,7 @@ class BackupRestoreViewModel @Inject constructor(
             _uiState.value = BackupRestoreUiState.Authenticating
             val result = identityRepository.signInPrimary(
                 activity,
-                GoogleDriveAuthPlugin.DRIVE_SIGN_IN_SCOPES,
+                scopePolicy.signInScopes,
                 preferAccountChooser = true
             )
             when (result) {

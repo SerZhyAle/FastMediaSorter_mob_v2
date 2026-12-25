@@ -32,6 +32,8 @@ import com.sza.fastmediasorter.domain.delivery.ExtensionItem
 import com.sza.fastmediasorter.domain.delivery.ExtensionSection
 import com.sza.fastmediasorter.domain.delivery.ExtensionStatus
 import com.sza.fastmediasorter.ui.common.OverlayFocusTrap
+import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
+import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.matchStatusBarIconsToHeader
@@ -49,6 +51,7 @@ class ExtensionsManagerFragment : Fragment() {
 
     companion object {
         const val TAG = "ExtensionsManagerFragment"
+        private const val HELP_SURFACE_ID = "fragment_extensions_manager"
     }
 
     private var _binding: FragmentExtensionsManagerBinding? = null
@@ -88,6 +91,9 @@ class ExtensionsManagerFragment : Fragment() {
             parentFragmentManager.popBackStack()
         }
 
+        binding.btnHelp.setOnClickListener {
+            HelpOpenManager.open(requireActivity(), HELP_SURFACE_ID, UiSurface.SETTINGS)
+        }
         binding.btnInstallAll.setOnClickListener { viewModel.installAll() }
         binding.btnUninstallAll.setOnClickListener { confirmUninstallAll() }
 

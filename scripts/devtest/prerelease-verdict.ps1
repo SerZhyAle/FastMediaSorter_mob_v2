@@ -69,6 +69,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $SearchLog = Join-Path $PSScriptRoot '..\utils\search-log.ps1'
@@ -290,7 +292,7 @@ $maestroBreakdown = [ordered]@{ pass = [bool]$maestroPass; total = $maestroTotal
 # but does not contribute to PASS/FAIL.
 $screenshotCount = 0
 if ($ScreensDir -and (Test-Path $ScreensDir)) {
-    $shots = @(Get-ChildItem -Path $ScreensDir -Filter '*.png' -File -ErrorAction SilentlyContinue)
+    $shots = @(Get-FmsFileDoChildItem -Path $ScreensDir -Filter '*.png' -File -ErrorAction SilentlyContinue)
     $screenshotCount = $shots.Count
 }
 $screenshotBreakdown = [ordered]@{ count = $screenshotCount; evidenceOnly = $true }

@@ -76,7 +76,7 @@ function Get-FilteredTestReportFile {
     $files = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
     foreach ($dir in (Get-FilteredTestReportCandidateDir -ProjectRoot $ProjectRoot -Module $Module -TaskDir $TaskDir)) {
         if (-not (Test-Path -LiteralPath $dir)) { continue }
-        $found = @(Get-ChildItem -LiteralPath $dir -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue |
+        $found = @(Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue |
             Where-Object { $_.LastWriteTime -ge $Since })
         foreach ($file in $found) { $files.Add($file) }
     }
@@ -104,10 +104,10 @@ function Remove-StaleFilteredTestReport {
     if (-not (Test-Path -LiteralPath $Root)) { return 0 }
     $cutoff = (Get-Date).AddDays(-$RetentionDays)
     $removed = 0
-    foreach ($dir in @(Get-ChildItem -LiteralPath $Root -Directory -ErrorAction SilentlyContinue)) {
+    foreach ($dir in @(Get-FmsFileDoChildItem -LiteralPath $Root -Directory -ErrorAction SilentlyContinue)) {
         if ($dir.LastWriteTime -ge $cutoff) { continue }
         try {
-            Remove-FileDoItem -Path $dir.FullName -Permanent
+            Remove-FmsFileDoItem -Path $dir.FullName -Permanent
             $removed++
         }
         catch {
@@ -215,7 +215,7 @@ function Copy-TestReportFile {
             $null = New-Item -ItemType Directory -Path $destination -Force
         }
         foreach ($file in $Files) {
-            Copy-FileDoItem -Source $file.FullName -Destination (Join-Path $destination $file.Name) -Replace -Permanent
+            Copy-FmsFileDoItem -Source $file.FullName -Destination (Join-Path $destination $file.Name) -Replace -Permanent
         }
         return [pscustomobject]@{
             Outcome = 'Harvested'

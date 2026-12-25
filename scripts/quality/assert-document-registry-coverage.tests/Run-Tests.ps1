@@ -42,6 +42,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
@@ -55,7 +57,7 @@ if (-not (Test-Path -LiteralPath $gatePs1)) {
 }
 
 $sandboxRoot = Join-Path $repoRoot 'temp/scratch/S2618-coverage-tests'
-if (Test-Path -LiteralPath $sandboxRoot) { Remove-Item -LiteralPath $sandboxRoot -Recurse -Force }
+if (Test-Path -LiteralPath $sandboxRoot) { Remove-FmsFileDoItem -Path $sandboxRoot -Permanent }
 [void](New-Item -ItemType Directory -Path $sandboxRoot -Force)
 
 $script:pass = 0
@@ -199,7 +201,7 @@ Assert-That 'excluded trees are not reported' ($result.Code -eq 0) $result.Text
 # --- 9. a missing registry is "could not look", not "refused" -----------------------------------
 $fixture = New-Fixture -Records @((New-Record -Id 'guides' -Paths @('docs/GUIDE.md'))) `
     -Documents @('docs/GUIDE.md')
-Remove-Item -LiteralPath (Join-Path $fixture 'docs/DOCUMENT_REGISTRY.jsonl') -Force
+Remove-FmsFileDoItem -Path (Join-Path $fixture 'docs/DOCUMENT_REGISTRY.jsonl') -Permanent
 $result = Invoke-Gate $fixture
 Assert-That 'a missing registry exits 2' ($result.Code -eq 2) "exit $($result.Code)"
 
@@ -292,7 +294,7 @@ Assert-That 'S4924 a validator that cannot run exits 2' `
 $result = Invoke-Gate (New-ValidatorFixture "Write-Host 'Document registry PASS: 1 record(s)'; exit 0")
 Assert-That 'S4924 a passing validator leaves the verdict to the walk' `
     (($result.Code -eq 1) -and ($result.Text -match 'Document registry PASS') -and ($result.Text -match 'dev/notes')) $result.Text
-Remove-Item -LiteralPath $sandboxRoot -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $sandboxRoot -Permanent -IgnoreErrors
 
 Write-Host ''
 Write-Host "assert-document-registry-coverage.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

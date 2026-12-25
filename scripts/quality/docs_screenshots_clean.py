@@ -12,6 +12,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "utils"))
+from filedo_cli import list_files  # noqa: E402
+
 try:
     from PIL import Image, ImageOps, ImageStat
 except ImportError as exc:
@@ -273,7 +276,7 @@ def main() -> int:
             if not scan_dir.is_dir():
                 print(f"docs_screenshots_clean: directory not found: {scan_dir}", file=sys.stderr)
                 return 2
-            targets.extend(sorted(scan_dir.rglob("*.png")))
+            targets.extend(sorted(Path(found) for found in list_files(str(scan_dir), "*.png")))
 
     findings = []
     if len(targets) <= 1:

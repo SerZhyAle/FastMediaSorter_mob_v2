@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.data.cloud.helpers.GoogleDriveCredentialsManager
 import com.sza.fastmediasorter.data.cloud.helpers.GoogleDriveHttpClient
 import com.sza.fastmediasorter.data.local.db.PendingRevocationDao
 import com.sza.fastmediasorter.data.network.lifecycle.NetworkLifecycleBootstrapper
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -32,6 +33,7 @@ class CloudSdkAccountClientFactory @Inject constructor(
     private val googleHttpClient: GoogleDriveHttpClient,
     private val pendingRevocationDao: PendingRevocationDao,
     private val identityRepository: GoogleIdentityRepository,
+    private val googleDriveScopePolicy: GoogleDriveScopePolicy,
     @ApplicationScope private val applicationScope: CoroutineScope,
     private val oneDriveMsalAppProvider: OneDriveMsalAppProvider
 ) : CloudAccountClientFactory {
@@ -54,7 +56,13 @@ class CloudSdkAccountClientFactory @Inject constructor(
         lifecycleBootstrapper,
         identityRepository,
         // Its own holder: the shared one keeps a single active credential, which a second account would swap.
-        GoogleDriveBrowserAuthManagerImpl(context, googleCredentialsManager, networkCredentialsRepository),
+        GoogleDriveBrowserAuthManagerImpl(
+            context,
+            googleCredentialsManager,
+            networkCredentialsRepository,
+            googleDriveScopePolicy
+        ),
+        googleDriveScopePolicy,
         boundAccount
     )
 

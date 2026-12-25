@@ -15,6 +15,7 @@ internal object ExternalControlElementIds {
     const val NAME = "name"
     const val VIEW_CONTROL = "view-control"
     const val VIEW_THIS = "view-this"
+    const val VIEW_STATE = "view-state"
 
     const val T1 = "t1"
     const val T2 = "t2"
@@ -49,6 +50,7 @@ internal object ExternalControlElementIds {
     const val T3_EMPTY_CHANNEL = "t3-empty-channel"
     const val T3_FOR = "t3-for"
     const val ALL_DEVICES = "all-devices"
+    const val NEW_DEVICES = "new-devices"
     const val COL_COMMAND = "col-command"
     const val COL_NONE = "col-none"
     const val COL_ASK = "col-ask"
@@ -61,6 +63,8 @@ internal object ExternalControlElementIds {
     const val ALWAYS_TITLE = "always-title"
     const val ALWAYS_BODY = "always-body"
     const val BULK_ALWAYS_BODY = "bulk-always-body"
+    const val BULK_ALL_TO_ALL = "bulk-all-to-all"
+    const val BULK_ALL_TO_ALL_BODY = "bulk-all-to-all-body"
     const val ALWAYS = "always"
     const val CANCEL = "cancel"
 
@@ -71,6 +75,9 @@ internal object ExternalControlElementIds {
     const val T5_ASKS_EMPTY = "t5-asks-empty"
     const val OPEN_LOG = "open-log"
     const val C1_EMPTY = "c1-empty"
+    const val C1_NO_ACCOUNT = "c1-no-account"
+    const val C1_NO_ACCOUNT_CHANNEL = "c1-no-account-channel"
+    const val C1_OPEN_EXCHANGE = "c1-open-exchange"
     const val C3_EMPTY = "c3-empty"
 
     const val MORE = "more"
@@ -90,6 +97,9 @@ internal object ExternalControlElementIds {
     fun row(row: RemoteCommandTableRow): String = "row.${rowKey(row)}"
 
     fun cell(row: RemoteCommandTableRow, level: RemoteAccessLevel): String = "cell.${rowKey(row)}.${levelKey(level)}"
+
+    /** The heading of a class group in T4. */
+    fun acceptedClass(riskClass: RemoteRiskClass): String = "accepted-class.${riskClass.wire}"
 
     /** The heading of a class group in T3; its three cells are [classCell]. */
     fun classHeading(riskClass: RemoteRiskClass): String = "class-${riskClass.wire}"
@@ -121,6 +131,7 @@ internal object ExternalControlElementIds {
         RemoteBulkAction.ASK -> "bulk-ask"
         RemoteBulkAction.ALWAYS -> "bulk-always"
         RemoteBulkAction.COPY_TO_ALL -> "bulk-copy"
+        RemoteBulkAction.ALL_TO_ALL -> BULK_ALL_TO_ALL
     }
 
     /** The heading of a C2 group. The target's own program names its group, so that one has no word key. */

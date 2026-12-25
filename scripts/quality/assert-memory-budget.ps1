@@ -110,6 +110,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
@@ -176,7 +178,7 @@ if ($UpdateBaseline) {
 # is not a claim about the tree.
 $pathRx = [regex]'(?<![\w/`])((?:app_v2|wear|scripts|docs|dev|PLAN|\.claude|\.github)/[\w./-]+\.\w{1,6})'
 $deadPaths = @()
-foreach ($file in Get-ChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
     $text = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
     if (-not $text) { continue }
     $missing = @()
@@ -218,7 +220,7 @@ function Get-TextOutsideCodeSpans {
 # the stated condition has been met without opening the file.
 $selfExpiryRx = [regex]'(?i)((?:delete|remove|drop|retire)\s+this\s+(?:memory|file|entry|note)|this\s+(?:snapshot|memory|list|note)\s+decays)'
 $selfExpiring = @()
-foreach ($file in Get-ChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
     if ($file.Name -eq 'MEMORY.md') { continue }
     $text = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
     if (-not $text) { continue }
@@ -238,7 +240,7 @@ foreach ($file in Get-ChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
 # all four are accepted before a link counts as broken.
 $nameToFile = @{}
 $resolvable = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-foreach ($file in Get-ChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
     if ($file.Name -eq 'MEMORY.md') { continue }
     $text = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
     if (-not $text) { continue }
@@ -257,7 +259,7 @@ foreach ($file in Get-ChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
 
 $linkRx = [regex]'\[\[([^\]]+)\]\]'
 $brokenLinks = @()
-foreach ($file in Get-ChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
     if ($file.Name -eq 'MEMORY.md') { continue }
     $text = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
     if (-not $text) { continue }

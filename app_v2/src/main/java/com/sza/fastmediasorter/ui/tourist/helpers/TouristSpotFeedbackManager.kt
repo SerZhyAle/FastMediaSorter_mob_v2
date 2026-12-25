@@ -21,7 +21,7 @@ class TouristSpotFeedbackManager(
             is SaveSpotResult.Saved -> snackbar(anchor, R.string.tourist_spot_saved)
                 .setAction(R.string.tourist_spot_action_rename) { onRename(result.spot) }
                 .show()
-            SaveSpotResult.NoFix -> snackbar(anchor, R.string.tourist_spot_error_no_fix).show()
+            SaveSpotResult.NoFix -> snackbar(anchor, R.string.tourist_spot_error_no_precise_fix).show()
             SaveSpotResult.ApproximateOnly -> snackbar(anchor, R.string.tourist_spot_error_approximate)
                 .setAction(R.string.tourist_spot_action_allow_precise) { permissionManager.requestPreciseLocation() }
                 .show()

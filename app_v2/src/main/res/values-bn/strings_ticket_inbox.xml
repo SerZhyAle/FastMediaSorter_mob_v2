@@ -3,11 +3,11 @@
      Untranslated keys are absent on purpose - Android falls back to English (S1190, ADR-6). -->
 <resources>
     <string name="ticket_inbox_row_title">টিকিট জমা দিন</string>
-    <string name="ticket_inbox_row_subtitle">নিজেকে ভয়েস নোট, স্ক্রিনশট ও লগ-সহ একটি কাজ পাঠান - এটি আপনার অ্যাকাউন্ট, শেয়ার করা ফোল্ডার বা Google Drive-এর মাধ্যমে আপনার কম্পিউটারে পৌঁছায়</string>
+    <string name="ticket_inbox_row_subtitle">ভয়েস নোট, স্ক্রিনশট ও লগসহ নিজেকে একটি কাজ পাঠান - সেটি আপনার কম্পিউটারে পৌঁছে যাবে</string>
     <string name="ticket_inbox_text_hint">কী করতে হবে</string>
     <string name="ticket_inbox_project_label">প্রজেক্ট</string>
     <string name="ticket_inbox_project_none">কোনো প্রজেক্ট নেই - পিসিতে বাছাই করুন</string>
-    <string name="ticket_inbox_projects_unavailable">প্রজেক্টের তালিকা এখনও Drive-এ নেই, তাই টিকিট প্রজেক্ট ছাড়াই যাবে</string>
+    <string name="ticket_inbox_projects_unavailable">এখানে আপনার কম্পিউটারের কোনো প্রজেক্ট তালিকা নেই, তাই টিকিটটি প্রজেক্ট ছাড়াই যাবে</string>
     <string name="ticket_inbox_record_voice">মাইক্রোফোনে একটি ভয়েস নোট রেকর্ড করুন</string>
     <string name="ticket_inbox_stop_voice">রেকর্ডিং বন্ধ করুন</string>
     <string name="ticket_inbox_recording">রেকর্ড হচ্ছে..</string>
@@ -87,4 +87,6 @@
     <string name="ticket_inbox_duplicate_send_anyway">তবুও পাঠান</string>
     <string name="ticket_inbox_state_sending">পাঠানো হচ্ছে..</string>
     <string name="ticket_inbox_state_sending_progress">পাঠানো হচ্ছে: %2$s-এর মধ্যে %1$s</string>
+    <string name="ticket_inbox_state_drive_unavailable">অ্যাপের এই সংস্করণ Google Drive দিয়ে টিকিট পাঠাতে পারে না। টিকিটে ট্যাপ করুন, কোথায় পৌঁছাবে তা বেছে নিন এবং আবার পাঠান।</string>
+    <string name="ticket_inbox_state_drive_no_answer">আগে Google Drive দিয়ে পাঠানো হয়েছিল। অ্যাপের এই সংস্করণ সেখানকার উত্তর পড়তে পারে না - কম্পিউটারে টিকিটটি খুঁজুন।</string>
 </resources>

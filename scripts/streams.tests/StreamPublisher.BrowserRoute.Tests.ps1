@@ -1,3 +1,5 @@
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $modules = Join-Path $PSScriptRoot '..\streams\modules'
 $AllowFaviconlessPublish = $false
 $ExistingCsv = ''
@@ -19,7 +21,7 @@ function Invoke-FakeGh { $global:FakeGhCalls += , ($args -join ' '); $global:LAS
 Describe 'StreamPublisher.BrowserRoute' {
     $zip = Join-Path $TestDrive 'stream-catalog.zip'
     [System.IO.File]::WriteAllBytes($zip, [byte[]](80, 75, 3, 4, 1, 2, 3))
-    $zipSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $zip).Hash.ToLowerInvariant()
+    $zipSha = (Get-FmsFileDoHash -Path $zip)
 
     Context 'writing an existing branch' {
         It 'writes the ZIP as a parentless commit and force-updates the ref' {

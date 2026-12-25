@@ -35,8 +35,8 @@ class PictureInPictureManager(
     private val activity: android.app.Activity,
     // S0393 U1: binding-agnostic - take the player view + the chrome views to hide in PiP, so both the
     // in-app player (toolbar + command panel) and the standalone hosts (command panel only) can reuse it.
-    private val playerView: androidx.media3.ui.PlayerView,
-    private val chromeToHide: List<android.view.View>,
+    private var playerView: androidx.media3.ui.PlayerView,
+    private var chromeToHide: List<android.view.View>,
     private val getPlayer: () -> ExoPlayer?,
     private val onPlay: () -> Unit,
     private val onPause: () -> Unit,
@@ -44,7 +44,12 @@ class PictureInPictureManager(
 ) {
     private var pipReceiver: BroadcastReceiver? = null
     private var entryWatcher: DefaultLifecycleObserver? = null
-    private val savedVisibilities = mutableMapOf<android.view.View, Int>()
+    private val savedVisibilitiesById = mutableMapOf<Int, Int>()
+    private val savedVisibilitiesByIndex = mutableMapOf<Int, Int>()
+    private var hasSavedVisibilities: Boolean = false
+    private var hasPipButtonConfig: Boolean = false
+    private var lastEnablePip: Boolean = false
+    private var lastIsAudio: Boolean = false
 
     /** Whether PiP is supported on this device (API 26+ and system feature present) */
     val isSupported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
@@ -78,6 +83,9 @@ class PictureInPictureManager(
      * @param isAudio Hide the button for audio-only files (PiP has no visual content for audio).
      */
     fun setupPipButton(enablePip: Boolean, isAudio: Boolean = false) {
+        hasPipButtonConfig = true
+        lastEnablePip = enablePip
+        lastIsAudio = isAudio
         isEnabled = enablePip && isSupported && !isAudio
         val pipButton = playerView.findViewById<ImageButton>(R.id.btnPictureInPicture)
         if (!isEnabled) {
@@ -112,27 +120,64 @@ class PictureInPictureManager(
     }
 
     /**
+     * Re-point this manager at a freshly inflated hierarchy after an orientation rebind while
+     * preserving the active receiver, entry watcher, button configuration, and pre-PiP snapshot.
+     */
+    fun rebind(
+        newPlayerView: androidx.media3.ui.PlayerView,
+        newChromeToHide: List<android.view.View>,
+    ) {
+        playerView = newPlayerView
+        chromeToHide = newChromeToHide
+        if (hasPipButtonConfig) {
+            setupPipButton(lastEnablePip, lastIsAudio)
+        }
+        if (isInPipMode) {
+            chromeToHide.forEach { view -> view.isVisible = false }
+            playerView.useController = false
+        }
+    }
+
+    /**
      * Handle PiP mode change - update UI visibility.
      */
     fun onPictureInPictureModeChanged(isInPipMode: Boolean) {
         Timber.d("PiPManager: mode changed, isInPip=$isInPipMode")
+        val wasInPip = this.isInPipMode
         this.isInPipMode = isInPipMode
         stopWatchingEntry()
 
         if (isInPipMode) {
-            savedVisibilities.clear()
-            chromeToHide.forEach { view ->
-                savedVisibilities[view] = view.visibility
-                view.isVisible = false
+            if (!wasInPip && !hasSavedVisibilities) {
+                savedVisibilitiesById.clear()
+                savedVisibilitiesByIndex.clear()
+                chromeToHide.forEachIndexed { index, view ->
+                    if (view.id != android.view.View.NO_ID) {
+                        savedVisibilitiesById[view.id] = view.visibility
+                    } else {
+                        savedVisibilitiesByIndex[index] = view.visibility
+                    }
+                }
+                hasSavedVisibilities = true
             }
+            chromeToHide.forEach { view -> view.isVisible = false }
             // Hide ExoPlayer controller in PiP (controlled via remote actions)
             playerView.useController = false
             registerPipReceiver()
         } else {
-            chromeToHide.forEach { view ->
-                savedVisibilities[view]?.let { view.visibility = it }
+            if (hasSavedVisibilities) {
+                chromeToHide.forEachIndexed { index, view ->
+                    val saved = if (view.id != android.view.View.NO_ID) {
+                        savedVisibilitiesById[view.id]
+                    } else {
+                        savedVisibilitiesByIndex[index]
+                    }
+                    saved?.let { view.visibility = it }
+                }
+                savedVisibilitiesById.clear()
+                savedVisibilitiesByIndex.clear()
+                hasSavedVisibilities = false
             }
-            savedVisibilities.clear()
             // Re-enable and explicitly show the controller - useController=true only
             // *permits* showing but does NOT auto-show after being hidden in PiP.
             playerView.useController = true

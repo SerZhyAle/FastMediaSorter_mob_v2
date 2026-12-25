@@ -99,7 +99,7 @@
             android:layout_height="@dimen/dialog_landscape_list_max_height"
             android:layout_marginBottom="@dimen/margin_small"
             android:nextFocusUp="@+id/btnDriveChannelPortal"
-            android:nextFocusDown="@+id/btnCrossDeviceSendSettings"
+            android:nextFocusDown="@+id/btnCrossDeviceAllowAccess"
             android:visibility="gone" />
 
         <!-- S3040: runs while the settings packet upload (or any queue call) is in flight. -->
@@ -112,6 +112,29 @@
             android:indeterminate="true"
             android:visibility="gone"
             app:indicatorSize="@dimen/settings_icon_size" />
+
+        <!-- FMSAND-5902: notices are inline; a Snackbar in this window landed on the action buttons. -->
+        <TextView
+            android:id="@+id/tvCrossDeviceNotice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/margin_small"
+            android:accessibilityLiveRegion="polite"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
+            android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCrossDeviceAllowAccess"
+            style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/margin_small"
+            android:clickable="true"
+            android:focusable="true"
+            android:nextFocusUp="@+id/listCrossDevicePackets"
+            android:nextFocusDown="@+id/btnCrossDeviceSendSettings"
+            android:text="@string/drive_channel_consent_allow"
+            android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -134,16 +157,18 @@
                     android:layout_marginEnd="@dimen/margin_small"
                     android:nextFocusRight="@+id/btnCrossDeviceRemoveExpired"
                     android:nextFocusDown="@+id/btnCrossDevicePacketsClose"
+                    android:nextFocusUp="@+id/btnCrossDeviceAllowAccess"
                     android:text="@string/cross_device_transfer_send_to_device" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCrossDeviceRemoveExpired"
-                    style="@style/Widget.FastMediaSorter.Button.DialogDestructive"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:nextFocusLeft="@+id/btnCrossDeviceSendSettings"
                     android:nextFocusDown="@+id/btnCrossDevicePacketsClose"
+                    android:nextFocusUp="@+id/btnCrossDeviceAllowAccess"
                     android:text="@string/cross_device_transfer_remove_expired" />
 
             </LinearLayout>

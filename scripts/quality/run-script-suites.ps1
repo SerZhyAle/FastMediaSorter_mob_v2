@@ -331,7 +331,7 @@ $normalizedChanged = @(
 )
 
 $discovered = @(
-    Get-ChildItem -LiteralPath $scanRoot -Recurse -File -Filter 'Run-Tests.ps1' -ErrorAction SilentlyContinue |
+    Get-FmsFileDoChildItem -LiteralPath $scanRoot -Recurse -File -Filter 'Run-Tests.ps1' -ErrorAction SilentlyContinue |
         Where-Object { ($_.FullName -replace '\\', '/') -notmatch '/node_modules/' } |
         Sort-Object FullName |
         ForEach-Object { Get-SuiteDescriptor $_.FullName }
@@ -458,14 +458,13 @@ function Get-SuiteFingerprint([object]$Descriptor) {
     $roots = @((Split-Path -Parent $Descriptor.Path)) + @($Descriptor.Subjects | ForEach-Object { Join-Path $repoRoot $_ })
     $direct = @($roots | ForEach-Object {
             if (Test-Path -LiteralPath $_ -PathType Leaf) { Get-Item -LiteralPath $_ }
-            elseif (Test-Path -LiteralPath $_ -PathType Container) { Get-ChildItem -LiteralPath $_ -Recurse -File }
+            elseif (Test-Path -LiteralPath $_ -PathType Container) { Get-FmsFileDoChildItem -LiteralPath $_ -Recurse -File }
         })
     $files = @(@($direct) + @($direct | ForEach-Object { Get-ReferencedScript $_ }) | Sort-Object FullName -Unique)
-    # In-process hash on purpose: it runs once per file of every selected suite's subject tree, and a FileDO
-    # process per file would spend the fast tier's 5 s budget on process starts alone.
-    $lines = @($files | ForEach-Object {
-            '{0}|{1}' -f (ConvertTo-RelPath $_.FullName), (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
-        })
+    # One call for the whole set on purpose: it runs over every file of every selected suite's subject tree, and a
+    # FileDO process per file would spend the fast tier's 5 s budget on process starts alone.
+    $hashes = Get-FmsFileDoHashMap -Path @($files | ForEach-Object FullName)
+    $lines = @($files | ForEach-Object { '{0}|{1}' -f (ConvertTo-RelPath $_.FullName), $hashes[$_.FullName].ToUpperInvariant() })
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($lines -join "`n")
     return [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes))
 }
@@ -482,7 +481,7 @@ function Save-PassCache([hashtable]$Cache, [string]$Path) {
     if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     $tmp = "$Path.$PID.tmp"
     Set-Content -LiteralPath $tmp -Value ($Cache | ConvertTo-Json -Depth 4) -Encoding utf8NoBOM
-    Move-FileDoItem -Source $tmp -Destination $Path -Replace -Permanent
+    Move-FmsFileDoItem -Source $tmp -Destination $Path -Replace -Permanent
 }
 
 function ConvertTo-RecordedAt([object]$Value) {

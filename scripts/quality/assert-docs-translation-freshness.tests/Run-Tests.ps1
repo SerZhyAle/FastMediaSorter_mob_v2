@@ -17,6 +17,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-docs-translation-freshness.ps1'
 $pwshExe = (Get-Process -Id $PID).Path
@@ -70,7 +72,7 @@ function Test-Case([string]$name, [string]$recipePage, [string[]]$baseline, [int
         $ok = $code -eq $expectedExit -and (-not $expectedText -or $out.Contains($expectedText))
         Assert-That $name $ok "expected exit $expectedExit '$expectedText', got exit ${code}:`n$out"
     }
-    finally { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors }
 }
 
 Write-Host "=== assert-docs-translation-freshness regression suite ===" -ForegroundColor Cyan

@@ -1,0 +1,260 @@
+{
+  "summary": "Rules 13 and 14: the pins topmost first, and the favourites by identity (a program sorts them its own way).",
+  "cases": [
+    {
+      "name": "nothing-arranged",
+      "state": {
+        "channels": [
+          {
+            "url": "rtsp://cam.example.org/yard",
+            "title": "Yard",
+            "mediaKind": "rtsp",
+            "favorite": {
+              "on": true,
+              "at": 50,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "http://radio.example.org/folk",
+            "title": "Folk",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 100,
+              "by": "11111111-1111-4111-8111-111111111111"
+            },
+            "favorite": {
+              "on": true,
+              "at": 900,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "Jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 200,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://radio.example.org/rock.aac",
+            "title": "Rock",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 300,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          }
+        ]
+      },
+      "pins": [
+        "https://radio.example.org/rock.aac",
+        "https://radio.example.org/jazz.mp3",
+        "http://radio.example.org/folk"
+      ],
+      "favorites": [
+        "rtsp://cam.example.org/yard",
+        "http://radio.example.org/folk"
+      ]
+    },
+    {
+      "name": "new-pin-on-top-of-an-order",
+      "state": {
+        "channels": [
+          {
+            "url": "http://radio.example.org/folk",
+            "title": "Folk",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 100,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "Jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 200,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://radio.example.org/rock.aac",
+            "title": "Rock",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 500,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          }
+        ],
+        "order": {
+          "at": 400,
+          "by": "11111111-1111-4111-8111-111111111111",
+          "ids": [
+            "_ygHjc7ol6mm-dou4tkZ_w",
+            "9maq1tM-dRYF0dto1nC01Q"
+          ]
+        }
+      },
+      "pins": [
+        "https://radio.example.org/rock.aac",
+        "http://radio.example.org/folk",
+        "https://radio.example.org/jazz.mp3"
+      ],
+      "favorites": []
+    },
+    {
+      "name": "pinned-again-after-the-order",
+      "state": {
+        "channels": [
+          {
+            "url": "http://radio.example.org/folk",
+            "title": "Folk",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 100,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "Jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 500,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          }
+        ],
+        "order": {
+          "at": 400,
+          "by": "11111111-1111-4111-8111-111111111111",
+          "ids": [
+            "_ygHjc7ol6mm-dou4tkZ_w",
+            "9maq1tM-dRYF0dto1nC01Q"
+          ]
+        }
+      },
+      "pins": [
+        "https://radio.example.org/jazz.mp3",
+        "http://radio.example.org/folk"
+      ],
+      "favorites": []
+    },
+    {
+      "name": "order-names-removed-and-unknown",
+      "state": {
+        "channels": [
+          {
+            "url": "http://radio.example.org/folk",
+            "title": "Folk",
+            "mediaKind": "audio",
+            "pin": {
+              "on": false,
+              "at": 300,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "Jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 200,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          }
+        ],
+        "order": {
+          "at": 400,
+          "by": "11111111-1111-4111-8111-111111111111",
+          "ids": [
+            "_ygHjc7ol6mm-dou4tkZ_w",
+            "93jdzxUMvpKZsd842OLFyg",
+            "9maq1tM-dRYF0dto1nC01Q"
+          ]
+        }
+      },
+      "pins": [
+        "https://radio.example.org/jazz.mp3"
+      ],
+      "favorites": []
+    },
+    {
+      "name": "a-place-is-not-a-pin",
+      "state": {
+        "channels": [
+          {
+            "url": "rtsp://cam.example.org/yard",
+            "title": "Yard",
+            "mediaKind": "rtsp",
+            "favorite": {
+              "on": true,
+              "at": 350,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "http://radio.example.org/folk",
+            "title": "Folk",
+            "mediaKind": "audio",
+            "favorite": {
+              "on": true,
+              "at": 300,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://radio.example.org/jazz.mp3",
+            "title": "Jazz",
+            "mediaKind": "audio",
+            "pin": {
+              "on": true,
+              "at": 200,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          },
+          {
+            "url": "https://tv.example.org/news/index.m3u8",
+            "title": "News",
+            "mediaKind": "video",
+            "favorite": {
+              "on": true,
+              "at": 100,
+              "by": "11111111-1111-4111-8111-111111111111"
+            }
+          }
+        ],
+        "order": {
+          "at": 400,
+          "by": "11111111-1111-4111-8111-111111111111",
+          "ids": [
+            "nOZbQwFtsbKIHK1MHoDEbg",
+            "9maq1tM-dRYF0dto1nC01Q"
+          ]
+        }
+      },
+      "pins": [
+        "https://radio.example.org/jazz.mp3"
+      ],
+      "favorites": [
+        "rtsp://cam.example.org/yard",
+        "http://radio.example.org/folk",
+        "https://tv.example.org/news/index.m3u8"
+      ]
+    }
+  ]
+}

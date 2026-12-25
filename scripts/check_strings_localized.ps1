@@ -59,6 +59,8 @@ param(
     [switch]$AllSourceSets
 )
 
+. (Join-Path $PSScriptRoot 'utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'utils/locale-set.ps1')
 
 $repoRoot = Join-Path $PSScriptRoot '..'
@@ -73,11 +75,11 @@ function Get-StringOwningSourceSets {
     $srcRoot = Join-Path $repoRoot "$ModuleName\src"
     if (-not (Test-Path $srcRoot)) { return @() }
 
-    @(Get-ChildItem -Path $srcRoot -Directory | Where-Object {
-            $res = Join-Path $_.FullName 'res'
-            (Test-Path $res) -and
-            @(Get-ChildItem -Path $res -Recurse -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue).Count -gt 0
-        } | ForEach-Object { $_.Name } | Sort-Object)
+    $cut = [System.IO.Path]::GetFullPath($srcRoot).Length + 1
+    @(Get-FmsFileDoFilePath -Path $srcRoot -Filter 'strings*.xml' | ForEach-Object {
+            $parts = $_.Substring($cut).Split('\')
+            if ($parts.Count -gt 2 -and $parts[1] -eq 'res') { $parts[0] }
+        } | Sort-Object -Unique)
 }
 
 # Returns a result record instead of exiting, so -AllSourceSets can aggregate across source sets.
@@ -103,6 +105,13 @@ function Invoke-SourceSetAudit {
     )
 
     $byLocale = @{}
+    $stringFiles = @{}
+    $localeDirs = @($locales | ForEach-Object { Join-Path $resDir $_.Dir } | Where-Object { Test-Path $_ } | Sort-Object -Unique)
+    if ($localeDirs.Count) {
+        foreach ($group in (Get-FmsFileDoChildItem -LiteralPath $localeDirs -Filter 'strings*.xml' -File | Group-Object { $_.Directory.Name })) {
+            $stringFiles[$group.Name] = $group.Group
+        }
+    }
     foreach ($loc in $locales) {
         $dir = Join-Path $resDir $loc.Dir
         if (-not (Test-Path $dir)) {
@@ -111,7 +120,7 @@ function Invoke-SourceSetAudit {
             continue
         }
 
-        $files = Get-ChildItem -Path $dir -Filter "strings*.xml" -File | Sort-Object Name
+        $files = @($stringFiles[$loc.Dir] | Where-Object { $_ } | Sort-Object Name)
         if ($files.Count -eq 0) {
             $byLocale[$loc.Tag] = @()
             Write-Warning "  [$($loc.Tag)] no strings*.xml files found in: $dir"

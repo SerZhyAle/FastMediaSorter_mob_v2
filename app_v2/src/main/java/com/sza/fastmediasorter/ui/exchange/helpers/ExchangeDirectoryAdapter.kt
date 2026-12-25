@@ -44,6 +44,8 @@ class ExchangeDirectoryAdapter(
             binding.rowExchangeDirectory.isFocusable = false
             binding.checkExchangeDirectory.isVisible = false
             binding.textExchangeDirectoryTitle.setTypeface(null, Typeface.NORMAL)
+            binding.textExchangeDirectoryHint.text = null
+            binding.textExchangeDirectoryHint.isVisible = false
             binding.textExchangeDirectoryDetails.isVisible = true
             when (row) {
                 is ExchangeDirectoryRow.SourceHeader -> bindHeader(
@@ -96,6 +98,12 @@ class ExchangeDirectoryAdapter(
             val driveOnly = driveChannelOn && row.item.sourceKey == ExchangeDirectorySource.DRIVE_SOURCE
             binding.textExchangeDirectoryTitle.text =
                 if (driveOnly) context.getString(R.string.drive_channel_browse_title, name) else name
+            val hint = row.disambiguationHint?.takeIf { it.isNotBlank() }
+            if (hint != null) {
+                binding.textExchangeDirectoryHint.text =
+                    context.getString(R.string.exchange_directory_similar_folder_hint, hint)
+                binding.textExchangeDirectoryHint.isVisible = true
+            }
             binding.textExchangeDirectoryDetails.text = context.getString(resourceText(row))
             binding.checkExchangeDirectory.isVisible = true
             binding.checkExchangeDirectory.isChecked = row.attached || row.checked
@@ -146,6 +154,7 @@ class ExchangeDirectoryAdapter(
             return when {
                 row.asksPin -> R.string.exchange_directory_resource_pin_needed
                 row.attached -> R.string.exchange_directory_resource_attached
+                row.awaitingSealRefresh -> R.string.exchange_directory_resource_waiting_keys
                 sealNotice != null -> ExchangeMessageText.what(sealNotice)
                 access == ExchangeResourceAccess.PIN_LOCKED ->
                     ExchangeMessageText.what(ExchangeMessage.PROTECTION_UNSUPPORTED)

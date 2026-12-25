@@ -175,6 +175,7 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
                     android:text="@string/browse_with_system_picker"
+                    android:layout_marginBottom="@dimen/margin_medium"
                     app:icon="@drawable/ic_folder" />
 
             </LinearLayout>

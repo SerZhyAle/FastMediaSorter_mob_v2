@@ -14,12 +14,15 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -148,6 +151,9 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         /** S0780: Intent extra - String section id; the owning tab fragment expands that group after opening. */
         const val EXTRA_EXPAND_SECTION = "extra_expand_section"
 
+        /** Intent extra: Boolean - open Downloadable Extensions overlay immediately after opening Settings. */
+        const val EXTRA_OPEN_EXTENSIONS = "extra_open_extensions"
+
         const val TAB_GENERAL = 0
         const val TAB_MEDIA = 1
         const val TAB_PLAYBACK = 2
@@ -245,6 +251,13 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
                 putExtra(EXTRA_INITIAL_TAB, TAB_MEDIA)
             }
 
+        /** Open Settings directly on the Downloadable Extensions overlay (missing OCR/translation pack CTA). */
+        fun openExtensionsIntent(context: Context): Intent =
+            Intent(context, SettingsActivity::class.java).apply {
+                putExtra(EXTRA_INITIAL_TAB, TAB_GENERAL)
+                putExtra(EXTRA_OPEN_EXTENSIONS, true)
+            }
+
         fun openKeybindingRemap(context: Context) {
             context.startActivity(
                 android.content.Intent(
@@ -259,6 +272,9 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
     }
 
     override fun shouldEnableEdgeToEdge(): Boolean = false
+
+    // Bind ViewPager2 and connected tabs before the first frame to prevent a blank white flash on open.
+    override fun shouldDeferSetupViews(): Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // S3365: deep-links held by pre-update widgets and shortcuts carried EXTRA_OPEN_SCHEDULED at
@@ -332,7 +348,6 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             tab.text = getString(adapter.getTabTitleResId(position))
         }.attach()
         if (BuildConfig.DEBUG) Timber.d("SettingsActivity: [${elapsed()}ms] TabLayoutMediator attached")
-        setupConnectedTabs(adapter)
 
         val initialTab = intent.getIntExtra(EXTRA_INITIAL_TAB, -1)
         val lastTabPosition = StrictModeHelper.allowDiskReads {
@@ -362,7 +377,19 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         })
 
         binding.viewPager.setCurrentItem(initialPosition, false)
+        setupConnectedTabs(adapter)
         saveLastTabPosition(initialPosition)
+
+        if (intent.getBooleanExtra(EXTRA_OPEN_EXTENSIONS, false)) {
+            intent.removeExtra(EXTRA_OPEN_EXTENSIONS)
+            if (supportFragmentManager.findFragmentByTag(ExtensionsManagerFragment.TAG) == null) {
+                supportFragmentManager
+                    .beginTransaction()
+                    .add(android.R.id.content, ExtensionsManagerFragment(), ExtensionsManagerFragment.TAG)
+                    .addToBackStack(null)
+                    .commit()
+            }
+        }
 
         setupGlobalSearch()
         // Visibility is not part of the framework's view state, so the overlay is reopened here;
@@ -428,6 +455,7 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         val useFixedTabs = binding.tabLayout.tabCount <= 4
         binding.tabLayout.tabMode = if (useFixedTabs) TabLayout.MODE_FIXED else TabLayout.MODE_SCROLLABLE
         binding.tabLayout.tabGravity = if (useFixedTabs) TabLayout.GRAVITY_FILL else TabLayout.GRAVITY_START
+        binding.tabLayout.isHorizontalFadingEdgeEnabled = !useFixedTabs
 
         for (position in 0 until binding.tabLayout.tabCount) {
             val tab = binding.tabLayout.getTabAt(position) ?: continue
@@ -446,18 +474,9 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
 
         binding.tabLayout.addOnTabSelectedListener(connectedTabListener)
         connectedTabLayout = binding.tabLayout
-
-        // Capture tabLayout so the posted runnable never dereferences `binding`: on a launch/recreate
-        // race the activity can be torn down before this frame runs, and `binding` then throws
-        // IllegalStateException. The captured view stays valid to read; bail if already destroyed
-        // since the recreated instance re-runs setupConnectedTabs.
-        val tabLayout = binding.tabLayout
-        tabLayout.post {
-            if (isDestroyed) return@post
-            for (position in 0 until tabLayout.tabCount) {
-                tabLayout.getTabAt(position)?.let { tab ->
-                    syncConnectedTabState(tab, position == tabLayout.selectedTabPosition)
-                }
+        for (position in 0 until binding.tabLayout.tabCount) {
+            binding.tabLayout.getTabAt(position)?.let { tab ->
+                syncConnectedTabState(tab, position == binding.tabLayout.selectedTabPosition)
             }
         }
     }
@@ -500,11 +519,6 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         else -> R.drawable.bg_settings_tab_middle
     }
 
-    private fun syncConnectedTabState(tab: TabLayout.Tab, selected: Boolean) {
-        tab.customView?.isSelected = selected
-        tab.customView?.refreshDrawableState()
-    }
-
     private fun forceEqualTabWidths(tabLayout: TabLayout) {
         val tabStrip = tabLayout.getChildAt(0) as? LinearLayout ?: return
         val isWide = resources.configuration.isWideLayout()
@@ -542,6 +556,7 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         val needed = tabLayout.tabCount * resources.getDimensionPixelSize(R.dimen.settings_tab_land_width)
         val scrollable = width < needed
         if (scrollable == (tabLayout.tabMode == TabLayout.MODE_SCROLLABLE)) return
+        tabLayout.isHorizontalFadingEdgeEnabled = scrollable
         if (scrollable) {
             tabLayout.tabMode = TabLayout.MODE_SCROLLABLE
             tabLayout.tabGravity = TabLayout.GRAVITY_START
@@ -671,13 +686,13 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
 
     private fun applyCompactToolbar(compact: Boolean) {
         toolbarCompact = compact
-        val compactH = resources.getDimensionPixelSize(R.dimen.toolbar_row_height_compact)
         val isWide = resources.configuration.isWideLayout()
 
         if (isWide) {
             updateLandscapeToolbarHeight()
         } else {
-            val titleH = if (compact) compactH else resources.getDimensionPixelSize(R.dimen.settings_title_row_height)
+            // The title row keeps the full touch target in compact mode; only the tab strip shrinks.
+            val titleH = resources.getDimensionPixelSize(R.dimen.settings_title_row_height)
             val tabH = if (compact) {
                 resources.getDimensionPixelSize(R.dimen.settings_tabs_height_compact)
             } else {
@@ -701,11 +716,11 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
      * must be a full action-bar height regardless of inset size - the previous formula derived it
      * as (actionBarSize - statusBarInset), which collapsed to ~0 on devices whose top inset is
      * close to the action-bar height (e.g. Pixel Fold unfolded), clipping the title/tabs row.
-     * Compact mode reduces the CONTENT portion by 35%.
+     * Compact mode reduces the CONTENT portion by 35%, never below the ordinary touch target.
      * Called from both applyCompactToolbar and applyWindowInsets to keep heights in sync.
      */
     private fun updateLandscapeToolbarHeight() {
-        val compactMinHeight = resources.getDimensionPixelSize(R.dimen.settings_tabs_height_compact)
+        val compactMinHeight = resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
         val contentH = if (toolbarCompact) max((actionBarSizePx * 0.65f).toInt(), compactMinHeight) else actionBarSizePx
         val totalH = contentH + statusBarInsetPx
         val lp = binding.toolbarContainer.layoutParams ?: return
@@ -913,11 +928,16 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         }
 
         targetView.post {
+            if (isFinishing || isDestroyed || !targetView.isAttachedToWindow) return@post
             targetView.requestFocus()
-            val rect = Rect()
-            targetView.getDrawingRect(rect)
-            targetView.requestRectangleOnScreen(rect, true)
-            highlightView(targetView)
+            // Wait for the post-expansion layout pass before reading descendant coordinates so a
+            // newly expanded section has its final height and scroll range.
+            targetView.doOnPreDraw {
+                if (isFinishing || isDestroyed || !targetView.isAttachedToWindow) return@doOnPreDraw
+                scrollTargetIntoView(targetView)
+                highlightView(targetView)
+            }
+            targetView.invalidate()
         }
     }
 
@@ -992,4 +1012,39 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
                 .apply()
         }
     }
+}
+
+private fun syncConnectedTabState(tab: TabLayout.Tab, selected: Boolean) {
+    tab.customView?.isSelected = selected
+    tab.customView?.refreshDrawableState()
+}
+
+private const val VIEWPORT_CENTER_DIVISOR = 2
+
+private fun scrollTargetIntoView(targetView: View) {
+    var current = targetView.parent
+    var scrollView: ViewGroup? = null
+    while (current is ViewGroup) {
+        if (current is NestedScrollView || current is ScrollView) {
+            scrollView = current
+            break
+        }
+        current = current.parent
+    }
+    val contentChild = scrollView?.getChildAt(0) as? ViewGroup
+    val viewportHeight = scrollView?.let {
+        (it.height - it.paddingTop - it.paddingBottom).coerceAtLeast(0)
+    } ?: 0
+    if (scrollView == null || contentChild == null || viewportHeight == 0) {
+        val rect = Rect()
+        targetView.getDrawingRect(rect)
+        targetView.requestRectangleOnScreen(rect, true)
+        return
+    }
+    val rect = Rect(0, 0, targetView.width, targetView.height)
+    contentChild.offsetDescendantRectToMyCoords(targetView, rect)
+    val maxScrollY = (contentChild.height - viewportHeight).coerceAtLeast(0)
+    val centerOffset = ((viewportHeight - targetView.height) / VIEWPORT_CENTER_DIVISOR).coerceAtLeast(0)
+    val desiredY = (rect.top - centerOffset).coerceIn(0, maxScrollY)
+    scrollView.scrollTo(0, desiredY)
 }

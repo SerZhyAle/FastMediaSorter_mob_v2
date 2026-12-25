@@ -53,6 +53,9 @@ class EpubSearchAndTocPresenter(
         const val HIGHLIGHT_DELAY_MS = 300L
     }
 
+    private fun fallbackChapterTitle(number: Int): String =
+        root.context.getString(R.string.epub_chapter_title_fallback, number)
+
     // ── In-chapter search ────────────────────────────────────────────────────
 
     /**
@@ -154,7 +157,7 @@ class EpubSearchAndTocPresenter(
 
                 val spineRef = spine.spineReferences[i]
                 val resource = spineRef.resource
-                val title = resource.title?.takeIf { it.isNotBlank() } ?: "Chapter ${i + 1}"
+                val title = resource.title?.takeIf { it.isNotBlank() } ?: fallbackChapterTitle(i + 1)
 
                 try {
                     val htmlContent = String(resource.data, Charsets.UTF_8)
@@ -259,7 +262,7 @@ class EpubSearchAndTocPresenter(
     ) {
         for (ref in tocRefs) {
             val indent = "  ".repeat(depth)
-            val title = "$indent• ${ref.title ?: "Chapter ${output.size + 1}"}"
+            val title = "$indent• ${ref.title ?: fallbackChapterTitle(output.size + 1)}"
 
             val resource = ref.resource
             val spineIndex = findSpineIndexForResource(book, resource)
@@ -297,7 +300,7 @@ class EpubSearchAndTocPresenter(
         if (spine.spineReferences.isEmpty()) {
             android.widget.Toast.makeText(
                 context,
-                "No chapters available",
+                context.getString(R.string.epub_no_toc),
                 android.widget.Toast.LENGTH_SHORT
             ).show()
             return
@@ -305,7 +308,7 @@ class EpubSearchAndTocPresenter(
 
         val chapters = spine.spineReferences.mapIndexed { index, spineRef ->
             val title = spineRef.resource.title
-            val displayTitle = if (title.isNullOrBlank()) "Chapter ${index + 1}" else title
+            val displayTitle = if (title.isNullOrBlank()) fallbackChapterTitle(index + 1) else title
             Pair(displayTitle, index)
         }
 

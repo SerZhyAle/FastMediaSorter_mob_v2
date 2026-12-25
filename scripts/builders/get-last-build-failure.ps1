@@ -5,6 +5,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 function Get-ProjectRoot {
     return Resolve-Path (Join-Path $PSScriptRoot "..\..")
 }
@@ -33,7 +35,7 @@ function Get-SelectedLogPath {
         exit 2
     }
 
-    $latestLog = Get-ChildItem -Path $tempDir -Filter '*build*.log' -File |
+    $latestLog = Get-FmsFileDoChildItem -Path $tempDir -Filter '*build*.log' -File |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1
 

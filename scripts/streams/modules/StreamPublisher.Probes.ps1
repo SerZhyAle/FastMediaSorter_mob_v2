@@ -4,6 +4,8 @@
 #>
 
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 function Invoke-LivenessProbe {
     param(
         [Parameter(Mandatory = $true)][object[]]$Rows,
@@ -418,7 +420,7 @@ function Get-CapturedFrameKinds {
         # A failed encode still leaves the file behind at zero bytes, so presence alone is not proof.
         if (Test-Path $FramePath) {
             if ((Get-Item $FramePath).Length -gt 0) { $result.Ok = $true }
-            else { Remove-Item $FramePath -Force -ErrorAction SilentlyContinue }
+            else { Remove-FmsFileDoItem -Path $FramePath -Permanent -IgnoreErrors }
         }
     }
     catch {
@@ -513,7 +515,7 @@ function Invoke-SignalProbePass {
     $providerCount = @($Rows | ForEach-Object { Get-ProviderKey -Url ([string]$_.url) } | Sort-Object -Unique).Count
 
     $framesBefore = 0
-    if ($captureDir) { $framesBefore = @(Get-ChildItem $captureDir -Filter '*.png' -ErrorAction SilentlyContinue).Count }
+    if ($captureDir) { $framesBefore = @(Get-FmsFileDoChildItem $captureDir -Filter '*.png' -ErrorAction SilentlyContinue -File).Count }
 
     Write-Host ("{0} {1} URLs across {2} provider(s), interleaved (throttle {3}, timeout {4}s, pull up to {5} KB, media check {6}) .." -f `
             $Activity, $Rows.Count, $providerCount, $PassThrottle, $PassTimeoutSec, [int]($SignalBytes / 1024),
@@ -579,13 +581,13 @@ function Invoke-SignalProbePass {
             $stagePath = $framePath + '.new'
             $cap = Get-CapturedFrameKinds -FfmpegExe $capExe -Url $url -FramePath $stagePath -TimeoutSec $capSec
             if ($cap.Ok) {
-                try { Move-Item -LiteralPath $stagePath -Destination $framePath -Force } catch { $null = $_ }
+                try { Move-FmsFileDoItem -Source $stagePath -Destination $framePath -Replace -Permanent -NoUndo } catch { $null = $_ }
                 $mediaKinds = $cap.Kinds
                 $mediaCodecs = $cap.Codecs
                 $mediaConfirmed = $true
             }
             else {
-                Remove-Item -LiteralPath $stagePath -Force -ErrorAction SilentlyContinue
+                Remove-FmsFileDoItem -Path $stagePath -Permanent -IgnoreErrors
             }
         }
 
@@ -806,7 +808,7 @@ function Invoke-SignalProbePass {
     # S1831: say how many thumbnails this pass collected. Without the line the handoff is invisible - the
     # sheet build would look as if it captured them itself, which is the very duplication this removed.
     if ($captureDir) {
-        $framesAfter = @(Get-ChildItem $captureDir -Filter '*.png' -ErrorAction SilentlyContinue).Count
+        $framesAfter = @(Get-FmsFileDoChildItem $captureDir -Filter '*.png' -ErrorAction SilentlyContinue -File).Count
         # The delta counts channels that had no frame before. Every VIDEO row that answered also had its
         # existing frame refreshed in place, which the count cannot show - hence "at least".
         Write-Host ("{0}: preview frame cache {1} -> {2}, at least {3} newly covered channel(s). The sheet build packs these rather than re-fetching them." -f `

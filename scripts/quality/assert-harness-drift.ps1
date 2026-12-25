@@ -50,6 +50,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 
 # Both roots come from the resolvers the forwarders themselves use, never from a restatement of the
@@ -92,7 +94,7 @@ function Get-NormalisedHash([string]$Path) {
 }
 
 $drift = @()
-foreach ($canonFile in @(Get-ChildItem -LiteralPath $canonHarness -Recurse -File -Filter '*.ps1' -ErrorAction SilentlyContinue)) {
+foreach ($canonFile in @(Get-FmsFileDoChildItem -LiteralPath $canonHarness -Recurse -File -Filter '*.ps1' -ErrorAction SilentlyContinue)) {
     $relative = $canonFile.FullName.Substring($canonHarness.Length).TrimStart('\', '/')
     $shippedPath = Join-Path $runningHarness $relative
     if (-not (Test-Path -LiteralPath $shippedPath -PathType Leaf)) {

@@ -67,6 +67,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot 'lib\doc-stamp.ps1')
 
@@ -115,13 +117,13 @@ function Test-InScope([string]$Rel) {
 
 function Get-ScopeFiles {
     $found = [System.Collections.Generic.List[string]]::new()
-    foreach ($f in (Get-ChildItem -Path (Join-Path $repoRoot *) -File -Include '*.md', '*.html', '*.htm' -ErrorAction SilentlyContinue)) {
+    foreach ($f in (Get-FmsFileDoChildItem -Path (Join-Path $repoRoot *) -File -Include '*.md', '*.html', '*.htm' -ErrorAction SilentlyContinue)) {
         $found.Add($f.FullName)
     }
     foreach ($root in $includeRoots) {
         $dir = Join-Path $repoRoot $root
         if (-not (Test-Path -LiteralPath $dir)) { continue }
-        foreach ($f in (Get-ChildItem -LiteralPath $dir -Recurse -File -Include '*.md', '*.html', '*.htm' -ErrorAction SilentlyContinue)) {
+        foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $dir -Recurse -File -Include '*.md', '*.html', '*.htm' -ErrorAction SilentlyContinue)) {
             $found.Add($f.FullName)
         }
     }

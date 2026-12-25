@@ -24,6 +24,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $command = Join-Path $repoRoot 'scripts/utils/derive-room-schema.ps1'
 . (Join-Path $repoRoot 'scripts/quality/lib/room-databases.ps1')
@@ -66,7 +68,7 @@ function New-Sandbox {
     )
     $box = Join-Path $sandboxRoot ([guid]::NewGuid().ToString('N'))
     foreach ($dir in $dbDir, $schemaDir, 'gradle') { New-Item -ItemType Directory -Force -Path (Join-Path $box $dir) | Out-Null }
-    Copy-Item -LiteralPath (Join-Path $fixtures '1.json') -Destination (Join-Path $box $schemaDir)
+    Copy-FmsFileDoItem -Source (Join-Path $fixtures '1.json') -Destination (Join-Path $box $schemaDir) -Replace -Permanent
     Set-Content -LiteralPath (Join-Path $box 'gradle/libs.versions.toml') -Value "[versions]`nandroidx-room-compiler = `"$RoomVersion`""
     Set-Content -LiteralPath (Join-Path $box "$dbDir/WearVoiceNoteDatabase.kt") -Value @'
 @Database(entities = [VoiceNoteEntity::class], version = 2, exportSchema = true)
@@ -108,7 +110,7 @@ function Assert-Refusal([string]$Name, [string]$Box, [int]$Code, [string]$Patter
 
 try {
     $mismatched = @(foreach ($row in (Get-RoomDatabaseRegistry -RepoRoot $repoRoot)) {
-            $newest = Get-ChildItem -LiteralPath $row.SchemaDir -Filter '*.json' | Sort-Object { [int]$_.BaseName } | Select-Object -Last 1
+            $newest = Get-FmsFileDoChildItem -LiteralPath $row.SchemaDir -Filter '*.json' -File | Sort-Object { [int]$_.BaseName } | Select-Object -Last 1
             $text = [System.IO.File]::ReadAllText($newest.FullName)
             if ((Get-RoomIdentityHash $text) -cne (ConvertFrom-RoomSchemaText $text).database.identityHash) { "$($row.Key)/$($newest.Name)" }
         })
@@ -160,7 +162,7 @@ try {
     Assert-Case 'a differing file is not replaced without -Overwrite' ($LASTEXITCODE -eq 1 -and [System.IO.File]::ReadAllText($target).Contains('"version": 3')) ($out -join ' ')
 }
 finally {
-    if (Test-Path -LiteralPath $sandboxRoot) { Remove-Item -LiteralPath $sandboxRoot -Recurse -Force }
+    if (Test-Path -LiteralPath $sandboxRoot) { Remove-FmsFileDoItem -Path $sandboxRoot -Permanent }
 }
 
 $verdict = if ($script:failures -gt 0) { 'FAIL' } else { 'PASS' }

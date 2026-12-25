@@ -21,6 +21,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/builders/gradle-run-verdict.ps1')
 
@@ -348,7 +350,7 @@ try {
     Assert-That 'missing report does not count as executed' `
     (-not $o.Executed -and $o.Reason -eq 'report missing') "executed=$($o.Executed) reason=$($o.Reason)"
 } finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 Write-Host ""
@@ -471,7 +473,7 @@ param($Wrapper)
     }
     finally {
         if ($descendantId) { Stop-Process -Id $descendantId -Force -ErrorAction SilentlyContinue }
-        Remove-Item -LiteralPath $captureSandbox -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $captureSandbox -Permanent -IgnoreErrors
     }
 }
 

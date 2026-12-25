@@ -18,6 +18,7 @@ import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeServerCardAdapter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 
 /** One line of the "From my devices" list. */
@@ -57,6 +59,10 @@ sealed interface ExchangeDirectoryRow {
         val pinNeeded: Boolean = false,
         /** Protected, its access withheld because this entry never declared `pin-v1`: signing in again fixes it. */
         val signInNeeded: Boolean = false,
+        /** Peer has not re-sealed access for this newly joined device yet; auto-refresh is retrying. */
+        val awaitingSealRefresh: Boolean = false,
+        /** Extra path hint shown when two folders on the same device share a name ignoring case. */
+        val disambiguationHint: String? = null,
     ) : ExchangeDirectoryRow {
         val binding: ExchangeBinding get() = ExchangeBinding(item.sourceKey, item.record.resourceId)
         val checkable: Boolean
@@ -83,6 +89,7 @@ sealed interface ExchangeDirectoryState {
         val unreachable: Int,
         val pending: Boolean,
         val anyAttachable: Boolean,
+        val awaitingSealRefresh: Boolean = false,
     ) : ExchangeDirectoryState
 }
 
@@ -122,18 +129,23 @@ class ExchangeDirectoryViewModel @Inject constructor(
     private val _state = MutableStateFlow<ExchangeDirectoryState>(ExchangeDirectoryState.Closed)
     val state: StateFlow<ExchangeDirectoryState> = _state.asStateFlow()
 
+    private val _includeSubfolders = MutableStateFlow(true)
+    val includeSubfolders: StateFlow<Boolean> = _includeSubfolders.asStateFlow()
+
     private val _pinPrompt = MutableStateFlow<ExchangePinPrompt>(ExchangePinPrompt.None)
     val pinPrompt: StateFlow<ExchangePinPrompt> = _pinPrompt.asStateFlow()
 
     private val _messages = Channel<MyDevicesMessage>(Channel.BUFFERED)
     val messages: Flow<MyDevicesMessage> = _messages.receiveAsFlow()
 
-    private val _attachmentsCompleted = Channel<Unit>(Channel.BUFFERED)
-    val attachmentsCompleted: Flow<Unit> = _attachmentsCompleted.receiveAsFlow()
+    private val _attachmentsCompleted = Channel<List<Long>>(Channel.BUFFERED)
+    val attachmentsCompleted: Flow<List<Long>> = _attachmentsCompleted.receiveAsFlow()
 
     private var view: ExchangeDirectoryView = ExchangeDirectoryView.EMPTY
     private val selection = MutableStateFlow<Set<ExchangeBinding>>(emptySet())
     private var watch: Job? = null
+    private var sealRefreshJob: Job? = null
+    private val timedOutSealedBindings = mutableSetOf<ExchangeBinding>()
 
     // Set before the collector starts: a listing that is already there is delivered while launch is still running.
     private var watching = false
@@ -145,15 +157,22 @@ class ExchangeDirectoryViewModel @Inject constructor(
     private var attaching: Job? = null
     private var batchSucceeded = false
     private var batchAdded = false
+    private val batchCreatedResourceIds = mutableListOf<Long>()
 
     fun open() {
         watch?.cancel()
+        sealRefreshJob?.cancel()
+        sealRefreshJob = null
+        timedOutSealedBindings.clear()
         selection.value = emptySet()
+        _includeSubfolders.value = true
         _state.value = ExchangeDirectoryState.Loading
         watching = true
         watch = viewModelScope.launch {
             directory.observe().collect { fresh ->
+                if (shouldHoldDisplayedListingDuringRefresh(fresh)) return@collect
                 view = fresh
+                syncSealRefresh(fresh)
                 render()
             }
         }
@@ -161,8 +180,12 @@ class ExchangeDirectoryViewModel @Inject constructor(
 
     fun close() {
         attaching?.cancel()
+        sealRefreshJob?.cancel()
+        sealRefreshJob = null
+        timedOutSealedBindings.clear()
         batchSucceeded = false
         batchAdded = false
+        batchCreatedResourceIds.clear()
         while (_attachmentsCompleted.tryReceive().isSuccess) { /* Discard completion from the closed dialog. */ }
         watch?.cancel()
         watch = null
@@ -173,7 +196,12 @@ class ExchangeDirectoryViewModel @Inject constructor(
         _pinPrompt.value = ExchangePinPrompt.None
         view = ExchangeDirectoryView.EMPTY
         selection.value = emptySet()
+        _includeSubfolders.value = true
         _state.value = ExchangeDirectoryState.Closed
+    }
+
+    fun setIncludeSubfolders(include: Boolean) {
+        _includeSubfolders.value = include
     }
 
     fun toggle(row: ExchangeDirectoryRow.Resource, checked: Boolean) {
@@ -229,12 +257,21 @@ class ExchangeDirectoryViewModel @Inject constructor(
         _pinPrompt.value = ExchangePinPrompt.Asking(row.item.record.name, renewing = true, ticket = ++tickets)
     }
 
+    /** Returns and clears resource ids created in the open dialog session that were not yet reported on completion. */
+    fun consumePendingCreatedResourceIds(): List<Long> {
+        if (batchCreatedResourceIds.isEmpty()) return emptyList()
+        val ids = batchCreatedResourceIds.distinct()
+        batchCreatedResourceIds.clear()
+        return ids
+    }
+
     private fun attach(items: List<ExchangeListedResource>) {
         if (attaching?.isActive == true || _pinPrompt.value != ExchangePinPrompt.None) return
         attaching = viewModelScope.launch {
-            val result = directory.attach(items)
+            val result = directory.attach(items, _includeSubfolders.value)
             batchSucceeded = result.failed == 0
             batchAdded = result.attached > 0
+            batchCreatedResourceIds.addAll(result.createdResourceIds)
             report(result)
             selection.value = emptySet()
             view = directory.sync(view.listing)
@@ -245,7 +282,11 @@ class ExchangeDirectoryViewModel @Inject constructor(
     }
 
     private suspend fun present(item: ExchangeListedResource, binding: ExchangeBinding, pin: String) {
-        val outcome = if (renewing) directory.renewPin(item, pin) else directory.attachProtected(item, pin)
+        val outcome = if (renewing) {
+            directory.renewPin(item, pin)
+        } else {
+            directory.attachProtected(item, pin, _includeSubfolders.value)
+        }
         when (outcome) {
             ExchangePinAttempt.ACCEPTED -> {
                 if (!renewing) {
@@ -254,6 +295,9 @@ class ExchangeDirectoryViewModel @Inject constructor(
                 }
                 selection.update { it - binding }
                 view = directory.sync(view.listing)
+                if (!renewing) {
+                    view.attachment(binding)?.localId?.let(batchCreatedResourceIds::add)
+                }
                 render()
                 nextPrompt()
             }
@@ -277,7 +321,7 @@ class ExchangeDirectoryViewModel @Inject constructor(
             ?: ExchangePinPrompt.None
         if (next == null && batchSucceeded && batchAdded) {
             batchSucceeded = false
-            _attachmentsCompleted.trySend(Unit)
+            _attachmentsCompleted.trySend(consumePendingCreatedResourceIds())
         }
     }
 
@@ -303,29 +347,87 @@ class ExchangeDirectoryViewModel @Inject constructor(
                 !view.isAttached(it)
         }
 
+    private fun shouldHoldDisplayedListingDuringRefresh(fresh: ExchangeDirectoryView): Boolean =
+        sealRefreshJob?.isActive == true &&
+            fresh.listing.pending &&
+            fresh.listing.devices.isEmpty() &&
+            fresh.listing.unreachableSources.isEmpty() &&
+            view.listing.devices.isNotEmpty()
+
+    private fun syncSealRefresh(fresh: ExchangeDirectoryView) {
+        val awaiting = awaitingSealedBindings(fresh)
+        timedOutSealedBindings.retainAll(awaiting)
+        val active = awaiting - timedOutSealedBindings
+        if (active.isEmpty()) {
+            sealRefreshJob?.cancel()
+            sealRefreshJob = null
+        } else if (sealRefreshJob?.isActive != true) {
+            sealRefreshJob = viewModelScope.launch { runSealRefreshLoop() }
+        }
+    }
+
+    private suspend fun runSealRefreshLoop() {
+        repeat(SEAL_REFRESH_MAX_ATTEMPTS) {
+            delay(SEAL_REFRESH_INTERVAL_MS)
+            if (!watching) return
+            directory.refresh()
+        }
+        delay(SEAL_REFRESH_INTERVAL_MS)
+        if (!watching) return
+        timedOutSealedBindings.addAll(awaitingSealedBindings(view))
+        sealRefreshJob = null
+        render()
+    }
+
+    private fun awaitingSealedBindings(current: ExchangeDirectoryView): Set<ExchangeBinding> =
+        current.listing.devices
+            .flatMap { it.resources }
+            .filter { it.awaitingReseal && !current.isAttached(it) }
+            .mapTo(HashSet()) { ExchangeBinding(it.sourceKey, it.record.resourceId) }
+
     private fun render() {
         if (!watching) return
         val chosen = selection.value
-        val listed = view.listing.devices.groupBy { it.sourceKey }.flatMap { (sourceKey, devices) ->
+        val serverUnreachable = view.listing.unreachableSources.count { it != ExchangeDirectorySource.DRIVE_SOURCE }
+        val awaitingBindings = if (sealRefreshJob?.isActive == true) {
+            awaitingSealedBindings(view) - timedOutSealedBindings
+        } else {
+            emptySet()
+        }
+        val groupedBySource = view.listing.devices.groupBy { it.sourceKey }
+        val listed = groupedBySource.flatMap { (sourceKey, devices) ->
             val isDrive = sourceKey == ExchangeDirectorySource.DRIVE_SOURCE
-            val label = if (isDrive) {
-                null
-            } else {
-                view.sourceEntries[sourceKey]?.let(ExchangeServerCardAdapter::entryLabel) ?: sourceKey
-            }
-            listOf<ExchangeDirectoryRow>(ExchangeDirectoryRow.SourceHeader(sourceKey, label, isDrive)) +
-                devices.flatMap { device ->
-                    listOf<ExchangeDirectoryRow>(
-                        ExchangeDirectoryRow.Device(
-                            title = device.device?.deviceName ?: device.deviceId,
-                            product = device.device?.product,
-                            online = device.online,
-                            paused = device.paused,
-                            sourceKey = device.sourceKey,
-                            deviceId = device.deviceId,
-                        )
-                    ) + device.resources.map { item -> resourceRow(item, chosen) }
+            // Omit raw login - host:port header when a single non-Drive source owns the whole list.
+            val showSourceHeader = isDrive || groupedBySource.size > 1
+            val header = if (showSourceHeader) {
+                val label = if (isDrive) {
+                    null
+                } else {
+                    view.sourceEntries[sourceKey]?.let(ExchangeServerCardAdapter::entryLabel) ?: sourceKey
                 }
+                listOf<ExchangeDirectoryRow>(ExchangeDirectoryRow.SourceHeader(sourceKey, label, isDrive))
+            } else {
+                emptyList()
+            }
+            header + devices.flatMap { device ->
+                val nameCounts = device.resources
+                    .groupingBy { it.record.name.trim().lowercase(Locale.ROOT) }
+                    .eachCount()
+                listOf<ExchangeDirectoryRow>(
+                    ExchangeDirectoryRow.Device(
+                        title = device.device?.deviceName ?: device.deviceId,
+                        product = device.device?.product,
+                        online = device.online,
+                        paused = device.paused,
+                        sourceKey = device.sourceKey,
+                        deviceId = device.deviceId,
+                    )
+                ) + device.resources.map { item ->
+                    val duplicateName = (nameCounts[item.record.name.trim().lowercase(Locale.ROOT)] ?: 0) > 1
+                    val hint = if (duplicateName) formatDisambiguationHint(item) else null
+                    resourceRow(item, chosen, awaitingBindings, hint)
+                }
+            }
         }
         // A listed attachment is already its own row above; only the ones the listing lacks need one here.
         val elsewhere = view.attachments
@@ -334,13 +436,19 @@ class ExchangeDirectoryViewModel @Inject constructor(
         val rows = if (elsewhere.isEmpty()) listed else listed + ExchangeDirectoryRow.AttachedHeader + elsewhere
         _state.value = ExchangeDirectoryState.Loaded(
             rows = rows,
-            unreachable = view.listing.unreachableSources.size,
+            unreachable = serverUnreachable,
             pending = view.listing.pending,
             anyAttachable = attachable().isNotEmpty(),
+            awaitingSealRefresh = awaitingBindings.isNotEmpty(),
         )
     }
 
-    private fun resourceRow(item: ExchangeListedResource, chosen: Set<ExchangeBinding>): ExchangeDirectoryRow.Resource {
+    private fun resourceRow(
+        item: ExchangeListedResource,
+        chosen: Set<ExchangeBinding>,
+        awaitingBindings: Set<ExchangeBinding>,
+        disambiguationHint: String?,
+    ): ExchangeDirectoryRow.Resource {
         val binding = ExchangeBinding(item.sourceKey, item.record.resourceId)
         val attached = view.isAttached(item)
         return ExchangeDirectoryRow.Resource(
@@ -350,6 +458,23 @@ class ExchangeDirectoryViewModel @Inject constructor(
             pinNeeded = attached && view.attachment(binding)?.pin == AttachmentPin.NEEDED,
             signInNeeded = item.access == ExchangeResourceAccess.PIN_NO_ACCESS &&
                 item.sourceKey in view.signInSources,
+            awaitingSealRefresh = !attached && binding in awaitingBindings,
+            disambiguationHint = disambiguationHint,
         )
+    }
+
+    private fun formatDisambiguationHint(item: ExchangeListedResource): String {
+        val root = (item.record.root ?: item.record.identityRoot)?.trim()?.takeIf { it.isNotEmpty() }
+        return if (root != null) {
+            if (root.startsWith('/')) root else "/$root"
+        } else {
+            item.record.resourceId.take(SHORT_ID_LEN)
+        }
+    }
+
+    companion object {
+        internal const val SEAL_REFRESH_INTERVAL_MS = 5_000L
+        internal const val SEAL_REFRESH_MAX_ATTEMPTS = 11
+        private const val SHORT_ID_LEN = 8
     }
 }

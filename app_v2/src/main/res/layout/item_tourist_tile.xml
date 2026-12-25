@@ -6,7 +6,7 @@
     android:id="@+id/cardTileRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="@dimen/margin_small"
+    android:layout_margin="@dimen/token_spacing_4"
     android:clickable="true"
     android:focusable="true"
     app:cardCornerRadius="@dimen/tourist_secondary_card_corner_radius"
@@ -38,12 +38,15 @@
                 android:id="@+id/tvTileLabel"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/margin_normal"
+                android:layout_marginStart="@dimen/token_spacing_8"
                 android:layout_weight="1"
+                android:breakStrategy="balanced"
                 android:ellipsize="end"
-                android:maxLines="1"
-                android:textAppearance="?attr/textAppearanceBodySmall"
-                android:textColor="?attr/colorOnSurfaceVariant"
+                android:hyphenationFrequency="none"
+                android:maxLines="2"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                android:textColor="?attr/colorOnSurface"
+                android:textStyle="bold"
                 tools:text="Speed" />
         </LinearLayout>
 

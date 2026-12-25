@@ -75,7 +75,7 @@ Each claim on a surface rests on one of these. Edition differences come from `do
 - **Radio and TV streams** - a catalogue of public free-to-air radio and TV streams, plus the user's own links; flag `SUPPORT_STREAMS`; catalogue built by `scripts/streams/collect-stream-candidates.ps1`.
 - **Wear OS companion** - the `wear/` module; flag `SUPPORT_WEAR_COMPANION`.
 - **Device monitoring** - flag `SUPPORT_NETWORK_MONITOR` and the programs of pillar 7.
-- **Android 6.0 reach** - the editions with `minSdk` 23 in `docs/FLAVOR_MATRIX.md`; the main line runs on Android 8.0 and newer.
+- **Android 6.0 and 7.0 reach** - the editions with `minSdk` 23 and 24 in `docs/FLAVOR_MATRIX.md`; the main line runs on Android 8.0 and newer.
 
 ### 4.4 Value
 

@@ -85,6 +85,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
@@ -146,8 +147,8 @@ function Read-StringTable {
 # it stayed invisible until S2562's suite built a one-locale fixture.
 $localeNames = @(
     @(
-        @(Get-ChildItem -LiteralPath $phoneResRoot -Directory -Filter 'values*') +
-        @(Get-ChildItem -LiteralPath $watchResRoot -Directory -Filter 'values*')
+        @(Get-FmsFileDoChildItem -LiteralPath $phoneResRoot -Directory -Filter 'values*') +
+        @(Get-FmsFileDoChildItem -LiteralPath $watchResRoot -Directory -Filter 'values*')
     ) |
         Where-Object {
             (Test-Path -LiteralPath (Join-Path $phoneResRoot "$($_.Name)/strings.xml")) -or

@@ -33,6 +33,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $mainRoot = Join-Path $repoRoot 'app_v2/src/main/java'
 
@@ -44,7 +46,7 @@ $extractRx = [regex]'(?i)extracted to keep|split to keep|keep .*under (the )?cap
 
 $rows = [System.Collections.Generic.List[object]]::new()
 
-$files = Get-ChildItem -LiteralPath $mainRoot -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue
+$files = Get-FmsFileDoChildItem -LiteralPath $mainRoot -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue
 foreach ($file in $files) {
     $lines = [System.IO.File]::ReadAllLines($file.FullName)
     if ($lines.Count -lt $Floor) { continue }

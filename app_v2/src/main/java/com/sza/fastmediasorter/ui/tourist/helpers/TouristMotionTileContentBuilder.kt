@@ -33,7 +33,7 @@ class TouristMotionTileContentBuilder(
         R.drawable.ic_altitude,
         R.string.tourist_tile_altitude,
         formatter.altitude(state.altitudeMeters),
-        string(if (state.altitudeMeters != null) R.string.tourist_detail_altitude else R.string.tourist_status_no_fix),
+        string(if (state.altitudeMeters != null) R.string.tourist_detail_altitude else locationStatusRes(state)),
         R.color.tourist_tile_bg_altitude,
     )
 
@@ -69,7 +69,7 @@ class TouristMotionTileContentBuilder(
         }
         return tileContent(
             context,
-            R.drawable.ic_tune,
+            R.drawable.ic_air_pressure,
             R.string.tourist_tile_pressure,
             formatter.pressure(state.pressure.hectopascals),
             detail,
@@ -112,7 +112,8 @@ class TouristMotionTileContentBuilder(
             context,
             R.drawable.ic_altitude,
             R.string.tourist_tile_elevation_gain_loss,
-            formatter.elevation(trip.gainMeters),
+            // FMSAND-5775: show "--" until a GPS or barometer baseline exists rather than a bare "0 m".
+            formatter.elevation(trip.gainMeters.takeIf { source != null }),
             detail,
             R.color.tourist_tile_bg_group_pressure,
         )

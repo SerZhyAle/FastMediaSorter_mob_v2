@@ -62,7 +62,13 @@ class LocalMediaScanner @Inject constructor(
         showHiddenFiles: Boolean,
         onProgress: ScanProgressCallback?
     ): List<MediaFile> = withContext(Dispatchers.IO) {
-        Timber.d("LocalMediaScanner.scanFolder: START - path='$path'")
+        Timber.d(
+            "LocalMediaScanner.scanFolder: START - path='%s', types=%s, sizeFilter=%s, showHidden=%s",
+            path,
+            supportedTypes,
+            sizeFilter,
+            showHiddenFiles,
+        )
         scanVirtualPath(path, supportedTypes, sizeFilter, scanSubdirectories, showHiddenFiles, onProgress)
             ?: if (path.startsWith(SAF_URI_PREFIX)) {
                 safScanner.scanFolderFast(
@@ -449,6 +455,16 @@ class LocalMediaScanner @Inject constructor(
             val filteredFiles = files.filter { file ->
                 sizeFilter == null || file.size <= 0L || inSizeRange(file, sizeFilter)
             }.map { completeUnknownSize(it) }
+
+            if (filteredFiles.size != files.size) {
+                Timber.d(
+                    "LocalMediaScanner.scanAllByTypes: sizeFilter kept %d/%d files (types=%s, sizeFilter=%s)",
+                    filteredFiles.size,
+                    files.size,
+                    allowedTypes,
+                    sizeFilter,
+                )
+            }
 
             onProgress?.onComplete(filteredFiles.size, 0)
             filteredFiles

@@ -1,10 +1,13 @@
 package com.sza.fastmediasorter.ui.dialog
 
 import android.content.Context
+import android.graphics.drawable.Drawable
 import androidx.lifecycle.LifecycleOwner
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
+import com.sza.fastmediasorter.ui.icon.ResourceIconComposer
+import com.sza.fastmediasorter.ui.main.ResourceAdapter
 import kotlinx.coroutines.flow.first
 
 /**
@@ -28,6 +31,10 @@ class ResourcePickerDialog(
         loader = { getResourcesUseCase.invoke().first().filter(filter) },
         formatter = object : ListSelectionAdapter.ItemFormatter<MediaResource> {
             override fun getDisplayName(item: MediaResource): String = item.name
+            override fun getSubtitle(item: MediaResource): String =
+                ResourceAdapter.sourceLabel(context, item)
+            override fun getIcon(item: MediaResource): Drawable =
+                ResourceIconComposer.compose(context, item)
         },
         hasSelection = currentSelection != null,
         isSelected = { it.id == currentSelection },

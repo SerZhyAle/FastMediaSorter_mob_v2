@@ -7,6 +7,8 @@
 # EXISTENCE: the user documents described ML Kit text recognition for months after S0386 had removed
 # the artifact, in three locales, because nothing tied the sentence to the dependency set.
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 function Test-DependencyDeclared {
     <# True when `group:artifact` is declared in the version catalog or named in a non-comment line
        of any build.gradle.kts. A catalog entry counts even if unused - the check errs towards
@@ -28,7 +30,7 @@ function Test-DependencyDeclared {
         }
     }
 
-    $buildFiles = @(Get-ChildItem -LiteralPath $RepoRoot -Filter 'build.gradle.kts' -Recurse -Depth 1 -File -ErrorAction SilentlyContinue)
+    $buildFiles = @(Get-FmsFileDoChildItem -LiteralPath $RepoRoot -Filter 'build.gradle.kts' -Recurse -Depth 1 -File -ErrorAction SilentlyContinue)
     $literal = '"' + [regex]::Escape($Coordinate) + '[:"]'
     foreach ($file in $buildFiles) {
         foreach ($line in [System.IO.File]::ReadAllLines($file.FullName)) {

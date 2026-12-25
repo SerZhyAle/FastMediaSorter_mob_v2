@@ -6,28 +6,13 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleConsentPolicy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
-
-/**
- * How the phone answers incoming `DEVICE-EXCHANGE` 1.15 `schedule-request` frames (`item FT`):
- * ask every time (default), always allow, or never allow.
- */
-enum class RemoteScheduleConsentPolicy(val wire: String) {
-    ASK("ask"),
-    ALWAYS("always"),
-    NEVER("never"),
-    ;
-
-    companion object {
-        fun fromWire(raw: String?): RemoteScheduleConsentPolicy =
-            entries.firstOrNull { it.wire == raw } ?: ASK
-    }
-}
 
 private val Context.remoteScheduleConsentDataStore by preferencesDataStore(
     name = RemoteScheduleConsentStore.STORE_NAME,

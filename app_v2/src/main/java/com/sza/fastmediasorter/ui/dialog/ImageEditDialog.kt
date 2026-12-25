@@ -21,8 +21,12 @@ import com.sza.fastmediasorter.domain.usecase.NetworkImageEditUseCase.EditProgre
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.dialog.helpers.ImageEditPreviewManager
 import com.sza.fastmediasorter.ui.player.helpers.ImageEditorFileNamer
+import com.sza.fastmediasorter.ui.player.helpers.ImageWriteConsentManager
+import com.sza.fastmediasorter.ui.player.helpers.WriteConsentKind
+import com.sza.fastmediasorter.ui.player.helpers.WriteConsentRequest
 import com.sza.fastmediasorter.util.image.ImageSaveBlock
 import com.sza.fastmediasorter.util.image.ImageSavePlan
+import com.sza.fastmediasorter.util.image.MediaStoreWriteConsent
 import com.sza.fastmediasorter.util.image.SafImageDocumentTransport
 import com.sza.fastmediasorter.util.image.imageEditFailureText
 import com.sza.fastmediasorter.utils.SafHelper
@@ -50,6 +54,7 @@ class ImageEditDialog(
     private val onEditComplete: () -> Unit,
     private val onCopySaved: (String) -> Unit,
     private val initialPlan: ImageEditPlan = ImageEditPlan(),
+    private val writeConsentManager: ImageWriteConsentManager? = null,
 ) : Dialog(context) {
 
     private val isNetworkImage = PathUtils.isNetworkPath(imagePath, includeCloud = false)
@@ -78,6 +83,8 @@ class ImageEditDialog(
 
         val screenWidth = context.resources.displayMetrics.widthPixels
         val dialogWidth = (screenWidth * WIDTH_FRACTION_OF_SCREEN).toInt()
+        // A bare Dialog draws the platform's square window; the rest of the app's dialogs are rounded.
+        window?.setBackgroundDrawableResource(R.drawable.bg_rename_dialog)
         window?.setLayout(dialogWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
 
         preview = ImageEditPreviewManager(binding.ivPreview, imagePath)
@@ -99,7 +106,7 @@ class ImageEditDialog(
 
     private fun setupUI() {
         binding.apply {
-            tvImagePath.text = SafHelper.formatDisplayPath(imagePath)
+            tvImagePath.text = SafHelper.formatDisplayFileName(imagePath)
 
             btnRotateLeft.setOnClickListener { updatePlan(plan.rotatedBy(-QUARTER_TURN)) }
             btnRotate180.setOnClickListener { updatePlan(plan.rotatedBy(HALF_TURN)) }
@@ -176,7 +183,7 @@ class ImageEditDialog(
     /** Shows, before anything is edited, why the result cannot replace this file. */
     private fun showSaveBlock() {
         dialogScope.launch {
-            val block = withContext(Dispatchers.IO) { ImageSavePlan.blockFor(imagePath) } ?: return@launch
+            val block = withContext(Dispatchers.IO) { resolveSaveBlock() } ?: return@launch
             binding.tvSaveBlock.setText(block.reason)
             binding.tvSaveBlock.isVisible = true
             if (block == ImageSaveBlock.MISSING) {
@@ -186,6 +193,16 @@ class ImageEditDialog(
         }
     }
 
+    private fun resolveSaveBlock(): ImageSaveBlock? =
+        if (writeConsentManager != null) {
+            ImageSavePlan.blockFor(
+                context,
+                imagePath
+            )
+        } else {
+            ImageSavePlan.blockFor(imagePath)
+        }
+
     private fun applyPlan() {
         val pending = plan
         if (pending.isIdentity) return
@@ -193,7 +210,17 @@ class ImageEditDialog(
         busy = true
         syncControls()
         dialogScope.launch {
-            val copyPath = withContext(Dispatchers.IO) { copyPathOrNull() }
+            val copyPath = withContext(applyImageEditPlanUseCase.ioDispatcher) { copyPathOrNull() }
+            val canUseWriteConsent = copyPath == null && !isNetworkImage && !isDocumentImage
+            if (canUseWriteConsent && writeConsentManager != null) {
+                val consentUri = withContext(applyImageEditPlanUseCase.ioDispatcher) {
+                    MediaStoreWriteConsent.findConsentUriIfNeeded(context, imagePath)
+                }
+                if (consentUri != null) {
+                    applyWithWriteConsent(pending, consentUri, writeConsentManager)
+                    return@launch
+                }
+            }
             var savedCopyPath: String? = null
             val result = if (isNetworkImage || isDocumentImage) {
                 networkImageEditUseCase.execute(
@@ -228,12 +255,52 @@ class ImageEditDialog(
         }
     }
 
+    private suspend fun applyWithWriteConsent(
+        pending: ImageEditPlan,
+        consentUri: android.net.Uri,
+        consentManager: ImageWriteConsentManager,
+    ) {
+        val stagedFile = withContext(applyImageEditPlanUseCase.ioDispatcher) {
+            File.createTempFile(STAGE_FILE_PREFIX, ".${ImageSavePlan.copyExtension(imagePath)}", context.cacheDir)
+        }
+        val result = applyImageEditPlanUseCase.execute(
+            imagePath = imagePath,
+            plan = pending,
+            recordStats = false,
+            outputPath = stagedFile.path,
+        )
+        hideProgress()
+        busy = false
+        syncControls()
+        result.fold(
+            onSuccess = {
+                consentManager.requestWriteConsent(
+                    WriteConsentRequest(
+                        kind = WriteConsentKind.IMAGE_EDIT,
+                        sourcePath = imagePath,
+                        sourceName = imagePath.substringAfterLast('/'),
+                        targetUri = consentUri,
+                        stagedSourceFile = stagedFile,
+                    ),
+                )
+            },
+            onFailure = { error ->
+                if (stagedFile.exists() && !stagedFile.delete()) {
+                    Timber.w("Failed to delete staged image edit %s", stagedFile.path)
+                }
+                Timber.e(error, "Image edit failed")
+                val text = error.imageEditFailureText(context, R.string.toast_image_edits_failed)
+                Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+            },
+        )
+    }
+
     /**
      * Where the result goes when this file may not be overwritten; null edits it in place. A document
      * image has no path to name: the bare name is returned and the use case reports the written URI.
      */
     private fun copyPathOrNull(): String? {
-        if (ImageSavePlan.blockFor(imagePath) == null) return null
+        if (resolveSaveBlock() == null) return null
         val sourceName = if (isDocumentImage) {
             SafImageDocumentTransport(context).displayName(imagePath)
         } else {
@@ -279,5 +346,6 @@ class ImageEditDialog(
         const val HALF_TURN = 180
         const val SLIDER_CENTER = 100
         const val SLIDER_SCALE = 100f
+        const val STAGE_FILE_PREFIX = "image_edit_stage_"
     }
 }

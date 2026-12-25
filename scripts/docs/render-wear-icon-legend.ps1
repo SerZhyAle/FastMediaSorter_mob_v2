@@ -97,7 +97,7 @@ if ($decl.PSObject.Properties['private']) { $private = @($decl.private | ForEach
 # ---- what the watch references ----------------------------------------------------------------
 $refRx = [regex]'(?:R\.drawable\.|@drawable/)(ic_[a-z0-9_]+)'
 $referenced = [System.Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
-foreach ($f in Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'wear/src') -Recurse -File -Include '*.kt', '*.xml') {
+foreach ($f in Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'wear/src') -Recurse -File -Include '*.kt', '*.xml') {
     foreach ($m in $refRx.Matches([IO.File]::ReadAllText($f.FullName))) { [void]$referenced.Add($m.Groups[1].Value) }
 }
 $drawableDir = Join-Path $RepoRoot 'wear/src/main/res/drawable'
@@ -178,8 +178,8 @@ try {
     $null = New-Item -ItemType Directory -Force -Path $svgDir
     foreach ($name in $svgs.Keys) { [IO.File]::WriteAllText((Join-Path $svgDir ($name + '.svg')), $svgs[$name], $utf8) }
     $pruned = 0
-    Get-ChildItem -LiteralPath $svgDir -File | Where-Object { -not $svgs.ContainsKey($_.BaseName) -or $_.Extension -ne '.svg' } | ForEach-Object {
-        Remove-FileDoItem -Path $_.FullName -Permanent
+    Get-FmsFileDoChildItem -LiteralPath $svgDir -File | Where-Object { -not $svgs.ContainsKey($_.BaseName) -or $_.Extension -ne '.svg' } | ForEach-Object {
+        Remove-FmsFileDoItem -Path $_.FullName -Permanent
         $pruned++
     }
     foreach ($loc in 'en', 'ru', 'uk') { [IO.File]::WriteAllText((Join-Path $outDir $fileName[$loc]), $pages[$loc], $utf8) }

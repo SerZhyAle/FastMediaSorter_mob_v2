@@ -139,6 +139,8 @@ function Get-TempRootInventory {
         'agent-cost'                       # metrics/ticket-cost.ps1 - the per-ticket cost journal ticket-cost.jsonl.
         'sza-forwarders-backup'            # utils/install-sza-forwarders.ps1 - pre-install copy of the replaced local scripts.
         'detekt-scoped'                    # quality/detekt-scoped.ps1.
+        'detekt-scoped-tests'              # quality/detekt-scoped.tests/Run-Tests.ps1 - suite sandbox; left behind when a run is interrupted.
+        'prune-detekt-baseline-tests'      # quality/prune-detekt-baseline.tests/Run-Tests.ps1 - suite sandbox; left behind when a run is interrupted.
         'selftest'                         # devtest/run-device-selftest.ps1 - one <timestamp>/ run dir per `.\a.ps1 fst`.
         'readiness'                        # release/run-readiness-pass.ps1 - one <timestamp>/ run dir per nightly pass, last.json, and the single-instance pass.lock.
         'deobfuscation'                    # release/fetch-deobfuscation.ps1 (-Destination default) - one <versionCode>/<variant>/ mapping and symbols per fetch, reused to decode later crash reports.

@@ -23,6 +23,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'release-scope-fingerprint.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Error "script not found: $script" -ErrorAction Continue
@@ -78,7 +80,7 @@ function Assert-Case {
 
 try {
     Assert-Case 'E1 Compare with no record exits 2' {
-        Remove-Item -LiteralPath $recordPath -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $recordPath -Permanent -IgnoreErrors
         $code = Invoke-Fingerprint @('-Verb', 'Compare')
         if ($code -ne 2) { return "expected exit 2, got $code" }
         return $null
@@ -126,7 +128,7 @@ try {
 
     Assert-Case 'E6 a deleted file moves its group' {
         [void](Invoke-Fingerprint @('-Verb', 'Record'))
-        Remove-Item -LiteralPath (Join-Path $root 'wear\src\Watch.kt') -Force
+        Remove-FmsFileDoItem -Path (Join-Path $root 'wear\src\Watch.kt') -Permanent
         $code = Invoke-Fingerprint @('-Verb', 'Compare')
         if ($code -ne 3) { return "expected exit 3, got $code" }
         $state = Get-CompareJson
@@ -156,7 +158,7 @@ try {
     }
 
     Assert-Case 'E9 a missing group directory is not an error' {
-        Remove-Item -LiteralPath (Join-Path $root 'play') -Recurse -Force
+        Remove-FmsFileDoItem -Path (Join-Path $root 'play') -Permanent
         $code = Invoke-Fingerprint @('-Verb', 'Record')
         if ($code -ne 0) { return "expected exit 0, got $code" }
         return $null
@@ -237,7 +239,7 @@ try {
     }
 
     Assert-Case 'E14 a first record stamps every group with its own recordedAt' {
-        Remove-Item -LiteralPath $recordPath -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $recordPath -Permanent -IgnoreErrors
         $code = Invoke-Fingerprint @('-Verb', 'Record')
         if ($code -ne 0) { return "expected exit 0, got $code" }
         $record = Get-Content -LiteralPath $recordPath -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -252,7 +254,7 @@ try {
 finally {
     if ($null -eq $previousRoot) { Remove-Item Env:\FMS_REPO_ROOT -ErrorAction SilentlyContinue }
     else { $env:FMS_REPO_ROOT = $previousRoot }
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($failures -gt 0) {

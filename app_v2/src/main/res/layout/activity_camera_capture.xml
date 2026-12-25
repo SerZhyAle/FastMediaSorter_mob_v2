@@ -217,7 +217,8 @@
             app:strokeColor="@color/camera_capture_control_stroke" />
     </LinearLayout>
 
-    <!-- S0566: recording timer overlay, centered in the top-bar row, shown only while recording. -->
+    <!-- S0566: recording timer overlay, shown only while recording. It sits below the top bar, which has
+         no free room in portrait; the margin also clears the pill when it is rotated for landscape. -->
     <LinearLayout
         android:id="@+id/cameraRecordingTimer"
         android:layout_width="wrap_content"
@@ -229,11 +230,11 @@
         android:paddingTop="6dp"
         android:paddingEnd="12dp"
         android:paddingBottom="6dp"
+        android:layout_marginTop="32dp"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@id/cameraTopBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/cameraTopBar"
+        app:layout_constraintTop_toBottomOf="@id/cameraTopBar"
         tools:visibility="visible">
 
         <View
@@ -276,7 +277,6 @@
         android:id="@+id/cameraScenarioLabel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
         android:maxLines="1"
         android:textColor="@android:color/white"
         android:textSize="13sp"
@@ -293,7 +293,7 @@
         android:id="@+id/cameraZoomPresetGroup"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="2dp"
         android:contentDescription="@string/camera_control_zoom"
         android:visibility="gone"
         app:chipSpacingHorizontal="6dp"
@@ -458,6 +458,7 @@
             app:strokeColor="@color/camera_capture_control_stroke"
             tools:visibility="visible" />
 
+        <!-- The default vertical insets would squash the round shutter into an oval. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCapturePhoto"
             style="@style/Widget.MaterialComponents.Button"
@@ -466,6 +467,8 @@
             android:layout_gravity="center"
             android:contentDescription="@string/cmd_camera_capture"
             android:focusable="true"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             android:minWidth="0dp"
             android:minHeight="0dp"
             android:tooltipText="@string/cmd_camera_capture"

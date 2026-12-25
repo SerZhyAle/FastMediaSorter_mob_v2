@@ -34,4 +34,9 @@
     <string name="filler_estimate_calculating">%1$d%% সম্পন্ন, বাকি সময় হিসাব করা হচ্ছে..</string>
     <string name="filler_reserve_slider_description">সিস্টেমের জন্য খালি রাখা জায়গা</string>
     <string name="filler_confirm_reserve_lowered">এটি স্বাভাবিক %1$s-এর চেয়ে কম, তাই চলার সময় সিস্টেম ও অন্যান্য অ্যাপের জায়গা কম থাকবে।</string>
+    <string name="filler_volume_internal">অভ্যন্তরীণ শেয়ার করা স্টোরেজ</string>
+    <string name="filler_location_app">%1$s-এ অ্যাপ ফোল্ডার</string>
+    <string name="filler_confirm_message_app">%2$s-এ অ্যাপ ফোল্ডারে প্রায় %1$s অস্থায়ী ফাইল লেখা হবে, এবং %3$s খালি থাকবে। ভরাট শেষ হলে বা থামলে ফাইলগুলো মুছে ফেলা হয়।</string>
+    <string name="filler_estimate_with_speed">%1$d%% সম্পন্ন, %2$s/সে, বাকি সময়: %3$s</string>
+    <string name="filler_keep_open_warning">ভরাট চলাকালে অ্যাপটি খোলা রাখুন। স্ক্রিন ছেড়ে গেলে প্রক্রিয়া থেমে যায় এবং অস্থায়ী ফাইলগুলো মুছে যায়; অ্যাপ হঠাৎ বন্ধ হয়ে গেলে, পরের বার এখানে থেকে যাওয়া ফাইলগুলো মুছতে পারবেন।</string>
 </resources>

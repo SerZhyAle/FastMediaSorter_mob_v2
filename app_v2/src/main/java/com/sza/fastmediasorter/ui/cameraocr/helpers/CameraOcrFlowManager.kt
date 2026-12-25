@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.RectF
 import android.os.Bundle
 import androidx.annotation.StringRes
+import androidx.annotation.VisibleForTesting
 import androidx.fragment.app.FragmentActivity
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.delivery.DeliverableSet
@@ -305,10 +306,13 @@ class CameraOcrFlowManager(
         startCapture()
     }
 
-    private suspend fun runRecognition(bitmap: Bitmap) {
+    @VisibleForTesting
+    internal suspend fun runRecognition(bitmap: Bitmap) {
         val settings = settingsRepository.getSettings().first()
         val sourceLang = settings.translationSourceLanguage
-        val ocrLang = settings.effectiveOcrLanguage()
+        // Map "auto" through languageCodeToMLKit so the offline OCR engine gets a supported pack
+        // code ("en") while sourceLang stays raw for translate()'s language-id detection.
+        val ocrLang = TranslationManager.languageCodeToMLKit(settings.effectiveOcrLanguage())
         val targetLang = settings.translationTargetLanguage
         val translationAvailable = isTranslationAvailable(settings.enableTranslation, settings.cameraOcrOnly)
         val isOcrOnly = !translationAvailable

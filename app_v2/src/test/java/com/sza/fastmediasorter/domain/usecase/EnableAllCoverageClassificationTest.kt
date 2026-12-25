@@ -481,6 +481,7 @@ class EnableAllCoverageClassificationTest {
                 "showTextLineNumbers",
                 "showVideoThumbnails",
                 "skipCameraFilenameDialog",
+                "skipVideosInSlideshow",
                 "stereoAmbiguityBestGuess",
                 "stereoAutoDetectEnabled",
                 "stereoTrustAspectRatio",

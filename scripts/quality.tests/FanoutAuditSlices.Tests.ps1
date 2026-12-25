@@ -25,6 +25,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:pass = 0
 $script:fail = 0
 
@@ -80,11 +82,11 @@ function New-Slice([int]$Index, [string]$Name, [string]$Module, [string]$SourceS
 }
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
     foreach ($rel in $sources) {
         $dest = Join-Path $fixture $rel
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
-        Copy-Item -LiteralPath (Join-Path $repoRoot $rel) -Destination $dest
+        Copy-FmsFileDoItem -Source (Join-Path $repoRoot $rel) -Destination $dest -Replace -Permanent
     }
     New-Item -ItemType Directory -Force -Path (Join-Path $fixture 'PLAN'), (Join-Path $fixture 'dev'), (Join-Path $fixture 'temp') | Out-Null
     Set-Content -LiteralPath $journal -Value '' -NoNewline
@@ -116,7 +118,7 @@ function Read-Journal {
 }
 
 # Any id shape: the fixture allocates ids through the live grammar, which is FMSAND-#### now.
-function Get-SpecFiles { return @(Get-ChildItem -LiteralPath (Join-Path $fixture 'PLAN') -Filter '*_audit-slice-*.md' -File | Sort-Object Name) }
+function Get-SpecFiles { return @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $fixture 'PLAN') -Filter '*_audit-slice-*.md' -File | Sort-Object Name) }
 
 try {
     Test-Case '-WhatIf prints one plan line per slice and writes nothing' {
@@ -140,7 +142,7 @@ try {
             Assert-True ([string]$rec.name -like 'audit-slice-*') "name of $($rec.id)"
         }
         Assert-Equal 3 @(Get-SpecFiles).Count 'spec files'
-        $artifacts = @(Get-ChildItem -LiteralPath (Join-Path $fixture 'PLAN') -Recurse -Filter '01__slice-files.md' -File)
+        $artifacts = @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $fixture 'PLAN') -Recurse -Filter '01__slice-files.md' -File)
         Assert-Equal 3 $artifacts.Count 'research artifacts'
         $artifactText = [IO.File]::ReadAllText($artifacts[0].FullName)
         Assert-True ($artifactText -match '\| Path \| LOC \| Signals \| Lint \| Detekt \|') 'artifact table header'
@@ -206,7 +208,7 @@ try {
         Assert-Equal $before $leasedText 'leased spec untouched'
         $other = [IO.File]::ReadAllText((Join-Path $fixture "PLAN/$($recs[1].id)_$($recs[1].name).md"), [System.Text.Encoding]::UTF8)
         Assert-True ($other.Contains('**light**')) 'refreshed slice below the threshold is light'
-        Remove-Item -LiteralPath $leasesRoot -Recurse -Force
+        Remove-FmsFileDoItem -Path $leasesRoot -Permanent
     }
 
     Test-Case 'a parent that does not match the manifest is a cannot-verify' {
@@ -226,8 +228,8 @@ try {
     Test-Case 'a record whose files are missing is repaired under its own id instead of skipped' {
         $only = @(Read-Journal)[0]
         $specPath = Join-Path $fixture "PLAN/$($only.id)_$($only.name).md"
-        Remove-Item -LiteralPath $specPath -Force
-        Remove-Item -LiteralPath (Join-Path $fixture "PLAN/$($only.id)_$($only.name)") -Recurse -Force
+        Remove-FmsFileDoItem -Path $specPath -Permanent
+        Remove-FmsFileDoItem -Path (Join-Path $fixture "PLAN/$($only.id)_$($only.name)") -Permanent
         $r = Invoke-Fanout
         Assert-Equal 0 $r.ExitCode 'exit code'
         Assert-Equal 1 ([regex]::Matches($r.Output, "(?m)^repaired: $($only.id) $($only.name)")).Count 'repaired line'
@@ -240,7 +242,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
 }
 
 Write-Host "FanoutAuditSlices.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

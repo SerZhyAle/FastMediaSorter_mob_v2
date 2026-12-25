@@ -6,8 +6,8 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.launcher.LauncherMeasuredGrid
-import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.databinding.DialogLauncherDesktopRebuildBinding
+import com.sza.fastmediasorter.domain.model.DeviceProfileType
 import com.sza.fastmediasorter.ui.common.DeviceProfileUi
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
 import com.sza.fastmediasorter.ui.settings.LauncherSettingsViewModel
@@ -40,7 +40,7 @@ class LauncherDesktopRebuildDialogManager(
                 fragment.requireContext(),
                 R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive,
             )
-                .setTitle(fragment.getString(R.string.launcher_rebuild_desktop_title, typeTitle))
+                .setTitle(R.string.launcher_rebuild_desktop_heading)
                 .setView(content.root)
                 .setPositiveButton(R.string.launcher_rebuild_desktop_confirm) { _, _ ->
                     launcherViewModel.resetToDefaults(presetDensity, targetProfileType = null)

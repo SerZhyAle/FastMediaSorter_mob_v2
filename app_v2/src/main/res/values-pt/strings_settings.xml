@@ -181,7 +181,7 @@
     <string name="setting_show_video_thumbnails_desc">Cria quadros de pré-visualização para os vídeos no navegador</string>
     <string name="setting_skip_camera_filename_dialog">Não perguntar o nome do arquivo das fotos e vídeos capturados</string>
     <string name="setting_skip_camera_filename_dialog_summary">Usar a marca de tempo como nome sem perguntar depois da captura</string>
-    <string name="setting_slideshow_background_music_desc">Uma lista de áudio durante a visualização (escolha imagens e ouça áudio)</string>
+    <string name="setting_slideshow_background_music_desc">Tocar música de fundo suave durante apresentações de fotos</string>
     <string name="setting_small_controls_desc">Diminuir os botões de controle na base do leitor para ganhar espaço</string>
     <string name="setting_support_audio_desc">Reprodução de MP3, FLAC, AAC, OGG e outros formatos de áudio</string>
     <string name="setting_support_epub_desc">Lê livros EPUB com marcadores e sumário</string>
@@ -306,4 +306,8 @@
     <string name="setting_video_recording_destination_default_camera">Padrão: se o recurso atual estiver indisponível, a pasta da câmera do dispositivo</string>
     <string name="setting_translation_desc_without_ocr">Traduz o texto em documentos e livros. O tradutor por câmera não está disponível neste dispositivo.</string>
     <string name="settings_category_statistics_logs">Estatísticas e logs de depuração</string>
+    <string name="skip_videos_in_slideshow">Pular vídeos durante a apresentação</string>
+    <string name="setting_skip_videos_in_slideshow_desc">Pular automaticamente os arquivos de vídeo quando a apresentação avançar</string>
+    <string name="settings_category_sorting_slideshow_summary">Ordem de classificação, intervalo e música da apresentação</string>
+    <string name="background_audio_group_summary">Continuar reproduzindo o áudio quando o app estiver minimizado</string>
 </resources>

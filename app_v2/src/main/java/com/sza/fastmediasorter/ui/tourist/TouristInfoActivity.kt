@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.format.QuantityFormatter
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityTouristInfoBinding
+import com.sza.fastmediasorter.domain.model.UnitSystem
 import com.sza.fastmediasorter.domain.model.tourist.SavedSpot
 import com.sza.fastmediasorter.domain.model.tourist.TouristTileType
 import com.sza.fastmediasorter.domain.unit.UnitSystemProvider
@@ -27,6 +28,7 @@ import com.sza.fastmediasorter.ui.tourist.helpers.TouristSpotFeedbackManager
 import com.sza.fastmediasorter.ui.tourist.helpers.TouristTileContentManager
 import com.sza.fastmediasorter.ui.tourist.helpers.TouristTileValueFormatter
 import com.sza.fastmediasorter.ui.tourist.helpers.TouristTripResetDialogManager
+import com.sza.fastmediasorter.ui.tourist.helpers.locationStatusRes
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -80,24 +82,32 @@ class TouristInfoActivity : BaseActivity<ActivityTouristInfoBinding>() {
         val contentManager = TouristTileContentManager(this, valueFormatter)
 
         heroTileManager = TouristHeroTileManager(
-            binding,
-            contentManager,
-            onStepsResetClicked = { viewModel.resetSteps() },
-            // S4202: the STOPWATCH tile runs inline; the row's three buttons are its whole control surface.
-            onStopwatchToggleClicked = { viewModel.toggleStopwatch() },
-            onStopwatchResetClicked = { viewModel.resetStopwatch() },
-            onStopwatchOpenClicked = { actionsManager.launchStopwatch() },
-            onWaypointSaveClicked = { saveSpot() },
-            onWaypointListClicked = { showSavedSpots() },
-            onSunLightsClicked = { actionsManager.launchLights() },
+            binding = binding,
+            contentManager = contentManager,
+            callbacks = TouristHeroTileManager.Callbacks(
+                onStepsResetClicked = { viewModel.resetSteps() },
+                // S4202: the STOPWATCH tile runs inline; the row's three buttons are its whole control surface.
+                onStopwatchToggleClicked = { viewModel.toggleStopwatch() },
+                onStopwatchResetClicked = { viewModel.resetStopwatch() },
+                onStopwatchOpenClicked = { actionsManager.launchStopwatch() },
+                onWaypointListClicked = { showSavedSpots() },
+                onSunLightsClicked = { actionsManager.launchLights() },
+                onCopyClicked = { copyTile(viewModel.state.value.focusedTile, contentManager) },
+            ),
         )
         actionsManager = TouristActionsManager(this)
         permissionManager = TouristPermissionManager(this, binding) { permissionLauncher.launch(it) }
         setupSavedSpots(valueFormatter)
 
-        secondaryTilesAdapter = TouristSecondaryTilesAdapter(contentManager) { tileType ->
-            viewModel.selectTile(tileType)
-        }
+        secondaryTilesAdapter = TouristSecondaryTilesAdapter(
+            contentManager = contentManager,
+            onTileClicked = { tileType ->
+                viewModel.selectTile(tileType)
+                // FMSAND-5775: bring the promoted Hero card back into view when tapping a lower tile.
+                binding.scrollTouristPage.smoothScrollTo(0, 0)
+            },
+            onTileLongClicked = { tileType -> copyTile(tileType, contentManager) },
+        )
 
         binding.rvSecondaryTiles.layoutManager = GridLayoutManager(this, SECONDARY_TILE_SPAN_COUNT)
         binding.rvSecondaryTiles.adapter = secondaryTilesAdapter
@@ -107,12 +117,12 @@ class TouristInfoActivity : BaseActivity<ActivityTouristInfoBinding>() {
 
         binding.btnOpenMap.setOnClickListener {
             val state = viewModel.state.value
-            actionsManager.openMap(state.latitude, state.longitude)
+            actionsManager.openMap(state.latitude, state.longitude, locationStatusRes(state))
         }
 
         binding.btnShareLocation.setOnClickListener {
             val state = viewModel.state.value
-            actionsManager.shareLocation(state.latitude, state.longitude)
+            actionsManager.shareLocation(state.latitude, state.longitude, locationStatusRes(state))
         }
 
         tripResetDialogManager = TouristTripResetDialogManager(this, valueFormatter)
@@ -137,6 +147,15 @@ class TouristInfoActivity : BaseActivity<ActivityTouristInfoBinding>() {
                 else -> Unit
             }
         }
+        binding.cardHeroTile.setOnLongClickListener {
+            copyTile(viewModel.state.value.focusedTile, contentManager)
+            true
+        }
+    }
+
+    private fun copyTile(tile: TouristTileType, contentManager: TouristTileContentManager) {
+        val state = viewModel.state.value
+        actionsManager.copyTileValue(tile, contentManager.content(tile, state), state)
     }
 
     override fun observeData() {
@@ -145,7 +164,8 @@ class TouristInfoActivity : BaseActivity<ActivityTouristInfoBinding>() {
         }
         // The measurement system can flip while this screen is open, and every tile's unit depends on
         // it, so the same state is re-bound rather than waiting for the next telemetry emission.
-        collectOnLifecycle(unitSystemProvider.current) {
+        collectOnLifecycle(unitSystemProvider.current) { unitSystem ->
+            updateUnitToggleMenuItem(unitSystem)
             renderDashboard()
         }
         collectOnLifecycle(viewModel.spotEvents) { result ->
@@ -162,17 +182,24 @@ class TouristInfoActivity : BaseActivity<ActivityTouristInfoBinding>() {
     private fun setupToolbarMenu() {
         val helpSurfaceId = getHelpSurfaceId()
         binding.toolbar.inflateMenu(R.menu.menu_tourist_info)
+        updateUnitToggleMenuItem(unitSystemProvider.value)
         if (helpSurfaceId != null) {
             binding.toolbar.inflateMenu(R.menu.menu_help_action)
             HelpToolbarEntryManager.tintHelpAction(binding.toolbar, binding.toolbar.menu)
         }
         binding.toolbar.barIconTint?.let { tint ->
-            binding.toolbar.menu.findItem(R.id.action_customize_tiles)?.let { item ->
-                MenuItemCompat.setIconTintList(item, tint)
+            listOf(R.id.action_toggle_unit_system, R.id.action_customize_tiles).forEach { id ->
+                binding.toolbar.menu.findItem(id)?.let { item ->
+                    MenuItemCompat.setIconTintList(item, tint)
+                }
             }
         }
         binding.toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                R.id.action_toggle_unit_system -> {
+                    viewModel.toggleUnitSystem()
+                    true
+                }
                 R.id.action_customize_tiles -> {
                     actionsManager.launchTileCustomization()
                     true
@@ -184,6 +211,20 @@ class TouristInfoActivity : BaseActivity<ActivityTouristInfoBinding>() {
                 else -> false
             }
         }
+    }
+
+    private fun updateUnitToggleMenuItem(unitSystem: UnitSystem) {
+        val item = binding.toolbar.menu.findItem(R.id.action_toggle_unit_system) ?: return
+        val isMetric = unitSystem == UnitSystem.METRIC
+        val label = getString(
+            if (isMetric) R.string.tourist_unit_toggle_celsius else R.string.tourist_unit_toggle_fahrenheit,
+        )
+        val cd = getString(
+            if (isMetric) R.string.tourist_unit_toggle_cd_celsius else R.string.tourist_unit_toggle_cd_fahrenheit,
+        )
+        item.title = label
+        MenuItemCompat.setContentDescription(item, cd)
+        MenuItemCompat.setTooltipText(item, cd)
     }
 
     private fun renderDashboard() {
@@ -232,6 +273,16 @@ class TouristInfoActivity : BaseActivity<ActivityTouristInfoBinding>() {
 
     private fun showSavedSpots() {
         savedSpotsSheetManager.show(viewModel.savedSpots.value, viewModel.state.value)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.onScreenShown()
+    }
+
+    override fun onStop() {
+        if (!isChangingConfigurations) viewModel.onScreenHidden()
+        super.onStop()
     }
 
     override fun onDestroy() {

@@ -71,7 +71,11 @@ class CommandPanelAvailabilityUpdaterTest {
         safeViews = PlayerBindingSafeViews(binding)
     }
 
-    private fun updater(landscape: Boolean = true, bigButtons: Boolean = false) = CommandPanelAvailabilityUpdater(
+    private fun updater(
+        landscape: Boolean = true,
+        bigButtons: Boolean = false,
+        inPipMode: () -> Boolean = { false },
+    ) = CommandPanelAvailabilityUpdater(
         binding = binding,
         safeViews = safeViews,
         planner = CommandPanelLayoutPlanner(capabilities),
@@ -101,7 +105,9 @@ class CommandPanelAvailabilityUpdaterTest {
         setLatestBigButtonsBarCommands = { bigButtonsBarCommands = it },
         setLatestOverflowCommands = { overflowCommands = it },
         reTriggerUpdate = {},
-    )
+    ).apply {
+        isInPipModeProvider = inPipMode
+    }
 
     private fun file(type: MediaType, path: String = "/nonexistent/sample") =
         MediaFile(name = "sample", path = path, type = type, size = 1L, createdDate = 0L)
@@ -275,5 +281,63 @@ class CommandPanelAvailabilityUpdaterTest {
             }
         )
         assertFalse(binding.btnPlayPauseCmd.isVisible)
+    }
+
+    @Test
+    fun `PiP mode keeps copy and move panels hidden even when command panel is active and destinations exist`() {
+        addDestinationButtons()
+        val pipUpdater = updater(inPipMode = { true })
+
+        val videoState = state(file(MediaType.VIDEO, "/nonexistent/clip.mp4")) {
+            copy(showCommandPanel = true, enableCopying = true, enableMoving = true)
+        }
+        pipUpdater.update(videoState)
+        assertFalse(safeViews.copyToPanel.isVisible)
+        assertFalse(safeViews.moveToPanel.isVisible)
+
+        pipUpdater.update(videoState)
+        assertFalse(safeViews.copyToPanel.isVisible)
+        assertFalse(safeViews.moveToPanel.isVisible)
+
+        val audioState = state(file(MediaType.AUDIO, "/nonexistent/track.flac")) {
+            copy(showCommandPanel = true, enableCopying = true, enableMoving = true)
+        }
+        pipUpdater.update(audioState)
+        assertFalse(safeViews.copyToPanel.isVisible)
+        assertFalse(safeViews.moveToPanel.isVisible)
+    }
+
+    @Test
+    fun `exiting PiP mode allows subsequent update to show copy panel again`() {
+        addDestinationButtons()
+        var inPip = true
+        val pipAwareUpdater = updater(inPipMode = { inPip })
+        val videoState = state(file(MediaType.VIDEO, "/nonexistent/clip.mp4")) {
+            copy(showCommandPanel = true, enableCopying = true, enableMoving = true)
+        }
+
+        pipAwareUpdater.update(videoState)
+        assertFalse(safeViews.copyToPanel.isVisible)
+
+        inPip = false
+        pipAwareUpdater.update(videoState)
+        assertTrue(safeViews.copyToPanel.isVisible)
+    }
+
+    @Test
+    fun `landscape bar hides image text settings on regular photo unless translation or ocr is enabled`() {
+        val landscapeUpdater = updater(landscape = true)
+        landscapeUpdater.update(state(file(MediaType.IMAGE, "/nonexistent/photo.jpg")))
+        assertFalse(safeViews.btnImageTextSettingsCmd.isVisible)
+
+        landscapeUpdater.update(
+            state(file(MediaType.IMAGE, "/nonexistent/photo.jpg")) { copy(enableTranslation = true) }
+        )
+        assertTrue(safeViews.btnImageTextSettingsCmd.isVisible)
+
+        landscapeUpdater.update(
+            state(file(MediaType.IMAGE, "/nonexistent/photo.jpg")) { copy(enableOcr = true) }
+        )
+        assertTrue(safeViews.btnImageTextSettingsCmd.isVisible)
     }
 }

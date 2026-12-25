@@ -83,6 +83,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot 'lib/room-databases.ps1')
 # The code-lock helper is loaded LAZILY, inside the -UpdateBaseline branch, not here. This script
@@ -136,7 +138,7 @@ foreach ($db in $databases) {
     if (Test-Path $db.AndroidTestDir) {
         $chainBase = if ($db.ChainTestFile) { [System.IO.Path]::GetFileNameWithoutExtension($db.ChainTestFile) } else { $null }
         $testBodies = @(
-            Get-ChildItem -Path $db.AndroidTestDir -Filter '*.kt' -File |
+            Get-FmsFileDoChildItem -Path $db.AndroidTestDir -Filter '*.kt' -File |
                 Where-Object { -not $chainBase -or $_.BaseName -ne $chainBase } |
                 ForEach-Object { [pscustomobject]@{ Name = $_.BaseName; Text = (Get-Content -LiteralPath $_.FullName -Raw) } }
         )

@@ -2341,6 +2341,16 @@
       "titleUk": "Попереднє завантаження мініатюр"
     },
     {
+      "key": "rowExternalControlAskLockScreen",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "external_control_content",
+      "kind": "TOGGLE_ROW",
+      "titleEn": "Allow answering questions from the lock screen",
+      "titleRu": "Разрешить отвечать на вопросы с экрана блокировки",
+      "titleUk": "Дозволити відповідати на запитання з екрана блокування"
+    },
+    {
       "key": "rowExternalControlListening",
       "sectionId": "general",
       "destination": "GENERAL",
@@ -3149,6 +3159,16 @@
       "titleEn": "Grant notification access",
       "titleRu": "Выдать доступ к уведомлениям",
       "titleUk": "Надати доступ до сповіщень"
+    },
+    {
+      "key": "btnResetChangeDeviceType",
+      "sectionId": "launcher",
+      "destination": "GENERAL",
+      "layout": "dialog_launcher_reset_confirm",
+      "kind": "BUTTON",
+      "titleEn": "Change",
+      "titleRu": "Изменить",
+      "titleUk": "Змінити"
     },
     {
       "key": "btnResetLauncher",
@@ -4109,6 +4129,16 @@
       "titleEn": "Show touch zones hint on first run",
       "titleRu": "Показывать подсказку сенсорных зон при первом запуске",
       "titleUk": "Показувати підказку сенсорних зон при першому запуску"
+    },
+    {
+      "key": "rowSkipVideosInSlideshow",
+      "sectionId": "playback",
+      "destination": "PLAYBACK",
+      "layout": "fragment_settings_playback",
+      "kind": "TOGGLE_ROW",
+      "titleEn": "Skip videos during slideshow",
+      "titleRu": "Пропускать видео во время слайдшоу",
+      "titleUk": "Пропускати відео під час слайдшоу"
     },
     {
       "key": "rowSlideshowBackgroundMusic",

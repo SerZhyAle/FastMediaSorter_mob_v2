@@ -28,7 +28,7 @@ permalink: /docs/README-hi.html
 
 यह आठ स्तंभों पर बना है: डिवाइस शेल, मीडिया प्लेयर, लाइव स्ट्रीम, ऐप लॉन्चिंग, स्टॉक ऐप का विकल्प, वॉच पर एक साथी, डिवाइस मॉनिटरिंग और एक पूर्ण फ़ाइल प्रबंधक. इन सभी स्रोतों में फ़ाइलों को सॉर्ट करना ही वह जगह है जहाँ से ऐप की शुरुआत हुई थी, और यह आज भी वह नींव है जिस पर बाक़ी सब कुछ बना है - लेकिन अब यह इसका पूरा दायरा नहीं रह गया है.
 
-यह मैनुअल अब वही सार्वजनिक शब्दावली अपनाता है जो [FEATURES.md](FEATURES.md) में मौजूद कैनोनिकल फ़ीचर इन्वेंटरी और [DOCS_MAP.md](DOCS_MAP.md) के डॉक मैप में है. ऐप की कहानी, उपलब्ध संस्करणों और मौजूदा फ़ीचर सतह के लिए इन दोनों पेजों को सत्य के मौजूदा स्रोत के रूप में इस्तेमाल करें.
+यह मैनुअल अब वही सार्वजनिक शब्दावली अपनाता है जो [FEATURES.md](FEATURES.md) में मौजूद कैनोनिकल फ़ीचर इन्वेंटरी और [DOCS_MAP.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md) के डॉक मैप में है. ऐप की कहानी, उपलब्ध संस्करणों और मौजूदा फ़ीचर सतह के लिए इन दोनों पेजों को सत्य के मौजूदा स्रोत के रूप में इस्तेमाल करें.
 
 ## Windows संस्करण 🖥️
 
@@ -66,14 +66,14 @@ permalink: /docs/README-hi.html
 
 ## संस्करण 🎯 {#editions-}
 
-Fast Media Sorter & Organizer **सात संस्करण** देता है - रोज़मर्रा के फोन और टैबलेट के लिए पाँच (Standard, Lite, Photos, Legacy, FOSS) साथ ही हेडसेट और साइडलोड के लिए दो, VR और noLegal. कैनोनिकल क्षमता तालिका बिल्ड से जनरेट होकर [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) में दी गई है:
+Fast Media Sorter & Organizer **सात संस्करण** देता है - रोज़मर्रा के फोन और टैबलेट के लिए पाँच (Standard, Lite, Photos, Legacy, FOSS) साथ ही हेडसेट और साइडलोड के लिए दो, VR और noLegal. कैनोनिकल क्षमता तालिका बिल्ड से जनरेट होकर [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) में दी गई है:
 
 | संस्करण | विवरण | टिप्पणी |
 |--------|-------------|-------|
 | **Standard** | पूर्ण-सुविधा रिलीज़ | मीडिया, दस्तावेज़, OCR, अनुवाद और क्लाउड एक्सेस के लिए सबसे व्यापक फ़ीचर सेट |
 | **Lite** | हल्की रिलीज़ | केवल लोकल फ़ाइलें - वीडियो, ऑडियो और इमेज; कोई नेटवर्क स्रोत नहीं, कोई क्लाउड नहीं, कोई दस्तावेज़ या Streams नहीं |
 | **Photos** | फ़ोटो-प्रथम रिलीज़ | केवल इमेज, SMB/FTP/SFTP और क्लाउड के साथ; कोई वीडियो और कोई ऑडियो नहीं |
-| **Legacy** | अनुकूलता-केंद्रित रिलीज़ | Standard जैसा ही फ़ीचर सेट, SMB/FTP/SFTP और क्लाउड (Google Drive, Dropbox, OneDrive) सहित; Android 6/7 (API 23+) के लिए बना |
+| **Legacy** | अनुकूलता-केंद्रित रिलीज़ | Standard जैसा ही फ़ीचर सेट, SMB/FTP/SFTP और क्लाउड (Google Drive, Dropbox, OneDrive) सहित; Android 7 (API 24+) के लिए बना |
 | **FOSS** | F-Droid कैटलॉग रिलीज़ | कोई प्रोप्राइटरी SDK नहीं: डिवाइस और SMB/FTP/SFTP से लोकल मीडिया, दस्तावेज़, EPUB; कोई क्लाउड नहीं, कोई Streams नहीं, कोई OCR नहीं, कोई अनुवाद नहीं, कोई Cast नहीं और कोई Wear OS कंपेनियन नहीं |
 | **VR** | स्टोर-क्लीन हेडसेट बिल्ड | हेडसेट के लिए पूरा मीडिया सेट; कोई Google Cast और कोई Wear OS कंपेनियन नहीं |
 | **noLegal** | साइडलोड बिल्ड | Standard में मौजूद सब कुछ, साथ ही OpenXR इमर्सिव प्लेयर और साइडलोड-ओनली अतिरिक्त सुविधाएँ |
@@ -83,7 +83,7 @@ Fast Media Sorter & Organizer **सात संस्करण** देता �
 - **Standard** ⭐ **(अनुशंसित)**: अधिकांश उपयोगकर्ताओं के लिए सर्वश्रेष्ठ डिफ़ॉल्ट विकल्प
 - **Lite**: अगर आपको हल्का पैकेज और सरल सेटअप चाहिए तो इसे चुनें
 - **Photos**: फ़ोटो-प्रथम वर्कफ़्लो के लिए इसे चुनें
-- **Legacy**: Android 6/7 डिवाइस (API 23+) के लिए इसे चुनें - नेटवर्क और क्लाउड शामिल
+- **Legacy**: Android 7 डिवाइस (API 24+) के लिए इसे चुनें - नेटवर्क और क्लाउड शामिल
 - **FOSS**: F-Droid कैटलॉग से चुनें जब आपको प्रोप्राइटरी SDK से मुक्त बिल्ड चाहिए
 - **VR**: XR हेडसेट के लिए इसे चुनें - Cast और Wear समर्थन के बिना स्टोर बिल्ड
 - **noLegal**: केवल साइडलोड - इसे तब चुनें जब आपको OpenXR इमर्सिव प्लेयर चाहिए
@@ -110,7 +110,7 @@ Fast Media Sorter & Organizer **सात संस्करण** देता �
 | **Standard** | `FastMediaSorter_standard_release.zip` | पूरी सुविधाएँ (Cloud, OCR, EPUB, Translation) |
 | **Lite** | `FastMediaSorter_lite_release.zip` | केवल लोकल मीडिया (Videos, Audio, Images; कोई नेटवर्क, क्लाउड, दस्तावेज़ या Streams नहीं) |
 | **Photos** | `FastMediaSorter_photos_release.zip` | केवल इमेज, नेटवर्क (SMB/FTP/SFTP) और क्लाउड के साथ |
-| **Legacy** | `FastMediaSorter_legacy_release.zip` | Standard जैसी ही सुविधाएँ, नेटवर्क (SMB/FTP/SFTP) और क्लाउड सहित; Android 6/7 (API 23+) |
+| **Legacy** | Google Play | Standard जैसी ही सुविधाएँ, नेटवर्क (SMB/FTP/SFTP) और क्लाउड सहित; Android 7 (API 24+) |
 
 > **नोट**: सफल कंपाइलेशन के बाद सभी बिल्ड अपने आप Google Drive पर अपलोड हो जाते हैं.
 >
@@ -244,7 +244,7 @@ Downloads फ़ोल्डर अस्त-व्यस्त हो गया
 
 ## दस्तावेज़ीकरण 📚 {#documentation-}
 
-**🗺️ Documentation Map / Карта документации:** [सभी दस्तावेज़ देखें / Все документы](DOCS_MAP.md)
+**🗺️ Documentation Map / Карта документации:** [सभी दस्तावेज़ देखें / Все документы](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 
 **🌐 आधिकारिक वेबसाइट:** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
@@ -253,7 +253,7 @@ Downloads फ़ोल्डर अस्त-व्यस्त हो गया
 निम्नलिखित फ़ाइलों को उपयोगकर्ता-सामने वाले विवरणों के लिए आधिकारिक स्रोत माना जाना चाहिए:
 
 - [पूरी फ़ीचर सूची](FEATURES.md)
-- [दस्तावेज़ीकरण मैप](DOCS_MAP.md)
+- [दस्तावेज़ीकरण मैप](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 - [प्रोडक्ट इतिहास](PRODUCT_HISTORY.md)
 - [डाउनलोड (EN)](DOWNLOADS.md)
 - [How-To गाइड](HOW_TO-hi.md)
@@ -298,10 +298,10 @@ Downloads फ़ोल्डर अस्त-व्यस्त हो गया
 
 **तकनीकी / डेवलपर दस्तावेज़:**
 
-- [आर्किटेक्चर विवरण](ARCHITECTURE.md)
-- [DevOps और बिल्ड स्क्रिप्ट](DEV_OPS.md)
+- [आर्किटेक्चर विवरण](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/ARCHITECTURE.md)
+- [DevOps और बिल्ड स्क्रिप्ट](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DEV_OPS.md)
 - [टेक्नोलॉजी स्टैक](TECH_STACK.md)
-- [Wear OS दस्तावेज़ीकरण](WEAR_OS_QUICK_START.md)
+- [Wear OS दस्तावेज़ीकरण](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md)
 - [ओपन सोर्स कंपोनेंट](OPEN_SOURCE.md)
 
 ## Wear OS कंपेनियन ⌚ {#wear-os-companion-}
@@ -321,8 +321,8 @@ Wear OS 6 और नए वर्ज़न के लिए एक अलग, �
 Wear OS दस्तावेज़ीकरण:
 
 - 🌟 **[Wear OS Web Portal](wear/index.md)** - पूरा फ़ीचर शोकेस, स्क्रीनशॉट, और ऐप स्टोर डाउनलोड
-- [Wear OS त्वरित आरंभ](WEAR_OS_QUICK_START.md) - चरण-दर-चरण पेयरिंग और सेटअप गाइड
-- [Wear OS सेटअप](WEAR_OS_SETUP.md) - मॉड्यूल आर्किटेक्चर और कंपेनियन ब्रिज कॉन्फ़िगरेशन
+- [Wear OS त्वरित आरंभ](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md) - चरण-दर-चरण पेयरिंग और सेटअप गाइड
+- [Wear OS सेटअप](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_SETUP.md) - मॉड्यूल आर्किटेक्चर और कंपेनियन ब्रिज कॉन्फ़िगरेशन
 - [Features में Wear OS सेक्शन](FEATURES.md#6-a-companion-on-the-watch)
 
 ## बिल्ड निर्देश {#build-instructions}
@@ -333,7 +333,7 @@ Wear OS दस्तावेज़ीकरण:
 
 - JDK 17+
 - Android SDK 35
-- न्यूनतम Android संस्करण: Standard/Lite/Photos/VR/noLegal के लिए 8.0 (API 26); Legacy के लिए 6.0 (API 23)
+- न्यूनतम Android संस्करण: Standard/Lite/Photos/VR/noLegal के लिए 8.0 (API 26); Legacy के लिए 7.0 (API 24)
 
 ### बिल्ड करें
 
@@ -404,11 +404,11 @@ Remove-Item install.ps1  # External: Maestro installer
 
 ### दस्तावेज़ीकरण
 
-- 📚 [त्वरित आरंभ मार्गदर्शिका](../maestro/INDEX.md)
-- 📝 [टेस्ट लिखना](../maestro/WRITING_TESTS.md)
-- 🔍 [टेस्ट उदाहरण](../maestro/EXAMPLES.md)
-- 🔧 [समस्या निवारण](../maestro/TROUBLESHOOTING.md)
-- 📖 [पूरा दस्तावेज़ीकरण](../maestro/README.md)
+- 📚 [त्वरित आरंभ मार्गदर्शिका](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/INDEX.md)
+- 📝 [टेस्ट लिखना](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/WRITING_TESTS.md)
+- 🔍 [टेस्ट उदाहरण](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/EXAMPLES.md)
+- 🔧 [समस्या निवारण](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/TROUBLESHOOTING.md)
+- 📖 [पूरा दस्तावेज़ीकरण](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/README.md)
 
 ### CI/CD एकीकरण
 
@@ -461,7 +461,7 @@ Remove-Item install.ps1  # External: Maestro installer
 
 संस्करण फ़ॉर्मैट: `Y.YM.MDDH.Hmm` (उदाहरण के लिए, 2026/01/10 20:07 के लिए `2.60.1102.207`)
 
-विस्तृत रिलीज़ नोट्स के लिए देखें [dev/CHANGELOG.md](../dev/CHANGELOG.md).
+विस्तृत रिलीज़ नोट्स के लिए देखें [GitHub Releases](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases).
 
 ---
 

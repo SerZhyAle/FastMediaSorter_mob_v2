@@ -20,6 +20,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $releaseDir = Split-Path -Parent $PSScriptRoot
 $script = Join-Path $releaseDir 'release-campaign.ps1'
 $lib = Join-Path $releaseDir 'lib\release-campaign.ps1'
@@ -35,7 +37,7 @@ $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:Prog
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "release-campaign-tests-$PID"
 $emptyRoot = Join-Path $root 'empty'
 $liveRoot = Join-Path $root 'live'
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Path $emptyRoot, $liveRoot -Force | Out-Null
 
 $previousRoot = $env:FMS_RELEASE_CAMPAIGN_ROOT
@@ -150,11 +152,11 @@ try {
             . $lib
             Add-ReleaseCampaignPhase -Name 'gate' -State 'point' -ElapsedMs 12 -ExitCode 0
             if ($null -ne (Get-ActiveReleaseCampaign)) { return 'an empty root reported an open campaign' }
-            $written = @(Get-ChildItem -LiteralPath $emptyRoot -Force)
+            $written = @(Get-FmsFileDoChildItem -LiteralPath $emptyRoot -Force)
             if ($written.Count -ne 0) { return "expected no files, found $($written.Name -join ', ')" }
             $code = Invoke-Campaign @('-Verb', 'Phase', '-Name', 'gate', '-State', 'point')
             if ($code -ne 0) { return "the CLI Phase outside a campaign expected exit 0, got $code" }
-            if (@(Get-ChildItem -LiteralPath $emptyRoot -Force).Count -ne 0) { return 'the CLI Phase outside a campaign wrote a file' }
+            if (@(Get-FmsFileDoChildItem -LiteralPath $emptyRoot -Force).Count -ne 0) { return 'the CLI Phase outside a campaign wrote a file' }
             return $null
         }
         finally { $env:FMS_RELEASE_CAMPAIGN_ROOT = $liveRoot }
@@ -190,7 +192,7 @@ try {
 }
 finally {
     $env:FMS_RELEASE_CAMPAIGN_ROOT = $previousRoot
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) {

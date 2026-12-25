@@ -27,7 +27,7 @@ import javax.inject.Inject
 class ApplyImageEditPlanUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val statsSink: StatsSink,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    @IoDispatcher internal val ioDispatcher: CoroutineDispatcher,
 ) {
 
     /**
@@ -58,6 +58,10 @@ class ApplyImageEditPlanUseCase @Inject constructor(
             Timber.e(e, "Failed to apply image edit plan: $imagePath")
             Result.failure(e)
         }
+    }
+
+    fun recordEditStat() {
+        statsSink.record(StatsEvent.Edit(EditKind.IMAGE_EDIT))
     }
 
     companion object {

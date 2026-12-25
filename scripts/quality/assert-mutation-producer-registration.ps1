@@ -95,6 +95,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ($Help) {
     Get-Help -Full $MyInvocation.MyCommand.Path
     exit 0
@@ -156,7 +158,7 @@ function Get-SourceIndex {
 
     $texts = @{}
     $byClass = @{}
-    foreach ($file in Get-ChildItem -LiteralPath $TreeFull -Recurse -Filter '*.kt' -File) {
+    foreach ($file in Get-FmsFileDoChildItem -LiteralPath $TreeFull -Recurse -Filter '*.kt' -File) {
         $relative = $file.FullName.Substring($TreeFull.Length).TrimStart('\', '/').Replace('\', '/')
         $raw = Get-Content -LiteralPath $file.FullName -Raw
         if (-not $raw) { $raw = '' }

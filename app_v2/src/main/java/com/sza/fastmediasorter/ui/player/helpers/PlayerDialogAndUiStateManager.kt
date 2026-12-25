@@ -1,6 +1,12 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import android.view.Gravity
+import android.view.Menu
+import android.view.View
 import android.widget.Toast
+import androidx.appcompat.widget.PopupMenu
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -11,7 +17,9 @@ import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceProfile
+import com.sza.fastmediasorter.ui.common.popupIconColor
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
+import com.sza.fastmediasorter.ui.dialog.ResourcePickerDialog
 import com.sza.fastmediasorter.ui.player.CommandPanelController
 import com.sza.fastmediasorter.ui.player.DestinationButtonsManager
 import com.sza.fastmediasorter.ui.player.PlayerActivity
@@ -318,20 +326,21 @@ class PlayerDialogAndUiStateManager(
         // OVERRIDE: Audio files ALWAYS show command panel (except in audio slideshow photo mode)
         val forceShowPanel = showCommandPanel || (isAudioFile && !isAudioSlideshowPhotoMode)
 
-        // Hide panel only for photo slideshows (IMAGE/GIF). VIDEO/AUDIO use isSlideShowActive
-        // for auto-advance only - their command panel must stay visible (gesture zones rely on it).
-        val shouldHideForSlideshow = state.isPhotoSlideshowActive
+        // Starting a photo slideshow already enters fullscreen (showCommandPanel = false); an
+        // explicitly opened panel (showCommandPanel == true) renders without stopping slideshow music.
         // An edit overlay owns the screen: a later state change must not bring the panel back over it.
         val editOverlayActive = state.imageEditMode != PlayerImageEditMode.NONE
 
         val chromeHidden = isCommandChromeHidden(state)
+        val inPipMode = activity.isInPipModeNow()
 
-        val showPanel = forceShowPanel && !shouldHideForSlideshow && !editOverlayActive && !chromeHidden
+        val showPanel = !inPipMode && forceShowPanel && !editOverlayActive && !chromeHidden
         Timber.d(
-            "updatePanelVisibility(show=%s, audio=%s, slideshow=%s, editOverlay=%s, chromeHidden=%s) -> %s",
+            "updatePanelVisibility(show=%s, pip=%s, audio=%s, slideshow=%s, edit=%s, hidden=%s) -> %s",
             showCommandPanel,
+            inPipMode,
             isAudioFile,
-            shouldHideForSlideshow,
+            state.isPhotoSlideshowActive,
             editOverlayActive,
             chromeHidden,
             showPanel,
@@ -381,7 +390,7 @@ class PlayerDialogAndUiStateManager(
             
             // Apply small controls setting if enabled (or global compact mode)
             if (state.showSmallControls || state.useCompactElements) {
-                applySmallControlsIfNeeded()
+                applySmallControlsIfNeeded(compactElementsMode = state.useCompactElements)
             } else {
                 restoreCommandButtonHeightsIfNeeded()
             }
@@ -424,6 +433,7 @@ class PlayerDialogAndUiStateManager(
         
         // Update text viewer close button visibility (User request: hide when command panel visible)
         textViewerManagerProvider().updateCloseButtonVisibility(forceShowPanel)
+        ViewCompat.requestApplyInsets(safeViews.tvCountdown)
     }
     
     // The centre-tap toggle exists only in the image viewer; video and audio keep their panel.
@@ -435,8 +445,8 @@ class PlayerDialogAndUiStateManager(
     /**
      * Apply small controls sizing to command buttons.
      */
-    private fun applySmallControlsIfNeeded() {
-        commandPanelController.applySmallControlsIfNeeded()
+    private fun applySmallControlsIfNeeded(compactElementsMode: Boolean) {
+        commandPanelController.applySmallControlsIfNeeded(compactElementsMode)
     }
     
     /**
@@ -568,6 +578,8 @@ class PlayerDialogAndUiStateManager(
         safeViews.tvCountdown.isVisible = true
         if (seconds == 0) {
             safeViews.tvCountdown.isVisible = false
+        } else {
+            ViewCompat.requestApplyInsets(safeViews.tvCountdown)
         }
     }
 
@@ -589,14 +601,95 @@ class PlayerDialogAndUiStateManager(
             return
         }
 
-        if (trackName != null) {
-            safeViews.tvBackgroundMusicTrack.text = "♪ $trackName"
+        val isPaused = activity.backgroundMusicManager.isMusicPausedByUser
+        val formatted = BackgroundMusicTrackFormatter.formatTrackLabel(trackName, isPaused)
+        if (formatted.isNotEmpty()) {
+            safeViews.tvBackgroundMusicTrack.text = formatted
             safeViews.tvBackgroundMusicTrack.isVisible = true
-            Timber.d("BackgroundMusic: Showing track name: $trackName")
+            activity.slideshowControlsOverlayManager.syncBackgroundMusicTrackPosition()
+            Timber.d("BackgroundMusic: Showing track name: $formatted")
         } else {
             safeViews.tvBackgroundMusicTrack.isVisible = false
             Timber.d("BackgroundMusic: Hiding track name")
         }
+    }
+
+    /**
+     * Compact popover anchored to the bottom-left background music pill with quick controls
+     * (pause/resume music, next track, change source) that keep the slideshow running.
+     */
+    @android.annotation.SuppressLint("RestrictedApi")
+    fun showBackgroundMusicPillMenu(anchor: View) {
+        if (activity.isFinishing || activity.isDestroyed || isAudioSlideshowPhotoMode) return
+        val isPaused = activity.backgroundMusicManager.isMusicPausedByUser
+        val popup = PopupMenu(activity, anchor, Gravity.START)
+        popup.setForceShowIcon(true)
+        val iconColor = activity.popupIconColor()
+
+        val pauseItem = popup.menu.add(
+            Menu.NONE,
+            MENU_MUSIC_PAUSE_RESUME,
+            MENU_MUSIC_PAUSE_RESUME,
+            if (isPaused) R.string.background_music_resume else R.string.background_music_pause,
+        )
+        pauseItem.icon = ContextCompat.getDrawable(
+            activity,
+            if (isPaused) R.drawable.ic_play else R.drawable.ic_pause,
+        )?.mutate()?.apply { setTint(iconColor) }
+
+        val nextItem = popup.menu.add(
+            Menu.NONE,
+            MENU_MUSIC_NEXT,
+            MENU_MUSIC_NEXT,
+            R.string.background_music_next_track,
+        )
+        nextItem.icon = ContextCompat.getDrawable(activity, R.drawable.ic_skip_next)
+            ?.mutate()
+            ?.apply { setTint(iconColor) }
+
+        val sourceItem = popup.menu.add(
+            Menu.NONE,
+            MENU_MUSIC_CHANGE_SOURCE,
+            MENU_MUSIC_CHANGE_SOURCE,
+            R.string.background_music_change_source,
+        )
+        sourceItem.icon = ContextCompat.getDrawable(activity, R.drawable.ic_folder)
+            ?.mutate()
+            ?.apply { setTint(iconColor) }
+
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                MENU_MUSIC_PAUSE_RESUME -> {
+                    activity.backgroundMusicManager.toggleMusicPause()
+                    true
+                }
+                MENU_MUSIC_NEXT -> {
+                    activity.backgroundMusicManager.skipToNextRandomTrack()
+                    true
+                }
+                MENU_MUSIC_CHANGE_SOURCE -> {
+                    showBackgroundMusicSourcePicker()
+                    true
+                }
+                else -> false
+            }
+        }
+        popup.show()
+    }
+
+    private fun showBackgroundMusicSourcePicker() {
+        ResourcePickerDialog(
+            context = activity,
+            lifecycleOwner = activity,
+            getResourcesUseCase = viewModel.getResourcesUseCase,
+            currentSelection = viewModel.state.value.slideshowMusicResourceId,
+            title = activity.getString(R.string.select_music_source),
+            allowClear = true,
+            filter = { it.supportsAudio() },
+            onResourceSelected = { resource ->
+                viewModel.setSlideshowMusicResourceId(resource?.id)
+            },
+        ).show()
     }
 
     /**
@@ -649,6 +742,10 @@ class PlayerDialogAndUiStateManager(
     }
 
     companion object {
+        private const val MENU_MUSIC_PAUSE_RESUME = 1
+        private const val MENU_MUSIC_NEXT = 2
+        private const val MENU_MUSIC_CHANGE_SOURCE = 3
+
         /** Format [millis] as H:MM:SS (or M:SS when < 1 hour). Returns "N/A" for null/zero. */
         fun formatDuration(millis: Long?): String {
             if (millis == null || millis <= 0) return "N/A"

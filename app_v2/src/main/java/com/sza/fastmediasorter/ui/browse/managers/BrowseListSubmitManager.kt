@@ -34,6 +34,10 @@ class BrowseListSubmitManager(
     /** Flag for first-load scroll restoration. */
     var pendingScrollRestore = true
 
+    /** A file the opener asked to be shown; kept until a submitted list carries it. */
+    var pendingRevealName: String? = null
+    var onRevealed: (MediaFile) -> Unit = {}
+
     private var shownSortMode: SortMode? = null
     private var shownFiles: List<MediaFile>? = null
     private var awaitingReorderedList = false
@@ -56,7 +60,7 @@ class BrowseListSubmitManager(
         restoreScrollPosition(state, consumeReorder(state))
 
         // Update scroll buttons after layout settles
-        recyclerView.post { scrollButtonManager.updateScrollButtonsVisibility(adapter.itemCount) }
+        scrollButtonManager.scheduleVisibilityUpdate(adapter.itemCount)
 
         // Heap protection: if heap >85% used, trim Glide memory cache
         val maxMem = Runtime.getRuntime().maxMemory()
@@ -164,7 +168,7 @@ class BrowseListSubmitManager(
 
     private fun restoreScrollPosition(state: BrowseState, startAtTop: Boolean) {
         val itemCount = adapter.itemCount
-        if (itemCount <= 0) return
+        if (itemCount <= 0 || revealPendingFile(state)) return
 
         when {
             // Priority 1: return from PlayerActivity
@@ -175,6 +179,17 @@ class BrowseListSubmitManager(
             // follow the previously visible item to wherever it moved.
             startAtTop -> scrollToPosition(0)
         }
+    }
+
+    /** True when the asked-for file is listed now; it outranks every saved scroll position. */
+    private fun revealPendingFile(state: BrowseState): Boolean {
+        val position = state.mediaFiles.indexOfFirst { it.name == pendingRevealName }
+        if (position < 0) return false
+        pendingRevealName = null
+        pendingScrollRestore = false
+        scrollToPosition(position)
+        onRevealed(state.mediaFiles[position])
+        return true
     }
 
     /**
@@ -223,6 +238,7 @@ class BrowseListSubmitManager(
                 is GridLayoutManager -> lm.scrollToPositionWithOffset(position, 0)
                 else -> recyclerView.scrollToPosition(position)
             }
+            scrollButtonManager.scheduleVisibilityUpdate(adapter.itemCount)
         }
     }
 }

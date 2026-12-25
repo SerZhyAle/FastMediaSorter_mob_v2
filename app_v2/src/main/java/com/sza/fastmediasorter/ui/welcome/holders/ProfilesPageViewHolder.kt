@@ -164,7 +164,6 @@ class ProfilesPageViewHolder(
             selected = initialSelected,
             onClick = { type -> onProfileSelected?.invoke(type) },
             onReselect = { type -> onProfileConfirmed?.invoke(type) },
-            showFullDescriptions = tabletLandscape,
         )
         tileAdapter = adapter
 

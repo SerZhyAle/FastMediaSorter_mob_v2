@@ -173,7 +173,7 @@ object AppModule {
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(10, TimeUnit.SECONDS)
             .writeTimeout(10, TimeUnit.SECONDS)
-        LegacyIsrgTrustManager.applyIfNeeded(builder)
+        LegacyIsrgTrustManager.applyIfNeeded(context, builder)
 
         if (BuildConfig.DEBUG) {
             // Chucker records all HTTP traffic silently in its DB (no notification spam).

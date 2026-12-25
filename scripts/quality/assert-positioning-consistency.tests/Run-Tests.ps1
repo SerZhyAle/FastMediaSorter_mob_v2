@@ -18,6 +18,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $GatePath = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-positioning-consistency.ps1')).Path
 $passed = 0
 $failed = 0
@@ -96,7 +98,7 @@ try {
     Invoke-Case 'missing source catalog' @{ '_data/landing/en.json' = $null } 2 'landing source catalog not found'
     Invoke-Case 'missing portal page' @{ 'documentation/index.html' = $null } 2 'file not found: documentation/index.html'
 } finally {
-    foreach ($f in $fixtures) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-positioning-consistency tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

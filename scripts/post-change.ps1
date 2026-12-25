@@ -144,6 +144,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot 'utils\filedo-cli.ps1')
+
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 
 # -? used to be answered by the parameter binder, which showed help before it could complain about a
@@ -1063,7 +1065,7 @@ $ratchetRunner = if ($ScopeToFile) { 'Invoke-AdvisoryStep' } else { 'Invoke-Gate
 # analyser over the same files to reach the same verdict. The verdict file says which it was - a
 # run that corrected anything leaves the judging to the preflight and names what it rewrote (S5228).
 $detektFixVerdictPath = Join-Path $root ("temp/scratch/detekt-fix-verdict-{0}.json" -f $PID)
-if (Test-Path -LiteralPath $detektFixVerdictPath) { Remove-Item -LiteralPath $detektFixVerdictPath -Force -ErrorAction SilentlyContinue }
+if (Test-Path -LiteralPath $detektFixVerdictPath) { Remove-FmsFileDoItem -Path $detektFixVerdictPath -Permanent -IgnoreErrors }
 
 if ($runsDetektPreflight -and $changedFiles.Count -gt 0) {
     Invoke-Step "detekt-format" {

@@ -44,10 +44,19 @@ class LauncherAlphabeticalAppGroupManagerTest {
     }
 
     @Test
-    fun `the adapter colour check recognises every group letter`() {
+    fun `the Cyrillic check recognises every group letter`() {
         "АБВГҐДЕЁЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ".forEach { letter ->
             assertTrue("$letter", LauncherAlphabeticalAppGroupManager.isCyrillicLetter(letter))
         }
         assertTrue(!LauncherAlphabeticalAppGroupManager.isCyrillicLetter('A'))
+    }
+
+    @Test
+    fun `search results are one headerless list with every match once`() {
+        val sections = manager.searchResults(listOf(app("Chrome"), app("Chess")))
+
+        val section = sections.single()
+        assertTrue(section.isHeaderless && !section.isPreview && !section.isSingleApp)
+        assertEquals(listOf("pkg.Chrome", "pkg.Chess"), section.apps.map { it.id })
     }
 }

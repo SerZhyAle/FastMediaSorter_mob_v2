@@ -23,7 +23,14 @@ internal interface DeliveryRenderersEntryPoint {
     fun deliverableCapabilityRepository(): DeliverableCapabilityRepository
 }
 
-fun createPlaybackRenderersFactory(context: Context): DefaultRenderersFactory {
+/**
+ * [preferSoftwareVideo] orders software video decoders first (STREAM-BANK 06 §5.3.1). It is called on
+ * the playback thread at every decoder query, so it must be cheap and thread-safe.
+ */
+fun createPlaybackRenderersFactory(
+    context: Context,
+    preferSoftwareVideo: () -> Boolean = { false },
+): DefaultRenderersFactory {
     // S0386 Phase 07: attach the delivered FFmpeg DTS `.so` (Set D) before the renderers factory is
     // built, so it is on the classloader path when media3's FfmpegLibrary loads `ffmpegJNI`.
     attachDeliveredFfmpegDtsIfInstalled(context)
@@ -52,12 +59,14 @@ fun createPlaybackRenderersFactory(context: Context): DefaultRenderersFactory {
         .setEnableDecoderFallback(true)
         .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
         .setMediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
-            val infos = MediaCodecSelector.DEFAULT
-                .getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
+            val preferSoftware = MimeTypes.isVideo(mimeType) && preferSoftwareVideo()
+            val selector = if (preferSoftware) MediaCodecSelector.PREFER_SOFTWARE else MediaCodecSelector.DEFAULT
+            val infos = selector.getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
             // Keep this order paired with the ICY override in StreamDataSourceFactoryProvider.
             // AOSP priority alone did not stop the radio jumps, but it was part of the configuration
             // that passed the final real-device test. Reorder only, never filter, so unavailable AOSP
-            // codecs fall back to the platform; video remains hardware-first.
+            // codecs fall back to the platform; video remains hardware-first until a hardware decoder
+            // has failed in this open.
             if (!MimeTypes.isAudio(mimeType)) return@setMediaCodecSelector infos
             infos.sortedBy(::audioDecoderPriority)
         }

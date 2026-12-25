@@ -76,7 +76,7 @@ if ($PSBoundParameters.ContainsKey('ApkPath')) {
 else {
     # House convention: wear/build/outputs/apk/<flavor>/<buildType>/wear-<flavor>-<buildType>.apk
     $apkRoot = Join-Path $repoRoot 'wear/build/outputs/apk'
-    $apk = Get-ChildItem -Path $apkRoot -Recurse -Filter *.apk -File -ErrorAction SilentlyContinue |
+    $apk = Get-FmsFileDoChildItem -Path $apkRoot -Recurse -Filter *.apk -File -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -match '[\\/]release[\\/]' } |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1 -ExpandProperty FullName
@@ -92,7 +92,7 @@ else {
 
 # --- List lib/ ABIs from the zip central directory ---------------------------
 try {
-    $entries = @(Get-FileDoZipEntries -Archive $apk)
+    $entries = @(Get-FmsFileDoZipEntries -Archive $apk)
 }
 catch {
     Stop-CouldNotVerify "Usage error: cannot open $apk as a zip archive: $($_.Exception.Message)"

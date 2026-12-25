@@ -51,14 +51,14 @@ if (-not (Test-Path $androidJar)) {
 
 $gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
 $cacheRoot = Join-Path $gradleHome 'caches\modules-2\files-2.1'
-Remove-FileDoItem -Path $CpDir -Permanent -IgnoreErrors
+Remove-FmsFileDoItem -Path $CpDir -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Force -Path $CpDir | Out-Null
 $wanted = @('media3-decoder', 'media3-exoplayer', 'media3-common')
 $cpEntries = @($androidJar)
 foreach ($name in $wanted) {
     $artifactDir = Join-Path $cacheRoot "androidx.media3\$name\$Media3Version"
     $aar = if (Test-Path $artifactDir) {
-        Get-ChildItem -Path $artifactDir -Filter '*.aar' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+        Get-FmsFileDoChildItem -Path $artifactDir -Filter '*.aar' -Recurse -ErrorAction SilentlyContinue -File | Select-Object -First 1
     } else { $null }
     $aarPath = if ($aar) {
         $aar.FullName
@@ -73,7 +73,7 @@ foreach ($name in $wanted) {
         exit 1
     }
     $extract = Join-Path $CpDir $name
-    Expand-FileDoZip -Archive $aarPath -Destination $extract -Force
+    Expand-FmsFileDoZip -Archive $aarPath -Destination $extract -Force
     $classes = Join-Path $extract 'classes.jar'
     if (-not (Test-Path $classes)) {
         Write-Error "no classes.jar inside $aarPath" -ErrorAction Continue
@@ -85,7 +85,7 @@ $annotationJar = $null
 foreach ($annSub in @('androidx.annotation\annotation-jvm', 'androidx.annotation\annotation')) {
     $annotationRoot = Join-Path $cacheRoot $annSub
     if (Test-Path $annotationRoot) {
-        $annotationJar = Get-ChildItem -Path $annotationRoot -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue |
+        $annotationJar = Get-FmsFileDoChildItem -Path $annotationRoot -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue -File |
             Where-Object { $_.Name -notmatch 'sources|javadoc' } |
             Sort-Object FullName -Descending |
             Select-Object -First 1
@@ -103,7 +103,7 @@ if (-not $annotationJar) {
 # Dav1dDecoder imports Guava's Preconditions; resolve from Gradle cache or Maven Central.
 $guavaRoot = Join-Path $cacheRoot 'com.google.guava\guava'
 $guavaJar = if (Test-Path $guavaRoot) {
-    Get-ChildItem -Path $guavaRoot -Filter 'guava-*-android.jar' -Recurse -ErrorAction SilentlyContinue |
+    Get-FmsFileDoChildItem -Path $guavaRoot -Filter 'guava-*-android.jar' -Recurse -ErrorAction SilentlyContinue -File |
         Where-Object { $_.Name -notmatch 'sources|javadoc' } |
         Sort-Object FullName -Descending |
         Select-Object -First 1
@@ -117,7 +117,7 @@ if (-not $guavaJar) {
     $cpEntries += $guavaJar.FullName
 }
 
-Remove-FileDoItem -Path $SrcDir -Permanent -IgnoreErrors
+Remove-FmsFileDoItem -Path $SrcDir -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Force -Path $SrcDir | Out-Null
 # The checkout must match the app's media3 pin: 1.11.0 reflects Libdav1dVideoRenderer, which an
 # older branch does not contain.
@@ -138,12 +138,12 @@ if ($LASTEXITCODE -ne 0) {
     Write-Error "could not copy AV1 sources out of $wslSrc" -ErrorAction Continue
     exit 2
 }
-$sources = Get-ChildItem -Path $SrcDir -Filter '*.java' -Recurse
+$sources = Get-FmsFileDoChildItem -Path $SrcDir -Filter '*.java' -Recurse -File
 if ($sources.Count -eq 0) {
     Write-Error "no AV1 Java sources landed in $SrcDir" -ErrorAction Continue
     exit 2
 }
-Remove-FileDoItem -Path $ClassesDir -Permanent -IgnoreErrors
+Remove-FmsFileDoItem -Path $ClassesDir -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Force -Path $ClassesDir | Out-Null
 $sourceList = Join-Path $Scratch 'av1-sources.txt'
 $sources.FullName | Set-Content -Path $sourceList -Encoding UTF8
@@ -153,7 +153,7 @@ if ($LASTEXITCODE -ne 0) {
     Write-Error "javac failed - see $Scratch\av1-javac.log" -ErrorAction Continue
     exit 3
 }
-Remove-FileDoItem -Path $JarPath -Permanent -IgnoreErrors
+Remove-FmsFileDoItem -Path $JarPath -Permanent -IgnoreErrors
 & $jar --create --file $JarPath -C $ClassesDir .
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $JarPath)) {
     Write-Error 'jar creation failed' -ErrorAction Continue

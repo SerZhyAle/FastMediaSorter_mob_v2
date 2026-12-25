@@ -36,6 +36,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $module = Join-Path $repoRoot 'scripts/utils/script-help-text.ps1'
 if (-not (Test-Path -LiteralPath $module -PathType Leaf)) {
@@ -47,7 +49,7 @@ if (-not (Test-Path -LiteralPath $module -PathType Leaf)) {
 $script:pass = 0
 $script:fail = 0
 $sandbox = Join-Path $repoRoot 'temp/S2335/tests'
-if (Test-Path -LiteralPath $sandbox) { Remove-Item -LiteralPath $sandbox -Recurse -Force }
+if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 New-Item -ItemType Directory -Path $sandbox -Force | Out-Null
 
 function Assert-That([string]$name, [bool]$ok, [string]$detail) {
@@ -314,7 +316,7 @@ Assert-Synopsis 'crlf-block-does-not-swallow-the-rest' @'
 exit 0
 '@ 'Just the synopsis.' 'S2339: CRLF-safe terminator'
 
-Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 
 Write-Host ''
 if ($script:fail -gt 0) {

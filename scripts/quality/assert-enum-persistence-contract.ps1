@@ -60,6 +60,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 }
@@ -280,7 +282,7 @@ function Invoke-ModuleScan {
     $declarationRoots = @()
     $srcRoot = Join-Path $RepoRoot $Spec.SrcRoot
     if (Test-Path -LiteralPath $srcRoot) {
-        foreach ($set in Get-ChildItem -LiteralPath $srcRoot -Directory) {
+        foreach ($set in Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory) {
             foreach ($lang in @('java', 'kotlin')) {
                 $candidate = Join-Path $set.FullName $lang
                 if (Test-Path -LiteralPath $candidate) { $declarationRoots += $candidate }
@@ -292,22 +294,20 @@ function Invoke-ModuleScan {
 $allEnumFqns = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 $enumsBySimple = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new([System.StringComparer]::Ordinal)
 
-foreach ($root in $declarationRoots) {
-    foreach ($file in Get-ChildItem -LiteralPath $root -Filter '*.kt' -Recurse) {
-        $text = Get-Content -LiteralPath $file.FullName -Raw
-        if ([string]::IsNullOrEmpty($text)) { continue }
-        # The brace walk is the expensive half; only a file that declares an enum at all can
-        # contribute one, so the rest of the tree never pays for it.
-        if ($text -notmatch '\benum\s+class\b') { continue }
-        $packageMatch = [regex]::Match($text, '(?m)^package\s+([\w.]+)')
-        if (-not $packageMatch.Success) { continue }
-        foreach ($decl in (Get-DeclaredEnums -PackageName $packageMatch.Groups[1].Value -Stripped (Remove-KotlinNoise $text))) {
-            if (-not $allEnumFqns.Add($decl.Fqn)) { continue }
-            if (-not $enumsBySimple.ContainsKey($decl.Simple)) {
-                $enumsBySimple[$decl.Simple] = [System.Collections.Generic.List[object]]::new()
-            }
-            $enumsBySimple[$decl.Simple].Add($decl)
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $declarationRoots -Filter '*.kt' -Recurse -File) {
+    $text = Get-Content -LiteralPath $file.FullName -Raw
+    if ([string]::IsNullOrEmpty($text)) { continue }
+    # The brace walk is the expensive half; only a file that declares an enum at all can
+    # contribute one, so the rest of the tree never pays for it.
+    if ($text -notmatch '\benum\s+class\b') { continue }
+    $packageMatch = [regex]::Match($text, '(?m)^package\s+([\w.]+)')
+    if (-not $packageMatch.Success) { continue }
+    foreach ($decl in (Get-DeclaredEnums -PackageName $packageMatch.Groups[1].Value -Stripped (Remove-KotlinNoise $text))) {
+        if (-not $allEnumFqns.Add($decl.Fqn)) { continue }
+        if (-not $enumsBySimple.ContainsKey($decl.Simple)) {
+            $enumsBySimple[$decl.Simple] = [System.Collections.Generic.List[object]]::new()
         }
+        $enumsBySimple[$decl.Simple].Add($decl)
     }
 }
 
@@ -343,7 +343,7 @@ function Resolve-EnumCandidates {
 }
 
 $durableEnums = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-foreach ($file in Get-ChildItem -LiteralPath $durableRoot -Filter '*.kt' -Recurse) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $durableRoot -Filter '*.kt' -Recurse -File) {
     $text = Get-Content -LiteralPath $file.FullName -Raw
     if ([string]::IsNullOrEmpty($text)) { continue }
     # Pre-filter on the raw text so the brace walk only runs for a file that can reference

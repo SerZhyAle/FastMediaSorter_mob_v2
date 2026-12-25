@@ -160,4 +160,20 @@
     <string name="addresource_connection_auth_failed">The server didn\'t accept the sign-in. Check the user name and password or key.</string>
     <string name="addresource_connection_unreachable">Server not reachable. Check the address and port, and that the server is on.</string>
     <string name="addresource_connection_host_not_found">Server name not found. Check how the address is spelled.</string>
+    <string name="file_info_type_image">Image</string>
+    <string name="file_info_type_video">Video</string>
+    <string name="file_info_type_audio">Audio</string>
+    <string name="file_info_type_text">Text</string>
+    <string name="file_info_type_archive">Archive</string>
+    <string name="file_info_type_disk_image">Disk image</string>
+    <string name="file_info_type_binary">Other file</string>
+    <string name="file_info_type_office">Office document</string>
+    <string name="file_info_type_program">Program</string>
+    <string name="addresource_connection_refused">The server refused the connection. Check the port number and that the file service is running there.</string>
+    <string name="sftp_test_success_password">SFTP connection to %1$s:%2$d succeeded. Signed in with a password.</string>
+    <string name="sftp_test_success_key">SFTP connection to %1$s:%2$d succeeded. Signed in with a private key.</string>
+    <string name="ftp_test_success">FTP connection to %1$s:%2$d succeeded (passive mode).</string>
+    <string name="import_fav_preview_new">New favorites to add: %1$d</string>
+    <string name="import_fav_preview_existing">Already in favorites: %1$d</string>
+    <string name="import_fav_preview_more">And %1$d more..</string>
 </resources>

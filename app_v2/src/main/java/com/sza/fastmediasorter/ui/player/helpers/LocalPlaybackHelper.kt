@@ -116,7 +116,8 @@ internal suspend fun VideoPlayerManager.playLocalVideoInternal(path: String, pla
         val uri = if (normalizedPath.startsWith("content://")) {
             normalizedPath
         } else {
-            File(normalizedPath).toURI().toString()
+            // Uri.fromFile avoids java.io.File.toURI()'s isDirectory() stat() syscall on the main thread.
+            Uri.fromFile(File(normalizedPath)).toString()
         }
 
         Timber.d("VideoPlayerManager: Setting media item for URI: $uri")

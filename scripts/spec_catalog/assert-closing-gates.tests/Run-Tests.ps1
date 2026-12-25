@@ -38,6 +38,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 
 $script:pass = 0
@@ -196,7 +198,7 @@ if (-not $removalPresent -or -not (Test-Path -LiteralPath $harnessUpdate)) {
     $liveRemover = [string]((Get-Content -LiteralPath $liveProfilePath -Raw | ConvertFrom-Json).probes.removeCommand)
 
     function Reset-ProbeProject([bool]$removeOnExit, [string]$removeCommand) {
-        if (Test-Path -LiteralPath $px) { Remove-Item -LiteralPath $px -Recurse -Force }
+        if (Test-Path -LiteralPath $px) { Remove-FmsFileDoItem -Path $px -Permanent }
         New-Item -ItemType Directory -Force -Path (Join-Path $px 'PLAN'), (Join-Path $px 'temp'),
             (Join-Path $px 'scripts/quality'), (Split-Path -Parent $pxKt) | Out-Null
         $tree = Get-Content -LiteralPath $liveProfilePath -Raw | ConvertFrom-Json -AsHashtable
@@ -205,7 +207,7 @@ if (-not $removalPresent -or -not (Test-Path -LiteralPath $harnessUpdate)) {
         [System.IO.File]::WriteAllText((Join-Path $px '.sza-profile.json'), ($tree | ConvertTo-Json -Depth 64), $pxUtf8)
         # The remover resolves the repository from its own location, so this copy rewrites only the
         # fixture below it (S2925).
-        Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/remove-ticket-probes.ps1') -Destination (Join-Path $px 'scripts/quality')
+        Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/remove-ticket-probes.ps1') -Destination (Join-Path $px 'scripts/quality') -Replace -Permanent
         [System.IO.File]::WriteAllText((Join-Path $px 'CLAUDE.md'), "# sandbox`n", $pxUtf8)
         [System.IO.File]::WriteAllText((Join-Path $px 'PLAN/S9002_probe-exit.md'), "# S9002`n`n**Status:** BlockNeedUserTest`n", $pxUtf8)
         [System.IO.File]::WriteAllText((Join-Path $px 'PLAN/spec-catalog.jsonl'),
@@ -225,7 +227,7 @@ if (-not $removalPresent -or -not (Test-Path -LiteralPath $harnessUpdate)) {
             Out       = $out
             Status    = [string]$record.status
             Source    = [System.IO.File]::ReadAllText($pxKt)
-            LocksLeft = @(Get-ChildItem -LiteralPath (Join-Path $px 'temp') -Filter '*.LOCK' -File).Count
+            LocksLeft = @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $px 'temp') -Filter '*.LOCK' -File).Count
         }
     }
 
@@ -266,7 +268,7 @@ if (-not $removalPresent -or -not (Test-Path -LiteralPath $harnessUpdate)) {
     } finally {
         $env:SZA_PROJECT_ROOT = $inheritedRoot
         $env:FMS_SKIP_RELEASE_QUEUE = $inheritedSkip
-        Remove-Item -LiteralPath $px -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $px -Permanent -IgnoreErrors
     }
 }
 
@@ -289,7 +291,7 @@ if (-not $relocator -or -not (Test-Path -LiteralPath $relocator) -or -not $reloc
     $inheritedRoot = $env:SZA_PROJECT_ROOT
     try {
         New-Item -ItemType Directory -Force -Path (Join-Path $fx 'PLAN'), (Join-Path $fx 'temp/S9001') | Out-Null
-        Copy-Item -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Destination $fx
+        Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination $fx -Replace -Permanent
         Set-Content -LiteralPath (Join-Path $fx 'PLAN/spec-catalog.jsonl') -Encoding utf8NoBOM `
             -Value '{"id":"S9001","name":"fixture","file":"PLAN/S9001_fixture.md","status":"In Progress"}'
         Set-Content -LiteralPath (Join-Path $fx 'temp/S9001/small.log') -Value 'verdict: PASS' -Encoding utf8NoBOM
@@ -316,11 +318,11 @@ if (-not $relocator -or -not (Test-Path -LiteralPath $relocator) -or -not $reloc
         & $pwshExe -NoProfile -File $gate -Id S9001 *> $null
         $gateSecondExit = $LASTEXITCODE
         Assert-That 'F3 a second run reuses the identical attachment and the gate passes' `
-            ($gateSecondExit -eq 0 -and @(Get-ChildItem -LiteralPath (Join-Path $fx 'PLAN/S9001_fixture/attachments')).Count -eq 1) `
+            ($gateSecondExit -eq 0 -and @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $fx 'PLAN/S9001_fixture/attachments')).Count -eq 1) `
             "gate exit $gateSecondExit"
     } finally {
         $env:SZA_PROJECT_ROOT = $inheritedRoot
-        Remove-Item -LiteralPath $fx -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $fx -Permanent -IgnoreErrors
     }
 }
 

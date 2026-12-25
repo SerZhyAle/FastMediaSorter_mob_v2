@@ -29,6 +29,8 @@ param (
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path $RepoRoot).Path.TrimEnd('\', '/')
 $docRoot = Join-Path $repoRoot $Path
 . (Join-Path $PSScriptRoot '../docs/lib/site-base.ps1')
@@ -92,10 +94,10 @@ $nestedExclude = @($exclude | Where-Object { $_.Contains('/') })
 $addresses = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $pageAddress = @{}
 $addressFiles = @{}
-$topEntries = Get-ChildItem -LiteralPath $repoRoot -Force | Where-Object { $_.Name -notmatch '^[._]' -and -not $exclude.Contains($_.Name) }
+$topEntries = Get-FmsFileDoChildItem -LiteralPath $repoRoot -Force | Where-Object { $_.Name -notmatch '^[._]' -and -not $exclude.Contains($_.Name) }
 foreach ($top in $topEntries) {
     $files = if ($top.PSIsContainer) {
-        Get-ChildItem -LiteralPath $top.FullName -Recurse -File -Force |
+        Get-FmsFileDoChildItem -LiteralPath $top.FullName -Recurse -File -Force |
             Where-Object { $_.FullName.Substring($repoRoot.Length) -notmatch '[\\/][._]' }
     } else { @($top) }
     foreach ($f in $files) {
@@ -152,9 +154,9 @@ function Test-HtmlFragment([string]$ownAddress, [string]$href) {
 }
 
 # 2. Resolve every link of every page under -Path against the page's own address.
-$docFiles = Get-ChildItem -Path $docRoot -Recurse -File -Include *.html, *.md |
+$docFiles = Get-FmsFileDoChildItem -Path $docRoot -Recurse -File -Include *.html, *.md |
     Where-Object { $_.FullName.Substring($docRoot.Length) -notmatch '[\\/]temp[\\/]' }
-if ($LandingPages) { $docFiles = @($docFiles) + @(Get-ChildItem -Path $repoRoot -File -Filter $LandingPages) }
+if ($LandingPages) { $docFiles = @($docFiles) + @(Get-FmsFileDoChildItem -Path $repoRoot -File -Filter $LandingPages) }
 $validLinks = 0
 $bookmarks = [System.Collections.Generic.List[object]]::new()
 $broken = [ordered]@{}

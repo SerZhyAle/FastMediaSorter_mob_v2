@@ -18,6 +18,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $GatePath = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-docs-coverage.ps1')).Path
 $passed = 0
 $failed = 0
@@ -90,7 +92,7 @@ try {
         'documentation/a/one.html'     = $null
     } 0 'PASS'
 } finally {
-    foreach ($f in $fixtures) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-docs-coverage tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

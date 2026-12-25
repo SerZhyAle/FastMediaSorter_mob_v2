@@ -107,7 +107,6 @@
     <string name="remote_command_verb_schedule_remove_task">删除计划任务：%1$s</string>
     <string name="external_control_program_fms_wear">Fast Media Sorter &amp; Organizer（手表版）</string>
     <string name="external_control_summary_controllers">已允许 %1$d/%2$d - 在线 %3$d</string>
-    <string name="external_control_summary_targets">在线 %1$d - %2$d</string>
     <string name="external_control_class_other">其他命令</string>
     <string name="remote_command_verb_device_lock">锁定设备</string>
     <string name="remote_command_verb_device_screen_off">关闭屏幕</string>
@@ -253,4 +252,7 @@
     <string name="external_control_t3_empty_channel">还没有其他设备可以发送命令。请用同一交换账户或 Google 账户在它上面登录。</string>
     <string name="external_control_power_title">%1$s 请求%2$s</string>
     <string name="external_control_power_countdown">%1$d 秒后执行。点按“取消”可阻止。</string>
+    <string name="external_control_new_devices">新设备（默认）</string>
+    <string name="external_control_bulk_all_to_all">允许所有设备执行所有操作</string>
+    <string name="external_control_bulk_all_to_all_body">所有已列出的设备以及加入此账户的新设备将在此设备上执行以下命令，且不会询问您：%1$s。</string>
 </resources>

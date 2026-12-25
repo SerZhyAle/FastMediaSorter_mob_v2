@@ -19,6 +19,8 @@ $ErrorActionPreference = 'Stop'
 # The page generator dot-sources the library under strict mode, so the cases run under it too.
 Set-StrictMode -Version Latest
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 . (Resolve-Path (Join-Path $PSScriptRoot '..\help-captures.ps1')).Path
 $passed = 0
 $failed = 0
@@ -161,7 +163,7 @@ try {
     Assert-Case 'altered image bytes fail even with carry-forward' (-not $tampered.Passed -and (@($tampered.Findings | Where-Object { $_ -like 'IMAGE-HASH-MISMATCH*' }).Count -eq 1))
 }
 finally {
-    foreach ($fixture in $fixtures) { Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "help-captures tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

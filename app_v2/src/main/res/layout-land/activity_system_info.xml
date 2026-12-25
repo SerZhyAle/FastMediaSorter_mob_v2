@@ -8,6 +8,7 @@
     <com.sza.fastmediasorter.ui.common.widget.StandardToolbar
         android:id="@+id/system_info_toolbar"
         style="@style/Widget.FastMediaSorter.Toolbar.Flat"
+        app:titleTextAppearance="@style/TextAppearance.Material3.TitleMedium"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:stbTitleIcon="@drawable/ic_info"

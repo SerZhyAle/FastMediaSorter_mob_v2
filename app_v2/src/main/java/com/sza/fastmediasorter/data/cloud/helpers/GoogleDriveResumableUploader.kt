@@ -29,11 +29,20 @@ internal object GoogleDriveResumableUploader {
     private const val MAX_TRANSIENT_RETRIES = 6
 
     /** Open an upload session for [metadata]; returns the session URI. */
-    fun initiate(uploadBase: String, token: String, metadata: JSONObject, size: Long, mimeType: String): String {
-        val url = URL("$uploadBase/files?uploadType=resumable&fields=$FILE_FIELDS")
+    fun initiate(
+        uploadBase: String,
+        token: String,
+        metadata: JSONObject,
+        size: Long,
+        mimeType: String,
+        existingFileId: String? = null,
+    ): String {
+        // An existing id turns the session into a content update of that file instead of a new one.
+        val target = existingFileId?.let { "files/$it" } ?: "files"
+        val url = URL("$uploadBase/$target?uploadType=resumable&fields=$FILE_FIELDS")
         val connection = url.openConnection() as HttpURLConnection
         connection.applyTimeouts()
-        connection.requestMethod = "POST"
+        connection.requestMethod = if (existingFileId == null) "POST" else "PATCH"
         connection.setRequestProperty("Authorization", "Bearer $token")
         connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
         connection.setRequestProperty("X-Upload-Content-Type", mimeType)

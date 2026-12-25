@@ -11,7 +11,7 @@ availability_note: Network folders - all except Lite; cloud storage - all except
 recipe_number: "02"
 canonical_url: documentation/storage/network-and-cloud-sources.html
 why: |
-  The family photo archive is on the old computer in the living room, the films are on a NAS in the corridor, and last year's pictures went to Google Drive. You do not have to copy all of that onto the phone to look through it or sort it. Add each place once as a [resource](term:resource), and it opens like any folder on the phone.
+  The family photo archive is on the old computer in the living room, the films are on a NAS in the corridor, and last year's pictures went to OneDrive. You do not have to copy all of that onto the phone to look through it or sort it. Add each place once as a [resource](term:resource), and it opens like any folder on the phone.
 
   This page is the overview: what kinds of places you can add and what the app does to keep them quick. The step-by-step setup for each kind of server has its own page, linked below.
 ingredients:
@@ -58,7 +58,7 @@ steps:
     id: cloud
     title: Add a Google Drive, Dropbox or OneDrive folder
     text: |
-      Tap **Add**, then **Cloud Storage** - "Tap on a provider to authenticate and select folders". Tap **Google Drive**, **Dropbox** or **OneDrive**, sign in with your account in the window that opens, then pick the cloud folder you want to see in the app.
+      Tap **Add**, then **Cloud Storage** - "Tap on a provider to authenticate and select folders". Tap **Google Drive**, **Dropbox** or **OneDrive**, sign in with your account in the window that opens, then pick the cloud folder you want to see in the app. In Google Play editions (`standard`, `photos`, `legacy`, `xr`), Google Drive shows only folders created by this app (`drive.file`), with a **Create app folder** action in the picker; sideload editions (`noLegal`, `vr`) can browse any Drive folder.
 
       Each chosen folder becomes a resource of its own. The details for each provider are in [Google Drive integration](page:network.cloud-google-drive) and [Dropbox and OneDrive](page:network.cloud-dropbox-onedrive).
     image_bookmark:
@@ -158,6 +158,6 @@ next_recipes:
     description: The phone's own folders, memory cards and USB drives.
 ---
 
-<sub class="doc-stamp">26.12.16 13:00</sub>
+<sub class="doc-stamp">26.12.24 17:05</sub>
 
 Add a shared folder on a home computer or NAS, an FTP or SFTP server, or a Google Drive, Dropbox or OneDrive folder as a resource, switch whole groups of them off, and let the app's caches keep them quick.

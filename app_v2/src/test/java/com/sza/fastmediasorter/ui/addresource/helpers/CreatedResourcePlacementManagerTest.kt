@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.addresource.helpers
 
+import android.content.Context
 import com.sza.fastmediasorter.core.launcher.LauncherRoleManager
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
 import com.sza.fastmediasorter.domain.model.launcher.LauncherResourceMode
@@ -65,6 +66,78 @@ class CreatedResourcePlacementManagerTest {
         val manager = managerWith(placement, homeRoleHeld = false)
 
         assertEquals(false, manager.placeLauncherTiles(listOf(11L)))
+    }
+
+    @Test
+    fun `completeResourceCreation places section-only tiles and skips system pin when launched in-app`() = runBlocking {
+        val placement = mockk<PlaceLauncherShortcutTilesUseCase>()
+        val pinManager = mockk<CreatedResourcePinManager>()
+        coEvery { placement.invoke(any<Collection<String>>(), sectionOnly = true) } returns true
+        val manager = managerWith(placement, homeRoleHeld = false)
+
+        val pinMessage = manager.completeResourceCreation(
+            context = mockk<Context>(),
+            resourceIds = listOf(15L),
+            pinShortcutOnCreate = false,
+            pinManager = pinManager,
+        )
+
+        assertEquals(null, pinMessage)
+        coVerify(exactly = 1) {
+            placement.invoke(
+                listOf(LauncherCellCommand.Resource(15L, LauncherResourceMode.BROWSE).encode()),
+                sectionOnly = true,
+            )
+        }
+        coVerify(exactly = 0) { pinManager.pinCreatedResources(any(), any()) }
+    }
+
+    @Test
+    fun `completeResourceCreation places tiles without system pin when requestSystemPin is false`() = runBlocking {
+        val placement = mockk<PlaceLauncherShortcutTilesUseCase>()
+        val pinManager = mockk<CreatedResourcePinManager>()
+        coEvery { placement.invoke(any<Collection<String>>(), sectionOnly = false) } returns true
+        val manager = managerWith(placement, homeRoleHeld = false)
+
+        val pinMessage = manager.completeResourceCreation(
+            context = mockk<Context>(),
+            resourceIds = listOf(21L, 22L),
+            pinShortcutOnCreate = true,
+            pinManager = pinManager,
+            requestSystemPin = false,
+        )
+
+        assertEquals(null, pinMessage)
+        coVerify(exactly = 1) {
+            placement.invoke(
+                listOf(
+                    LauncherCellCommand.Resource(21L, LauncherResourceMode.BROWSE).encode(),
+                    LauncherCellCommand.Resource(22L, LauncherResourceMode.BROWSE).encode(),
+                ),
+                sectionOnly = false,
+            )
+        }
+        coVerify(exactly = 0) { pinManager.pinCreatedResources(any(), any()) }
+    }
+
+    @Test
+    fun `completeResourceCreation requests system pin on foreign home screen when opted in`() = runBlocking {
+        val placement = mockk<PlaceLauncherShortcutTilesUseCase>()
+        val pinManager = mockk<CreatedResourcePinManager>()
+        val context = mockk<Context>()
+        coEvery { placement.invoke(any<Collection<String>>(), sectionOnly = false) } returns true
+        coEvery { pinManager.pinCreatedResources(context, listOf(31L)) } returns 99
+        val manager = managerWith(placement, homeRoleHeld = false)
+
+        val pinMessage = manager.completeResourceCreation(
+            context = context,
+            resourceIds = listOf(31L),
+            pinShortcutOnCreate = true,
+            pinManager = pinManager,
+        )
+
+        assertEquals(99, pinMessage)
+        coVerify(exactly = 1) { pinManager.pinCreatedResources(context, listOf(31L)) }
     }
 
     private fun managerWith(

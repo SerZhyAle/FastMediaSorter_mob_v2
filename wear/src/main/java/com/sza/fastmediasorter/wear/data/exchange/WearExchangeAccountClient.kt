@@ -129,10 +129,14 @@ class WearExchangeAccountClient @Inject constructor(
         /** S4228: contract DEVICE-EXCHANGE 23 item CE - the watch opens the account's folders. */
         const val ROLE_RESOURCE_CONSUMER = "resource-consumer"
 
+        /** STREAM-MARKS-SYNC rule 30: the watch keeps its pins and stars on the server like any installation. */
+        const val ROLE_STREAM_MARKS = "stream-marks"
+
         private const val PLATFORM_ANDROID = "android"
         private const val MODE_AUDIO_ONLY = "AUDIO_ONLY"
         private const val TRANSPORT_RELAY = "RELAY"
-        private val ROLES = listOf(ROLE_BROADCASTER, ROLE_RECEIVER, ROLE_CLIPBOARD, ROLE_RESOURCE_CONSUMER)
+        private val ROLES =
+            listOf(ROLE_BROADCASTER, ROLE_RECEIVER, ROLE_CLIPBOARD, ROLE_RESOURCE_CONSUMER, ROLE_STREAM_MARKS)
 
         private const val KEY_LOGIN = "login"
         private const val KEY_PAIRING_CODE = "pairingCode"

@@ -121,6 +121,12 @@
 
 .PARAMETER LastValidPassPath
   Optional override path for last-valid-pass.json (default temp/scratch/maestro/last-valid-pass.json).
+  When supplied without -LastFailedPath, last-failed.json is resolved beside it rather than from
+  temp/scratch/maestro so isolated runs stay self-contained.
+
+.PARAMETER LastFailedPath
+  Optional override path for last-failed.json (default temp/scratch/maestro/last-failed.json, or
+  sibling last-failed.json beside -LastValidPassPath when -LastValidPassPath is supplied).
 
 .PARAMETER RecordValidPass
   Update last-valid-pass.json from this run's passing sections even without -ChangedOnly.
@@ -163,11 +169,14 @@ param(
     [switch]$FullWalk,
     [string]$WalkSectionsPath,
     [string]$LastValidPassPath,
+    [string]$LastFailedPath,
     [switch]$RecordValidPass,
     [string]$FlowListFile
 )
 
 $ErrorActionPreference = 'Stop'
+
+. (Join-Path $PSScriptRoot '..\scripts\utils\filedo-cli.ps1')
 
 $MaestroDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ProjectRoot = Split-Path -Parent $MaestroDir
@@ -454,7 +463,7 @@ function Clear-MaestroSessions {
         $resolvedSessions = Resolve-Path -LiteralPath $sessions -ErrorAction SilentlyContinue
         if ($resolvedRoot -and $resolvedSessions -and
             $resolvedSessions.Path.StartsWith($resolvedRoot.Path, [System.StringComparison]::OrdinalIgnoreCase)) {
-            Remove-Item -LiteralPath $resolvedSessions.Path -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $resolvedSessions.Path -Permanent -IgnoreErrors
         }
     }
 }
@@ -544,7 +553,7 @@ function Get-FlowSet {
         # S2548: refuse an ambiguous name rather than returning every match. Once the watch owns a root
         # of its own, one file name can resolve on two platforms, and silently widening a single-flow
         # re-run into two runs on two devices is the failure this fallback would otherwise introduce.
-        $byName = @(Get-ChildItem -Path $MaestroDir -Recurse -Filter (Split-Path -Leaf $norm) -File)
+        $byName = @(Get-FmsFileDoChildItem -Path $MaestroDir -Recurse -Filter (Split-Path -Leaf $norm) -File)
         if ($byName.Count -gt 1) {
             $named = ($byName | ForEach-Object { Get-RelativeFlowPath -File $_ }) -join ', '
             Exit-Suite -Code 1 -Pass $false -Total 0 -Failed 0 -Flows @() `
@@ -565,7 +574,7 @@ function Get-FlowSet {
         # declares appId and timeouts and carries no commands. Handing it to the CLI as a flow makes
         # every watch run report one permanent FAIL beside its passing flows, so a suite that did
         # exactly what it was written to do never returns exit 0 and can never become a gate.
-        return @(Get-ChildItem -Path $dir -Recurse -Filter '*.yaml' -File |
+        return @(Get-FmsFileDoChildItem -Path $dir -Recurse -Filter '*.yaml' -File |
             Where-Object { $_.Name -ne 'config.yaml' })
     }
 
@@ -600,8 +609,15 @@ function Get-FlowSetFromFile {
 }
 
 function Get-PreviouslyFailedFlows {
+    param([string]$LastFailedFilePath)
     $previouslyFailed = @()
-    $lastFailedPath = Join-Path $LogDir (Get-LastFailedFileName)
+    $lastFailedPath = if ($LastFailedFilePath) {
+        $LastFailedFilePath
+    } elseif ($script:EffectiveLastFailedPath) {
+        $script:EffectiveLastFailedPath
+    } else {
+        Join-Path $LogDir (Get-LastFailedFileName)
+    }
     if (Test-Path -LiteralPath $lastFailedPath -PathType Leaf) {
         try {
             $previouslyFailed = @((Get-Content -LiteralPath $lastFailedPath -Raw | ConvertFrom-Json) | ForEach-Object { [string]$_ })
@@ -662,7 +678,7 @@ function Invoke-Flow {
         foreach ($name in $savedEnv.Keys) { [Environment]::SetEnvironmentVariable($name, $savedEnv[$name]) }
     }
 
-    $debugLog = Get-ChildItem -LiteralPath $debugDir -Recurse -Filter 'maestro.log' -File -ErrorAction SilentlyContinue |
+    $debugLog = Get-FmsFileDoChildItem -LiteralPath $debugDir -Recurse -Filter 'maestro.log' -File -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
     $timings = [ordered]@{ preDeviceSeconds = $null; startSeconds = $null }
     if ($debugLog) {
@@ -705,14 +721,28 @@ if (-not (Test-Path -Path $LogDir -PathType Container)) {
 }
 # Emptied every run: an AVD that lands here would bring the 30 s avdmanager wait back (S4413).
 if (Test-Path -LiteralPath $script:EmptyAvdHome) {
-    Get-ChildItem -LiteralPath $script:EmptyAvdHome -Force | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path @(Get-FmsFileDoChildItem -LiteralPath $script:EmptyAvdHome -Force | ForEach-Object FullName) -Permanent -IgnoreErrors
 } else {
     New-Item -ItemType Directory -Path $script:EmptyAvdHome -Force | Out-Null
 }
 
 $effectiveSectionsPath = if ($WalkSectionsPath) { $WalkSectionsPath } else { Join-Path $MaestroDir 'walk-sections.json' }
 $effectiveLastValidPath = if ($LastValidPassPath) { $LastValidPassPath } else { Join-Path $LogDir 'last-valid-pass.json' }
-$previouslyFailedList = Get-PreviouslyFailedFlows
+# Keep last-failed.json beside a custom -LastValidPassPath so isolated callers do not inherit live failures.
+$effectiveLastFailedPath = if ($LastFailedPath) {
+    $LastFailedPath
+} elseif ($LastValidPassPath) {
+    $lastValidDir = Split-Path -Parent $LastValidPassPath
+    if ($lastValidDir) {
+        Join-Path $lastValidDir (Get-LastFailedFileName)
+    } else {
+        Join-Path $LogDir (Get-LastFailedFileName)
+    }
+} else {
+    Join-Path $LogDir (Get-LastFailedFileName)
+}
+$script:EffectiveLastFailedPath = $effectiveLastFailedPath
+$previouslyFailedList = Get-PreviouslyFailedFlows -LastFailedFilePath $effectiveLastFailedPath
 $resolvedBaseFlows = if ($FlowListFile) { Get-FlowSetFromFile -ListPath $FlowListFile } else { Get-FlowSet -Selection $Suite }
 $walkPlan = $null
 $flowsToSelect = @($resolvedBaseFlows)
@@ -944,8 +974,23 @@ $script:MedianStartSeconds = Get-MedianValue -Values @($flowsOut | ForEach-Objec
 
 # The next run reads this list to put these flows first. A shard writes its own file and the merge
 # (maestro/merge-shard-results.ps1) writes last-failed.json, so concurrent shards never race on it.
-$lastFailedOut = Join-Path $LogDir (Get-LastFailedFileName -ShardIndex $ShardIndex -ShardCount $ShardCount)
+$lastFailedOutDir = if ($LastFailedPath) {
+    Split-Path -Parent $LastFailedPath
+} elseif ($LastValidPassPath) {
+    Split-Path -Parent $LastValidPassPath
+} else {
+    $LogDir
+}
+if (-not $lastFailedOutDir) { $lastFailedOutDir = $LogDir }
+$lastFailedOut = if ($LastFailedPath -and $ShardCount -le 1) {
+    $LastFailedPath
+} else {
+    Join-Path $lastFailedOutDir (Get-LastFailedFileName -ShardIndex $ShardIndex -ShardCount $ShardCount)
+}
 try {
+    if (-not (Test-Path -LiteralPath $lastFailedOutDir -PathType Container)) {
+        New-Item -ItemType Directory -Path $lastFailedOutDir -Force | Out-Null
+    }
     Set-Content -LiteralPath $lastFailedOut -Encoding utf8NoBOM -Value (ConvertTo-Json -InputObject @(Get-FailedFlowNames -Flows $flowsOut) -Compress)
 } catch {
     Write-Line "WARN could not write $lastFailedOut - the next run keeps the default order" 'Yellow'

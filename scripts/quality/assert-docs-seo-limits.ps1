@@ -41,6 +41,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'docs'; scope = 'docs-seo-limits'; files = $(if ($Files) { $Files } else { 'documentation/**/*.html' }) })
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
@@ -66,7 +68,7 @@ if ($Files) {
         exit 0
     }
 } else {
-    foreach ($file in @(Get-ChildItem -LiteralPath $docsRoot -Recurse -File -Filter *.html)) {
+    foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $docsRoot -Recurse -File -Filter *.html)) {
         $judged.Add($file.FullName.Substring($RepoRoot.Length).TrimStart('\', '/').Replace('\', '/'))
     }
 }

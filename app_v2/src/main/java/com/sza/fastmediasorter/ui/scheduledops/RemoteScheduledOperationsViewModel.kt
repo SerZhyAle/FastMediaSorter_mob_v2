@@ -5,8 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.core.notification.RemoteScheduleConsentNotifier
 import com.sza.fastmediasorter.core.notification.RemoteScheduleConsentPrompt
-import com.sza.fastmediasorter.data.repository.settings.RemoteScheduleConsentPolicy
-import com.sza.fastmediasorter.data.repository.settings.RemoteScheduleConsentStore
 import com.sza.fastmediasorter.domain.exchange.AccountDirectoryShareManager
 import com.sza.fastmediasorter.domain.exchange.RemoteScheduleSendManager
 import com.sza.fastmediasorter.domain.exchange.SharedAccountDirectory
@@ -15,6 +13,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeDiagnosis
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import com.sza.fastmediasorter.domain.model.ExchangeSealState
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
+import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleConsentPolicy
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleDefinition
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleDiagnosisMapper
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleHistoryResult
@@ -22,21 +21,21 @@ import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleOperation
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleOutcome
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteSchedulePlace
 import com.sza.fastmediasorter.domain.usecase.exchange.ManageExchangeAccountsUseCase
+import com.sza.fastmediasorter.domain.usecase.exchange.ManageRemoteScheduleConsentUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -89,17 +88,17 @@ class RemoteScheduledOperationsViewModel @Inject constructor(
     private val accounts: ManageExchangeAccountsUseCase,
     shared: AccountDirectoryShareManager,
     private val sender: RemoteScheduleSendManager,
-    private val consentStore: RemoteScheduleConsentStore,
+    private val consentManager: ManageRemoteScheduleConsentUseCase,
     private val consentNotifier: RemoteScheduleConsentNotifier,
 ) : ViewModel() {
 
-    val consentPolicy: StateFlow<RemoteScheduleConsentPolicy> = consentStore.policy
+    val consentPolicy: StateFlow<RemoteScheduleConsentPolicy> = consentManager.policy
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RemoteScheduleConsentPolicy.ASK)
 
     val activeConsentPrompt: StateFlow<RemoteScheduleConsentPrompt?> = consentNotifier.prompt
 
     fun setConsentPolicy(policy: RemoteScheduleConsentPolicy) {
-        viewModelScope.launch { consentStore.setPolicy(policy) }
+        viewModelScope.launch { consentManager.setPolicy(policy) }
     }
 
     fun answerConsentPrompt(key: Int, accepted: Boolean) {
@@ -109,8 +108,8 @@ class RemoteScheduledOperationsViewModel @Inject constructor(
     private val mutableUiState = MutableStateFlow(RemoteScheduleUiState())
     val uiState: StateFlow<RemoteScheduleUiState> = mutableUiState.asStateFlow()
 
-    private val mutableEvents = MutableSharedFlow<RemoteScheduleEvent>(extraBufferCapacity = EVENT_BUFFER)
-    val events: SharedFlow<RemoteScheduleEvent> = mutableEvents.asSharedFlow()
+    private val mutableEvents = Channel<RemoteScheduleEvent>(Channel.BUFFERED)
+    val events: Flow<RemoteScheduleEvent> = mutableEvents.receiveAsFlow()
 
     private val postRunPollDeadlineMs = MutableStateFlow(0L)
     private var pendingTarget: Pair<String, String>? = null
@@ -294,7 +293,7 @@ class RemoteScheduledOperationsViewModel @Inject constructor(
                             operations = state.operations.filterNot { it.operationId == operationId },
                         )
                     }
-                    mutableEvents.tryEmit(RemoteScheduleEvent.Deleted(target.device.deviceName))
+                    mutableEvents.trySend(RemoteScheduleEvent.Deleted(target.device.deviceName))
                 }
                 else -> emitMutationFailure(outcome)
             }
@@ -311,7 +310,7 @@ class RemoteScheduledOperationsViewModel @Inject constructor(
                     if (outcome.value.started) {
                         postRunPollDeadlineMs.value = SystemClock.elapsedRealtime() + POST_RUN_POLL_GRACE_MS
                     }
-                    mutableEvents.tryEmit(
+                    mutableEvents.trySend(
                         RemoteScheduleEvent.RunResult(target.device.deviceName, outcome.value.started),
                     )
                     refreshList(silent = true)
@@ -374,7 +373,7 @@ class RemoteScheduledOperationsViewModel @Inject constructor(
                     }
                     state.copy(busy = false, operations = nextList, failure = null)
                 }
-                mutableEvents.tryEmit(RemoteScheduleEvent.Saved(target.device.deviceName))
+                mutableEvents.trySend(RemoteScheduleEvent.Saved(target.device.deviceName))
                 onResult?.invoke(null)
             }
             else -> {
@@ -383,7 +382,7 @@ class RemoteScheduledOperationsViewModel @Inject constructor(
                 if (onResult != null) {
                     onResult(diagnosis)
                 } else {
-                    diagnosis?.let { mutableEvents.tryEmit(RemoteScheduleEvent.ActionFailed(it)) }
+                    diagnosis?.let { mutableEvents.trySend(RemoteScheduleEvent.ActionFailed(it)) }
                 }
             }
         }
@@ -392,7 +391,7 @@ class RemoteScheduledOperationsViewModel @Inject constructor(
     private fun emitMutationFailure(outcome: RemoteScheduleOutcome<*>) {
         mutableUiState.update { it.copy(busy = false) }
         RemoteScheduleDiagnosisMapper.toDiagnosis(outcome)?.let {
-            mutableEvents.tryEmit(RemoteScheduleEvent.ActionFailed(it))
+            mutableEvents.trySend(RemoteScheduleEvent.ActionFailed(it))
         }
     }
 
@@ -470,6 +469,5 @@ class RemoteScheduledOperationsViewModel @Inject constructor(
         const val STOP_TIMEOUT_MS = 5_000L
         const val POLL_INTERVAL_MS = 3_000L
         const val POST_RUN_POLL_GRACE_MS = 15_000L
-        const val EVENT_BUFFER = 8
     }
 }

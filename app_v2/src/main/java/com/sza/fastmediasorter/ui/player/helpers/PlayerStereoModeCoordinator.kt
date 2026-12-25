@@ -60,6 +60,10 @@ class PlayerStereoModeCoordinator(
     private val _detectedStereoMode = MutableStateFlow(StereoMode.UNKNOWN)
     val detectedStereoMode: StateFlow<StereoMode> = _detectedStereoMode.asStateFlow()
 
+    // Path and mode travel together: a collector may see the next file before the mode is reset.
+    private val _detectedForFile = MutableStateFlow<Pair<String?, StereoMode>>(null to StereoMode.UNKNOWN)
+    val detectedForFile: StateFlow<Pair<String?, StereoMode>> = _detectedForFile.asStateFlow()
+
     @Volatile
     private var hasManualStereoSelection = false
 
@@ -105,6 +109,7 @@ class PlayerStereoModeCoordinator(
             return
         }
         _detectedStereoMode.value = mode
+        _detectedForFile.value = currentStereoOverridePath to mode
 
         if (hasManualStereoSelection) return
 
@@ -127,6 +132,7 @@ class PlayerStereoModeCoordinator(
         _detectedStereoMode.value = StereoMode.UNKNOWN
         currentStereoOverridePath = filePath
         currentStereoOverrideMode = null
+        _detectedForFile.value = filePath to StereoMode.UNKNOWN
         publishEffective(resolveStereoMode(StereoMode.AUTO), "reset-new-file", requested = StereoMode.AUTO)
 
         if (filePath.isNullOrBlank()) return

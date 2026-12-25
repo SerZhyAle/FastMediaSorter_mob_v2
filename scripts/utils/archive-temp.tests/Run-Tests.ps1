@@ -8,6 +8,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $scriptDir = $PSScriptRoot
 $repoRoot = (Resolve-Path (Join-Path $scriptDir '..' '..' '..')).Path
 $archiveScript = Join-Path (Split-Path $scriptDir -Parent) 'archive-temp.ps1'
@@ -15,7 +17,7 @@ $fixtureDir = Join-Path $scriptDir 'temp_test_fixture'
 $mockSelectCli = Join-Path $scriptDir 'mock-select.ps1'
 
 if (Test-Path -LiteralPath $fixtureDir) {
-    Remove-Item -Recurse -Force -LiteralPath $fixtureDir
+    Remove-FmsFileDoItem -Path $fixtureDir -Permanent
 }
 New-Item -ItemType Directory -Path $fixtureDir | Out-Null
 
@@ -163,9 +165,9 @@ try {
 }
 finally {
     if (Test-Path -LiteralPath $fixtureDir) {
-        Remove-Item -Recurse -Force -LiteralPath $fixtureDir -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $fixtureDir -Permanent -IgnoreErrors
     }
     if (Test-Path -LiteralPath $mockSelectCli) {
-        Remove-Item -Force -LiteralPath $mockSelectCli -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $mockSelectCli -Permanent -IgnoreErrors
     }
 }

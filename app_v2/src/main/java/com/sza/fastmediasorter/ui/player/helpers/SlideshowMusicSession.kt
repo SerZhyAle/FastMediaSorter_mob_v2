@@ -70,10 +70,16 @@ class SlideshowMusicSession<P : Any>(
     private var activeRun: Run? = null
     private var loadJob: Job? = null
     private var slideMaySound = false
+    private var userPaused = false
     private var nameShown = false
+    private var shownPaused = false
+    private var lastShownName: String? = null
+
+    /** True while the user explicitly paused background music via the track pill. */
+    val isUserPaused: Boolean get() = userPaused
 
     /** True while a loaded track is meant to be audible. */
-    val isSounding: Boolean get() = slideMaySound && activeRun?.trackName != null
+    val isSounding: Boolean get() = slideMaySound && !userPaused && activeRun?.trackName != null
 
     fun update(wantedResourceId: Long?, maySound: Boolean) {
         slideMaySound = maySound
@@ -85,6 +91,7 @@ class SlideshowMusicSession<P : Any>(
     }
 
     fun end() {
+        userPaused = false
         if (activeRun == null) return
         activeRun = null
         loadJob?.cancel()
@@ -108,8 +115,17 @@ class SlideshowMusicSession<P : Any>(
         advance(current)
     }
 
+    /** Toggle user pause for background music without stopping the slideshow. */
+    fun toggleUserPause(): Boolean {
+        if (activeRun == null) return false
+        userPaused = !userPaused
+        syncPlayback()
+        return userPaused
+    }
+
     /** Move to another track; the current one stays audible until the next is ready. */
     fun skip() {
+        userPaused = false
         activeRun?.let { advance(it) }
     }
 
@@ -176,13 +192,20 @@ class SlideshowMusicSession<P : Any>(
     private fun syncPlayback() {
         val sounding = isSounding
         backend.setSounding(sounding)
-        publish(activeRun?.trackName?.takeIf { sounding })
+        // Keep the track pill visible while the slide allows music even when user-paused,
+        // so the user can tap it again to resume or switch sources.
+        publish(activeRun?.trackName?.takeIf { slideMaySound })
     }
 
     // A hide is sent only after a show, so idle state updates never touch the label.
     private fun publish(name: String?) {
         if (name == null && !nameShown) return
+        val paused = userPaused && name != null
+        val sameDisplay = name != null && name == lastShownName && paused == shownPaused
+        if (nameShown && sameDisplay) return
         nameShown = name != null
+        shownPaused = paused
+        lastShownName = name
         backend.showTrack(name)
     }
 }

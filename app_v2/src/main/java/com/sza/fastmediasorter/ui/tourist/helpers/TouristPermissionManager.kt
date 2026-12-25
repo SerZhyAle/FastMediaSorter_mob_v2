@@ -26,19 +26,19 @@ class TouristPermissionManager(
     private val launchRequest: (Array<String>) -> Unit,
 ) {
 
-    /** The permission the card was last bound for, so a 1 Hz telemetry re-bind skips the binder calls. */
-    private var boundPermission: String? = null
+    /** The banner state the card was last bound for, so a 1 Hz telemetry re-bind skips the binder calls. */
+    private var boundBanner: BannerKind? = null
 
     fun bind(state: TouristDashboardState) {
-        val missing = missingPermission(state)
-        binding.cardPermission.isVisible = missing != null
-        if (missing == null) {
-            boundPermission = null
+        val banner = activeBanner(state)
+        binding.cardPermission.isVisible = banner != null
+        if (banner == null) {
+            boundBanner = null
             return
         }
-        if (missing == boundPermission) return
-        boundPermission = missing
-        applyAction(missing)
+        if (banner == boundBanner) return
+        boundBanner = banner
+        applyBanner(banner)
     }
 
     /**
@@ -58,32 +58,52 @@ class TouristPermissionManager(
 
     /** Whether the request can still be shown changes only outside this screen, and comes back through onResume. */
     fun invalidate() {
-        boundPermission = null
+        boundBanner = null
     }
 
-    private fun missingPermission(state: TouristDashboardState): String? = when {
-        !state.hasLocationPermission -> Manifest.permission.ACCESS_FINE_LOCATION
+    /**
+     * FMSAND-5771: checks location permission first, then the system Location toggle so granting
+     * permission while device Location is off surfaces a dedicated Location-OFF warning before
+     * rotating to physical-activity permission.
+     */
+    private fun activeBanner(state: TouristDashboardState): BannerKind? = when {
+        !state.hasLocationPermission -> BannerKind.LOCATION_PERMISSION
+        !state.isLocationEnabled -> BannerKind.LOCATION_OFF
         // stepsAvailable already implies the build declares the permission (S1614), so a build without it
         // never offers a request the system would refuse outright.
         state.stepsAvailable && !state.hasActivityRecognitionPermission &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> Manifest.permission.ACTIVITY_RECOGNITION
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> BannerKind.ACTIVITY_PERMISSION
         else -> null
     }
 
-    private fun applyAction(permission: String) {
-        binding.tvPermissionMessage.setText(
-            if (permission == Manifest.permission.ACCESS_FINE_LOCATION) {
-                R.string.tourist_permission_location_message
-            } else {
-                R.string.tourist_permission_steps_message
+    private fun applyBanner(banner: BannerKind) {
+        when (banner) {
+            BannerKind.LOCATION_PERMISSION -> applyPermissionAction(
+                permission = Manifest.permission.ACCESS_FINE_LOCATION,
+                messageRes = R.string.tourist_permission_location_message,
+            )
+            BannerKind.LOCATION_OFF -> {
+                binding.tvPermissionTitle.setText(R.string.tourist_status_location_off)
+                binding.tvPermissionMessage.setText(R.string.tourist_location_off_message)
+                binding.btnPermissionAction.setText(R.string.tourist_permission_open_settings)
+                binding.btnPermissionAction.setOnClickListener { openLocationSettings() }
             }
-        )
+            BannerKind.ACTIVITY_PERMISSION -> applyPermissionAction(
+                permission = Manifest.permission.ACTIVITY_RECOGNITION,
+                messageRes = R.string.tourist_permission_steps_message,
+            )
+        }
+    }
+
+    private fun applyPermissionAction(permission: String, messageRes: Int) {
+        binding.tvPermissionTitle.setText(R.string.tourist_status_permission_required)
+        binding.tvPermissionMessage.setText(messageRes)
         binding.btnPermissionAction.setText(
             if (activity.canRequestPermission(permission)) {
                 R.string.tourist_permission_grant
             } else {
                 R.string.tourist_permission_open_settings
-            }
+            },
         )
         binding.btnPermissionAction.setOnClickListener {
             if (activity.canRequestPermission(permission)) {
@@ -113,5 +133,19 @@ class TouristPermissionManager(
             Uri.fromParts("package", activity.packageName, null),
         )
         activity.startActivity(intent)
+    }
+
+    private fun openLocationSettings() {
+        runCatching {
+            activity.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+        }.onFailure {
+            runCatching { activity.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+        }
+    }
+
+    private enum class BannerKind {
+        LOCATION_PERMISSION,
+        LOCATION_OFF,
+        ACTIVITY_PERMISSION,
     }
 }

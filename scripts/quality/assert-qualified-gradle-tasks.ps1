@@ -68,6 +68,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $scriptsRoot = Join-Path $repoRoot 'scripts'
 $workflowsRoot = Join-Path $repoRoot '.github/workflows'
@@ -123,9 +125,9 @@ $files = if ($ChangedFiles) {
         ForEach-Object { Get-Item -LiteralPath $_ }
 }
 else {
-    @(Get-ChildItem -LiteralPath $scriptsRoot -Recurse -Include '*.ps1' -File) +
+    @(Get-FmsFileDoChildItem -LiteralPath $scriptsRoot -Recurse -Include '*.ps1' -File) +
     @(if (Test-Path -LiteralPath $workflowsRoot) {
-            Get-ChildItem -LiteralPath $workflowsRoot -Include '*.yml', '*.yaml' -File
+            Get-FmsFileDoChildItem -LiteralPath $workflowsRoot -Include '*.yml', '*.yaml' -File
         })
 }
 

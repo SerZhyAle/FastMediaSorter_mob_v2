@@ -107,7 +107,7 @@ if ($buildAab) {
     # The Play Wear OS track accepts a bundle only. Kept next to the phone AAB under the same
     # naming scheme so publish-play-release.ps1 can address either by path alone.
     $aabDir = Join-Path $projectRoot "wear\build\outputs\bundle\${Flavor}Release"
-    $aab = Get-ChildItem -Path $aabDir -Filter *.aab -ErrorAction SilentlyContinue |
+    $aab = Get-FmsFileDoChildItem -Path $aabDir -Filter *.aab -ErrorAction SilentlyContinue -File |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (-not $aab) {
         Write-Host "Error: AAB not found in $aabDir" -ForegroundColor Red
@@ -118,7 +118,7 @@ if ($buildAab) {
     }
     else {
         $aabDest = Join-Path $downloadsDir "FastMediaSorter_wear_release.aab"
-        Copy-FileDoItem -Source $aab.FullName -Destination $aabDest -Replace -Permanent
+        Copy-FmsFileDoItem -Source $aab.FullName -Destination $aabDest -Replace -Permanent
         Write-Host "AAB copied to $aabDest ($([math]::Round($aab.Length / 1MB, 2)) MB)" -ForegroundColor Green
     }
 }
@@ -146,7 +146,7 @@ if ($NoDistribute) {
 else {
 
 $destName = "FastMediaSorter_wear_release.apk"
-Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal

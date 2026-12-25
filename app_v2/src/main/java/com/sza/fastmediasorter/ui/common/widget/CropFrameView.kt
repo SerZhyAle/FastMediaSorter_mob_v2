@@ -64,6 +64,9 @@ class CropFrameView @JvmOverloads constructor(
     private val defaultInsetPx = DEFAULT_INSET_DP * density
     private val cornerHandleRadiusPx = CORNER_HANDLE_RADIUS_DP * density
     private val edgeHandleHalfPx = EDGE_HANDLE_HALF_DP * density
+    private val bandsCornerHandleRadiusPx = BANDS_CORNER_HANDLE_RADIUS_DP * density
+    private val bandsCornerBracketLenPx = BANDS_CORNER_BRACKET_LEN_DP * density
+    private val bandsCornerBracketStrokePx = BANDS_CORNER_BRACKET_STROKE_DP * density
 
     private val selection = RectF()
 
@@ -113,6 +116,18 @@ class CropFrameView @JvmOverloads constructor(
             strokeWidth = BORDER_STROKE_CUTOUT_DP * density
             color = Color.WHITE
         }
+    }
+
+    private val bandsHandleFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.WHITE
+    }
+
+    private val bandsHandleStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = bandsCornerBracketStrokePx
+        strokeCap = Paint.Cap.ROUND
+        color = ContextCompat.getColor(context, R.color.crop_frame_red)
     }
 
     init {
@@ -219,7 +234,9 @@ class CropFrameView @JvmOverloads constructor(
             drawCutout(canvas)
         }
         canvas.drawRect(selection, borderPaint)
-        if (scrimMode == ScrimMode.CUTOUT) {
+        if (scrimMode == ScrimMode.BANDS) {
+            drawBandsCornerHandles(canvas)
+        } else {
             drawHandles(canvas)
         }
     }
@@ -311,6 +328,45 @@ class CropFrameView @JvmOverloads constructor(
     private fun drawCutout(canvas: Canvas) {
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), scrimPaint)
         canvas.drawRect(selection, clearPaint)
+    }
+
+    private fun drawBandsCornerHandles(canvas: Canvas) {
+        val arm = min(bandsCornerBracketLenPx, min(selection.width(), selection.height()) / BANDS_ARM_DIVISOR)
+        val r = bandsCornerHandleRadiusPx
+        val l = selection.left
+        val t = selection.top
+        val ri = selection.right
+        val b = selection.bottom
+
+        // Crisp white L-brackets along each corner make resize affordance unmistakable on dark or light photos.
+        val prevColor = bandsHandleStrokePaint.color
+        bandsHandleStrokePaint.color = Color.WHITE
+        canvas.drawLine(l, t, l + arm, t, bandsHandleStrokePaint)
+        canvas.drawLine(l, t, l, t + arm, bandsHandleStrokePaint)
+        canvas.drawLine(ri - arm, t, ri, t, bandsHandleStrokePaint)
+        canvas.drawLine(ri, t, ri, t + arm, bandsHandleStrokePaint)
+        canvas.drawLine(l, b, l + arm, b, bandsHandleStrokePaint)
+        canvas.drawLine(l, b - arm, l, b, bandsHandleStrokePaint)
+        canvas.drawLine(ri - arm, b, ri, b, bandsHandleStrokePaint)
+        canvas.drawLine(ri, b - arm, ri, b, bandsHandleStrokePaint)
+        bandsHandleStrokePaint.color = prevColor
+
+        // High-contrast corner knobs clamped inside view bounds so edge-flushed corners remain visible.
+        val maxX = (width - r).coerceAtLeast(r)
+        val maxY = (height - r).coerceAtLeast(r)
+        val cxLeft = l.coerceIn(r, maxX)
+        val cxRight = ri.coerceIn(r, maxX)
+        val cyTop = t.coerceIn(r, maxY)
+        val cyBottom = b.coerceIn(r, maxY)
+        drawBandsCornerKnob(canvas, cxLeft, cyTop, r)
+        drawBandsCornerKnob(canvas, cxRight, cyTop, r)
+        drawBandsCornerKnob(canvas, cxLeft, cyBottom, r)
+        drawBandsCornerKnob(canvas, cxRight, cyBottom, r)
+    }
+
+    private fun drawBandsCornerKnob(canvas: Canvas, cx: Float, cy: Float, radius: Float) {
+        canvas.drawCircle(cx, cy, radius, bandsHandleFillPaint)
+        canvas.drawCircle(cx, cy, radius, bandsHandleStrokePaint)
     }
 
     private fun drawHandles(canvas: Canvas) {
@@ -495,6 +551,10 @@ class CropFrameView @JvmOverloads constructor(
         private const val BORDER_STROKE_CUTOUT_DP = 2f
         private const val CORNER_HANDLE_RADIUS_DP = 12f
         private const val EDGE_HANDLE_HALF_DP = 8f
+        private const val BANDS_CORNER_HANDLE_RADIUS_DP = 7f
+        private const val BANDS_CORNER_BRACKET_LEN_DP = 22f
+        private const val BANDS_CORNER_BRACKET_STROKE_DP = 3.5f
+        private const val BANDS_ARM_DIVISOR = 3f
         private const val SCRIM_ALPHA_BANDS = 102 // ~40%
         private const val SCRIM_ALPHA_CUTOUT = 160 // ~63%
         private const val BORDER_ALPHA_BANDS = 191 // 75% opaque (25% transparent)

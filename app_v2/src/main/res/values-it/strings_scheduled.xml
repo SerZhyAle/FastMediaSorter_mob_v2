@@ -35,8 +35,8 @@
     <string name="scheduled_ops_enabled">Operazione abilitata</string>
     <string name="scheduled_ops_error_source_required">Seleziona una fonte</string>
     <string name="scheduled_ops_error_target_required">Seleziona una destinazione</string>
-    <string name="scheduled_ops_every_hours">Ogni N ore</string>
-    <string name="scheduled_ops_every_minutes">Ogni N minuti</string>
+    <string name="scheduled_ops_hours_hint">Ore</string>
+    <string name="scheduled_ops_minutes_hint">Minuti</string>
     <string name="scheduled_ops_filter_all_files">Tutti i file (inclusi quelli non multimediali)</string>
     <string name="scheduled_ops_filter_audio">Audio</string>
     <string name="scheduled_ops_filter_documents">Documenti (PDF, EPUB, testo, Office)</string>
@@ -57,9 +57,8 @@
     <string name="scheduled_ops_operation">Operazione</string>
     <string name="scheduled_ops_overwrite">Sovrascrivi i file esistenti</string>
     <string name="scheduled_ops_readonly_source">Il codice sorgente è di sola lettura.</string>
-    <string name="scheduled_ops_save">Salvataggio operazione</string>
     <string name="scheduled_ops_schedule_accuracy_hint">La precisione dipende dalle impostazioni di risparmio energetico del dispositivo.</string>
-    <string name="scheduled_ops_section_title">Operazioni programmate secondo il programma</string>
+    <string name="scheduled_ops_section_title">Operazioni pianificate</string>
     <string name="scheduled_ops_silent_mode">Disattiva le notifiche</string>
     <string name="scheduled_ops_source">Fonte</string>
     <string name="scheduled_ops_starting_from">A partire da</string>
@@ -75,7 +74,7 @@
     <string name="scheduled_ops_toggle_hint">Copia, sposta, elimina in background</string>
     <string name="scheduled_ops_notif_permission_title">L\'operazione programmata richiede un\'autorizzazione</string>
     <string name="scheduled_ops_notif_permission_text">Concedi l\'accesso a tutti i file in modo che la funzione Sposta/Elimina in background possa rimuovere i file originali.</string>
-    <string name="scheduled_ops_screen_title">Operazioni pianificate sui file</string>
+    <string name="scheduled_ops_screen_title">Operazioni programmate</string>
     <string name="scheduled_ops_action_run_all">Esegui tutto ora</string>
     <string name="scheduled_ops_action_pause_all">Metti tutto in pausa</string>
     <string name="scheduled_ops_action_resume_all">Riprendi tutto</string>

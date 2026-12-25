@@ -58,6 +58,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
@@ -130,14 +132,14 @@ foreach ($f in $failures) { Write-Host "  FAIL $f" -ForegroundColor Red }
 # Deliberately narrow. It recognises only a write whose target is a string literal naming a
 # Code.* prefix in the same file, which is the shape a newly written generator most often has
 # before it grows a path variable. Everything else is the manifest's job.
-$writeCmdlet = 'Set-Content|Out-File|Add-Content|\[System\.IO\.File\]::Write|\[IO\.File\]::Write|Remove-Item'
+$writeCmdlet = 'Set-Content|Out-File|Add-Content|\[System\.IO\.File\]::Write|\[IO\.File\]::Write|Remove-Item|Remove-FmsFileDoItem|Invoke-FmsFileDoReplaceText'
 $codePrefix = "['`"](docs/|scripts/|app_v2/|wear/|config/|fastlane/|maestro/|delivery/|play/|store_assets/)"
 
 $registered = @{}
 foreach ($entry in $entries) { $registered[$entry.Path.ToLowerInvariant()] = $true }
 
 $unregistered = [System.Collections.Generic.List[string]]::new()
-foreach ($file in (Get-ChildItem -LiteralPath (Join-Path $repoRoot 'scripts') -Recurse -Filter '*.ps1' -File)) {
+foreach ($file in (Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'scripts') -Recurse -Filter '*.ps1' -File)) {
     $rel = ($file.FullName.Substring($repoRoot.Length + 1) -replace '\\', '/')
     if ($registered.ContainsKey($rel.ToLowerInvariant())) { continue }
     # The helper and its own suite write nothing of their own; a test harness writing into temp/

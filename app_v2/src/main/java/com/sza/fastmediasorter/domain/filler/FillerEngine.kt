@@ -16,7 +16,12 @@ data class FillerSession(val id: String, val target: FillerTarget)
 data class FillerFile(val id: String)
 
 /** A target with the names a person recognises it by. */
-data class FillerPlace(val target: FillerTarget, val volumeName: String, val folderName: String)
+data class FillerPlace(
+    val target: FillerTarget,
+    val volumeName: String,
+    val folderName: String,
+    val isAppFolder: Boolean = false,
+)
 
 /** Turns a picked folder address into a target; null means it is not on a local mounted volume. */
 interface FillerTargetResolver {

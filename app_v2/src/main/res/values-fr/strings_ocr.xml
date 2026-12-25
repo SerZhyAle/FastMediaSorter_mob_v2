@@ -25,7 +25,7 @@
     <string name="translation_model_prewarm_ready">Modèle de traduction prêt.</string>
     <string name="translation_model_prewarm_retry">Réessayer</string>
     <string name="translation_no_text_found">Aucun texte trouvé à traduire</string>
-    <string name="translation_settings">Paramètres du texte</string>
+    <string name="translation_settings">Paramètres de traduction</string>
     <string name="translation_source_language">Langue originale</string>
     <string name="translation_source_language_and_ocr">Langue originale et OCR</string>
     <string name="translation_started">La traduction a commencé..</string>

@@ -61,6 +61,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if (-not (Test-Path -LiteralPath $RepoRoot)) {
     Write-Error "script-file-size: cannot run - repository root not found: $RepoRoot" -ErrorAction Continue
     Write-Host "assert-script-file-size: COULD NOT VERIFY (repository root not found: $RepoRoot)"
@@ -89,10 +91,10 @@ else {
         Write-Host "assert-script-file-size: COULD NOT VERIFY (no discovery root under $RepoRoot)"
         exit 2
     }
-    foreach ($discovered in (Get-ChildItem -Path $discoveryRoots -Recurse -Filter '*.ps1' -File)) {
+    foreach ($discovered in (Get-FmsFileDoChildItem -Path $discoveryRoots -Recurse -Filter '*.ps1' -File)) {
         $candidates.Add($discovered.FullName)
     }
-    foreach ($discovered in (Get-ChildItem -Path $RepoRoot -Filter '*.ps1' -File)) {
+    foreach ($discovered in (Get-FmsFileDoChildItem -Path $RepoRoot -Filter '*.ps1' -File)) {
         $candidates.Add($discovered.FullName)
     }
 }

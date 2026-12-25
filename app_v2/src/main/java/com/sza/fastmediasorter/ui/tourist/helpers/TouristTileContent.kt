@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.tourist.TouristDashboardState
 
 /**
  * S4145: everything one Tourist tile shows, built once and read by both the focused card and the grid,
@@ -25,7 +27,21 @@ data class TouristTileContent(
     val tileSubtitle: String? = null,
     /** FMSAND-5667: true when [tileSubtitle] carries an active low-light cue. */
     val isLowLightCue: Boolean = false,
-)
+) {
+    /** FMSAND-5773: false while the tile only shows a missing-reading placeholder. */
+    val hasCopyableValue: Boolean
+        get() = value.isNotBlank() &&
+            value != TouristTileValueFormatter.NO_VALUE &&
+            value != TouristTileValueFormatter.NO_TIME
+
+    /** FMSAND-5773: formats "<Label>: <Value> <Unit>" (or "<Label>: <Value>" when unitless) for clipboard copy. */
+    fun formatCopyText(context: Context): String? {
+        if (!hasCopyableValue) return null
+        val label = context.getString(labelRes)
+        val reading = if (unit.isBlank()) value else "$value $unit"
+        return "$label: $reading"
+    }
+}
 
 /** The card's optional picture; the grid ignores it. */
 sealed interface HeroVisual {
@@ -65,6 +81,17 @@ internal fun tileContent(
         detail?.takeIf { it.isNotBlank() },
     ).joinToString(SPOKEN_SEPARATOR)
     return TouristTileContent(iconRes, labelRes, reading.value, reading.unit, detail, backgroundRes, visual, spoken)
+}
+
+/**
+ * FMSAND-5771: explains why no position fix is shown without claiming satellite search while
+ * location permission is missing or system Location is turned off.
+ */
+@StringRes
+internal fun locationStatusRes(state: TouristDashboardState): Int = when {
+    !state.hasLocationPermission -> R.string.tourist_status_permission_required
+    !state.isLocationEnabled -> R.string.tourist_status_location_off
+    else -> R.string.tourist_status_no_fix
 }
 
 private const val SPOKEN_SEPARATOR = ", "

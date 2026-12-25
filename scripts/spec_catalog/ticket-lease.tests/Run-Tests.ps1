@@ -64,6 +64,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $cli = Join-Path $repoRoot 'scripts/spec_catalog/ticket-lease.ps1'
@@ -488,7 +490,7 @@ try {
     $withdrawTicket = Get-SzaHarnessScript 'locks/withdraw-lock-ticket.ps1'
     # The domain table is read from the profile, so the sandbox needs this repository's copy or the
     # five domains collapse to whatever the harness defaults to and Code.Scripts stops existing.
-    Copy-Item -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Destination (Join-Path $sandbox '.sza-profile.json') -Force
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination (Join-Path $sandbox '.sza-profile.json') -Replace -Permanent
 
     function Invoke-InSandbox([string]$Script, [string[]]$Arguments) {
         $previousRoot = $env:SZA_PROJECT_ROOT
@@ -553,7 +555,7 @@ finally {
     # gate that runs this suite reports the last line, and "57 passed" and "42 passed, 8 skipped"
     # are different answers about how much was actually observed.
     if ($script:fail -eq 0) {
-        Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
         Write-Host 'sandbox removed.' -ForegroundColor Cyan
         Write-Host "ticket-lease tests: $(if ($script:pass -eq 0) { 'COULD NOT VERIFY' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=$script:skipped)" -ForegroundColor Cyan
     } else {

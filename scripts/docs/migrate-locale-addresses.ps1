@@ -48,6 +48,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/site-addresses.ps1')
 
 $root = [IO.Path]::GetFullPath($RepoRoot).TrimEnd('\', '/')
@@ -68,7 +70,7 @@ function Get-NewFileName([string]$Name) {
 
 # 1. The moves, read from the permalinks of the published docs pages.
 $moves = [System.Collections.Generic.List[object]]::new()
-$sources = Get-ChildItem -LiteralPath (Join-Path $root 'docs') -Recurse -File -Filter *.md |
+$sources = Get-FmsFileDoChildItem -LiteralPath (Join-Path $root 'docs') -Recurse -File -Filter *.md |
     Where-Object { $_.FullName.Substring($root.Length + 1).Replace('\', '/') -notmatch '^docs/(content|contracts|settings|icons|flavors)/' }
 foreach ($file in $sources) {
     $permalink = Read-FrontMatterPermalink -FullName $file.FullName
@@ -136,16 +138,12 @@ $skipPath = '(^|/)[^/]+\.tests/|^docs/site-redirects\.jsonl$|^sitemap\.xml$'
 
 $candidates = [System.Collections.Generic.List[string]]::new()
 foreach ($entry in $referenceRoots) {
-    $dir = Join-Path $root $entry.Dir
-    if (-not (Test-Path -LiteralPath $dir)) { continue }
-    foreach ($filter in $entry.Filter) {
-        foreach ($f in [IO.Directory]::EnumerateFiles($dir, $filter, [IO.SearchOption]::AllDirectories)) {
-            $rel = $f.Substring($root.Length + 1).Replace('\', '/')
-            if ($rel -notmatch $skipPath) { $candidates.Add($rel) }
-        }
+    foreach ($f in (Get-FmsFileDoFilePath -Path (Join-Path $root $entry.Dir) -Filter $entry.Filter)) {
+        $rel = $f.Substring($root.Length + 1).Replace('\', '/')
+        if ($rel -notmatch $skipPath) { $candidates.Add($rel) }
     }
 }
-foreach ($f in [IO.Directory]::EnumerateFiles($root, '*', [IO.SearchOption]::TopDirectoryOnly)) {
+foreach ($f in (Get-FmsFileDoFilePath -Path $root -TopOnly)) {
     $rel = $f.Substring($root.Length + 1)
     if ($rel -match '\.(html|md)$' -and $rel -notmatch $skipPath) { $candidates.Add($rel) }
 }

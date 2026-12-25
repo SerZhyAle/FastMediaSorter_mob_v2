@@ -120,7 +120,7 @@
         },
         "cloud": {
           "summary": "Turns on cloud storage: Google Drive, OneDrive and Dropbox.",
-          "details": "For example, sign in to Google Drive once and browse your photo backup like any other folder. The row is hidden in editions without cloud support."
+          "details": "For example, sign in to OneDrive once and browse your photo backup like any other folder. Depending on the app edition, Google Drive may show only the folders and files this app created. The row is hidden in editions without cloud support."
         },
         "companion-site": {
           "summary": "Opens the page for the Windows companion app.",
@@ -270,7 +270,7 @@
         },
         "cloud": {
           "summary": "Включает облачные хранилища: Google Drive, OneDrive и Dropbox.",
-          "details": "Например: войдите в Google Drive один раз и открывайте резервную копию фотографий как обычную папку. В версиях без поддержки облака эта строка скрыта."
+          "details": "Например: войдите в OneDrive один раз и открывайте резервную копию фотографий как обычную папку. В некоторых редакциях Google Drive показывает только папки и файлы, созданные этим приложением. В версиях без поддержки облака эта строка скрыта."
         },
         "companion-site": {
           "summary": "Открывает страницу приложения-компаньона для Windows.",
@@ -420,7 +420,7 @@
         },
         "cloud": {
           "summary": "Вмикає хмарні сховища: Google Drive, OneDrive і Dropbox.",
-          "details": "Наприклад: увійдіть у Google Drive один раз і відкривайте резервну копію фотографій як звичайну папку. У версіях без підтримки хмари цей рядок прихований."
+          "details": "Наприклад: увійдіть у OneDrive один раз і відкривайте резервну копію фотографій як звичайну папку. У деяких редакціях Google Drive показує лише папки та файли, створені цим застосунком. У версіях без підтримки хмари цей рядок прихований."
         },
         "companion-site": {
           "summary": "Відкриває сторінку застосунку-супутника для Windows.",

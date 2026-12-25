@@ -22,6 +22,7 @@ import com.sza.fastmediasorter.data.network.model.SmbResult
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
+import com.sza.fastmediasorter.domain.model.MediaExtensions
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.MidiPlaybackPolicy
@@ -195,7 +196,12 @@ class PlayerMediaLoaderManager(
         newImageLoadingManager: ImageLoadingManager,
         newExoPlayerControlsManager: ExoPlayerControlsManager,
     ) {
-        val playerSurfaceWasVisible = binding.playerView.isVisible
+        val oldPlayerView = binding.playerView
+        val playerSurfaceWasVisible = oldPlayerView.isVisible
+        val servicePlayer = if (isServiceAudioActive) audioServiceController?.player else null
+        if (servicePlayer != null && oldPlayerView.player === servicePlayer) {
+            oldPlayerView.player = null
+        }
         binding = newBinding
         imageLoadingManager = newImageLoadingManager
         exoPlayerControlsManager = newExoPlayerControlsManager
@@ -203,6 +209,9 @@ class PlayerMediaLoaderManager(
             binding.playerView.isVisible = true
             val currentFile = viewModel.state.value.currentFile
             configurePlayerViewForMediaType(currentFile?.type == MediaType.AUDIO, currentFile)
+            if (servicePlayer != null) {
+                bindServicePlayerToView(servicePlayer)
+            }
         }
     }
 
@@ -317,9 +326,11 @@ class PlayerMediaLoaderManager(
             return
         }
 
+        val currentFile = viewModel.state.value.currentFile
+        if (refuseUnsupportedAudio(path, currentFile)) return
+
         Timber.d("PlayerMediaLoaderManager.playVideo: Hiding image views and setting up video UI")
 
-        val currentFile = viewModel.state.value.currentFile
         val resource = viewModel.state.value.resource
 
         // S0391: resolve the original source from the path prefix (Favorites aggregates mixed sources)
@@ -397,6 +408,17 @@ class PlayerMediaLoaderManager(
         playVideoWithResourceType(path, actualResourceType, currentFile, resource)
 
         Timber.d("PlayerMediaLoaderManager.playVideo: END")
+    }
+
+    private fun refuseUnsupportedAudio(path: String, currentFile: MediaFile?): Boolean {
+        val unsupported = MediaExtensions.isUnsupportedAudioPath(path) ||
+            currentFile?.name?.let(MediaExtensions::isUnsupportedAudioPath) == true
+        if (!unsupported) return false
+        Timber.w("PlayerMediaLoaderManager.playVideo: unsupported WAV audio refused - path=%s", path)
+        cancelAudioPrefetch()
+        activity.loadingIndicatorCoordinator.hide(LoadingSource.VIDEO_EXOPLAYER)
+        Toast.makeText(activity, R.string.unsupported_format_use_external_player, Toast.LENGTH_SHORT).show()
+        return true
     }
 
     /** Route audio playback through AudioPlaybackService. Local files: builds playlist from all local audio files. Network files (SMB/SFTP/FTP): pre-caches current file to local storage, then plays via service. Cloud files: pre-caches current file to local storage via CloudStorageClient, then plays via service. */
@@ -577,7 +599,8 @@ class PlayerMediaLoaderManager(
             }
         }
 
-        val destFile = unifiedCache?.getCacheFile(path, fileSize)
+        val cache = unifiedCache
+        val stagingFile = cache?.createStagingFile(path, fileSize)
             ?: File.createTempFile("bg_audio_", ".tmp", activity.cacheDir)
 
         // Detect an offline server within the short connect bound so the user is not held waiting the
@@ -587,36 +610,42 @@ class PlayerMediaLoaderManager(
                 "preCacheNetworkAudio: server ${authority.first}:${authority.second} unreachable within " +
                     "${startupPolicy.connectTimeoutMs}ms - falling back to direct streaming"
             )
-            destFile.delete()
+            stagingFile.delete()
             return@withContext null
         }
 
         try {
             // Transfer budget is generous (adaptive from measured speed) once the server has answered;
             // the connect probe above already bounds the dead-server case.
-            withTimeout(startupPolicy.transferTimeoutMs) {
+            val downloaded = withTimeout(startupPolicy.transferTimeoutMs) {
                 when {
-                    path.startsWith("smb://") -> downloadSmbFull(path, destFile, credentialsId)
-                    path.startsWith("sftp://") -> downloadSftpFull(path, destFile, credentialsId)
-                    path.startsWith("ftp://") -> downloadFtpFull(path, destFile, credentialsId)
+                    path.startsWith("smb://") -> downloadSmbFull(path, stagingFile, credentialsId)
+                    path.startsWith("sftp://") -> downloadSftpFull(path, stagingFile, credentialsId)
+                    path.startsWith("ftp://") -> downloadFtpFull(path, stagingFile, credentialsId)
                     else -> null
                 }
+            }
+            if (downloaded != null) {
+                cache?.commitStagingFile(path, fileSize, downloaded) ?: downloaded
+            } else {
+                stagingFile.delete()
+                null
             }
         } catch (e: TimeoutCancellationException) {
             Timber.w(
                 "preCacheNetworkAudio: source=${startupPolicy.sourceType.logLabel} reason=${startupPolicy.reason} " +
                     "transfer timed out after ${startupPolicy.transferTimeoutMs}ms for $path - falling back to direct streaming"
             )
-            destFile.delete()
+            stagingFile.delete()
             null
         } catch (e: kotlinx.coroutines.CancellationException) {
             // Structured cancellation (e.g. lifecycleScope destroyed while downloading) - not an error.
-            destFile.delete()
+            stagingFile.delete()
             throw e
         } catch (e: Exception) {
             // Recoverable: prefetch/precache falls back to direct streaming, so this is not an error.
             Timber.w(e, "preCacheNetworkAudio: download failed for $path")
-            destFile.delete()
+            stagingFile.delete()
             null
         }
     }
@@ -861,6 +890,7 @@ class PlayerMediaLoaderManager(
     private fun onVideoPlayerBuilt() {
         syncVideoPlaybackOrderMode()
         exoPlayerControlsManager.updatePlaybackOrderButtonState()
+        activity.playerVrLaunchManager?.onVideoPlayerBuilt()
         activity.touchZoneSetupManager.reapplyPlaybackHold()
     }
 
@@ -939,6 +969,12 @@ class PlayerMediaLoaderManager(
 
         // Only prefetch network/cloud audio - local files use ExoPlayer playlist
         if (!isNetwork && !isCloud) return
+
+        // Do not restart an active prefetch for the same file when playback re-enters STATE_READY.
+        if (audioPrefetchPath == path && audioPrefetchJob?.isActive == true) {
+            Timber.d("prefetchNextAudio: already in progress - ${nextFile.name}")
+            return
+        }
 
         // Already cached?
         val cached = unifiedCache?.getCachedFile(path, nextFile.size)

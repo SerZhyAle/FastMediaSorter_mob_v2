@@ -31,10 +31,8 @@ import kotlin.math.ceil
  * [HelpRowDelegate]; it is hidden without a payload, without breaking the layout. Hosts
  * supply a row-click listener instead of wiring nested click handlers.
  *
- * Navigation mode (`ssr_navMode`) swaps the trailing chevron for a real forward arrow and
- * collapses the content to hug the left, for rows that open another screen/activity/dialog;
- * value rows keep the chevron. A row carrying a subtitle keeps its stretched text group even in
- * navigation mode - see [applyTextGroupWidth].
+ * Navigation mode (`ssr_navMode`) swaps the trailing chevron for a real forward arrow pinned to the
+ * row's end edge, for rows that open another screen/activity/dialog; value rows keep the chevron.
  *
  * Inside a [SettingsValueRowGroup] the row shares one label column with its siblings, so their values
  * line up while each value still sits right beside its own caption - see [applyLabelColumnWidth].
@@ -71,6 +69,9 @@ class SettingsSelectionRow @JvmOverloads constructor(
 
     /** Whether this row asked to hug its content to the left; honoured only while it has no subtitle. */
     private var hugContentRequested = false
+
+    /** Whether the trailing chevron stays pinned to the row's end edge regardless of value width. */
+    private var pinChevronEnd = false
 
     /** Last form [applyTextGroupWidth] applied; null until the first call. */
     private var textGroupHugged: Boolean? = null
@@ -192,16 +193,26 @@ class SettingsSelectionRow @JvmOverloads constructor(
     }
 
     /**
+     * Pins the trailing chevron to the end edge regardless of value text width while keeping
+     * caption and value adjacent on the left.
+     */
+    fun setPinChevronEnd(enabled: Boolean) {
+        pinChevronEnd = enabled
+        applyTextGroupWidth()
+    }
+
+    /**
      * Switches the trailing glyph between value mode (default chevron) and navigation mode
-     * (real forward arrow). Navigation mode also collapses the content to the left so the arrow
-     * sits right after the text; the row itself stays a full-width click target. Intended for
+     * (real forward arrow). Navigation arrows line up at the row's end edge, so rows with and without
+     * a subtitle read as one column; the row keeps the compact inline height. Intended for
      * inflate-time configuration of rows that open another screen/activity/dialog.
      */
     fun setNavigationMode(enabled: Boolean) {
         if (enabled) {
             chevronView.setImageResource(R.drawable.ic_arrow_forward)
             chevronView.visibility = View.VISIBLE
-            applyInlineLayout()
+            minimumHeight = resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
+            setPinChevronEnd(true)
         } else {
             chevronView.setImageResource(R.drawable.ic_chevron_right)
         }
@@ -363,6 +374,7 @@ class SettingsSelectionRow @JvmOverloads constructor(
             help.applyInitialVisibility(showHelp)
             val showChevron = typedArray.getBoolean(R.styleable.SettingsSelectionRow_ssr_showChevron, true)
             chevronView.visibility = if (showChevron) View.VISIBLE else View.GONE
+            pinChevronEnd = typedArray.getBoolean(R.styleable.SettingsSelectionRow_ssr_pinChevronEnd, false)
             // S0644: value-row etalon - the trailing chevron sits right after the text instead of being
             // pushed to the screen edge. Applied by default to single-line rows (no subtitle); a row with a
             // subtitle keeps the full-width text group so the subtitle is not truncated - which
@@ -459,7 +471,7 @@ class SettingsSelectionRow @JvmOverloads constructor(
      * S0644: pins the trailing chevron right after the text by collapsing the text group so it stops
      * stretching to the full row width. Kept separate from [applyInlineLayout] so the value-row
      * etalon can hug content to the left without also shrinking its touch-target band to the
-     * minimum that [applyInlineLayout] sets for dense landscape / navigation rows.
+     * minimum that [applyInlineLayout] sets for dense landscape rows.
      */
     private fun collapseContentToLeft() {
         hugContentRequested = true
@@ -473,16 +485,16 @@ class SettingsSelectionRow @JvmOverloads constructor(
      * sizes itself from its non-`MATCH_PARENT` children alone - here the title line - then
      * re-measures the `MATCH_PARENT` subtitle at that narrower width while forcing the height it had
      * at the wider one, so the subtitle is cut mid-sentence with no ellipsis instead of wrapping.
-     * [applyAttributes] already skipped the collapse for a subtitle row, but navigation mode reached
-     * it anyway through [applyInlineLayout] - which is what shipped a row whose second half no user
-     * ever saw, in both orientations. Resolving it here rather than at each caller also makes the
-     * order independent: a host that sets the subtitle after navigation mode gets the same layout.
+     * [applyAttributes] already skipped the collapse for a subtitle row, but navigation mode, which
+     * then hugged too, reached it through [applyInlineLayout] - which is what shipped a row whose
+     * second half no user ever saw, in both orientations. Resolving it here rather than at each caller also makes the
+     * order independent: a host that sets the subtitle after inline mode gets the same layout.
      *
      * S4788: a stacked value ([setValueStacked]) also ends the hug, because the value below the caption
      * needs the row's whole width and the chevron belongs at the row's end then.
      */
     private fun applyTextGroupWidth() {
-        val hug = hugContentRequested && subtitleView.visibility == View.GONE && !valueStacked
+        val hug = hugContentRequested && !pinChevronEnd && subtitleView.visibility == View.GONE && !valueStacked
         // The subtitle is rewritten on every settings emission, and updateLayoutParams always requests
         // a layout pass - so re-apply only when the form actually changes.
         if (hug == textGroupHugged) return

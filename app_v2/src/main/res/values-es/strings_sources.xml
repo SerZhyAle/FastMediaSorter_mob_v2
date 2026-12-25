@@ -80,4 +80,8 @@
     <string name="media_exchange_portal_link">Intercambio multimedia entre dispositivos</string>
     <string name="media_exchange_portal_open">Abrir el portal de intercambio multimedia</string>
     <string name="broadcast_portal_help">Cómo funciona la difusión entre dispositivos</string>
+    <string name="drive_app_folder_info">En Google Drive, la aplicación solo ve las carpetas y los archivos que ella misma ha creado. Crea aquí una carpeta y copia en ella tus archivos desde la aplicación.</string>
+    <string name="drive_app_folder_create">Crear carpeta de la aplicación</string>
+    <string name="drive_app_folder_default_name">Multimedia de FastMediaSorter</string>
+    <string name="drive_app_folder_notice">Ahora la aplicación solo puede abrir las carpetas de Google Drive que ella misma ha creado, por eso esta carpeta parece vacía. La aplicación no ha eliminado tus archivos. Para seguir usando Google Drive aquí, crea una carpeta de la aplicación y copia archivos en ella.</string>
 </resources>

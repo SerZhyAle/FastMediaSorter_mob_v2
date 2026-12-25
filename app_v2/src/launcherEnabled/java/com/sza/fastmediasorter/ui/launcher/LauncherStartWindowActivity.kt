@@ -10,7 +10,10 @@ class LauncherStartWindowActivity : LauncherHomeActivity() {
     override val isHomeSurface: Boolean get() = false
 
     override fun leaveDesktop() {
-        startActivity(Intent(this, MainActivity::class.java))
+        // All apps can open this window over a main window the task already holds; that one comes forward.
+        startActivity(
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+        )
         finish()
     }
 }

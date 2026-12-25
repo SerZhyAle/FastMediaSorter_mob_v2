@@ -20,6 +20,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/quality/lib/flavor-source-map.ps1')
 
@@ -178,7 +180,7 @@ function New-FixtureRepo {
         [Parameter(Mandatory)][string]$Suffix
     )
     $root = Join-Path $repoRoot "temp/scratch/s1453-fixture-$PID-$Suffix"
-    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
+    if (Test-Path -LiteralPath $root) { Remove-FmsFileDoItem -Path $root -Permanent }
     New-Item -ItemType Directory -Path (Join-Path $root 'app_v2') -Force | Out-Null
     Set-Content -LiteralPath (Join-Path $root 'app_v2/build.gradle.kts') -Value $Gradle -Encoding UTF8
     foreach ($dir in $SourceDirs) {
@@ -256,7 +258,7 @@ try {
         Set-Content -LiteralPath $testFile -Value $case.Body -Encoding UTF8
         & $pwshExe -NoProfile -File $gateScript -Gate -Quiet -RepoRoot $gateRoot | Out-Null
         $actual = $LASTEXITCODE
-        Remove-Item -LiteralPath $testFile -Force
+        Remove-FmsFileDoItem -Path $testFile -Permanent
         Assert-That $case.Name ($actual -eq $case.Expected) "expected exit $($case.Expected), got $actual"
     }
 
@@ -315,7 +317,7 @@ try {
         ($capabilityEmptyExit -eq 0) `
         "expected exit 0 when lite catalog is empty and unmounted, got $capabilityEmptyExit"
 
-    Remove-Item -LiteralPath ($catalogRelativePath -f 'lite' | ForEach-Object { Join-Path $capabilityRoot $_ }) -Force
+    Remove-FmsFileDoItem -Path ($catalogRelativePath -f 'lite' | ForEach-Object { Join-Path $capabilityRoot $_ }) -Permanent
     & $pwshExe -NoProfile -File $gateScript -Gate -Quiet -RepoRoot $capabilityRoot 2>&1 | Out-Null
     $capabilityMissingExit = $LASTEXITCODE
     Assert-That 'C3 missing catalog copy exits could-not-verify' `
@@ -364,7 +366,7 @@ android {
 }
 '@
     $flavorlessRoot = Join-Path $repoRoot "temp/scratch/s1732-fixture-$PID-flavorless"
-    if (Test-Path -LiteralPath $flavorlessRoot) { Remove-Item -LiteralPath $flavorlessRoot -Recurse -Force }
+    if (Test-Path -LiteralPath $flavorlessRoot) { Remove-FmsFileDoItem -Path $flavorlessRoot -Permanent }
     $fixtures += $flavorlessRoot
     New-Item -ItemType Directory -Path (Join-Path $flavorlessRoot 'wear/src/test/java/com/w') -Force | Out-Null
     Set-Content -LiteralPath (Join-Path $flavorlessRoot 'wear/build.gradle.kts') -Value $flavorlessGradle -Encoding UTF8
@@ -382,7 +384,7 @@ android {
     ($flavorlessPassExit -eq 0) `
         "expected exit 0 for flavorless module, got $flavorlessPassExit"
 
-    Remove-Item -LiteralPath (Join-Path $flavorlessReportDir 'TEST-com.w.WearTest.xml') -Force
+    Remove-FmsFileDoItem -Path (Join-Path $flavorlessReportDir 'TEST-com.w.WearTest.xml') -Permanent
     & $pwshExe -NoProfile -File $completenessScript -Module 'wear' -TaskDir 'testDebugUnitTest' -RepoRoot $flavorlessRoot 2>&1 | Out-Null
     $flavorlessMissingExit = $LASTEXITCODE
     Assert-That 'D4 flavorless module with missing reports fails' `
@@ -390,9 +392,7 @@ android {
         "expected exit 1 for flavorless module missing report, got $flavorlessMissingExit"
 }
 finally {
-    foreach ($fixture in $fixtures) {
-        if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
-    }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent
 }
 
 Write-Host ''

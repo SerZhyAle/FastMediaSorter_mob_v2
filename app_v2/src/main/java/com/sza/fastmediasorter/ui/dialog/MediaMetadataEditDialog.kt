@@ -11,6 +11,7 @@ import androidx.fragment.app.FragmentActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.share.ShareableContent
+import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.databinding.DialogMediaMetadataEditBinding
 import com.sza.fastmediasorter.di.MetadataEditEntryPoint
 import com.sza.fastmediasorter.domain.model.MediaFile
@@ -50,6 +51,7 @@ class MediaMetadataEditDialog(
     private lateinit var formHelper: MediaMetadataFormHelper
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var inspection: MetadataBatchInspection? = null
+    private var pendingPermissionRecheck = false
 
     private val entryPoint: MetadataEditEntryPoint by lazy {
         EntryPointAccessors.fromApplication(context.applicationContext, MetadataEditEntryPoint::class.java)
@@ -75,12 +77,27 @@ class MediaMetadataEditDialog(
         scope.cancel()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && pendingPermissionRecheck) {
+            pendingPermissionRecheck = false
+            loadInspection()
+        }
+    }
+
     private fun setupButtons() {
         binding.btnCancel.setOnClickListener { dismiss() }
         binding.btnSave.setOnClickListener { submit(MetadataSaveMode.IN_PLACE_WITH_TRASH, null) }
         binding.btnSaveAsCopy.setOnClickListener { submit(MetadataSaveMode.SAVE_AS_COPY, null) }
         binding.btnSaveCopyToFolder.setOnClickListener { openDestinationPicker() }
         binding.btnShareCleanCopy.setOnClickListener { shareCleanCopy() }
+        binding.btnGrantStorageAccess.setOnClickListener { requestStorageAccess() }
+    }
+
+    private fun requestStorageAccess() {
+        val activity = DialogHelpEntryManager.activityOf(context) ?: return
+        pendingPermissionRecheck = true
+        PermissionHelper.requestStoragePermission(activity)
     }
 
     private fun loadInspection() {
@@ -259,5 +276,6 @@ class MediaMetadataEditDialog(
         binding.btnSaveAsCopy.isEnabled = !busy
         binding.btnSaveCopyToFolder.isEnabled = !busy
         binding.btnShareCleanCopy.isEnabled = !busy
+        binding.btnGrantStorageAccess.isEnabled = !busy
     }
 }

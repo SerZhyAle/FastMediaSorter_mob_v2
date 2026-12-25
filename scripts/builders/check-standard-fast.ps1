@@ -108,6 +108,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
 # S2612: decides whether a foreground-scale check refuses a busy build domain instead of blocking
 # in it until the caller's 120 s tool timeout kills it without a verdict.
@@ -606,7 +608,7 @@ if ($Mode -eq "Unit" -and -not $Tests) {
     # set and misreport compilation errors as a truncated test suite.
     $unitTestReportDir = Join-Path $projectRoot "$Module\build\test-results\test${variant}${BuildType}UnitTest"
     if (Test-Path -LiteralPath $unitTestReportDir) {
-        Remove-Item -LiteralPath $unitTestReportDir -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $unitTestReportDir -Permanent -IgnoreErrors
     }
 }
 
@@ -782,7 +784,7 @@ if ($Mode -in @('Unit', 'ConnectedAndroidTest')) {
     $testReports = if ($Mode -eq 'Unit' -and -not $Tests) {
         # The whole-suite run wiped this directory before gradle started (S2465), so every report in
         # it is this run's, including one the build cache restored with its original write time.
-        @(Get-ChildItem -LiteralPath (Join-Path $projectRoot "$Module\build\test-results\$($script:unitTaskDir)") `
+        @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $projectRoot "$Module\build\test-results\$($script:unitTaskDir)") `
                 -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
     }
     elseif ($Mode -eq 'Unit') {
@@ -790,7 +792,7 @@ if ($Mode -in @('Unit', 'ConnectedAndroidTest')) {
                 -TaskDir $script:unitTaskDir -Since $script:gradleStartedAt)
     }
     else {
-        @(Get-ChildItem -LiteralPath (Join-Path $projectRoot "$Module\build\outputs\androidTest-results\connected") `
+        @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $projectRoot "$Module\build\outputs\androidTest-results\connected") `
                 -Filter 'TEST-*.xml' -File -Recurse -ErrorAction SilentlyContinue |
                 Where-Object { $_.LastWriteTime -ge $script:gradleStartedAt })
     }
@@ -847,7 +849,7 @@ finally {
     }
 
     if ($script:runRegistryPath) {
-        Remove-Item -LiteralPath $script:runRegistryPath -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $script:runRegistryPath -Permanent -IgnoreErrors
     }
 
     # Release exactly the domain taken above - a bare Build here would free the other module's

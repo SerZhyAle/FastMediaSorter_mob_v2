@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.welcome
 import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
@@ -934,6 +935,10 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
         }
         else -> false
     }
+
+    // A touch launch must not paint a focus ring on Next; the first D-pad press still enters the page.
+    override fun shouldRequestInitialFocus(): Boolean =
+        isTvDevice() || resources.configuration.keyboard != Configuration.KEYBOARD_NOKEYS
 
     /**
      * On TV, set initial focus to the primary forward-action button so the first D-pad

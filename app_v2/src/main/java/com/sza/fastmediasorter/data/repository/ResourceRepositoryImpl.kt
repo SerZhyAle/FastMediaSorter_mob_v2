@@ -644,6 +644,7 @@ class ResourceRepositoryImpl @Inject constructor(
             storageVolumeId = storageVolumeId, // S1378: propagate volume binding entity -> domain
             exchangeAccount = exchangeAccount,
             exchangeResourceId = exchangeResourceId,
+            exchangeDeviceName = exchangeDeviceName,
             pinRequired = pinRequired,
         )
     }
@@ -709,6 +710,7 @@ class ResourceRepositoryImpl @Inject constructor(
             storageVolumeId = storageVolumeId, // S1378: propagate volume binding domain -> entity
             exchangeAccount = exchangeAccount,
             exchangeResourceId = exchangeResourceId,
+            exchangeDeviceName = exchangeDeviceName,
             // S5115: a write that carries a PIN records the protection; only a write without PIN and
             // marker (the editor removing it) leaves the row open.
             pinRequired = isPinProtected,

@@ -2,15 +2,22 @@ package com.sza.fastmediasorter.data.sensors
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationCompat
+import androidx.core.location.LocationManagerCompat
+import com.sza.fastmediasorter.domain.location.DeviceLocationSource
+import com.sza.fastmediasorter.domain.model.map.MapPoint
 import com.sza.fastmediasorter.domain.model.sensors.MotionReading
 import com.sza.fastmediasorter.domain.model.tourist.TripMotionPolicy
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -18,6 +25,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import timber.log.Timber
 import javax.inject.Inject
@@ -40,12 +48,54 @@ import javax.inject.Singleton
 @Singleton
 class MotionReadingSource @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val deviceLocationSource: DeviceLocationSource,
 ) {
+
+    fun isLocationEnabled(): Boolean {
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+            ?: return false
+        return runCatching { LocationManagerCompat.isLocationEnabled(manager) }.getOrDefault(false)
+    }
+
+    /** FMSAND-5771: last-known indoor fallback point through the platform provider chain. */
+    suspend fun lastKnownPoint(): MapPoint? = deviceLocationSource.lastKnownPoint()
+
+    /**
+     * FMSAND-5771: emits the system Location toggle state immediately and whenever providers or the
+     * location mode change while the screen stays open.
+     */
+    fun observeLocationEnabled(): Flow<Boolean> = callbackFlow {
+        trySend(isLocationEnabled())
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                trySend(isLocationEnabled())
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(LocationManager.PROVIDERS_CHANGED_ACTION)
+            addAction(LocationManager.MODE_CHANGED_ACTION)
+        }
+        val registered = runCatching {
+            ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+            true
+        }.onFailure {
+            Timber.w(it, "MotionReadingSource: cannot register location-mode receiver")
+        }.getOrDefault(false)
+
+        awaitClose {
+            if (registered) {
+                runCatching { context.unregisterReceiver(receiver) }
+                    .onFailure { Timber.w(it, "MotionReadingSource: failed to detach location-mode receiver") }
+            }
+        }
+    }.distinctUntilChanged()
 
     @SuppressLint("MissingPermission")
     fun readings(): Flow<MotionReading> {
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-            ?: return emptyFlow()
+        if (manager == null || !deviceLocationSource.hasPermission() || !isLocationEnabled()) {
+            return emptyFlow()
+        }
 
         return callbackFlow {
             var previous: Location? = null
@@ -90,14 +140,15 @@ class MotionReadingSource @Inject constructor(
                 override fun onProviderDisabled(provider: String) = Unit
             }
 
-            CANDIDATE_PROVIDERS.forEach { provider ->
-                if (provider == LocationManager.GPS_PROVIDER &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) !=
-                    PackageManager.PERMISSION_GRANTED
+            val fineGranted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+            ) == PackageManager.PERMISSION_GRANTED
+
+            candidateProviders(fineGranted).forEach { provider ->
+                if (provider != LocationManager.PASSIVE_PROVIDER &&
+                    !runCatching { manager.isProviderEnabled(provider) }.getOrDefault(false)
                 ) {
-                    return@forEach
-                }
-                if (!runCatching { manager.isProviderEnabled(provider) }.getOrDefault(false)) {
                     return@forEach
                 }
                 runCatching {
@@ -131,9 +182,16 @@ class MotionReadingSource @Inject constructor(
         else -> previous.distanceTo(current).toDouble()
     }
 
+    private fun candidateProviders(fineGranted: Boolean): List<String> = buildList {
+        if (fineGranted) add(LocationManager.GPS_PROVIDER)
+        add(LocationManager.NETWORK_PROVIDER)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            add(LocationManager.FUSED_PROVIDER)
+        }
+        if (fineGranted) add(LocationManager.PASSIVE_PROVIDER)
+    }
+
     private companion object {
-        val CANDIDATE_PROVIDERS =
-            listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
         const val MIN_UPDATE_INTERVAL_MS = 500L
         const val MIN_UPDATE_DISTANCE_M = 0f
     }

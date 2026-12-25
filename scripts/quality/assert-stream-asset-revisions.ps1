@@ -71,6 +71,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 function Deny([string] $message, [int] $code) {
     Write-Error "stream-asset-revisions: $message" -ErrorAction Continue
     # CHECK-VERDICT rules 2.5 and 2.11: the verdict line is last on stdout, on the failure path too.
@@ -100,7 +102,7 @@ if (-not (Test-Path -LiteralPath $registryPath)) {
 }
 $publisherPaths = @(
     Join-Path $RepoRoot 'scripts/streams/collect-stream-candidates.ps1'
-    Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'scripts/streams/modules') -Filter '*.ps1' -File -ErrorAction SilentlyContinue |
+    Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'scripts/streams/modules') -Filter '*.ps1' -File -ErrorAction SilentlyContinue |
         Select-Object -ExpandProperty FullName
 )
 

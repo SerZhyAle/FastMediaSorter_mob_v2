@@ -782,26 +782,34 @@
                         app:str_helpTitle="@string/tooltip_system_info_title"
                         app:str_helpMessage="@string/tooltip_system_info_message" />
 
-                    <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
-                        android:id="@+id/rowEnableTourist"
+                    <!-- FMSAND-5770: one cell, so the tile customization row stays under its switch in two-column flow (same pattern as S5359). -->
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        app:str_icon="@drawable/ic_tourist"
-                        app:str_title="@string/tourist_info_title"
-                        app:str_subtitle="@string/setting_enable_tourist_desc"
-                        app:str_showHelp="true"
-                        app:str_helpTitle="@string/tooltip_tourist_title"
-                        app:str_helpMessage="@string/tooltip_tourist_message" />
+                        android:orientation="vertical">
 
-                    <!-- FMSAND-5668: opens the Tourist dashboard tile customization screen. -->
-                    <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
-                        android:id="@+id/rowCustomizeTouristTiles"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        app:ssr_icon="@drawable/ic_tune"
-                        app:ssr_showChevron="true"
-                        app:ssr_subtitle="@string/tourist_customize_tiles_desc"
-                        app:ssr_title="@string/tourist_customize_tiles_title" />
+                        <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+                            android:id="@+id/rowEnableTourist"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:str_icon="@drawable/ic_tourist"
+                            app:str_title="@string/tourist_info_title"
+                            app:str_subtitle="@string/setting_enable_tourist_desc"
+                            app:str_showHelp="true"
+                            app:str_helpTitle="@string/tooltip_tourist_title"
+                            app:str_helpMessage="@string/tooltip_tourist_message" />
+
+                        <!-- FMSAND-5668: opens the Tourist dashboard tile customization screen. -->
+                        <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
+                            android:id="@+id/rowCustomizeTouristTiles"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:ssr_icon="@drawable/ic_tune"
+                            app:ssr_showChevron="true"
+                            app:ssr_subtitle="@string/tourist_customize_tiles_desc"
+                            app:ssr_title="@string/tourist_customize_tiles_title" />
+
+                    </LinearLayout>
 
                     <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
                         android:id="@+id/rowEnableNotes"

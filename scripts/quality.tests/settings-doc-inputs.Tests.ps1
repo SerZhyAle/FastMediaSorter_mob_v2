@@ -19,6 +19,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $testsRoot = $PSScriptRoot
 $repoRoot = (Resolve-Path (Join-Path $testsRoot '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/quality/lib/settings-doc-inputs.ps1')
@@ -59,7 +61,7 @@ foreach ($name in ($expected.Keys | Sort-Object)) {
 
 # --- Nothing in the folder is unclassified -----------------------------------------------------
 $settingsDir = Join-Path $repoRoot 'docs/settings'
-$onDisk = @(Get-ChildItem -LiteralPath $settingsDir -File | ForEach-Object { $_.Name } | Sort-Object)
+$onDisk = @(Get-FmsFileDoChildItem -LiteralPath $settingsDir -File | ForEach-Object { $_.Name } | Sort-Object)
 $unclassified = @($onDisk | Where-Object { -not $expected.ContainsKey($_) })
 Assert-Equal 'every docs/settings file is classified' '' ($unclassified -join ', ')
 $missing = @($expected.Keys | Where-Object { $onDisk -notcontains $_ } | Sort-Object)

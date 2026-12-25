@@ -15,10 +15,10 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
-import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import timber.log.Timber
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -30,9 +30,13 @@ class ImportStreamPlaylistUseCase @Inject constructor(
     private val repository: StreamSourceRepository,
     private val statsSink: StatsSink,
 ) {
-    suspend operator fun invoke(listUrl: String): ImportResult = withContext(Dispatchers.IO) {
+    /** [openFile] opens a picked file, with [listUrl] then naming it; without it the address is downloaded. */
+    suspend operator fun invoke(
+        listUrl: String,
+        openFile: (() -> InputStream?)? = null,
+    ): ImportResult = withContext(Dispatchers.IO) {
         val body = try {
-            download(listUrl)
+            if (openFile == null) download(listUrl) else readFile(openFile)
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.w(e, "Stream playlist import failed: download error for %s", listUrl)
@@ -135,12 +139,17 @@ class ImportStreamPlaylistUseCase @Inject constructor(
             if (!response.isSuccessful) error("HTTP ${response.code}")
             val body = response.body ?: error("empty response body")
             describedMedia(response)?.let { error("the address serves media ($it), not a playlist") }
-            return readCapped(body)
+            // Re-wrapping keeps ResponseBody.string()'s charset and BOM handling for the capped bytes.
+            return readCapped(body.byteStream()).toResponseBody(body.contentType()).string()
         }
     }
 
-    private suspend fun readCapped(body: ResponseBody): String {
-        val stream = body.byteStream()
+    private suspend fun readFile(openFile: () -> InputStream?): String {
+        val stream = openFile() ?: error("the picked file cannot be opened")
+        return stream.use { readCapped(it) }.toResponseBody().string()
+    }
+
+    private suspend fun readCapped(stream: InputStream): ByteArray {
         val buffer = ByteArray(READ_CHUNK_BYTES)
         val out = ByteArrayOutputStream()
         while (true) {
@@ -152,8 +161,7 @@ class ImportStreamPlaylistUseCase @Inject constructor(
             }
             out.write(buffer, 0, read)
         }
-        // Re-wrapping keeps ResponseBody.string()'s charset and BOM handling for the capped bytes.
-        return out.toByteArray().toResponseBody(body.contentType()).string()
+        return out.toByteArray()
     }
 
     /**

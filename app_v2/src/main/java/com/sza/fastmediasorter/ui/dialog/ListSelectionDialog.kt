@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.DialogListSelectionBinding
 import com.sza.fastmediasorter.util.bindTo
 import kotlinx.coroutines.launch
@@ -38,8 +39,9 @@ open class ListSelectionDialog<T>(
         // dialog_list_selection.xml draws its own rounded surface (bg_copy_dialog); clearing the
         // default opaque Dialog window background removes the white square corners behind it.
         window?.setBackgroundDrawableResource(android.R.color.transparent)
-        val width = (context.resources.displayMetrics.widthPixels * 0.85).toInt()
-        window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+        val screenFractionWidth = (context.resources.displayMetrics.widthPixels * DIALOG_WIDTH_FRACTION).toInt()
+        val maxWidth = context.resources.getDimensionPixelSize(R.dimen.dialog_list_selection_max_width)
+        window?.setLayout(minOf(screenFractionWidth, maxWidth), ViewGroup.LayoutParams.WRAP_CONTENT)
 
         binding.tvTitle.text = config.title
         binding.btnCancel.setOnClickListener { dismiss() }
@@ -82,6 +84,10 @@ open class ListSelectionDialog<T>(
                 },
             )
         }
+    }
+
+    companion object {
+        private const val DIALOG_WIDTH_FRACTION = 0.85
     }
 }
 

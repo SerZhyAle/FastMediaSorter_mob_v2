@@ -82,14 +82,17 @@
 
     <ImageView
         android:id="@+id/ivSlideshowState"
-        android:layout_width="@dimen/token_touch_target_min"
-        android:layout_height="@dimen/token_touch_target_min"
+        android:layout_width="@dimen/icon_size_small"
+        android:layout_height="@dimen/icon_size_small"
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="@dimen/player_epub_button_margin_end"
         android:layout_marginBottom="@dimen/player_epub_button_margin_top"
+        android:alpha="0.75"
         android:background="@drawable/bg_circle_dark"
+        android:clickable="false"
         android:contentDescription="@string/slideshow_status_running"
-        android:padding="@dimen/player_epub_button_padding"
+        android:focusable="false"
+        android:padding="@dimen/margin_small"
         android:src="@drawable/ic_slideshow"
         android:visibility="gone"
         app:tint="@color/white" />

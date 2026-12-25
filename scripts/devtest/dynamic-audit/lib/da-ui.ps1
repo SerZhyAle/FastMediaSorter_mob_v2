@@ -25,6 +25,8 @@
 #>
 # ---------------------------------------------------------------------------------------------- UI driver
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 function Get-DaAdbScriptPath {
     <#
     .SYNOPSIS
@@ -205,7 +207,7 @@ function Save-DaUiShot {
     param([Parameter(Mandatory)][string]$Serial, [Parameter(Mandatory)][string]$OutDir)
     $r = Invoke-DaUiVerb -Serial $Serial -Arguments @('shot', '-OutDir', $OutDir)
     if ($r.Ok -and $r.Data -and $r.Data.file) { return (Split-Path -Leaf ([string]$r.Data.file)) }
-    $latest = Get-ChildItem -LiteralPath $OutDir -Filter '*.png' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    $latest = Get-FmsFileDoChildItem -LiteralPath $OutDir -Filter '*.png' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if ($r.Ok -and $latest) { return $latest.Name }
     return $null
 }

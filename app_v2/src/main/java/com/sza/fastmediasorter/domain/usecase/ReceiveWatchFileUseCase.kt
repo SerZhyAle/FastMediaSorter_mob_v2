@@ -105,25 +105,21 @@ class ReceiveWatchFileUseCase @Inject constructor(
                 stageForUpload(destination, fileName, limitBytes, source)
             }
         }
-        recordLanding(fileName, destination, result)
-        return result
+        val resourceId = when (destination) {
+            is WatchFileDestination.Local -> destination.resourceId
+            is WatchFileDestination.Remote -> destination.resourceId
+        }
+        recordLanding(fileName, resourceId, result)
+        return result.copy(resourceId = resourceId)
     }
 
     /**
      * S4282: leaves the place the file came to rest for whoever asks about it by name. A file that did
      * not arrive leaves nothing, so an answer from the watch about it finds no landing and says so.
      */
-    private fun recordLanding(
-        fileName: String,
-        destination: WatchFileDestination,
-        result: WearFileReceiveResult
-    ) {
+    private fun recordLanding(fileName: String, resourceId: Long?, result: WearFileReceiveResult) {
         val arrived = result.outcome == WearFileReceiveOutcome.SAVED || result.outcome == QUEUED_FOR_UPLOAD
         if (arrived) {
-            val resourceId = when (destination) {
-                is WatchFileDestination.Local -> destination.resourceId
-                is WatchFileDestination.Remote -> destination.resourceId
-            }
             landingRegistry.record(fileName, WatchFileLanding(resourceId, System.currentTimeMillis()))
         }
     }

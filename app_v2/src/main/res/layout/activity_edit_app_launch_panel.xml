@@ -68,16 +68,36 @@
 
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvEditHint"
+    <LinearLayout
+        android:id="@+id/layoutEditHint"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:paddingStart="@dimen/app_launch_panel_edit_hint_padding_horizontal"
         android:paddingTop="@dimen/token_spacing_12"
-        android:paddingEnd="@dimen/app_launch_panel_edit_hint_padding_horizontal"
-        android:text="@string/app_launch_panel_edit_hint"
-        android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
-        android:textColor="?attr/colorOnSurfaceVariant" />
+        android:paddingEnd="@dimen/app_launch_panel_edit_hint_padding_horizontal">
+
+        <TextView
+            android:id="@+id/tvEditHint"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/app_launch_panel_edit_hint"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDismissEditHint"
+            style="@style/Widget.FastMediaSorter.Button.Icon"
+            android:layout_width="@dimen/token_touch_target_min"
+            android:layout_height="@dimen/token_touch_target_min"
+            android:contentDescription="@string/close"
+            android:focusable="true"
+            android:nextFocusDown="@id/recyclerView"
+            app:icon="@drawable/ic_clear"
+            app:iconTint="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerView"

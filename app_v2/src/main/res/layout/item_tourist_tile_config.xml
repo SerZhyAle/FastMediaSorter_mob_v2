@@ -46,9 +46,10 @@
         android:id="@+id/tvTileLabel"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/margin_tiny"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:maxLines="1"
+        android:maxLines="2"
         android:textAppearance="?attr/textAppearanceBodyLarge"
         android:textColor="?attr/colorOnSurface"
         tools:text="Compass" />
@@ -73,7 +74,7 @@
         android:src="@drawable/ic_arrow_downward"
         app:tint="?attr/colorOnSurfaceVariant" />
 
-    <!-- Title left empty: the tile label beside the arrows names the row; the adapter sets the content description. -->
+    <!-- Title left empty: tvTileLabel names the row; adapter calls setHugsTextContent(true) so the row hugs the switch. -->
     <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
         android:id="@+id/switchTileVisible"
         android:layout_width="wrap_content"

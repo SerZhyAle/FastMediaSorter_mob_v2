@@ -51,6 +51,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 
 # Same three roots as assert-exit-contract.ps1 (S1192): the catalog tooling under dev/ is executable
@@ -81,7 +83,7 @@ $files = @(foreach ($root in $scanRoots) {
         # Skip scripts/<subject>.tests/ - a regression suite for this very gate has to carry an
         # unparseable file verbatim as a fixture. An explicit -Path still scans one when aimed at
         # deliberately, which is how the fixture is asserted.
-        Get-ChildItem -LiteralPath $root -Recurse -File -Filter *.ps1 -ErrorAction SilentlyContinue |
+        Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter *.ps1 -ErrorAction SilentlyContinue |
             Where-Object { $_.DirectoryName -notmatch '\.tests($|[\\/])' }
     }
 })

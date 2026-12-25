@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.core.util.warnUnlessCancellation
 import com.sza.fastmediasorter.data.wear.OpenOnPhoneNotifier
 import com.sza.fastmediasorter.data.wear.ScheduledWatchReceiptRegistry
 import com.sza.fastmediasorter.data.wear.WearIncomingFileRegistry
+import com.sza.fastmediasorter.data.wear.WearReceivedFileNotifier
 import com.sza.fastmediasorter.data.wear.WearSendToNotifier
 import com.sza.fastmediasorter.domain.model.WearEventEnvelope
 import com.sza.fastmediasorter.domain.model.WearEventEnvelopeCodec
@@ -84,6 +85,9 @@ class PhoneWearListenerService : WearableListenerService() {
 
     @Inject lateinit var applyWatchFavoritesDeltaUseCase: ApplyWatchFavoritesDeltaUseCase
 
+    @Inject lateinit var applyWatchMarksWayUseCase:
+        com.sza.fastmediasorter.domain.usecase.ApplyWatchMarksWayUseCase
+
     @Inject lateinit var applyWatchStreamPinsDeltaUseCase:
         com.sza.fastmediasorter.domain.usecase.ApplyWatchStreamPinsDeltaUseCase
 
@@ -106,6 +110,8 @@ class PhoneWearListenerService : WearableListenerService() {
     @Inject lateinit var openOnPhoneNotifier: OpenOnPhoneNotifier
 
     @Inject lateinit var receiveWatchFileUseCase: ReceiveWatchFileUseCase
+
+    @Inject lateinit var wearReceivedFileNotifier: WearReceivedFileNotifier
 
     @Inject lateinit var wearIncomingFileRegistry: WearIncomingFileRegistry
 
@@ -304,6 +310,7 @@ class PhoneWearListenerService : WearableListenerService() {
                     receiveWatchFileUseCase(fileName, declaredBytes, input)
                 }
                 Timber.i("Incoming watch file %s ended as %s", fileName, result.outcome)
+                wearReceivedFileNotifier.notifyReceived(declaration, result)
                 val ack = WearFileReceiveAck(
                     fileName = fileName,
                     outcome = errandOutcome(fileName, declaration, result) ?: when (result.outcome) {
@@ -455,6 +462,9 @@ class PhoneWearListenerService : WearableListenerService() {
                 wearTouristSpotsReceiver.handle(payloadBytes)
             }
             WearDataLayerPaths.WATCH_BATTERY -> wearWatchBatteryReceiver.handle(payloadBytes)
+            WearDataLayerPaths.STREAM_MARKS_WAY -> applicationScope.launch {
+                applyWatchMarksWayUseCase(event.dataItem.uri.host.orEmpty(), payloadBytes)
+            }
             // FMSAND-5666: one item per watch hike, so the path carries the hike id after the prefix.
             else -> if (event.dataItem.uri.path?.startsWith(WearDataLayerPaths.TOURIST_HIKE_PREFIX) == true) {
                 applicationScope.launch { wearTouristHikeReceiver.handle(payloadBytes) }

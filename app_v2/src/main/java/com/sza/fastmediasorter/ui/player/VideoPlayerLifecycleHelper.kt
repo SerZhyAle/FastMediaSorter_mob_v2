@@ -35,9 +35,6 @@ internal class VideoPlayerLifecycleHelper(
         // startPositionSaving() call to be replaced by and ticks forever against a released player.
         manager.stopPositionSaving()
 
-        manager.pendingEffectsRunnable?.let { manager.effectsHandler.removeCallbacks(it) }
-        manager.pendingEffectsRunnable = null
-
         Timber.d(
             "VideoPlayerManager: releasePlayer() - exoPlayer=${if (manager.exoPlayer != null) "NOT_NULL" else "NULL"}, " +
                 "resourceKey=${manager.activeResourceKey}"
@@ -52,11 +49,7 @@ internal class VideoPlayerLifecycleHelper(
             // S1127: detach the stream diagnostics listener + log the session summary (the helper co-locates
             // removeAnalyticsListener with its add for the per-file listener-symmetry gate).
             manager.releaseStreamDiagnostics(player)
-            // S0893: Media3 1.2.1 - release() can hang the main thread when a setVideoEffects() GL
-            // pipeline is still active (androidx/media #1139, #2098; same class of bug worked around
-            // in StandaloneViewManager.releaseVideoPlayer(), S0859). Drain effects and detach the
-            // surface while EGL is still valid, then release.
-            player.setVideoEffects(emptyList())
+            // S0893: detach the surface before release() so the player never outlives the view it draws into.
             manager.currentPlayerView?.player = null
             manager.exoPlayer = null
             player.release()
@@ -191,9 +184,6 @@ internal class VideoPlayerLifecycleHelper(
         manager.retryRunnable = null
 
         try {
-            // S0893: same Media3 1.2.1 GL-pipeline-release-hang guard as releasePlayer() above -
-            // drain the effects pipeline before release() (surface already detached above).
-            playerToRelease?.setVideoEffects(emptyList())
             playerToRelease?.release()
         } catch (e: Exception) {
             Timber.e(e, "VideoPlayerManager: Error releasing ExoPlayer")

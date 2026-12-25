@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.MediaPlayer
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.data.network.SmbClient
+import com.sza.fastmediasorter.domain.model.MediaExtensions
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResumeState
@@ -82,6 +83,13 @@ class BrowseInlineAudioManager(
      * - PAUSED  same file    → resume
      */
     fun inlinePlayToggle(file: MediaFile) {
+        if (MediaExtensions.isUnsupportedAudioPath(file.path) ||
+            MediaExtensions.isUnsupportedAudioPath(file.name)
+        ) {
+            Timber.w("InlinePlayer: unsupported WAV audio refused - path=%s", file.path)
+            inlineStop()
+            return
+        }
         val current = _inlinePlayerState.value
         when {
             current.playingPath == file.path && current.status == PlaybackStatus.PLAYING -> {
@@ -168,6 +176,13 @@ class BrowseInlineAudioManager(
     // ── Private helpers ───────────────────────────────────────────────────────
 
     private fun inlineStart(file: MediaFile) {
+        if (MediaExtensions.isUnsupportedAudioPath(file.path) ||
+            MediaExtensions.isUnsupportedAudioPath(file.name)
+        ) {
+            Timber.w("InlinePlayer: unsupported WAV audio refused - path=%s", file.path)
+            inlineStop()
+            return
+        }
         // S0862: captured on the caller's thread before launch, so a concurrent inlineStop() or a
         // second inlineStart() (rapid track switch) is visible to this coroutine's publish check.
         val myGeneration = ++playGeneration
@@ -292,7 +307,12 @@ class BrowseInlineAudioManager(
 
     private fun inlinePlayNext() {
         val currentPath = _inlinePlayerState.value.playingPath ?: return
-        val audioFiles = stateFlow.value.mediaFiles.filter { !it.isDirectory && it.type == MediaType.AUDIO }
+        val audioFiles = stateFlow.value.mediaFiles.filter {
+            !it.isDirectory &&
+                it.type == MediaType.AUDIO &&
+                !MediaExtensions.isUnsupportedAudioPath(it.path) &&
+                !MediaExtensions.isUnsupportedAudioPath(it.name)
+        }
         if (audioFiles.isEmpty()) return
         val idx = audioFiles.indexOfFirst { it.path == currentPath }
         val next = audioFiles[(idx + 1) % audioFiles.size]
@@ -302,7 +322,12 @@ class BrowseInlineAudioManager(
 
     private fun prefetchNextInlineAudio(currentPath: String) {
         scope.launch(Dispatchers.IO) {
-            val audioFiles = stateFlow.value.mediaFiles.filter { !it.isDirectory && it.type == MediaType.AUDIO }
+            val audioFiles = stateFlow.value.mediaFiles.filter {
+                !it.isDirectory &&
+                    it.type == MediaType.AUDIO &&
+                    !MediaExtensions.isUnsupportedAudioPath(it.path) &&
+                    !MediaExtensions.isUnsupportedAudioPath(it.name)
+            }
             if (audioFiles.size < 2) return@launch
             val index = audioFiles.indexOfFirst { it.path == currentPath }
             if (index < 0) return@launch

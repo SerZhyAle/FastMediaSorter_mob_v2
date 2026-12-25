@@ -7,12 +7,12 @@
     <string name="exchange_devices_empty">अभी कोई एक्सचेंज सर्वर नहीं है। अपने सभी डिवाइस के संसाधन और ब्रॉडकास्ट देखने के लिए एक जोड़ें।</string>
     <string name="exchange_devices_add_server">सर्वर जोड़ें</string>
     <string name="exchange_devices_card_login">लॉगिन: %1$s</string>
-    <string name="exchange_devices_outgoing">आउटगोइंग</string>
+    <string name="exchange_devices_outgoing">प्रकाशन सर्वर</string>
     <string name="exchange_devices_status_checking">कनेक्शन जांचा जा रहा है..</string>
     <string name="exchange_devices_status_online">कनेक्ट है, डिवाइस: %1$d</string>
     <string name="exchange_devices_card_menu">सर्वर के लिए और कार्रवाइयाँ</string>
     <string name="exchange_devices_menu_edit_address">पता बदलें</string>
-    <string name="exchange_devices_menu_make_outgoing">आउटगोइंग बनाएं</string>
+    <string name="exchange_devices_menu_make_outgoing">प्रकाशन के लिए उपयोग करें</string>
     <string name="exchange_devices_menu_connect_watch">घड़ी कनेक्ट करें</string>
     <string name="exchange_devices_menu_share">सर्वर दूसरे डिवाइस को दें</string>
     <string name="exchange_devices_menu_auto_attach">सब कुछ अपने आप अटैच करें</string>
@@ -64,9 +64,9 @@
     <string name="exchange_devices_removed_locally">सर्वर इस फ़ोन से हटा दिया गया। सर्वर तक पहुँच नहीं हो सकी, इसलिए यह फ़ोन खाते की डिवाइस सूची में तब तक रहेगा जब तक कोई दूसरा डिवाइस उसकी पहुँच वापस नहीं ले लेता।</string>
     <string name="exchange_devices_share_message">यह कोड स्कैन करें या टेक्स्ट दूसरे डिवाइस पर भेजें। इसमें सर्वर का पता और उसकी सत्यापन जानकारी होती है, आपका लॉगिन या पासवर्ड कभी नहीं।</string>
     <string name="exchange_devices_share_send">भेजें</string>
-    <string name="exchange_devices_share_unavailable">इस सर्वर का पता कोड के रूप में आगे नहीं दिया जा सकता</string>
+    <string name="exchange_devices_share_unavailable">इस सर्वर का पता कोड के रूप में साझा नहीं किया जा सकता</string>
     <string name="exchange_devices_qr_description">एक्सचेंज सर्वर का कनेक्शन कोड</string>
-    <string name="exchange_devices_outgoing_done">अब %1$s आउटगोइंग सर्वर है</string>
+    <string name="exchange_devices_outgoing_done">%1$s का उपयोग अब प्रकाशन के लिए किया जाता है</string>
     <string name="exchange_devices_left_locally">पिछले सर्वर तक पहुँच नहीं हो सकी। इस फ़ोन पर प्रकाशन रुक गया है; शेयर वहाँ कुछ समय तक सूची में बना रह सकता है।</string>
     <string name="exchange_devices_watch_progress">घड़ी कनेक्ट की जा रही है..</string>
     <string name="exchange_devices_watch_enrolled">घड़ी खाते से जुड़ गई</string>
@@ -89,10 +89,10 @@
     <string name="exchange_signin_fingerprint_absent">आपका फ़ोन सर्वर की जांच अपने-आप करेगा।</string>
     <string name="exchange_signin_refused">यह सर्वर स्ट्रिंग नहीं है। टेक्स्ट जांचें और फिर कोशिश करें।</string>
     <string name="add_resource_my_devices">मेरे डिवाइस से</string>
-    <string name="add_resource_my_devices_description">आपके अन्य डिवाइस आपके एक्सचेंज सर्वर या Google Drive के ज़रिए जो संसाधन प्रकाशित करते हैं</string>
-    <string name="exchange_directory_attach">अटैच करें</string>
-    <string name="exchange_directory_attach_all">सूची के सभी अटैच करें</string>
-    <string name="exchange_directory_empty">आपके अन्य डिवाइस ने अभी कोई संसाधन प्रकाशित नहीं किया</string>
+    <string name="add_resource_my_devices_description">आपके दूसरे कंप्यूटर, फ़ोन और टैबलेट द्वारा साझा किए गए फ़ोल्डर</string>
+    <string name="exchange_directory_attach">कनेक्ट करें</string>
+    <string name="exchange_directory_attach_all">सभी कनेक्ट करें</string>
+    <string name="exchange_directory_empty">आपके दूसरे डिवाइस ने अभी तक कोई फ़ोल्डर साझा नहीं किया है</string>
     <string name="exchange_directory_some_unreachable">आपके कुछ सर्वर अभी पहुँच से बाहर हैं, इसलिए सूची अधूरी हो सकती है</string>
     <string name="exchange_directory_resource_attached">अटैच किया गया</string>
     <string name="exchange_directory_resource_offline">डिवाइस ऑफलाइन है</string>
@@ -102,7 +102,7 @@
     <string name="exchange_directory_unavailable">अभी उपलब्ध नहीं</string>
     <string name="exchange_directory_attached_result">अटैच किए गए: %1$d</string>
     <string name="exchange_directory_attach_failed">अटैच नहीं हो सके: %1$d</string>
-    <string name="exchange_directory_nothing_selected">अटैच करने के लिए संसाधन चुनें</string>
+    <string name="exchange_directory_nothing_selected">कनेक्ट करने के लिए फ़ोल्डर चुनें</string>
     <string name="streams_section_device_broadcasts">मेरे डिवाइस के ब्रॉडकास्ट</string>
     <string name="streams_device_broadcasts_loading">ब्रॉडकास्ट खोजे जा रहे हैं..</string>
     <string name="streams_device_broadcasts_empty">आपके अन्य डिवाइस अभी ब्रॉडकास्ट नहीं कर रहे</string>
@@ -454,4 +454,8 @@
     <string name="exchange_failure_not_found_schedule">दूसरे डिवाइस पर यह शेड्यूल या यह फ़ोल्डर नहीं है।</string>
     <string name="exchange_failure_pin_required_schedule">इस शेड्यूल का एक फ़ोल्डर ऐसे PIN से लॉक है जिसे दूसरा डिवाइस सहेजकर नहीं रखता। उस डिवाइस पर फ़ोल्डर एक बार खोलें और वहीं PIN डालें।</string>
     <string name="exchange_failure_timeout_schedule">दूसरे डिवाइस ने समय पर जवाब नहीं दिया। अगर वह पुष्टि की प्रतीक्षा में है, तो उस डिवाइस पर पुष्टि करें।</string>
+    <string name="exchange_directory_waiting_keys">आपके दूसरे डिवाइस द्वारा इस डिवाइस को पहुँच दिए जाने की प्रतीक्षा है..</string>
+    <string name="exchange_directory_resource_waiting_keys">दूसरे डिवाइस से पहुँच की प्रतीक्षा है..</string>
+    <string name="exchange_directory_include_subfolders">सबफ़ोल्डर शामिल करें</string>
+    <string name="exchange_directory_similar_folder_hint">फ़ोल्डर पथ: %1$s</string>
 </resources>

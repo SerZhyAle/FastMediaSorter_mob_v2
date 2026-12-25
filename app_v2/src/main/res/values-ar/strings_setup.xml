@@ -150,7 +150,7 @@
     <string name="welcome_networks_companion_button">احصل على تطبيق Windows</string>
     <string name="welcome_networks_example_smb">مثلًا: مجلد مشترك على حاسوب Windows، أو جهاز NAS مثل Synology أو QNAP، أو قرص USB موصول بالموجّه.</string>
     <string name="welcome_networks_example_ftp">مثلًا: حساب استضافة عبر FTP، أو خادمك المنزلي عبر SFTP، أو كاميرا ترفع الصور إلى مجلد FTP.</string>
-    <string name="welcome_networks_example_cloud">مثلًا: سجّل الدخول إلى Google Drive مرة واحدة وتصفّح نسخة صورك الاحتياطية كأي مجلد آخر.</string>
+    <string name="welcome_networks_example_cloud">مثلًا: سجّل الدخول إلى OneDrive مرة واحدة وتصفّح نسخة صورك الاحتياطية كأي مجلد آخر.</string>
     <string name="welcome_default_player_details">أن يكون التطبيق افتراضيًا يعني أن الملف الذي يُفتح من مكان آخر - من معرض أو مراسلة أو مدير ملفات - يصل إلى هنا بدل مشغّل النظام.</string>
     <string name="welcome_default_player_revert_note">هذا ليس نهائيًا: يحتفظ Android بالاختيار في إعداداته ويمكن التراجع عنه في أي وقت.</string>
     <string name="welcome_role_file_manager">مدير ملفات</string>

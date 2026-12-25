@@ -27,6 +27,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 $lib = Join-Path $PSScriptRoot '..\invoke-child-pwsh.ps1'
 if (-not (Test-Path -LiteralPath $lib)) {
     Write-Error "library not found: $lib" -ErrorAction Continue
@@ -67,7 +69,7 @@ function Assert-Case {
 }
 
 try {
-    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
     New-Item -ItemType Directory -Path $fixture -Force | Out-Null
 
     Assert-Case 'C1 exit 0 and exit 3 propagate' {
@@ -131,7 +133,7 @@ exit 0
     }
 }
 finally {
-    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
 }
 
 if ($failures -gt 0) {

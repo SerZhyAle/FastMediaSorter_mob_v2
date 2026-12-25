@@ -1,10 +1,7 @@
 package com.sza.fastmediasorter.ui.player
 
-import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.AudioDeviceCallback
-import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Handler
@@ -12,36 +9,22 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.widget.Toast
-import androidx.core.app.NotificationCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.Format
-import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.common.util.StuckPlayerException
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.analytics.AnalyticsListener
-import androidx.media3.exoplayer.source.LoadEventInfo
-import androidx.media3.exoplayer.source.MediaLoadData
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSession.ConnectionResult
 import androidx.media3.session.MediaSessionService
-import androidx.media3.session.SessionCommand
-import androidx.media3.session.SessionError
-import androidx.media3.session.SessionResult
-import com.google.common.util.concurrent.Futures
-import com.google.common.util.concurrent.ListenableFuture
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.logging.LoggingHelper
-import com.sza.fastmediasorter.core.notification.NotificationIcons
-import com.sza.fastmediasorter.core.playback.NowPlayingMetadata
 import com.sza.fastmediasorter.core.playback.RadioStreamBufferConfig
 import com.sza.fastmediasorter.core.playback.StreamFailureSignal
 import com.sza.fastmediasorter.core.playback.StreamPlaybackFailureReader
@@ -66,15 +49,25 @@ import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.domain.stats.ViewKind
 import com.sza.fastmediasorter.domain.usecase.streams.RecordStreamPlayOutcomeUseCase
-import com.sza.fastmediasorter.ui.main.MainActivity
-import com.sza.fastmediasorter.ui.player.helpers.AudioDiagnosticClassifier
+import com.sza.fastmediasorter.ui.player.helpers.AudioPlaybackCommandDispatcher
+import com.sza.fastmediasorter.ui.player.helpers.AudioPlaybackDeviceCallback
+import com.sza.fastmediasorter.ui.player.helpers.AudioPlaybackDiagnosticsListener
+import com.sza.fastmediasorter.ui.player.helpers.AudioPlaybackForwardingPlayer
+import com.sza.fastmediasorter.ui.player.helpers.AudioPlaybackIcyMetadataUpdater
+import com.sza.fastmediasorter.ui.player.helpers.AudioPlaybackListenClock
+import com.sza.fastmediasorter.ui.player.helpers.AudioPlaybackPositionCoordinator
+import com.sza.fastmediasorter.ui.player.helpers.AudioPlaybackSessionCallback
+import com.sza.fastmediasorter.ui.player.helpers.AudioPlaybackSkipToastHelper
+import com.sza.fastmediasorter.ui.player.helpers.AudioPlaybackWidgetSnapshotPublisher
 import com.sza.fastmediasorter.ui.player.helpers.AudioServiceBroadcastEndManager
 import com.sza.fastmediasorter.ui.player.helpers.AudioServiceBroadcastFailoverManager
 import com.sza.fastmediasorter.ui.player.helpers.AudioServiceController
+import com.sza.fastmediasorter.ui.player.helpers.AudioServiceStallWatchdog
 import com.sza.fastmediasorter.ui.player.helpers.BroadcastStoppedNotifier
 import com.sza.fastmediasorter.ui.player.helpers.NetworkAwareMediaSourceFactory
-import com.sza.fastmediasorter.ui.player.helpers.PositionSaveLoop
 import com.sza.fastmediasorter.ui.player.helpers.ServiceRadioTrackInfoPublisher
+import com.sza.fastmediasorter.ui.player.helpers.createAudioPlaceholderNotification
+import com.sza.fastmediasorter.ui.player.helpers.createAudioResumePendingIntent
 import com.sza.fastmediasorter.ui.player.helpers.createPlaybackRenderersFactory
 import com.sza.fastmediasorter.widget.AudioNowPlayingSnapshotStore
 import dagger.hilt.android.AndroidEntryPoint
@@ -148,8 +141,7 @@ class AudioPlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private var player: ExoPlayer? = null
 
-    // S1142: last raw ICY StreamTitle pushed into the notification, to skip no-op updates (anti-flicker).
-    private var lastIcyTitle: String? = null
+    private val icyMetadataUpdater = AudioPlaybackIcyMetadataUpdater()
     private val autoStopHandler = Handler(Looper.getMainLooper())
     private val autoStopRunnable = Runnable {
         val p = player
@@ -158,15 +150,19 @@ class AudioPlaybackService : MediaSessionService() {
             stopSelf()
         }
     }
+
     // Position persistence for SFTP/SMB/FTP/Cloud audio
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val radioTrackInfo =
         ServiceRadioTrackInfoPublisher(serviceScope, { player }) { getString(R.string.streams_no_track_info) }
-    private var positionSaveLoop: PositionSaveLoop? = null
+    private val positionCoordinator by lazy {
+        AudioPlaybackPositionCoordinator(serviceScope, playbackPositionRepository)
+    }
+    private val skipToastHelper by lazy { AudioPlaybackSkipToastHelper(this, autoStopHandler) }
+
     // Number of tracks skipped in a row due to skippable source errors; reset once a track actually
     // reaches STATE_READY. Bounds the skip loop under REPEAT_MODE_ALL (see S0413 research/03).
     private var consecutiveSkipCount = 0
-    private var lastSkipToastElapsedMs = 0L
 
     // S1513: the whole reconnect decision - both life-stage windows, the attempt counter and the
     // S1291 bound on a stream that already played - now lives in pure code. This class keeps the
@@ -185,163 +181,36 @@ class AudioPlaybackService : MediaSessionService() {
 
     private val streamRetryRunnable = Runnable { retryCurrentStream() }
 
-    // Live-radio stutters leave no trace at state level (playbackState stays READY, no error), so
-    // every layer that can interrupt audible output is logged here: sink underruns, decoder churn,
-    // mid-stream format changes, silent position jumps, focus-driven suppression/ducking, and every
-    // upstream (re)open. Event-driven and cheap - kept permanently, unlike the S1148 telemetry loop.
-    private val audioDiagListener = object : AnalyticsListener {
-        override fun onAudioUnderrun(
-            eventTime: AnalyticsListener.EventTime,
-            bufferSize: Int,
-            bufferSizeMs: Long,
-            elapsedSinceLastFeedMs: Long
-        ) {
-            val current = player
-            val context = AudioDiagnosticClassifier.classifyUnderrun(
-                playWhenReady = current?.playWhenReady == true,
-                playbackState = current?.playbackState ?: Player.STATE_IDLE,
-                suppressionReason = current?.playbackSuppressionReason ?: Player.PLAYBACK_SUPPRESSION_REASON_NONE,
-            )
-            Timber.log(
-                AudioDiagnosticClassifier.underrunLogPriority(context),
-                "AudioPlaybackService: audio underrun context=%s bufferSizeMs=%d elapsedSinceLastFeedMs=%d",
-                context.logLabel,
-                bufferSizeMs,
-                elapsedSinceLastFeedMs
-            )
-        }
-
-        override fun onAudioDecoderInitialized(
-            eventTime: AnalyticsListener.EventTime,
-            decoderName: String,
-            initializedTimestampMs: Long,
-            initializationDurationMs: Long
-        ) {
-            Timber.i("Audio diag: decoder initialized name=%s initMs=%d", decoderName, initializationDurationMs)
-        }
-
-        override fun onAudioInputFormatChanged(
-            eventTime: AnalyticsListener.EventTime,
-            format: Format,
-            decoderReuseEvaluation: DecoderReuseEvaluation?
-        ) {
-            Timber.i(
-                "Audio diag: input format mime=%s sampleRate=%d ch=%d bitrate=%d",
-                format.sampleMimeType,
-                format.sampleRate,
-                format.channelCount,
-                format.bitrate
-            )
-        }
-
-        override fun onAudioSinkError(eventTime: AnalyticsListener.EventTime, audioSinkError: Exception) {
-            Timber.w(audioSinkError, "Audio diag: sink error")
-        }
-
-        override fun onAudioCodecError(eventTime: AnalyticsListener.EventTime, audioCodecError: Exception) {
-            Timber.w(audioCodecError, "Audio diag: codec error")
-        }
-
-        override fun onPositionDiscontinuity(
-            eventTime: AnalyticsListener.EventTime,
-            oldPosition: Player.PositionInfo,
-            newPosition: Player.PositionInfo,
-            reason: Int
-        ) {
-            Timber.i(
-                "Audio diag: position discontinuity reason=%d old=%d new=%d",
+    private val stallWatchdog = AudioServiceStallWatchdog(
+        handler = autoStopHandler,
+        playerProvider = { player },
+        onRecover = { reason, action ->
+            val p = player ?: return@AudioServiceStallWatchdog
+            AudioServiceStallWatchdog.applyRecovery(
+                this,
+                p,
                 reason,
-                oldPosition.positionMs,
-                newPosition.positionMs
-            )
-        }
-
-        override fun onPlayWhenReadyChanged(
-            eventTime: AnalyticsListener.EventTime,
-            playWhenReady: Boolean,
-            reason: Int
-        ) {
-            // reason 3 = AUDIO_FOCUS_LOSS: something else took audio focus and paused this player.
-            Timber.i("Audio diag: playWhenReady=%b reason=%d", playWhenReady, reason)
-        }
-
-        override fun onPlaybackSuppressionReasonChanged(
-            eventTime: AnalyticsListener.EventTime,
-            playbackSuppressionReason: Int
-        ) {
-            // reason 1 = TRANSIENT_AUDIO_FOCUS_LOSS: playback silently paused with state still READY.
-            Timber.i("Audio diag: suppression reason=%d", playbackSuppressionReason)
-        }
-
-        override fun onIsPlayingChanged(eventTime: AnalyticsListener.EventTime, isPlaying: Boolean) {
-            Timber.i("Audio diag: isPlaying=%b", isPlaying)
-        }
-
-        override fun onVolumeChanged(eventTime: AnalyticsListener.EventTime, volume: Float) {
-            // A duck (transient focus loss CAN_DUCK) shows up only here - volume drop, no pause.
-            Timber.i("Audio diag: volume=%.2f", volume)
-        }
-
-        override fun onLoadStarted(
-            eventTime: AnalyticsListener.EventTime,
-            loadEventInfo: LoadEventInfo,
-            mediaLoadData: MediaLoadData
-        ) {
-            // For a progressive ICY stream there is exactly ONE media load per connection - a second
-            // line for the same station means the socket was silently reopened (upstream drop).
-            if (mediaLoadData.dataType == C.DATA_TYPE_MEDIA) {
-                Timber.i("Audio diag: media load started uri=%s", loadEventInfo.uri)
+                action,
+                consecutiveSkipCount,
+                skipToastHelper.currentItemDisplayName(p),
+                { consecutiveSkipCount++ },
+                skipToastHelper::showSkipMessage,
+            ) {
+                val url = currentStreamUrl()
+                forwardStreamFailure(StreamFailureReason.UNREACHABLE, url, StreamFailureCode.UNREACHABLE)
+                endFailedPlayback(notify = broadcastFailover.isLeftToService(url))
             }
-        }
+        },
+    )
 
-        override fun onLoadError(
-            eventTime: AnalyticsListener.EventTime,
-            loadEventInfo: LoadEventInfo,
-            mediaLoadData: MediaLoadData,
-            error: java.io.IOException,
-            wasCanceled: Boolean
-        ) {
-            Timber.w(error, "Audio diag: load error canceled=%b uri=%s", wasCanceled, loadEventInfo.uri)
-        }
-    }
-
-    // Route flapping is invisible to ExoPlayer - only this callback sees it.
-    private val audioDeviceCallback = object : AudioDeviceCallback() {
-        override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) {
-            Timber.i("Audio diag: output devices added %s", describeDevices(addedDevices))
-        }
-
-        override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) {
-            Timber.i("Audio diag: output devices removed %s", describeDevices(removedDevices))
-        }
-    }
-
-    private fun describeDevices(devices: Array<AudioDeviceInfo>): String =
-        devices.filter { it.isSink }
-            .joinToString(prefix = "[", postfix = "]") { "type=${it.type} name=${it.productName}" }
-
-    // "Player time" accounting: counts only active playback (isPlaying == true), excluding paused,
-    // buffering, ended, and idle windows. A periodic bank caps the loss to one interval if the
-    // process is killed mid-session (e.g. swipe-away). 0 = off.
-    private var listenClockStartMs = 0L
-    private val listenBankHandler = Handler(Looper.getMainLooper())
-    private val listenBankRunnable = object : Runnable {
-        override fun run() {
-            bankListenTime()
-            listenBankHandler.postDelayed(this, LISTEN_BANK_INTERVAL_MS)
-        }
-    }
+    private val audioDiagListener = AudioPlaybackDiagnosticsListener { player }
+    private val audioDeviceCallback = AudioPlaybackDeviceCallback()
+    private val listenClock by lazy { AudioPlaybackListenClock(Handler(Looper.getMainLooper()), statsSink) }
 
     companion object {
         private const val AUTO_STOP_DELAY_MS = 10_000L
-        /** How often the accrued audio player time is banked, bounding loss on process kill. */
-        private const val LISTEN_BANK_INTERVAL_MS = 30_000L
-        /** Suppress repeat skip toasts within this window so a run of bad files does not spam (S0413). */
-        private const val SKIP_TOAST_DEBOUNCE_MS = 3_000L
         private const val STREAM_OUTCOME_OK = "OK"
         private const val STREAM_KIND_AUDIO = "AUDIO"
-        /** Matches VideoPlayerManager.POSITION_SAVE_INTERVAL_MS (15 s). */
-        private const val POSITION_SAVE_INTERVAL_MS = 15_000L
         const val ACTION_WIDGET_COMMAND = "com.sza.fastmediasorter.action.AUDIO_WIDGET_COMMAND"
         const val EXTRA_WIDGET_COMMAND = "extra_widget_command"
         const val WIDGET_COMMAND_PLAY_PAUSE = "play_pause"
@@ -374,6 +243,7 @@ class AudioPlaybackService : MediaSessionService() {
          *  Read (and reset) by PlayerActivity.onAudioServicePlaybackEnded. */
         const val DIRECTION_NEXT = 1
         const val DIRECTION_PREV = -1
+
         @Volatile
         var pendingDirection: Int = DIRECTION_NEXT
 
@@ -383,6 +253,7 @@ class AudioPlaybackService : MediaSessionService() {
          *  -1L means unknown (e.g. legacy single-file mode without resource context). */
         @Volatile
         var currentResourceId: Long = -1L
+
         @Volatile
         var currentInitialIndex: Int = 0
 
@@ -393,11 +264,20 @@ class AudioPlaybackService : MediaSessionService() {
         @Volatile
         var currentOriginalPath: String = ""
 
+        /** Path of the queue item being played; follows media keys and auto-advance, unlike the initial index. */
+        @Volatile
+        var currentItemSourcePath: String? = null
+
+        /** File a reopened player must land on; a single-item network source carries only [currentOriginalPath]. */
+        val resumeFilePath: String?
+            get() = currentItemSourcePath ?: currentOriginalPath.takeIf(String::isNotEmpty)
+
         /** Clears in-memory session context so relaunch checks never target a stopped session. */
         fun clearSessionContext() {
             currentResourceId = -1L
             currentInitialIndex = 0
             currentOriginalPath = ""
+            currentItemSourcePath = null
         }
     }
 
@@ -421,15 +301,7 @@ class AudioPlaybackService : MediaSessionService() {
 
         // S0172: call startForeground immediately so the OS 5-second deadline never fires on
         // cold start (e.g. car media-button restart with no track loaded yet).
-        // Media3 DefaultMediaNotificationProvider will replace this placeholder with the real
-        // media notification once a MediaSession + track are established.
-        val placeholderNotification = NotificationCompat
-            .Builder(this, MediaNotificationManager.NOTIFICATION_CHANNEL_ID)
-            .setSmallIcon(NotificationIcons.STATUS_BAR)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText("")
-            .setSilent(true)
-            .build()
+        val placeholderNotification = createAudioPlaceholderNotification(this)
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             startForeground(
                 MediaNotificationManager.NOTIFICATION_ID,
@@ -447,7 +319,11 @@ class AudioPlaybackService : MediaSessionService() {
 
         val wakeMode = if (checkSelfPermission(android.Manifest.permission.WAKE_LOCK)
             == PackageManager.PERMISSION_GRANTED
-        ) C.WAKE_MODE_LOCAL else C.WAKE_MODE_NONE
+        ) {
+            C.WAKE_MODE_LOCAL
+        } else {
+            C.WAKE_MODE_NONE
+        }
 
         // Smart-mode loader policy: silent connectivity retries instead of fatal restarts.
         // The policy checks the setting at error time, so it is safe to attach unconditionally.
@@ -481,7 +357,7 @@ class AudioPlaybackService : MediaSessionService() {
                         consecutiveSkipCount = 0
                         autoStopHandler.removeCallbacks(autoStopRunnable)
                         // S0172: begin periodic save once player is ready
-                        startPositionSaving()
+                        player?.let { positionCoordinator.start(it) { currentOriginalPath.takeIf(String::isNotEmpty) } }
                         publishWidgetSnapshot()
                         recordCurrentStreamSuccess()
                         watchLeftBroadcast()
@@ -492,11 +368,26 @@ class AudioPlaybackService : MediaSessionService() {
                         publishWidgetSnapshot()
                     }
                     Player.STATE_IDLE -> {
-                        stopPositionSaving()
+                        positionCoordinator.stop()
                         AudioNowPlayingSnapshotStore.clear(this@AudioPlaybackService)
                     }
                 }
+                stallWatchdog.onPlaybackStateChanged(playbackState)
             }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                stallWatchdog.onPlaybackActivityChanged()
+            }
+
+            override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+                stallWatchdog.onPlaybackActivityChanged()
+            }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int,
+            ) = stallWatchdog.onPositionDiscontinuity(reason, newPosition.positionMs)
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 LoggingHelper.recordAudioServicePlayback(isPlaying)
@@ -505,11 +396,11 @@ class AudioPlaybackService : MediaSessionService() {
                     p != null && (isPlaying || (p.playWhenReady && p.playbackState == Player.STATE_BUFFERING))
                 )
                 if (isPlaying) {
-                    startListenClock()
+                    listenClock.start()
                 } else {
-                    stopListenClock()
+                    listenClock.stop()
                     // S0172: persist position on pause so it survives a kill
-                    saveCurrentPosition()
+                    positionCoordinator.saveNow()
                 }
                 publishWidgetSnapshot()
             }
@@ -527,7 +418,7 @@ class AudioPlaybackService : MediaSessionService() {
                     if (entry is IcyInfo) {
                         entry.title?.takeIf { it.isNotBlank() }?.let {
                             radioTrackInfo.onTrack()
-                            applyLiveIcyMetadata(it)
+                            icyMetadataUpdater.apply(player, it)
                         }
                     }
                 }
@@ -545,8 +436,10 @@ class AudioPlaybackService : MediaSessionService() {
                 if (completedNaturally && !liveWhilePlaying) {
                     statsSink.record(StatsEvent.View(ViewKind.AUDIO))
                 }
+                currentItemSourcePath =
+                    mediaItem?.mediaMetadata?.extras?.getString(AudioServiceController.EXTRA_SOURCE_PATH)
                 // S1142: a new station may legitimately repeat a previous track string - forget the last.
-                lastIcyTitle = null
+                icyMetadataUpdater.reset()
                 radioTrackInfo.reset()
                 val itemUrl = mediaItem?.localConfiguration?.uri?.toString()
                 // S4609: an address swapped in for the same broadcast continues its outage, so its ladder stays.
@@ -560,6 +453,7 @@ class AudioPlaybackService : MediaSessionService() {
                 } else {
                     broadcastFailover.stopNetworkWatch()
                 }
+                stallWatchdog.onTrackChanged()
                 publishWidgetSnapshot()
             }
 
@@ -581,107 +475,20 @@ class AudioPlaybackService : MediaSessionService() {
 
         player = exoPlayer
 
-        // Wrap player to handle next/previous for single-file playback.
-        // When ExoPlayer has only 1 item, seekToNext/Previous are no-ops.
-        // ForwardingPlayer seeks to end so STATE_ENDED fires and Activity-side callback advances.
-        val wrappedPlayer = object : ForwardingPlayer(exoPlayer) {
-            // S1146: a live/unbounded radio stream (ICY .aacp, HLS/DASH live) has no next/previous
-            // track and is not seekable. The single-file seek-to-end trick below only rebuffers the
-            // live edge (an audible stutter) - STATE_ENDED never fires for live - so skip is a no-op
-            // for it, and skip commands are not advertised. isCurrentMediaItemLive can be false for a
-            // plain ICY progressive stream, so a non-seekable current item is treated as live too.
-            fun isLiveStreamItem(): Boolean =
-                exoPlayer.isCurrentMediaItemLive || !exoPlayer.isCurrentMediaItemSeekable
-
-            // S4424: stop() leaves playWhenReady set, and on a player already IDLE after the error it
-            // raises no listener event, so the pending reconnect would bring the sound back after Stop.
-            override fun stop() {
+        val wrappedPlayer = AudioPlaybackForwardingPlayer(
+            exoPlayer = exoPlayer,
+            onStop = {
                 cancelPendingStreamRetry()
+                stallWatchdog.onTrackChanged()
                 broadcastFailover.cancelResolution()
                 broadcastEnd.cancel()
-                super.stop()
-            }
-
-            override fun seekToNext() {
-                if (isLiveStreamItem()) {
-                    return
-                }
-                if (exoPlayer.mediaItemCount <= 1) {
-                    Timber.d("AudioPlaybackService: seekToNext on single file → seeking to end")
-                    // Use actual duration when known; fall back to a safe large value so ExoPlayer
-                    // clamps to end and fires STATE_ENDED (duration may be C.TIME_UNSET early in playback)
-                    val target = exoPlayer.duration.takeIf { it > 0 } ?: Int.MAX_VALUE.toLong()
-                    exoPlayer.seekTo(target)
-                } else {
-                    super.seekToNext()
-                }
-            }
-
-            override fun seekToPrevious() {
-                if (isLiveStreamItem()) {
-                    return
-                }
-                if (exoPlayer.mediaItemCount <= 1) {
-                    if (exoPlayer.currentPosition <= 3000L) {
-                        // Near the start: go to previous file - signal Activity via pendingDirection
-                        Timber.d("AudioPlaybackService: seekToPrevious near start → pendingDirection=PREV, seeking to end")
-                        pendingDirection = DIRECTION_PREV
-                        val target = exoPlayer.duration.takeIf { it > 0 } ?: Int.MAX_VALUE.toLong()
-                        exoPlayer.seekTo(target)
-                    } else {
-                        // Further into track: just restart from beginning (standard media-player convention)
-                        Timber.d("AudioPlaybackService: seekToPrevious mid-track → restart from beginning")
-                        exoPlayer.seekTo(0)
-                    }
-                } else {
-                    super.seekToPrevious()
-                }
-            }
-
-            // Report SEEK_TO_NEXT / SEEK_TO_PREVIOUS as available for single-file so the notification
-            // renders both skip buttons - but NOT for a live radio stream (S1146), where skipping only
-            // rebuffers the live edge; there it falls through to ExoPlayer's own (false) availability.
-            override fun isCommandAvailable(command: @Player.Command Int): Boolean {
-                if (command == COMMAND_SEEK_TO_NEXT || command == COMMAND_SEEK_TO_PREVIOUS) {
-                    return if (isLiveStreamItem()) super.isCommandAvailable(command) else true
-                }
-                return super.isCommandAvailable(command)
-            }
-
-            override fun getAvailableCommands(): Player.Commands {
-                val base = super.getAvailableCommands()
-                if (isLiveStreamItem()) return base
-                return base.buildUpon()
-                    .add(COMMAND_SEEK_TO_NEXT)
-                    .add(COMMAND_SEEK_TO_PREVIOUS)
-                    .build()
-            }
-
-        }
-
-        // Phase 5: MediaButtonRestartReceiver is registered in the manifest with android:priority=1000.
-        // The OS delivers MEDIA_BUTTON intents to that receiver when this session is inactive (service dead).
-        // Media3 1.2.1 MediaSession.Builder does not expose setMediaButtonReceiver() - cold-restart
-        // is handled entirely by the manifest BroadcastReceiver + PackageManager component toggling.
-        //
-        // sessionActivity: tapping the notification body (not media buttons) opens the app
-        // and routes to PlayerActivity via MainActivity.ACTION_RESUME_PLAYER.
-        // MainActivity reads currentResourceId/currentInitialIndex (set before playback starts)
-        // to reopen the exact player screen, even if the app process was killed.
-        val resumeIntent = Intent(this, MainActivity::class.java).apply {
-            action = MainActivity.ACTION_RESUME_PLAYER
-            // FLAG_ACTIVITY_SINGLE_TOP: if MainActivity is already on top, deliver via onNewIntent
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val resumePendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            resumeIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            },
+            onPreviousNearStart = { pendingDirection = DIRECTION_PREV },
         )
+
         mediaSession = MediaSession.Builder(this, wrappedPlayer)
-            .setCallback(AudioSessionCallback())
-            .setSessionActivity(resumePendingIntent)
+            .setCallback(AudioPlaybackSessionCallback(this) { suppressWearMediaTakeover })
+            .setSessionActivity(createAudioResumePendingIntent(this))
             .build()
         setMediaNotificationProvider(MediaNotificationManager.createNotificationProvider(this))
 
@@ -694,7 +501,11 @@ class AudioPlaybackService : MediaSessionService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_WIDGET_COMMAND) {
-            handleWidgetCommand(intent.getStringExtra(EXTRA_WIDGET_COMMAND))
+            AudioPlaybackCommandDispatcher.handleWidgetCommand(
+                player,
+                intent.getStringExtra(EXTRA_WIDGET_COMMAND),
+                ::publishWidgetSnapshot,
+            )
         }
         return super.onStartCommand(intent, flags, startId)
     }
@@ -717,7 +528,8 @@ class AudioPlaybackService : MediaSessionService() {
         isRunning = false
         hasQueuedMedia = false
         BackgroundPlaybackActivity.publish(false)
-        stopListenClock()
+        listenClock.stop()
+        stallWatchdog.release()
         autoStopHandler.removeCallbacks(autoStopRunnable)
         autoStopHandler.removeCallbacks(streamRetryRunnable)
 
@@ -726,7 +538,7 @@ class AudioPlaybackService : MediaSessionService() {
         val path = currentOriginalPath.takeIf { it.isNotEmpty() }
         val finalPos = p?.currentPosition ?: -1L
         val finalDur = p?.duration ?: -1L
-        stopPositionSaving()
+        positionCoordinator.stop()
         if (path != null && finalDur > 0 && finalPos >= 0) {
             // S0895: serviceScope.cancel() runs on the very next statement below, which would
             // cancel a coroutine launched on serviceScope before the IO dispatcher even starts it -
@@ -762,68 +574,11 @@ class AudioPlaybackService : MediaSessionService() {
         super.onDestroy()
     }
 
-    // ─── Position save/restore helpers ──────────────────────────────────────
-
-    private fun startPositionSaving() {
-        val p = player ?: return
-        // S1291 (mirrors the S0854 fix in PlaybackPositionHelper): STATE_READY is re-entered on every
-        // seek and rebuffer, so overwriting the field without stopping the previous loop leaves its
-        // Handler runnable self-reposting forever, retaining the released player.
-        positionSaveLoop?.stop()
-        positionSaveLoop = PositionSaveLoop(
-            intervalMs = POSITION_SAVE_INTERVAL_MS,
-            getPath = { currentOriginalPath.takeIf { it.isNotEmpty() } },
-            getPositionMs = { p.currentPosition },
-            getDurationMs = { p.duration },
-            scope = serviceScope,
-            onSave = { path, pos, dur -> playbackPositionRepository.savePosition(path, pos, dur) }
-        )
-        positionSaveLoop!!.start()
-        Timber.d("AudioPlaybackService: position auto-save started for path=$currentOriginalPath")
-    }
-
-    private fun stopPositionSaving() {
-        positionSaveLoop?.stop()
-        positionSaveLoop = null
-        Timber.d("AudioPlaybackService: position auto-save stopped")
-    }
-
-    private fun saveCurrentPosition() {
-        positionSaveLoop?.saveNow()
-    }
-
-    // ─── Player-time accounting (S0473 follow-up) ───────────────────────────
-
-    /** Start the listen clock and periodic bank loop when active playback starts (`isPlaying == true`). */
-    private fun startListenClock() {
-        if (listenClockStartMs != 0L) return
-        listenClockStartMs = SystemClock.elapsedRealtime()
-        listenBankHandler.removeCallbacks(listenBankRunnable)
-        listenBankHandler.postDelayed(listenBankRunnable, LISTEN_BANK_INTERVAL_MS)
-    }
-
-    /** Bank elapsed audio player time as a PlaybackTime delta and keep the clock running. */
-    private fun bankListenTime() {
-        val start = listenClockStartMs
-        if (start == 0L) return
-        val now = SystemClock.elapsedRealtime()
-        val elapsed = now - start
-        if (elapsed <= 0L) return
-        listenClockStartMs = now
-        statsSink.record(StatsEvent.PlaybackTime(ViewKind.AUDIO, elapsed))
-    }
-
-    /** Bank the final partial interval and stop the clock; called on pause/stop (`!isPlaying`) and destroy. */
-    private fun stopListenClock() {
-        listenBankHandler.removeCallbacks(listenBankRunnable)
-        bankListenTime()
-        listenClockStartMs = 0L
-    }
-
     // Parsing (3xxx) and decoding (4xxx) errors are intrinsic to a single file's bytes/format, so the
     // track can be skipped. IO/runtime errors (e.g. evicted cache -> FILE_NOT_FOUND) may affect the whole
     // session and keep the stop behavior. See S0413 research/01.
-    private fun PlaybackException.isSkippable(): Boolean = errorCode in 3000..4999
+    private fun PlaybackException.isSkippable(): Boolean =
+        errorCode in 3000..4999 || cause is StuckPlayerException
 
     private fun handlePlaybackError(error: PlaybackException, failedUrl: String?) {
         val left = broadcastFailover.isLeftToService(failedUrl)
@@ -917,6 +672,7 @@ class AudioPlaybackService : MediaSessionService() {
         if (asEnded) broadcastEnd.recordEnded(endedUrl)
         broadcastEnd.cancel()
         cancelPendingStreamRetry()
+        stallWatchdog.onTrackChanged()
         broadcastFailover.cancelResolution()
         broadcastFailover.closeBridgeOf(endedUrl)
         player?.let {
@@ -1050,8 +806,8 @@ class AudioPlaybackService : MediaSessionService() {
         // must not also report a duration or the player time would be double-counted.
         statsSink.record(StatsEvent.View(ViewKind.AUDIO))
         // S0172: stop save loop and persist final position before track ends
-        stopPositionSaving()
-        saveCurrentPosition()
+        positionCoordinator.stop()
+        positionCoordinator.saveNow()
         AudioNowPlayingSnapshotStore.clear(this)
         autoStopHandler.removeCallbacks(autoStopRunnable)
         autoStopHandler.postDelayed(autoStopRunnable, AUTO_STOP_DELAY_MS)
@@ -1113,41 +869,6 @@ class AudioPlaybackService : MediaSessionService() {
         }
     }
 
-    /**
-     * S1142: push the live ICY track into the current MediaItem's metadata so the system notification
-     * and lock screen show it. Mirrors the video path (StreamPlaybackHelper.updateNowPlayingTitle):
-     * media3 treats a same-URI replaceMediaItem as a metadata-only update, so buffering/recovery are
-     * untouched. The static station name is carried into the `station` field so it is not lost. Skips
-     * a repeated title (anti-flicker) and swallows a malformed-timeline IllegalStateException.
-     */
-    private fun applyLiveIcyMetadata(rawIcyTitle: String) {
-        if (rawIcyTitle == lastIcyTitle) return
-        val p = player
-        val current = p?.currentMediaItem
-        val parsed = NowPlayingMetadata.parse(rawIcyTitle)
-        // One combined guard instead of a chain of early returns (detekt ReturnCount).
-        if (parsed == null || p == null || current == null) return
-        val index = p.currentMediaItemIndex
-        // Preserve the station across successive updates: after the first replace the item title holds
-        // the song, so read the already-stored station field first and fall back to the initial title.
-        val station = current.mediaMetadata.station ?: current.mediaMetadata.title
-        val updated = current.buildUpon()
-            .setMediaMetadata(
-                current.mediaMetadata.buildUpon()
-                    .setTitle(parsed.title)
-                    .setArtist(parsed.artist)
-                    .setStation(station)
-                    .build()
-            )
-            .build()
-        try {
-            p.replaceMediaItem(index, updated)
-            lastIcyTitle = rawIcyTitle
-        } catch (e: IllegalStateException) {
-            Timber.w(e, "AudioPlaybackService: live ICY metadata update skipped")
-        }
-    }
-
     private fun recordCurrentStreamSuccess() {
         val streamUrl = player?.currentMediaItem?.localConfiguration?.uri?.toString() ?: return
         streamRetryPolicy.onStreamReady()
@@ -1186,97 +907,21 @@ class AudioPlaybackService : MediaSessionService() {
         return uri.substringAfterLast('/').substringBeforeLast('.')
     }
 
-    private fun showSkipMessage(fileName: String) {
-        val now = SystemClock.elapsedRealtime()
-        if (now - lastSkipToastElapsedMs < SKIP_TOAST_DEBOUNCE_MS) return
-        lastSkipToastElapsedMs = now
-        autoStopHandler.post {
-            Toast.makeText(
-                this,
-                getString(R.string.s0413_audio_track_skipped, fileName),
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-    }
+    private fun showSkipMessage(fileName: String) = skipToastHelper.showSkipMessage(fileName)
 
     // ────────────────────────────────────────────────────────────────────────
 
     /**
-     * R2 bridge: single entry point for all command-driven playback actions.     *
+     * R2 bridge: single entry point for all command-driven playback actions.
      * Routes any [com.sza.fastmediasorter.domain.input.CommandId] value to the
      * corresponding player operation. Called by Phase 06 settings UI (binding test)
      * and externally triggered media actions so every entry point shares one code path.
      */
-    fun dispatchCommand(commandId: String) {
-        val p = player ?: return
-        when (commandId) {
-            "playback.pause_play" -> if (p.isPlaying) p.pause() else p.play()
-            "playback.play"       -> p.play()
-            "playback.pause"      -> p.pause()
-            "playback.stop"       -> { p.pause(); p.seekTo(0) }
-            "navigation.next_file"     -> p.seekToNext()
-            "navigation.previous_file" -> p.seekToPrevious()
-            else -> Timber.d("AudioPlaybackService: dispatchCommand ignored commandId=%s", commandId)
-        }
-        publishWidgetSnapshot()
-    }
+    fun dispatchCommand(commandId: String) =
+        AudioPlaybackCommandDispatcher.dispatch(player, commandId, ::publishWidgetSnapshot)
 
-    private fun handleWidgetCommand(command: String?) {
-        when (command) {
-            WIDGET_COMMAND_PLAY_PAUSE -> dispatchCommand("playback.pause_play")
-            WIDGET_COMMAND_NEXT -> dispatchCommand("navigation.next_file")
-            WIDGET_COMMAND_PREVIOUS -> dispatchCommand("navigation.previous_file")
-            WIDGET_COMMAND_FAVORITE_REFRESH -> publishWidgetSnapshot()
-            else -> Timber.d("AudioPlaybackService: widget command ignored command=%s", command)
-        }
-    }
-
-    private fun publishWidgetSnapshot() {
-        val p = player ?: run {
-            AudioNowPlayingSnapshotStore.clear(this)
-            return
-        }
-        val active = p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING
-        if (!active) {
-            AudioNowPlayingSnapshotStore.clear(this)
-            return
-        }
-
-        val item = p.currentMediaItem
-        val metadata = p.mediaMetadata
-        val itemMetadata = item?.mediaMetadata
-        val extras = itemMetadata?.extras ?: metadata.extras
-        val sourcePath = extras?.getString(AudioServiceController.EXTRA_SOURCE_PATH).orEmpty()
-        val mediaUri = sourcePath.ifBlank {
-            currentOriginalPath.ifBlank {
-                item?.localConfiguration?.uri?.toString().orEmpty()
-            }
-        }
-        val previous = AudioNowPlayingSnapshotStore.read(this)
-        val title = metadata.title?.toString()
-            ?: itemMetadata?.title?.toString()
-            ?: mediaUri.substringAfterLast('/').substringBeforeLast('.')
-        val artist = metadata.artist?.toString()
-            ?: itemMetadata?.artist?.toString()
-            ?: ""
-
-        AudioNowPlayingSnapshotStore.write(
-            this,
-            AudioNowPlayingSnapshotStore.Snapshot(
-                active = true,
-                title = title,
-                artist = artist,
-                artworkUri = (metadata.artworkUri ?: itemMetadata?.artworkUri)?.toString().orEmpty(),
-                isPlaying = p.isPlaying,
-                mediaUri = mediaUri,
-                resourceId = extras?.getLong(AudioServiceController.EXTRA_RESOURCE_ID, currentResourceId)
-                    ?: currentResourceId,
-                size = extras?.getLong(AudioServiceController.EXTRA_SIZE, 0L) ?: 0L,
-                dateModified = extras?.getLong(AudioServiceController.EXTRA_DATE_MODIFIED, 0L) ?: 0L,
-                isFavorite = previous.mediaUri == mediaUri && previous.isFavorite
-            )
-        )
-    }
+    private fun publishWidgetSnapshot() =
+        AudioPlaybackWidgetSnapshotPublisher.publish(this, player, currentOriginalPath, currentResourceId)
 
     /**
      * Prepares and starts playback of an audio file.
@@ -1287,7 +932,7 @@ class AudioPlaybackService : MediaSessionService() {
         Timber.d("AudioPlaybackService: playAudio uri=$uri")
         val mediaItem = MediaItem.fromUri(uri)
         currentPlayer.setMediaItem(mediaItem)
-        currentPlayer.repeatMode = Player.REPEAT_MODE_OFF  // Play once and stop
+        currentPlayer.repeatMode = Player.REPEAT_MODE_OFF // Play once and stop
         currentPlayer.prepare()
         currentPlayer.play()
     }
@@ -1300,59 +945,9 @@ class AudioPlaybackService : MediaSessionService() {
         Timber.d("AudioPlaybackService: playAudioPlaylist size=${uris.size}, startIndex=$startIndex")
         val mediaItems = uris.map { MediaItem.fromUri(it) }
         currentPlayer.setMediaItems(mediaItems, startIndex, C.TIME_UNSET)
-        currentPlayer.repeatMode = Player.REPEAT_MODE_ALL  // Loop audio playlist
+        currentPlayer.repeatMode = Player.REPEAT_MODE_ALL // Loop audio playlist
         currentPlayer.prepare()
         currentPlayer.play()
-    }
-
-    /**
-     * MediaSession callback for handling controller requests and media button events.
-     * Standard player commands (play, pause, seekToNext, seekToPrevious) are routed
-     * directly to the ExoPlayer by Media3 - no override needed.
-     * This callback ensures all standard commands are available and logs media events.
-     */
-    private inner class AudioSessionCallback : MediaSession.Callback {
-
-        override fun onConnect(
-            session: MediaSession,
-            controller: MediaSession.ControllerInfo
-        ): ConnectionResult {
-            Timber.d("AudioPlaybackService: MediaSession onConnect from ${controller.packageName}")
-            // S2810 / S2941: refuse the Wear OS companion bridge so the watch stops surfacing this
-            // service's player. Refused when the owner's setting is on, or when a listen session is
-            // live (isLiveSession), so the watch never shows the phone's media controls during
-            // listening. Only the bridge packages are refused - the app's own UI (same package), the
-            // system `android` (lockscreen/Bluetooth) and every other controller keep the accept path.
-            val isWearBridge = WearCompanionPackages.isWearCompanion(controller.packageName)
-            val isLive = RadioStreamBufferConfig.isLiveSession(this@AudioPlaybackService)
-            val shouldSuppress = suppressWearMediaTakeover || isLive
-            if (isWearBridge && shouldSuppress) {
-                return ConnectionResult.reject()
-            }
-            // Explicitly include SEEK_TO_NEXT/PREVIOUS so notification always shows skip buttons
-            // even for single-file playback (Activity handles the actual advance).
-            val playerCommands = ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
-                .add(Player.COMMAND_SEEK_TO_NEXT)
-                .add(Player.COMMAND_SEEK_TO_PREVIOUS)
-                .build()
-            return ConnectionResult.AcceptedResultBuilder(session, controller)
-                .setAvailablePlayerCommands(playerCommands)
-                .setAvailableSessionCommands(ConnectionResult.DEFAULT_SESSION_COMMANDS)
-                .build()
-        }
-
-        override fun onCustomCommand(
-            session: MediaSession,
-            controller: MediaSession.ControllerInfo,
-            customCommand: SessionCommand,
-            args: android.os.Bundle
-        ): ListenableFuture<SessionResult> {
-            Timber.d("AudioPlaybackService: onCustomCommand action=${customCommand.customAction}")
-            // S3155: SessionError.ERROR_NOT_SUPPORTED, not SessionResult.RESULT_ERROR_NOT_SUPPORTED.
-            // Media3 moved the error codes onto SessionError, and the @SessionResult.Code IntDef this
-            // constructor declares no longer admits the old constant - lint named the sixteen it does.
-            return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
-        }
     }
 
     override fun onBind(intent: Intent?): IBinder? {

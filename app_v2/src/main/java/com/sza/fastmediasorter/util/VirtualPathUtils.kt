@@ -12,6 +12,8 @@ object VirtualPathUtils {
     /** True for any virtual:// path (recent + aggregates). */
     fun isVirtualPath(path: String): Boolean = path.startsWith("virtual://")
 
+    fun isAllDocsPath(path: String?): Boolean = path == VIRTUAL_PATH_ALL_DOCS
+
     /** True only for aggregate virtual resources (not "recent"). */
     fun isAggregateVirtualPath(path: String): Boolean =
         path == VIRTUAL_PATH_ALL_AUDIO ||

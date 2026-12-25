@@ -31,7 +31,7 @@ On narrow screens, scroll the SDK table horizontally to see every column.
 
 ## Device and service requirements
 
-- Standard phone variants require Android 8.0 / API 26 or later. Legacy and FOSS have an API 23 floor; reduced features and device-specific compatibility still apply.
+- Standard phone variants require Android 8.0 / API 26 or later. Legacy starts at Android 7.0 / API 24 and FOSS at Android 6.0 / API 23; reduced features and device-specific compatibility still apply.
 - VR has an API 29 floor and requires a compatible headset/runtime for immersive features; an Android API number alone does not establish headset support.
 - The Wear application has an API 28 floor. The separate WFF v4 watch face requires Wear OS 6 / API 36 or later and is installed on the watch, not the phone.
 - Phone/watch synchronization requires compatible application IDs, signing identities and connectivity. An application namespace is not a pairing identity.

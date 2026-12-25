@@ -9,6 +9,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $facadePath = Join-Path $repoRoot 'scripts/post-change.ps1'
 $hintsPath = Join-Path $repoRoot 'scripts/quality/gate-recovery-hints.psd1'
@@ -588,7 +590,7 @@ if (`$Fail) {
 function Invoke-QuietHarness {
     param([string] $Case, [string[]] $Extra)
     $protocol = Join-Path $quietDir "$Case.log"
-    Remove-Item -LiteralPath $protocol -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $protocol -Permanent -IgnoreErrors
     $env:FMS_POSTCHANGE_VERBOSE = $null
     $out = & pwsh -NoProfile -File $quietHarnessPath -ProtocolPath $protocol @Extra *>&1 | Out-String
     $lines = if (Test-Path -LiteralPath $protocol) { @(Get-Content -LiteralPath $protocol) } else { @() }
@@ -615,7 +617,7 @@ $loud = Invoke-QuietHarness -Case 'showpasses' -Extra @('-ShowPasses')
 if ($loud.Console -notmatch '\[gate-a\] PASS' -or $loud.Console -notmatch '\[gate-b\] PASS') {
     throw '-ShowPasses did not restore the per-gate PASS lines.'
 }
-Remove-Item -LiteralPath $quietDir -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $quietDir -Permanent -IgnoreErrors
 
 # --- S3301: the closure ledger -----------------------------------------------------------------
 # The facade may now report a verdict it did not earn, so what has to be proved is the opposite of
@@ -644,7 +646,7 @@ if ($facadeFile -notmatch '(?s)Send-PostChangeChatVerdict -Verdict "PASS, \$elap
 }
 
 $ledgerDir = Join-Path $repoRoot 'temp/S3301/ledger-tests'
-Remove-Item -LiteralPath $ledgerDir -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $ledgerDir -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Force -Path $ledgerDir | Out-Null
 . $ledgerPath
 $ledgerJournal = Join-Path $ledgerDir 'closures.jsonl'
@@ -697,7 +699,7 @@ if ((Get-ClosureLedgerWindowMinutes) -ne $script:ClosureLedgerDefaultWindowMinut
     throw 'A non-positive window override was accepted instead of falling back to the default.'
 }
 $env:FMS_POSTCHANGE_REUSE_WINDOW_MIN = $null
-Remove-Item -LiteralPath $ledgerDir -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $ledgerDir -Permanent -IgnoreErrors
 
 # --- S4056: CHECK-VERDICT 0.11 rules 5 and 14 - the barrier's precedence and its last line -------
 # Driven through the real runners library in a child process: two gates whose children exit with
@@ -819,6 +821,6 @@ if ($untouchedOut -notmatch 'Nothing was written: no changelog row, no catalog s
 if ($facadeText -notmatch 'Read-DetektFixVerdict \$detektFixVerdictPath' -or $facadeText -match 'Write-Host "\s*Nothing was written') {
     throw 'S5228: post-change.ps1 no longer reads the fix verdict through the library, or claims by literal that nothing was written.'
 }
-Remove-Item -LiteralPath $barrierDir -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $barrierDir -Permanent -IgnoreErrors
 
 Write-Output "post-change tests: PASS ($($labels.Count) routed labels with hints)"

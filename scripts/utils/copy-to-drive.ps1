@@ -121,7 +121,7 @@ $destPaths = @()
 foreach ($source in $sources) {
     $destPath = Join-Path $DriveDir ($(if ($single) { $destName } else { $source.Name }))
     try {
-        Copy-FileDoItem -Source $source.FullName -Destination $destPath -Replace -Permanent
+        Copy-FmsFileDoItem -Source $source.FullName -Destination $destPath -Replace -Permanent
     }
     catch {
         Write-Error "copy-to-drive: copy failed: $_" -ErrorAction Continue
@@ -144,7 +144,7 @@ if (-not $sevenZip) {
 $zipPath = Join-Path $DriveDir ([System.IO.Path]::ChangeExtension($zipBaseName, '.zip'))
 # 7-Zip appends to an existing archive, so a stale member of the same name would survive
 # a rebuild and the ZIP would disagree with the raw copy beside it.
-if (Test-Path -LiteralPath $zipPath) { Remove-FileDoItem -Path $zipPath -Permanent }
+if (Test-Path -LiteralPath $zipPath) { Remove-FmsFileDoItem -Path $zipPath -Permanent }
 
 # Zip from inside the Drive folder with bare member names. Relying on 7-Zip to strip the root of an
 # absolute path would leave the archive's internal layout to a switch default that differs by

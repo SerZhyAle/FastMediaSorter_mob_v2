@@ -16,6 +16,8 @@
   Exit codes: none - a library defines functions and returns to its caller.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script:SweepEmulatorPattern = '^emulator-\d+$'
 
 function Test-SweepEmulatorId {
@@ -119,12 +121,12 @@ function Save-ConnectedTestReport {
     $htmlCopied = $false
 
     if (Test-Path -LiteralPath $XmlDir) {
-        $xmlFiles = @(Get-ChildItem -LiteralPath $XmlDir -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
+        $xmlFiles = @(Get-FmsFileDoChildItem -LiteralPath $XmlDir -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
         if ($xmlFiles.Count -gt 0) {
             $xmlDest = Join-Path $DestDir 'xml'
             New-Item -ItemType Directory -Path $xmlDest -Force | Out-Null
             foreach ($file in $xmlFiles) {
-                Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $xmlDest $file.Name) -Force
+                Copy-FmsFileDoItem -Source $file.FullName -Destination (Join-Path $xmlDest $file.Name) -Replace -Permanent
                 $xmlCount++
                 try {
                     [xml]$doc = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
@@ -150,7 +152,8 @@ function Save-ConnectedTestReport {
     if (Test-Path -LiteralPath $HtmlDir) {
         $htmlDest = Join-Path $DestDir 'html'
         New-Item -ItemType Directory -Path $htmlDest -Force | Out-Null
-        Copy-Item -Path (Join-Path $HtmlDir '*') -Destination $htmlDest -Recurse -Force -ErrorAction SilentlyContinue
+        try { Copy-FmsFileDoItem -Source $HtmlDir -Destination $htmlDest -Replace -Permanent -KeepEmptyDirs }
+        catch { Write-Warning "device half: the HTML report was not copied whole - $($_.Exception.Message)" }
         $htmlCopied = $true
     }
 
@@ -209,12 +212,12 @@ function Save-ConnectedTestReport {
     $htmlCopied = $false
 
     if (Test-Path -LiteralPath $XmlDir) {
-        $xmlFiles = @(Get-ChildItem -LiteralPath $XmlDir -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
+        $xmlFiles = @(Get-FmsFileDoChildItem -LiteralPath $XmlDir -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
         if ($xmlFiles.Count -gt 0) {
             $xmlDest = Join-Path $DestDir 'xml'
             New-Item -ItemType Directory -Path $xmlDest -Force | Out-Null
             foreach ($file in $xmlFiles) {
-                Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $xmlDest $file.Name) -Force
+                Copy-FmsFileDoItem -Source $file.FullName -Destination (Join-Path $xmlDest $file.Name) -Replace -Permanent
                 $xmlCount++
                 try {
                     [xml]$doc = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
@@ -240,7 +243,8 @@ function Save-ConnectedTestReport {
     if (Test-Path -LiteralPath $HtmlDir) {
         $htmlDest = Join-Path $DestDir 'html'
         New-Item -ItemType Directory -Path $htmlDest -Force | Out-Null
-        Copy-Item -Path (Join-Path $HtmlDir '*') -Destination $htmlDest -Recurse -Force -ErrorAction SilentlyContinue
+        try { Copy-FmsFileDoItem -Source $HtmlDir -Destination $htmlDest -Replace -Permanent -KeepEmptyDirs }
+        catch { Write-Warning "device half: the HTML report was not copied whole - $($_.Exception.Message)" }
         $htmlCopied = $true
     }
 

@@ -229,7 +229,6 @@
     <string name="touch_zone_previous">سابق</string>
     <string name="touch_zone_rename">إعادة تسمية</string>
     <string name="touch_zone_slideshow">عرض الشرائح</string>
-    <string name="touch_zones_help">مساعدة: إظهار مناطق اللمس</string>
     <string name="touch_zones_legend_title">مفتاح مناطق اللمس:</string>
     <string name="touch_zones_overlay_zoneBack_text">رجوع</string>
     <string name="touch_zones_overlay_zoneCommandPanel_text">لوحة الأوامر</string>

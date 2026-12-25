@@ -71,6 +71,7 @@ $mainJavaRoot = 'app_v2/src/main/java'
 . (Join-Path $guardDir 'ChangeSource.ps1')
 . (Join-Path $guardDir 'ViolationRecord.ps1')
 . (Join-Path $guardDir 'Classifier.ps1')
+. (Join-Path $guardDir '..\utils\filedo-cli.ps1')
 
 function Write-GuardHost {
     param([string] $Text)
@@ -114,7 +115,7 @@ function Get-LegacyAuditCount {
     if (-not (Test-Path -LiteralPath $root)) { return 0 }
     $count = 0
     $regex = Get-FlavorTokenRegex
-    foreach ($f in [System.IO.Directory]::EnumerateFiles($root, '*.kt', 'AllDirectories')) {
+    foreach ($f in (Get-FmsFileDoFilePath -Path $root -Filter '*.kt')) {
         foreach ($text in [System.IO.File]::ReadLines($f)) {
             $count += ([regex]::Matches($text, $regex)).Count
         }

@@ -4,15 +4,19 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityCameraOcrTranslateBinding
@@ -28,6 +32,8 @@ import com.sza.fastmediasorter.ui.player.helpers.TranslationLanguageCatalog
 import com.sza.fastmediasorter.ui.player.helpers.TranslationManager
 import com.sza.fastmediasorter.ui.player.helpers.openCalculatorForSelection
 import com.sza.fastmediasorter.ui.player.helpers.openGoogleSearch
+import com.sza.fastmediasorter.ui.player.helpers.withAutoDetectLabel
+import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -56,7 +62,7 @@ class CameraOcrTranslateActivity :
 
     // Crop-step language cluster state (S0354). Interface language drives the localized labels;
     // source/target codes are mirrored from settings via renderCropLanguages for the picker.
-    private var cropInterfaceLang = "en"
+    private var cropInterfaceLang = Locale.getDefault().language.ifBlank { "en" }
     private var cropSourceLang = "auto"
     private var cropTargetLang = "ru"
 
@@ -75,13 +81,38 @@ class CameraOcrTranslateActivity :
         return ActivityCameraOcrTranslateBinding.inflate(layoutInflater)
     }
 
+    // Permanently dark OCR surface (@color/camera_ocr_bg): apply dark system bar style ourselves
+    // so status-bar icons stay light in light theme.
+    override fun shouldEnableEdgeToEdge(): Boolean = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
 
         val translationCallback = object : TranslationManager.TranslationCallback {
             override fun showError(message: String) {
                 runOnUiThread {
-                    Toast.makeText(this@CameraOcrTranslateActivity, message, Toast.LENGTH_LONG).show()
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    // Android 12+ truncates Toast at 2 lines; use multi-line Snackbar so full
+                    // OCR/translation error guidance remains readable.
+                    Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG)
+                        .setTextMaxLines(ERROR_SNACKBAR_MAX_LINES)
+                        .show()
+                }
+            }
+
+            override fun showExtensionsRequiredError(message: String) {
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG)
+                        .setTextMaxLines(ERROR_SNACKBAR_MAX_LINES)
+                        .setAction(R.string.action_open) {
+                            startActivity(SettingsActivity.openExtensionsIntent(this@CameraOcrTranslateActivity))
+                        }
+                        .show()
                 }
             }
 
@@ -170,8 +201,12 @@ class CameraOcrTranslateActivity :
     override fun observeData() {
         collectOnLifecycle(appSettings) { settings ->
             calculatorEnabled = settings.enableCalculator
+            val prevLang = cropInterfaceLang
             cropInterfaceLang = settings.language
             flowManager.setOcrOnlyActive(!settings.enableTranslation || settings.cameraOcrOnly)
+            if (prevLang != cropInterfaceLang && binding.layoutCropState.isVisible) {
+                renderCropLanguages(cropSourceLang, cropTargetLang, binding.btnCropTargetLang.isVisible)
+            }
         }
     }
 
@@ -227,16 +262,17 @@ class CameraOcrTranslateActivity :
         }
     }
 
-    /** Compact crop-cluster label: the language code in upper case (e.g. "🌐 AUTO", "RU"). */
+    /** Localized crop-cluster label (e.g. "Авто", "Русский", "English"). */
     private fun compactLanguageLabel(code: String): CharSequence {
         val displayLocale = Locale.forLanguageTag(cropInterfaceLang)
         val item = TranslationLanguageCatalog.findLanguage(code, displayLocale)
-        return LanguageFlagFormatter.compactLabel(item, code)
+        return LanguageFlagFormatter.localizedCompactLabel(this, item, code)
     }
 
     private fun cropLanguageContentDescription(@androidx.annotation.StringRes titleRes: Int, code: String): String {
         val displayLocale = Locale.forLanguageTag(cropInterfaceLang)
         val item = TranslationLanguageCatalog.findLanguage(code, displayLocale)
+            ?.withAutoDetectLabel(getString(R.string.language_auto_detect))
         val languageName = item?.localizedName ?: code.uppercase(Locale.ROOT)
         return "${getString(titleRes)}: $languageName"
     }
@@ -460,6 +496,8 @@ class CameraOcrTranslateActivity :
     companion object {
         /** S1042: absolute path of an app-owned source image (e.g. staged screenshot) to OCR instead of capturing. */
         const val EXTRA_SOURCE_IMAGE_PATH = "source_image_path"
+
+        private const val ERROR_SNACKBAR_MAX_LINES = 5
 
         // S1214: four language pickers share this Activity's FragmentManager - the crop step and the
         // compact settings dialog apply a pick differently, so each needs its own result key.

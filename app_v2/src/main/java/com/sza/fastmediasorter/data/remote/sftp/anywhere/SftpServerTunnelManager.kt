@@ -811,8 +811,15 @@ class SftpServerTunnelManager internal constructor(
     }
 
     private fun closeAll() {
-        val streams = synchronized(openStreams) { openStreams.toList() }
-        streams.forEach(::close)
+        val streams = synchronized(openStreams) {
+            val snapshot = openStreams.toList()
+            openStreams.clear()
+            snapshot
+        }
+        if (streams.isNotEmpty()) {
+            // Closing TLS sockets writes close_notify; keep it off the caller thread (StrictMode NetworkViolation).
+            appScope.launch(ioDispatcher) { streams.forEach(::close) }
+        }
     }
 
     /** The server's side of the announced broadcast (item DT): sent, answered `broadcast-started`, or failed. */

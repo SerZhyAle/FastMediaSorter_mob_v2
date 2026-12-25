@@ -23,7 +23,7 @@ permalink: /docs/HOW_TO-ur.html
 
 ## نوٹ: فلیور کے لحاظ سے خصوصیات کی دستیابی
 
-کچھ خصوصیات صرف مخصوص فلیورز میں دستیاب ہیں۔ نیچے دیا گیا جدول [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) سے اخذ کیا گیا ہے، جو خود بلڈ سے تیار ہوتا ہے؛ XR / noLegal سطح کو جان بوجھ کر ایک ہی کالم میں رکھا گیا ہے کیونکہ یہ ہیڈسیٹ ہارڈویئر اور سائیڈ لوڈ بلڈ قواعد پر منحصر ہے۔
+کچھ خصوصیات صرف مخصوص فلیورز میں دستیاب ہیں۔ نیچے دیا گیا جدول [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) سے اخذ کیا گیا ہے، جو خود بلڈ سے تیار ہوتا ہے؛ XR / noLegal سطح کو جان بوجھ کر ایک ہی کالم میں رکھا گیا ہے کیونکہ یہ ہیڈسیٹ ہارڈویئر اور سائیڈ لوڈ بلڈ قواعد پر منحصر ہے۔
 
 | خصوصیت | Standard | Lite | Photos | Legacy | XR / noLegal | FOSS |
 |---------|----------|------|--------|--------|--------------|------|
@@ -1212,7 +1212,7 @@ Fast Media Sorter & Organizer کسی بھی Android TV box یا سیٹ ٹاپ ب
 
 **آپ کو کیا درکار ہے:**
 
-- Android 8.0+ (Standard/Lite/Photos) یا Android 6.0+ (Legacy فلیور) چلانے والا Android TV box
+- Android 8.0+ (Standard/Lite/Photos) یا Android 7.0+ (Legacy فلیور) چلانے والا Android TV box
 - D-pad والا TV ریموٹ، یا بلوٹوتھ کی بورڈ
 - اختیاری: میڈیا کے ساتھ گھریلو NAS (SMB)، USB ڈرائیو، یا SD کارڈ
 

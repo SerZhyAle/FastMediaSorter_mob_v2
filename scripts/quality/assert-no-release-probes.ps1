@@ -54,6 +54,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 # The phone release has its own archive mechanism (Step 12c) that deletes probes after the build.
 # Running this gate against app_v2 would block the phone release for probes that Step 12c is
 # designed to handle, so it is a deliberate no-op.
@@ -75,7 +77,7 @@ if (-not (Test-Path -LiteralPath $scanRoot)) {
 }
 
 # A test or debug source set never reaches a release variant; every other set under src/ may.
-$scanRoots = @(Get-ChildItem -LiteralPath $srcRoot -Directory |
+$scanRoots = @(Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory |
     Where-Object { $_.Name -notmatch '^(test|androidTest)' -and $_.Name -notmatch '(?i)debug' })
 
 # S1621: dot-source the shared probe library so the opener, probe-form and call-span helpers are
@@ -95,7 +97,7 @@ $probeRx = Get-TicketIdProbeFormRegex -RepoRoot $repoRoot
 
 $findings = [System.Collections.Generic.List[object]]::new()
 
-$files = $scanRoots | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue } |
+$files = $scanRoots | ForEach-Object { Get-FmsFileDoChildItem -LiteralPath $_.FullName -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue } |
     Where-Object { $_.FullName -notmatch '[\\/](build|\.gradle|\.kotlin)[\\/]' }
 
 foreach ($file in $files) {

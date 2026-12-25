@@ -41,6 +41,8 @@ Exit codes: 0 = every contract held,
 param()
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 
 $failures = New-Object System.Collections.Generic.List[string]
@@ -54,7 +56,7 @@ function Resolve-HarnessRoot {
     if (Test-Path -LiteralPath $cache) {
         # Ordered as versions, not as strings - the plugin version is date-derived, so a string
         # sort would put 2026.1001.1 below 2026.903.1 and pick a stale harness after an update.
-        $versions = @(Get-ChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
+        $versions = @(Get-FmsFileDoChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
             ForEach-Object {
                 $parsed = $null
                 [void][version]::TryParse($_.Name, [ref]$parsed)
@@ -114,7 +116,7 @@ function New-Sandbox {
     $root = Join-Path ([IO.Path]::GetTempPath()) ('s2512-' + [guid]::NewGuid().ToString('N').Substring(0, 10))
     New-Item -ItemType Directory -Path (Join-Path $root 'PLAN') -Force | Out-Null
     New-Item -ItemType Directory -Path (Join-Path $root 'temp') -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Destination (Join-Path $root '.sza-profile.json')
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination (Join-Path $root '.sza-profile.json') -Replace -Permanent
 
     $slug = "${Id}_contract-fixture"
     $specPath = Join-Path $root "PLAN/$slug.md"
@@ -192,7 +194,7 @@ try {
         -Detail "header='$after' exit=$($r.ExitCode)"
     Add-Result -Name 'the repair announces itself' `
         -Ok ($r.Output -match 'header synced') -Detail 'no "header synced" line printed'
-} finally { Remove-Item -Recurse -Force -LiteralPath $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # ── 2. An already-correct header is not re-announced ─────────────────────────────────────────
 $sb = New-Sandbox -Id 'S9102' -JournalStatus 'Tactical' -HeaderStatus 'Tactical'
@@ -202,7 +204,7 @@ try {
     # claim a repair it did not perform.
     Add-Result -Name 'a no-op sync claims no repair' `
         -Ok ($r.Output -notmatch 'header synced') -Detail 'printed "header synced" without writing'
-} finally { Remove-Item -Recurse -Force -LiteralPath $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # ── 3. An existing tactical folder does not break the transition (S2512's refuted hypothesis) ─
 $sb = New-Sandbox -Id 'S9103' -JournalStatus 'Approved' -HeaderStatus 'Approved' -WithTacticalFolder
@@ -213,7 +215,7 @@ try {
     Add-Result -Name 'transition completes with the tactical folder already present' `
         -Ok ($after -eq 'Tactical' -and $journal -eq 'Tactical' -and $r.ExitCode -eq 0) `
         -Detail "header='$after' journal='$journal' exit=$($r.ExitCode)"
-} finally { Remove-Item -Recurse -Force -LiteralPath $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # ── 4. A queue-render failure does not split the journal from the header ─────────────────────
 $sb = New-Sandbox -Id 'S9104' -JournalStatus 'Approved' -HeaderStatus 'Approved'
@@ -231,7 +233,7 @@ try {
         -Ok ($r.ExitCode -eq 0) -Detail "exit=$($r.ExitCode)"
     Add-Result -Name 'the warning names the repair command' `
         -Ok ($r.Output -match '-Reconcile') -Detail 'warning does not name release-queue.ps1 -Reconcile'
-} finally { Remove-Item -Recurse -Force -LiteralPath $sb.Root -ErrorAction SilentlyContinue }
+} finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
 
 # ── Verdict ──────────────────────────────────────────────────────────────────────────────────
 Write-Host ''

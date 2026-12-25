@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.data.cloud
 import android.content.Context
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.cloud.helpers.GoogleDriveHttpClient
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.identity.GoogleScope
 import com.sza.fastmediasorter.domain.identity.GoogleTokenResult
@@ -42,13 +43,14 @@ class GoogleDriveAuthCoordinator(
     private val httpClient: GoogleDriveHttpClient,
     private val identityRepository: GoogleIdentityRepository,
     private val browserAuthManager: GoogleDriveBrowserAuthManager,
+    private val scopePolicy: GoogleDriveScopePolicy,
     // FMSAND-5674: non-null binds this coordinator to one account - a browser credential or the primary
     // account of any other e-mail yields no token instead of being used in its place.
     private val boundAccount: String? = null,
     private val nowMs: () -> Long = System::currentTimeMillis
 ) {
 
-    private val driveScopes: Set<GoogleScope> = setOf(GoogleScope.DRIVE, GoogleScope.DRIVE_READONLY)
+    private val driveScopes: Set<GoogleScope> get() = scopePolicy.driveApiScopes
 
     // S3040: appdata is minted on its own rather than added to driveScopes above - a session that
     // consented before S3040 still mints browsing tokens, and only the transfer queue fails.

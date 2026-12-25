@@ -56,6 +56,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/fixed-input-scope.ps1')
 
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -123,7 +125,7 @@ foreach ($rel in $gitList) { if (Test-BaselineName $rel) { [void]$discovered.Add
 foreach ($dir in 'scripts', 'config') {
     $abs = Join-Path $root $dir
     if (-not (Test-Path -LiteralPath $abs)) { continue }
-    foreach ($f in (Get-ChildItem -LiteralPath $abs -Recurse -File -Filter '*baseline*')) {
+    foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $abs -Recurse -File -Filter '*baseline*')) {
         $rel = [System.IO.Path]::GetRelativePath($root, $f.FullName) -replace '\\', '/'
         if (Test-BaselineName $rel) { [void]$discovered.Add($rel) }
     }

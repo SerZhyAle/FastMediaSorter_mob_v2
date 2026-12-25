@@ -93,6 +93,30 @@ class PlayerMediaFilesLoaderReconcileTest {
         )
     }
 
+    @Test
+    fun `classifyEmptyPlayerReason prefers size filtered over type gated`() {
+        assertEquals(
+            EmptyPlayerReason.SIZE_FILTERED,
+            classifyEmptyPlayerReason(sizeSuppressedCount = 50, typeSuppressedCount = 12),
+        )
+    }
+
+    @Test
+    fun `classifyEmptyPlayerReason returns type gated when only global type gate hides files`() {
+        assertEquals(
+            EmptyPlayerReason.TYPE_GATED,
+            classifyEmptyPlayerReason(sizeSuppressedCount = 0, typeSuppressedCount = 5),
+        )
+    }
+
+    @Test
+    fun `classifyEmptyPlayerReason returns empty when no filter hides files`() {
+        assertEquals(
+            EmptyPlayerReason.EMPTY,
+            classifyEmptyPlayerReason(sizeSuppressedCount = 0, typeSuppressedCount = 0),
+        )
+    }
+
     private fun mediaFile(path: String): MediaFile = MediaFile(
         name = path.substringAfterLast('/'),
         path = path,

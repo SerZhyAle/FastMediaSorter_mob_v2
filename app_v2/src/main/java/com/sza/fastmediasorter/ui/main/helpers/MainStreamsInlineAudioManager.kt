@@ -98,7 +98,8 @@ class MainStreamsInlineAudioManager(
 
     private fun onInlineAudioError(source: StreamSourceEntity, detail: StreamFailureDetail?) {
         val networkUp = hasNetwork()
-        callbacks.onRecordPlayFailure(source.id, networkUp)
+        // A decoder error is this device's, so it leaves no mark.
+        if (detail?.reason?.isChannelFault != false) callbacks.onRecordPlayFailure(source.id, networkUp)
         unavailableDialog?.dismiss()
         unavailableDialog = StreamUnavailableDialog.show(
             activity = activity,

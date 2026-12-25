@@ -24,6 +24,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateSource = Join-Path $repoRoot 'scripts/quality/assert-migration-test-pairing.ps1'
 $registrySource = Join-Path $repoRoot 'scripts/quality/lib/room-databases.ps1'
@@ -73,8 +75,11 @@ function New-Sandbox {
     $qualityDir = Join-Path $sandbox 'scripts/quality'
     $libDir = Join-Path $qualityDir 'lib'
     New-Item -ItemType Directory -Force -Path $qualityDir, $libDir | Out-Null
-    Copy-Item $gateSource (Join-Path $qualityDir 'assert-migration-test-pairing.ps1')
-    Copy-Item $registrySource (Join-Path $libDir 'room-databases.ps1')
+    Copy-FmsFileDoItem -Source $gateSource -Destination (Join-Path $qualityDir 'assert-migration-test-pairing.ps1') -Replace -Permanent
+    # The script under test lists and deletes through this library, so the sandbox needs it beside the copy.
+    New-Item -ItemType Directory -Force -Path (Join-Path $sandbox 'scripts/utils') | Out-Null
+    Copy-FmsFileDoItem -Source (Join-Path $PSScriptRoot '../../utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils/filedo-cli.ps1') -Replace -Permanent
+    Copy-FmsFileDoItem -Source $registrySource -Destination (Join-Path $libDir 'room-databases.ps1') -Replace -Permanent
 
     # The baseline file is written even when a case passes no text: an absent file and an empty one
     # take different branches in the gate, and every case here means "empty" rather than "absent".
@@ -252,7 +257,7 @@ foreach ($case in $cases) {
         Assert-That $case.Name $ok ("exit $($result.ExitCode) (expected $($case.Expect)); output: " + ($result.Text -replace '\s+', ' ').Trim())
     }
     finally {
-        if ($sandbox -and (Test-Path $sandbox)) { Remove-Item $sandbox -Recurse -Force -ErrorAction SilentlyContinue }
+        if ($sandbox -and (Test-Path $sandbox)) { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
     }
 }
 

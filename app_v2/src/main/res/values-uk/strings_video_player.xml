@@ -88,7 +88,7 @@
     <string name="playback_control_no_balance">Моно-звук - каналів для балансу немає</string>
     <string name="playback_control_balance_value">Баланс: %1$s</string>
     <string name="playback_control_balance_description">Баланс %1$d відсотків лівий, %2$d відсотків правий</string>
-    <string name="player_file_grid">Сітка мініатюр</string>
+    <string name="player_file_grid">Сітка файлів</string>
     <string name="player_file_list">Список файлів</string>
     <string name="player_file_jump">Перейти до файлу</string>
     <string name="player_file_number_hint">Номер файлу (1..%1$d)</string>

@@ -67,6 +67,10 @@ class PlayerImageLoadingCallbackImpl(
     override fun onNetworkMediaLoadFailed(candidates: List<Throwable>): Boolean =
         viewModel.onMediaLoadFailed(candidates, viewModel.state.value.currentFile?.name.orEmpty())
 
+    override fun onFolderKnownUnreachable(fileName: String) {
+        viewModel.onFolderKnownUnreachable(fileName)
+    }
+
     override fun getExoPlayer(): ExoPlayer? =
         if (activity._videoPlayerManager != null) activity.videoPlayerManager.getPlayer() else null
 
@@ -96,5 +100,6 @@ class PlayerImageLoadingCallbackImpl(
         // onResourceReady), never per progress tick.
         statsSink.record(StatsEvent.View(ViewKind.IMAGE))
         activity.slideshowResourceAvailabilityManager.onImageLoadSucceeded()
+        activity.playerVrLaunchManager?.onImageContentLoaded()
     }
 }

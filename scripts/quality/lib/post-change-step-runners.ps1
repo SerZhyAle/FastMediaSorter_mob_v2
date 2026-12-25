@@ -9,6 +9,8 @@
 # $LASTEXITCODE in the facade`s own scope, so a child process or a module would break the very
 # behaviour this extraction must leave untouched. $root is supplied by the caller.
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 # S1338: every advisory gate that found something lands here, so the final
 # verdict can report what it could not attribute instead of swallowing it.
 $script:AdvisoryFindings = @()
@@ -63,7 +65,7 @@ function Read-DetektFixVerdict([string]$Path) {
         Write-Host "  [detekt-format] WARN - unreadable fix verdict, the preflight judges: $($_.Exception.Message)" -ForegroundColor Yellow
         return $false
     }
-    finally { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue }
+    finally { Remove-FmsFileDoItem -Path $Path -Permanent -IgnoreErrors }
 }
 
 # What a closure that stopped short can truthfully say about the tree it leaves behind.

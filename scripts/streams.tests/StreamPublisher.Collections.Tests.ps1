@@ -1,3 +1,5 @@
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $modulePath = Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Collections.ps1'
 . $modulePath
 
@@ -161,6 +163,6 @@ Describe 'StreamPublisher.Collections' {
         $set = Get-Collection -Payload $payload -Id 'uk-audio'
         Assert-True ($set.members.Count -eq 1) 'comma-separated language list not matched'
         # Last case by design: the GUID-named scratch bank under %TEMP% goes with it.
-        Remove-Item -Path $work -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $work -Permanent -IgnoreErrors
     }
 }

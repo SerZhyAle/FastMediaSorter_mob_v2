@@ -1,53 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     S0192 Phase 06 - Colour swatch state drawable.
-    S4961 - restructured into a layer-list: a fixed white outline ring at the
-    view edge that no tint ever recolours, plus an inset fill layer carrying
-    the disc/ring selector. The swatch colour is applied to the fill layer
+    S4961 - a layer-list so that the swatch colour is applied to the fill layer
     only (ImageDrawOverlayManager.applySwatchTint); tinting the whole drawable
-    recoloured the ring with the swatch colour, which is how the black swatch
-    disappeared into the toolbar's grey bar.
+    recoloured the white rings, which is how the black swatch disappeared into
+    the toolbar's grey bar.
 
-    Selected = solid disc in the swatch colour, unmistakable visual signal for
-    the current colour. Unselected = 2dp ring in the swatch colour, readable
-    against the toolbar's grey overlay background inside the white outline.
+    Every swatch is a solid disc in its own colour, so white reads as white and
+    black as black. A thin untinted outline keeps the black disc visible on the
+    toolbar. Selection is the outer white ring, separated from the disc by a gap.
 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Fixed contrast outline - kept outside the tinted fill on purpose. -->
+    <!-- Selection ring - kept outside the tinted fill on purpose. -->
     <item>
-        <shape android:shape="oval">
-            <solid android:color="@android:color/transparent" />
-            <stroke
-                android:width="2dp"
-                android:color="#FFFFFFFF" />
-        </shape>
-    </item>
-
-    <!-- Swatch colour ring / disc, tinted per layer from code (S4961). -->
-    <item
-        android:id="@+id/draw_swatch_fill"
-        android:left="4dp"
-        android:top="4dp"
-        android:right="4dp"
-        android:bottom="4dp">
         <selector>
-            <!-- Selected state - solid filled disc -->
             <item android:state_selected="true">
-                <shape android:shape="oval">
-                    <solid android:color="#FFFFFFFF" />
-                </shape>
-            </item>
-            <!-- Default state - colour ring -->
-            <item>
                 <shape android:shape="oval">
                     <solid android:color="@android:color/transparent" />
                     <stroke
-                        android:width="2dp"
+                        android:width="3dp"
                         android:color="#FFFFFFFF" />
                 </shape>
             </item>
+            <item>
+                <shape android:shape="oval">
+                    <solid android:color="@android:color/transparent" />
+                </shape>
+            </item>
         </selector>
+    </item>
+
+    <!-- Swatch colour disc, tinted per layer from code (S4961). -->
+    <item
+        android:id="@+id/draw_swatch_fill"
+        android:left="5dp"
+        android:top="5dp"
+        android:right="5dp"
+        android:bottom="5dp">
+        <shape android:shape="oval">
+            <solid android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+
+    <!-- Contrast outline of the disc. -->
+    <item
+        android:left="5dp"
+        android:top="5dp"
+        android:right="5dp"
+        android:bottom="5dp">
+        <shape android:shape="oval">
+            <solid android:color="@android:color/transparent" />
+            <stroke
+                android:width="1dp"
+                android:color="#B3FFFFFF" />
+        </shape>
     </item>
 
 </layer-list>

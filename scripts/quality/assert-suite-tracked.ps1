@@ -84,6 +84,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ($Help) {
     Get-Help $PSCommandPath
     exit 0
@@ -103,7 +105,7 @@ $script:listPath = $null
 
 function Deny-Verify([string]$Message) {
     if ($script:listPath -and (Test-Path -LiteralPath $script:listPath)) {
-        Remove-Item -LiteralPath $script:listPath -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $script:listPath -Permanent -IgnoreErrors
     }
     Write-Error "assert-suite-tracked: COULD NOT VERIFY - $Message" -ErrorAction Continue
     exit 2
@@ -150,7 +152,7 @@ catch {
     Deny-Verify "the suite list is not readable JSON: $($_.Exception.Message)"
 }
 finally {
-    Remove-Item -LiteralPath $script:listPath -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $script:listPath -Permanent -IgnoreErrors
     $script:listPath = $null
 }
 

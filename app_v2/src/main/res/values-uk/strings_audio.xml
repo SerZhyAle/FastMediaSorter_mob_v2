@@ -33,7 +33,7 @@
     <string name="audio_replaygain_track_label">ReplayGain (трек): %1$.2f дБ</string>
     <string name="audio_sample_rate_label">Частота дискретизації: %1$d Гц</string>
     <string name="audio_size_limit">Обмеження розміру аудіо</string>
-    <string name="audio_size_limits">Обмеження розміру аудіо (КБ)</string>
+    <string name="audio_size_limits">Обмеження розміру аудіо (МБ)</string>
     <string name="audio_size_range">0 КБ - 100 МБ</string>
     <string name="audio_title_label">Назва: %1$s</string>
     <string name="audio_track">Аудіодоріжка</string>

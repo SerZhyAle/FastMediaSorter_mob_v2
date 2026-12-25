@@ -110,6 +110,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $GateName = 'assert-dynamic-audit-coverage'
 $AuditRel = 'dev/dynamic-audit/audit'
 $StateRel = 'temp/S4166/state'
@@ -160,7 +162,7 @@ function Get-LfSha256([string]$Path) {
 }
 
 function Get-RawSha256([string]$Path) {
-    return [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData([System.IO.File]::ReadAllBytes($Path))).ToLowerInvariant()
+    return (Get-FmsFileDoHash -Path $Path -Algorithm SHA256)
 }
 
 function Test-ShaMatch([string]$Expected, [string]$Actual) {
@@ -320,7 +322,7 @@ function Invoke-CoverageValidation {
             } catch { $state = 'unreadable checkpoint' }
             Add-Blocker "restore pending: $(Get-RelPath $pending) is present (state: $state); finish the restore before any verdict"
         }
-        foreach ($f in @(Get-ChildItem -LiteralPath $StateRoot -Recurse -Depth 3 -File -Filter '*.json')) {
+        foreach ($f in @(Get-FmsFileDoChildItem -LiteralPath $StateRoot -Recurse -Depth 3 -File -Filter '*.json')) {
             if ($f.Name -eq 'restore-pending.json') { continue }
             $named = $f.Name -match 'manifest'
             $j = $null
@@ -995,7 +997,7 @@ function Invoke-SelfTestMode {
         @{ Id = 'X01'; Title = 'damaged source: matrix.json not JSON'; Expect = 2; Contains = @('does not parse'); Mutate = {
                 param($r) Write-FixtureText $r (Get-AuditRel 'matrix.json') '{ "schemaVersion": 1, "cells": [ ' } },
         @{ Id = 'X02'; Title = 'absent source: capabilities.json'; Expect = 2; Contains = @('capabilities.json is absent'); Mutate = {
-                param($r) Remove-Item -LiteralPath (Join-Path $r (Get-AuditRel 'capabilities.json')) } },
+                param($r) Remove-FmsFileDoItem -Path (Join-Path $r (Get-AuditRel 'capabilities.json')) -Permanent } },
         @{ Id = 'X03'; Title = 'damaged inventory line'; Expect = 2; Contains = @('inventory unreadable'); Mutate = {
                 param($r) Write-FixtureText $r $ledgerRel (((Get-LedgerLines) + '{"id":"broken.line",' -join "`n") + "`n") } },
         @{ Id = 'X04'; Title = 'unsupported schema version'; Expect = 2; Contains = @('unsupported schema'); Mutate = {
@@ -1042,7 +1044,7 @@ function Invoke-SelfTestMode {
             }
         }
     } finally {
-        Remove-Item -LiteralPath $base -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $base -Permanent -IgnoreErrors
     }
 
     if ($mismatched -gt 0) {

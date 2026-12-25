@@ -19,6 +19,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-gate-placement.ps1')).Path
 $passed = 0
 $failed = 0
@@ -324,7 +326,7 @@ Set-Content -LiteralPath (Join-Path $root 'scripts/post-change.ps1') -Encoding u
 Assert-Case -Name 'gate named in an argv lib and consumed passes per-ticket (S4169)' -Expected 0 `
     -Result (Invoke-Gate -Root $root)
 
-foreach ($f in $fixtures) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }
+Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 
 Write-Host ''
 Write-Host "assert-gate-placement tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

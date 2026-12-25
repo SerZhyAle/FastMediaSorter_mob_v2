@@ -283,6 +283,8 @@ param(
     [int]$BulkCount = 0
 )
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $ErrorActionPreference = 'Stop'
 
@@ -348,7 +350,7 @@ function Get-PointerPath {
 }
 
 function Get-ScenarioIds {
-    return @(Get-ChildItem -LiteralPath $walksDir -Filter '*.md' -File |
+    return @(Get-FmsFileDoChildItem -LiteralPath $walksDir -Filter '*.md' -File |
         Where-Object { $_.BaseName -ne 'README' } | Sort-Object Name | ForEach-Object { $_.BaseName })
 }
 
@@ -390,7 +392,7 @@ function Open-Run {
         $pointer = $null
         if ($DeviceId) { $pointer = Get-PointerPath $DeviceId }
         else {
-            $open = @(Get-ChildItem -LiteralPath $scratch -Filter 'walk_current_*.txt' -File -ErrorAction SilentlyContinue)
+            $open = @(Get-FmsFileDoChildItem -LiteralPath $scratch -Filter 'walk_current_*.txt' -File -ErrorAction SilentlyContinue)
             if ($open.Count -eq 1) { $pointer = $open[0].FullName }
             elseif ($open.Count -gt 1) {
                 $mine = @(Select-SessionRun -Pointers @($open | ForEach-Object { $_.FullName }) -Session $env:CLAUDE_CODE_SESSION_ID)
@@ -526,7 +528,7 @@ function New-WalkSamplePdf {
 function New-WalkSampleEpub {
     param([Parameter(Mandatory)][string]$OutFile)
     Add-Type -AssemblyName System.IO.Compression
-    if (Test-Path -LiteralPath $OutFile) { Remove-Item -LiteralPath $OutFile -Force }
+    if (Test-Path -LiteralPath $OutFile) { Remove-FmsFileDoItem -Path $OutFile -Permanent }
     $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
     $entries = [ordered]@{
         'mimetype'              = @{ Text = 'application/epub+zip'; Level = [System.IO.Compression.CompressionLevel]::NoCompression }
@@ -556,7 +558,7 @@ function New-WalkSampleEpub {
 function New-FixtureCorpus {
     param([bool]$WithVideo)
     $src = Join-Path $fixtureDir 'src'
-    if (Test-Path -LiteralPath $fixtureDir) { Remove-Item -LiteralPath $fixtureDir -Recurse -Force }
+    if (Test-Path -LiteralPath $fixtureDir) { Remove-FmsFileDoItem -Path $fixtureDir -Permanent }
     New-Item -ItemType Directory -Path $src -Force | Out-Null
     foreach ($i in 1..4) {
         New-WalkImage -OutFile (Join-Path $src ("walk_a0$i.jpg")) -Width 640 -Height 480 -Label "A0$i" -Sub "walk_a0$i.jpg  landscape 640x480" -Hue $i -Format jpg
@@ -574,8 +576,8 @@ function New-FixtureCorpus {
         elseif (New-WalkClip -OutFile (Join-Path $src 'walk_clip.mp4') -Ffmpeg $ffmpeg) { $videoNote = 'clip written' }
         else { $videoNote = 'no clip (ffmpeg failed)' }
     }
-    $manifest = @(Get-ChildItem -LiteralPath $src -File | Sort-Object Name | ForEach-Object {
-            [ordered]@{ name = $_.Name; bytes = $_.Length; md5 = (Get-FileHash -LiteralPath $_.FullName -Algorithm MD5).Hash.ToLowerInvariant() }
+    $manifest = @(Get-FmsFileDoChildItem -LiteralPath $src -File | Sort-Object Name | ForEach-Object {
+            [ordered]@{ name = $_.Name; bytes = $_.Length; md5 = (Get-FmsFileDoHash -Path $_.FullName -Algorithm MD5) }
         })
     $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $fixtureDir 'fixture.json') -Encoding UTF8
     return $videoNote
@@ -1071,7 +1073,7 @@ switch ($Verb) {
                 $runFixture += [pscustomobject]@{
                     name  = $docFile.Name
                     bytes = $docFile.Length
-                    md5   = (Get-FileHash -LiteralPath $docFile.FullName -Algorithm MD5).Hash.ToLowerInvariant()
+                    md5   = (Get-FmsFileDoHash -Path $docFile.FullName -Algorithm MD5)
                 }
             }
             $extraNotes += "docs: walk_sample.pdf, walk_sample.epub staged under $Root/src"
@@ -1254,7 +1256,7 @@ switch ($Verb) {
             $timed = Invoke-AdbJson @('shot', '-OutDir', $runInfo.Dir)
             $leaf = "$base.t$($at.ToString([cultureinfo]::InvariantCulture))s.png"
             if ($timed -and $timed.data.file -and (Test-Path -LiteralPath $timed.data.file)) {
-                Move-Item -LiteralPath $timed.data.file -Destination (Join-Path $runInfo.Dir $leaf) -Force
+                Move-FmsFileDoItem -Source $timed.data.file -Destination (Join-Path $runInfo.Dir $leaf) -Replace -Permanent -NoUndo
                 $timedNotes += "timed-frame: $leaf at +$takenAt s"
             }
             else { $timedNotes += "timed-frame: the screenshot at +$takenAt s failed" }
@@ -1263,7 +1265,7 @@ switch ($Verb) {
         if ($NoIdle) { $uidumpArgs += '-NoIdle' }
         $dump = Invoke-AdbJson $uidumpArgs
         if ($dump -and $dump.data.file -and (Test-Path -LiteralPath $dump.data.file)) {
-            Move-Item -LiteralPath $dump.data.file -Destination $treeOut -Force
+            Move-FmsFileDoItem -Source $dump.data.file -Destination $treeOut -Replace -Permanent -NoUndo
             $window = [string]$dump.data.window
         }
         if (-not $run.PSObject.Properties['lastWindow']) {
@@ -1277,17 +1279,17 @@ switch ($Verb) {
         elseif ($shot -and $shot.data.file -and (Test-Path -LiteralPath $shot.data.file)) {
             # A dialog opening or closing keeps the window name, so nothing here can tell whether the
             # early frame still matches the tree: keep it and photograph again.
-            Move-Item -LiteralPath $shot.data.file -Destination (Join-Path $runInfo.Dir "$base.quick.png") -Force
+            Move-FmsFileDoItem -Source $shot.data.file -Destination (Join-Path $runInfo.Dir "$base.quick.png") -Replace -Permanent -NoUndo
             $quickNote = "quick: $base.quick.png was taken before the tree read; $base.png after it, and the digest describes the latter"
             if ($shotWindow -and $window -and $shotWindow -ne $window) { $quickNote += " (window changed '$shotWindow' -> '$window')" }
         }
         $shot = Invoke-AdbJson @('shot', '-OutDir', $runInfo.Dir)
         $secure = $false
         if ($shot -and $shot.data.file -and (Test-Path -LiteralPath $shot.data.file)) {
-            Move-Item -LiteralPath $shot.data.file -Destination $frame -Force
+            Move-FmsFileDoItem -Source $shot.data.file -Destination $frame -Replace -Permanent -NoUndo
             $secure = [bool]$shot.data.secureWindow
             if (-not (Test-Path -LiteralPath $treeOut) -and $shot.data.treeFile -and (Test-Path -LiteralPath $shot.data.treeFile)) {
-                Move-Item -LiteralPath $shot.data.treeFile -Destination $treeOut -Force
+                Move-FmsFileDoItem -Source $shot.data.treeFile -Destination $treeOut -Replace -Permanent -NoUndo
             }
             if ([string]$shot.data.window) { $window = [string]$shot.data.window }
         }
@@ -1480,7 +1482,7 @@ switch ($Verb) {
         $reportFile = Join-Path $runInfo.Dir 'report.md'
         ($report -join "`n") | Set-Content -LiteralPath $reportFile -Encoding UTF8
         if ($CleanDevice) { $null = Invoke-DeviceShell "rm -rf '$($run.root)'" }
-        Remove-Item -LiteralPath (Get-PointerPath ([string]$run.device)) -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path (Get-PointerPath ([string]$run.device)) -Permanent -IgnoreErrors
         Write-Host ("WALK END {0} frame(s), {1} flagged, {2} new crash file(s), state {3}" -f $steps.Count, $flagged.Count, $newCrash.Count, $(if ($stateExit -eq 0) { 'clean' } else { "exit $stateExit" })) -ForegroundColor Green
         Write-Output "report: $reportFile"
         if ($stateExit -ne 0) { exit 7 }

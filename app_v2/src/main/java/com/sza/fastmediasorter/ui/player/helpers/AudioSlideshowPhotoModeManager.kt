@@ -381,19 +381,16 @@ class AudioSlideshowPhotoModeManager(
     fun updateCurrentSongLabel() {
         if (!isActive) return
 
-        val metadata = safeViews.audioMetadata.text?.toString()
-        val songText = if (!metadata.isNullOrBlank()) {
-            "♪ $metadata"
-        } else {
-            val currentFile = viewModel.state.value.currentFile
-            if (currentFile != null) {
-                "♪ ${currentFile.name.substringBeforeLast('.')}"
-            } else ""
-        }
+        val rawSong = safeViews.audioMetadata.text?.toString()?.takeIf { it.isNotBlank() }
+            ?: viewModel.state.value.currentFile?.name?.substringBeforeLast('.')
+        val songText = BackgroundMusicTrackFormatter.formatTrackLabel(rawSong)
 
         if (songText.isNotBlank()) {
             safeViews.tvBackgroundMusicTrack.text = songText
             safeViews.tvBackgroundMusicTrack.isVisible = true
+            (activity as? com.sza.fastmediasorter.ui.player.PlayerActivity)
+                ?.slideshowControlsOverlayManager
+                ?.syncBackgroundMusicTrackPosition()
         } else {
             safeViews.tvBackgroundMusicTrack.isVisible = false
         }

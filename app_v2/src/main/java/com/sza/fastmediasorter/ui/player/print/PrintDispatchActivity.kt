@@ -42,7 +42,7 @@ class PrintDispatchActivity : AppCompatActivity() {
     private var request: PrintRequest? = null
     private var dispatchStarted = false
     private var awaitingExternalReturn = false
-    private var returnedFromExternalUi = false
+    private var coveredByExternalUi = false
     private var textJobDispatched = false
     private var textWebView: WebView? = null
 
@@ -57,16 +57,12 @@ class PrintDispatchActivity : AppCompatActivity() {
         }
         dispatchStarted = savedInstanceState?.getBoolean(STATE_DISPATCH_STARTED) ?: false
         awaitingExternalReturn = savedInstanceState?.getBoolean(STATE_AWAITING_RETURN) ?: false
-        returnedFromExternalUi = savedInstanceState?.getBoolean(STATE_RETURNED_FROM_EXTERNAL_UI) ?: false
+        coveredByExternalUi = savedInstanceState?.getBoolean(STATE_COVERED_BY_EXTERNAL_UI) ?: false
         textJobDispatched = savedInstanceState?.getBoolean(STATE_TEXT_JOB_DISPATCHED) ?: false
     }
 
     override fun onPostResume() {
         super.onPostResume()
-        if (returnedFromExternalUi) {
-            finish()
-            return
-        }
         if (!dispatchStarted) {
             dispatchStarted = true
             when (request?.mode) {
@@ -79,11 +75,21 @@ class PrintDispatchActivity : AppCompatActivity() {
         }
     }
 
-    override fun onStop() {
+    // The print dialog is translucent: it only pauses this Activity, onStop() never arrives.
+    override fun onPause() {
         if (awaitingExternalReturn) {
-            returnedFromExternalUi = true
+            coveredByExternalUi = true
         }
-        super.onStop()
+        super.onPause()
+    }
+
+    // Focus, not resume, marks the return: relaunching a covered Activity runs resume-then-pause,
+    // and finishing there would cancel the job while the dialog is still open.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && coveredByExternalUi) {
+            finish()
+        }
     }
 
     override fun onDestroy() {
@@ -99,7 +105,7 @@ class PrintDispatchActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_DISPATCH_STARTED, dispatchStarted)
         outState.putBoolean(STATE_AWAITING_RETURN, awaitingExternalReturn)
-        outState.putBoolean(STATE_RETURNED_FROM_EXTERNAL_UI, returnedFromExternalUi)
+        outState.putBoolean(STATE_COVERED_BY_EXTERNAL_UI, coveredByExternalUi)
         outState.putBoolean(STATE_TEXT_JOB_DISPATCHED, textJobDispatched)
     }
 
@@ -397,7 +403,7 @@ class PrintDispatchActivity : AppCompatActivity() {
 
         private const val STATE_DISPATCH_STARTED = "state_dispatch_started"
         private const val STATE_AWAITING_RETURN = "state_awaiting_return"
-        private const val STATE_RETURNED_FROM_EXTERNAL_UI = "state_returned_from_external_ui"
+        private const val STATE_COVERED_BY_EXTERNAL_UI = "state_covered_by_external_ui"
         private const val STATE_TEXT_JOB_DISPATCHED = "state_text_job_dispatched"
 
         fun startPdf(

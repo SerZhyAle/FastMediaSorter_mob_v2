@@ -69,6 +69,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
@@ -176,7 +178,7 @@ $specFiles = if ($Path) {
         Write-Host "assert-acceptance-preconditions: COULD NOT VERIFY (cannot read the spec corpus at '$planRoot')"
         exit 2
     }
-    @(Get-ChildItem -LiteralPath $planRoot -Filter 'S*.md' -File)
+    @(Get-FmsFileDoChildItem -LiteralPath $planRoot -Filter 'S*.md' -File)
 }
 
 $violations = @()

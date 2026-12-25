@@ -185,7 +185,7 @@ while ($true) {
     Write-Host "Rebuilding from scratch once (S3510)." -ForegroundColor Yellow
     # Dropped first so that a full rebuild which fails still leaves the next run no snapshot to
     # trust, and that run rebuilds from scratch too.
-    Remove-FileDoItem -Path $statePath -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $statePath -Permanent -IgnoreErrors
     $sourceSnapshot = Get-DeviceBuildSourceSnapshot -ProjectRoot $projectRoot.Path -Previous $sourceSnapshot
     $fullRebuild = $true
 }
@@ -208,7 +208,7 @@ if (-not $hiltCrashSurvived) {
         New-Item -ItemType Directory -Path $downloadsDir | Out-Null
     }
     $destName = "FastMediaSorter_standard_debug.apk"
-    Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+    Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
     Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
     # Log build to journal

@@ -99,6 +99,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = if ($RepoRoot) { (Resolve-Path -LiteralPath $RepoRoot).Path } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 . (Join-Path $PSScriptRoot 'lib/changed-files-delta.ps1')
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -423,8 +425,8 @@ function ConvertTo-RepoRelativePath {
 
 # Every layout directory of every source set, globbed rather than enumerated so a new qualifier
 # is covered the day it appears.
-foreach ($dir in (Get-ChildItem -LiteralPath $srcRoot -Recurse -Directory -Filter 'layout*' -ErrorAction SilentlyContinue | Sort-Object FullName)) {
-    foreach ($file in (Get-ChildItem -LiteralPath $dir.FullName -File -Filter '*.xml' -ErrorAction SilentlyContinue)) {
+foreach ($dir in (Get-FmsFileDoChildItem -LiteralPath $srcRoot -Recurse -Directory -Filter 'layout*' -ErrorAction SilentlyContinue | Sort-Object FullName)) {
+    foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $dir.FullName -File -Filter '*.xml' -ErrorAction SilentlyContinue)) {
         $text = Get-Content -LiteralPath $file.FullName -Raw
         if ($null -eq $text) { continue }
         foreach ($finding in @(Get-LayoutA11yFindings -Text $text -FileName $file.Name)) {
@@ -434,7 +436,7 @@ foreach ($dir in (Get-ChildItem -LiteralPath $srcRoot -Recurse -Directory -Filte
     }
 }
 
-foreach ($file in (Get-ChildItem -LiteralPath $srcRoot -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue)) {
+foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $srcRoot -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue)) {
     $rel = ConvertTo-RepoRelativePath $file.FullName
     if ($rel -notmatch '/ui/') { continue }
     $text = Get-Content -LiteralPath $file.FullName -Raw

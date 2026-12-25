@@ -142,7 +142,7 @@ if ($Launch) {
         "standard" { "com.sza.fastmediasorter" }
         "lite" { "com.sza.fastmediasorter.lite" }
         "photos" { "com.sza.fastmediasorter.photos" }
-        "legacy" { "com.sza.fastmediasorter.legacy" }
+        "legacy" { "com.sza.fastmediasorter" }
         default { "com.sza.fastmediasorter" }
     }
     

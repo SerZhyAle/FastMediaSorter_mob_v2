@@ -28,6 +28,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeConnectionStringResult
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.ui.addresource.AddResourceActivity
+import com.sza.fastmediasorter.ui.common.dialog.keepActionRowWhole
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.companionimport.qr.QrCodeEncoder
 import com.sza.fastmediasorter.ui.exchange.ExchangeDevicesState
@@ -142,6 +143,7 @@ class MyDevicesDialogManager(
             .create()
             .apply { window?.setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL) }
             .showBoundTo(activity) ?: return
+        dialog.keepActionRowWhole()
         DialogHelpEntryManager.attach(dialog, "dialog_exchange_sign_in")
         bindOutsideTouchGuard(
             dialog,
@@ -533,7 +535,10 @@ class MyDevicesDialogManager(
         }
         val binding = DialogExchangeShareServerBinding.inflate(LayoutInflater.from(activity))
         binding.textExchangeShareString.text = text
-        MaterialAlertDialogBuilder(activity)
+        MaterialAlertDialogBuilder(
+            activity,
+            R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_NeutralAction,
+        )
             .setTitle(R.string.exchange_devices_menu_share)
             .setView(binding.root)
             .setPositiveButton(R.string.exchange_devices_share_send) { _, _ -> send(text) }

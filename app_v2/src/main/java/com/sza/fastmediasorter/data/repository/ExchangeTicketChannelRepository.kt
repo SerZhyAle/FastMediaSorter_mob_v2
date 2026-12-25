@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -53,16 +55,20 @@ class ExchangeTicketChannelRepository @Inject constructor(
 ) : TicketChannelRemote {
 
     private val statusRefresh = MutableStateFlow(0L)
+    private val inspectMutex = Mutex()
+    private var cachedEntry: DeviceExchangeAccountEntry? = null
+    private var cachedGeneration: Long = -1L
+    private var cachedStatus: TicketDirectChannelStatus? = null
 
     override val status: Flow<TicketDirectChannelStatus> = combine(
         accounts.ticketEntry().distinctUntilChanged(),
         statusRefresh,
-    ) { entry, _ -> entry }
-        .flatMapLatest { entry ->
+    ) { entry, generation -> entry to generation }
+        .flatMapLatest { (entry, generation) ->
             if (entry == null) {
                 flowOf<TicketDirectChannelStatus>(TicketDirectChannelStatus.NotConfigured)
             } else {
-                flow { emit(inspectChannel(entry)) }
+                flow { emit(inspectChannel(entry, generation)) }
             }
         }.distinctUntilChanged()
 
@@ -136,9 +142,16 @@ class ExchangeTicketChannelRepository @Inject constructor(
         }
     }
 
-    private suspend fun inspectChannel(entry: DeviceExchangeAccountEntry): TicketDirectChannelStatus =
-        withContext(ioDispatcher) {
-            runCatching {
+    private suspend fun inspectChannel(
+        entry: DeviceExchangeAccountEntry,
+        generation: Long,
+    ): TicketDirectChannelStatus = withContext(ioDispatcher) {
+        inspectMutex.withLock {
+            val cached = cachedStatus
+            if (cached != null && cachedEntry == entry && cachedGeneration == generation) {
+                return@withLock cached
+            }
+            val inspected = runCatching {
                 val directory = accounts.directory(entry)
                 val sealing = e2e.sealing(entry, directory.devices)
                 if (sealing.self == null) {
@@ -170,7 +183,16 @@ class ExchangeTicketChannelRepository @Inject constructor(
                 Timber.w(error, "Could not verify ticket-inbox receiver availability")
                 TicketDirectChannelStatus.Unreachable
             }
+            if (inspected !is TicketDirectChannelStatus.Unreachable) {
+                cachedEntry = entry
+                cachedGeneration = generation
+                cachedStatus = inspected
+            } else if (cachedEntry == entry && cachedGeneration == generation) {
+                cachedStatus = null
+            }
+            inspected
         }
+    }
 
     private fun mapPutResult(result: ExchangeTicketPutResult): TicketChannelPutOutcome = when (result) {
         is ExchangeTicketPutResult.Stored -> TicketChannelPutOutcome.Stored(result.storedAt)

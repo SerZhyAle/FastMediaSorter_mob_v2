@@ -29,6 +29,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 function Stop-RlLog([string]$Message) {
     Write-Warning "release ledger: $Message The build stands; the ledger row is not written."
@@ -62,7 +63,7 @@ $rlCache = if ($rlHome) { Join-Path $rlHome '.claude/plugins/cache/sza-unified-r
 if ($rlCache -and (Test-Path -LiteralPath $rlCache -PathType Container)) {
     # Ordered as VERSIONS, not as strings - a string sort puts 2026.1001.1 below 2026.903.1
     # (the same ordering bug the forwarders fixed in S3075's predecessor).
-    $rlVersions = @(Get-ChildItem -LiteralPath $rlCache -Directory -ErrorAction SilentlyContinue |
+    $rlVersions = @(Get-FmsFileDoChildItem -LiteralPath $rlCache -Directory -ErrorAction SilentlyContinue |
         ForEach-Object {
             $rlParsed = $null
             [void][version]::TryParse($_.Name, [ref]$rlParsed)

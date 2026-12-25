@@ -21,7 +21,9 @@ import timber.log.Timber
 class IpAddressEditText @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-    defStyleAttr: Int = android.R.attr.editTextStyle
+    // The AppCompat attribute is the one TextInputLayout's theme overlay restyles; the platform one
+    // bypasses it and leaves this field shorter than its neighbours.
+    defStyleAttr: Int = androidx.appcompat.R.attr.editTextStyle
 ) : TextInputEditText(context, attrs, defStyleAttr) {
 
     private var validationEnabled = true

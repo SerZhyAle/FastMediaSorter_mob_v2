@@ -174,4 +174,54 @@ class DestinationButtonsManagerTest {
         assertTrue("768dp + 10 buttons: should use adaptive single row", usesAdaptive)
         assertEquals("768dp maxPerRow = 11", 11, maxPerRow)
     }
+
+    // --- Single/few destination capping and side-by-side layout ---
+
+    @Test
+    fun `computeCappedButtonWidthDp - caps wide buttons and leaves narrow buttons weighted`() {
+        assertEquals(200f, DestinationButtonsManager.computeCappedButtonWidthDp(450f))
+        assertEquals(null, DestinationButtonsManager.computeCappedButtonWidthDp(200f))
+        assertEquals(null, DestinationButtonsManager.computeCappedButtonWidthDp(120f))
+    }
+
+    @Test
+    fun `resolveButtonHeightDp - uses compact height in landscape and narrow screens`() {
+        assertEquals(44f, DestinationButtonsManager.resolveButtonHeightDp(800f, isLandscape = true), 0.01f)
+        assertEquals(44f, DestinationButtonsManager.resolveButtonHeightDp(360f, isLandscape = false), 0.01f)
+        assertEquals(48f, DestinationButtonsManager.resolveButtonHeightDp(600f, isLandscape = false), 0.01f)
+    }
+
+    @Test
+    fun `shouldPlacePanelsSideBySide - shares one row for single destination on wide screen`() {
+        assertTrue(
+            DestinationButtonsManager.shouldPlacePanelsSideBySide(
+                copyVisible = true,
+                moveVisible = true,
+                copyCollapsed = false,
+                moveCollapsed = false,
+                destinationCount = 1,
+                availableWidthDp = 800f
+            )
+        )
+        assertTrue(
+            !DestinationButtonsManager.shouldPlacePanelsSideBySide(
+                copyVisible = true,
+                moveVisible = true,
+                copyCollapsed = false,
+                moveCollapsed = false,
+                destinationCount = 1,
+                availableWidthDp = 360f
+            )
+        )
+        assertTrue(
+            !DestinationButtonsManager.shouldPlacePanelsSideBySide(
+                copyVisible = true,
+                moveVisible = true,
+                copyCollapsed = false,
+                moveCollapsed = false,
+                destinationCount = 2,
+                availableWidthDp = 800f
+            )
+        )
+    }
 }

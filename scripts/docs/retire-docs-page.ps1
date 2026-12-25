@@ -128,9 +128,9 @@ if ($WhatIfPreference) { exit 0 }
 $registryText = if (Test-Path -LiteralPath $registryPath) { [IO.File]::ReadAllText($registryPath) } else { $null }
 foreach ($copy in $copies) {
     $source = $outputs[$copy].Source
-    Remove-FileDoItem -Path (Join-Path $RepoRoot $source) -Permanent
+    Remove-FmsFileDoItem -Path (Join-Path $RepoRoot $source) -Permanent
     $html = Join-Path $RepoRoot $copy
-    if (Test-Path -LiteralPath $html) { Remove-FileDoItem -Path $html -Permanent }
+    if (Test-Path -LiteralPath $html) { Remove-FmsFileDoItem -Path $html -Permanent }
     if ($null -ne $registryText) {
         # A path is a list element: first with its trailing comma, then as the last element, then alone.
         $quoted = '"' + $source + '"'

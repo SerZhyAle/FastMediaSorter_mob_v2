@@ -162,7 +162,11 @@ class CameraSettingsDialogFragment : DialogFragment() {
 
     private fun bindCanonicalDropdowns() {
         val timerLabels = TIMER_OPTIONS.map { seconds ->
-            if (seconds == 0) "0 s" else "$seconds s"
+            if (seconds == 0) {
+                getString(R.string.sleep_timer_off)
+            } else {
+                getString(R.string.slideshow_interval_seconds_value, seconds)
+            }
         }
         bindDropdown(
             row = binding.rowCameraTimer,

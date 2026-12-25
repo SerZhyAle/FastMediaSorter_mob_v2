@@ -85,6 +85,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 . (Join-Path $PSScriptRoot 'lib/find-adb.ps1')
 
@@ -118,7 +120,7 @@ New-Item -ItemType Directory -Path $evidence -Force | Out-Null
 $sdk = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, "$env:LOCALAPPDATA\Android\Sdk") |
     Where-Object { $_ -and (Test-Path (Join-Path $_ 'build-tools')) } | Select-Object -First 1
 if (-not $sdk) { Stop-Sweep 'Android SDK build-tools not found.' }
-$aapt2 = Get-ChildItem (Join-Path $sdk 'build-tools') -Directory | Sort-Object Name -Descending |
+$aapt2 = Get-FmsFileDoChildItem (Join-Path $sdk 'build-tools') -Directory | Sort-Object Name -Descending |
     ForEach-Object { Join-Path $_.FullName 'aapt2.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $aapt2) { Stop-Sweep 'aapt2 not found.' }
 
@@ -126,7 +128,7 @@ $localApk = Join-Path $OutDir 'installed-base.apk'
 & $adb -s $Serial pull $apkOnDevice $localApk *> $null
 if (-not (Test-Path $localApk)) { Stop-Sweep "could not pull $apkOnDevice." }
 $tree = & $aapt2 dump xmltree --file AndroidManifest.xml $localApk
-Remove-Item $localApk -Force
+Remove-FmsFileDoItem -Path $localApk -Permanent
 
 $components = [Collections.Generic.List[object]]::new()
 $current = $null
@@ -188,7 +190,7 @@ $helperRemote = '/data/local/tmp/intentfuzz-helper.jar'
 function Install-Helper {
     $javac = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin/javac.exe' } else { (Get-Command javac -ErrorAction SilentlyContinue).Source }
     $d8 = Join-Path (Split-Path -Parent $aapt2) 'd8.bat'
-    $androidJar = Get-ChildItem (Join-Path $sdk 'platforms') -Directory | Sort-Object Name -Descending |
+    $androidJar = Get-FmsFileDoChildItem (Join-Path $sdk 'platforms') -Directory | Sort-Object Name -Descending |
         ForEach-Object { Join-Path $_.FullName 'android.jar' } | Where-Object { Test-Path $_ } | Select-Object -First 1
     if (-not $javac -or -not (Test-Path $javac) -or -not (Test-Path $d8) -or -not $androidJar) { return $false }
     $work = Join-Path $OutDir 'helper'
@@ -314,7 +316,7 @@ $onePixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
 [IO.File]::WriteAllText((Join-Path $fixtures 'note.txt'), 'intent fuzz note')
 [IO.File]::WriteAllText((Join-Path $fixtures 'blob.xyz'), 'unknown type')
 Invoke-Device "mkdir -p $fixtureDir" | Out-Null
-foreach ($file in Get-ChildItem $fixtures -File) { & $adb -s $Serial push $file.FullName "$fixtureDir/$($file.Name)" *> $null }
+foreach ($file in Get-FmsFileDoChildItem $fixtures -File) { & $adb -s $Serial push $file.FullName "$fixtureDir/$($file.Name)" *> $null }
 Invoke-Device "appops set $Package MANAGE_EXTERNAL_STORAGE allow" | Out-Null
 foreach ($permission in 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO', 'READ_MEDIA_AUDIO', 'POST_NOTIFICATIONS', 'READ_EXTERNAL_STORAGE') {
     Invoke-Device "pm grant $Package android.permission.$permission" | Out-Null

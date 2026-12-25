@@ -14,7 +14,7 @@ Enter-BuildLockOrExit -Reason "build-legacy-debug.ps1" -Domain Build.Phone
 try {
 
 Write-Host "Building Legacy Debug APK (auto-versioned)..." -ForegroundColor Cyan
-Write-Host "Features: Full (Android 6.0+ compatibility)" -ForegroundColor Yellow
+Write-Host "Features: Full (Android 7.0+ compatibility)" -ForegroundColor Yellow
 
 # S1873: one formula for the whole repository, and it travels as a build property - a build
 # never writes build.gradle.kts, so the working tree stays clean and nothing has to revert it.
@@ -57,7 +57,7 @@ if (-not $apkPath -or -not (Test-Path -Path $apkPath)) {
 
 Write-Host "APK location: $apkPath" -ForegroundColor Cyan
 Write-Host "Package name: com.sza.fastmediasorter.legacy.debug" -ForegroundColor Cyan
-Write-Host "Min Android: API 23 (Android 6.0)" -ForegroundColor Yellow
+Write-Host "Min Android: API 24 (Android 7.0)" -ForegroundColor Yellow
 
 # Copy to DOWNLOADS folder
 $downloadsDir = "$projectRoot\DOWNLOADS"
@@ -65,7 +65,7 @@ if (!(Test-Path -Path $downloadsDir)) {
     New-Item -ItemType Directory -Path $downloadsDir | Out-Null
 }
 $destName = "FastMediaSorter_legacy_debug.apk"
-Copy-FileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
+Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
 Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 
 # Log build to journal

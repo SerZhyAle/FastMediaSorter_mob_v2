@@ -70,6 +70,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 }
@@ -245,7 +247,7 @@ try {
             if ($source.Local) { $localRecordCount++ } else { $recordCount++ }
             foreach ($registered in @($record.paths)) {
                 $pattern = Join-Path $RepoRoot ("$registered" -replace '/', [IO.Path]::DirectorySeparatorChar)
-                $matchedFiles = @(Get-ChildItem -Path $pattern -File -ErrorAction SilentlyContinue)
+                $matchedFiles = @(Get-FmsFileDoChildItem -Path $pattern -File -ErrorAction SilentlyContinue)
                 foreach ($file in $matchedFiles) {
                     [void]$covered.Add((Get-RelativeDirectory -FullPath $file.FullName))
                     [void]$namedFiles.Add((Get-RelativePath -FullPath $file.FullName))
@@ -291,13 +293,13 @@ if (Test-Path -LiteralPath $baselinePath) {
 # --- walk: every directory that holds a document ------------------------------------------------
 $documentDirectories = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $fileLevelFiles = [System.Collections.Generic.List[string]]::new()
-foreach ($file in @(Get-ChildItem -LiteralPath $RepoRoot -File -ErrorAction SilentlyContinue)) {
+foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $RepoRoot -File -ErrorAction SilentlyContinue)) {
     if ($documentExtensions -contains $file.Extension.ToLowerInvariant()) { [void]$documentDirectories.Add('.') }
 }
 foreach ($root in $documentRoots) {
     $rootFull = Join-Path $RepoRoot $root
     if (-not (Test-Path -LiteralPath $rootFull -PathType Container)) { continue }
-    foreach ($file in @(Get-ChildItem -LiteralPath $rootFull -Recurse -File -ErrorAction SilentlyContinue)) {
+    foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $rootFull -Recurse -File -ErrorAction SilentlyContinue)) {
         if ($documentExtensions -notcontains $file.Extension.ToLowerInvariant()) { continue }
         $directory = Get-RelativeDirectory -FullPath $file.FullName
         if (Test-ExcludedPath -RelativeDirectory $directory) { continue }

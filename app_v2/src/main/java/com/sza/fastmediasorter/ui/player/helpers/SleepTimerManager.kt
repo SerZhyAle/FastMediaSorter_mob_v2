@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.player.helpers
 
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
+import android.content.Context
 import android.os.CountDownTimer
 import android.view.View
 import android.view.animation.LinearInterpolator
@@ -220,12 +221,8 @@ class SleepTimerManager(
     }
 
     private fun updateBadgeText() {
-        val minutes = remainingMinutes
-        sleepTimerBadge?.text = if (minutes >= 60) {
-            "${minutes / 60}h ${minutes % 60}m"
-        } else {
-            "${minutes}m"
-        }
+        val badge = sleepTimerBadge ?: return
+        badge.text = formatDuration(badge.context, remainingMinutes)
     }
 
     /**
@@ -248,5 +245,21 @@ class SleepTimerManager(
 
         /** Available sleep timer durations (minutes) */
         val SLEEP_TIMER_OPTIONS = intArrayOf(15, 30, 45, 60, 90, 120)
+
+        private const val MINUTES_PER_HOUR = 60
+
+        /**
+         * The single wording for a timer duration, so the badge counts down in the same units as the
+         * dialog row the user picked. A whole hour drops the minutes part.
+         */
+        fun formatDuration(context: Context, totalMinutes: Int): String {
+            val hours = totalMinutes / MINUTES_PER_HOUR
+            val minutes = totalMinutes % MINUTES_PER_HOUR
+            return when {
+                hours == 0 -> context.getString(R.string.sleep_timer_minutes, minutes)
+                minutes == 0 -> context.getString(R.string.sleep_timer_hours_only, hours)
+                else -> context.getString(R.string.sleep_timer_hours, hours, minutes)
+            }
+        }
     }
 }

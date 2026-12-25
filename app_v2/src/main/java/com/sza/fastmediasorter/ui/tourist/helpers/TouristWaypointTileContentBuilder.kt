@@ -26,7 +26,14 @@ class TouristWaypointTileContentBuilder(
         val reading = state.waypoint.reading
         return when {
             active == null -> tile(TileValue(NO_VALUE, ""), context.getString(R.string.tourist_waypoint_empty))
-            reading == null -> tile(TileValue(NO_VALUE, ""), context.getString(R.string.tourist_waypoint_waiting_fix))
+            reading == null -> {
+                val waitingRes = if (!state.hasLocationPermission || !state.isLocationEnabled) {
+                    locationStatusRes(state)
+                } else {
+                    R.string.tourist_waypoint_waiting_fix
+                }
+                tile(TileValue(NO_VALUE, ""), context.getString(waitingRes))
+            }
             else -> tile(
                 formatter.tripDistance(reading.distanceMeters),
                 detail(active.label, reading),

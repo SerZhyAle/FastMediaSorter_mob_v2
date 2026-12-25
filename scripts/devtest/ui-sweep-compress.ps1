@@ -71,6 +71,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -103,7 +105,7 @@ if (-not (Test-Path -LiteralPath $corpusPath -PathType Container)) {
     Stop-Compress 2 "no corpus at $CorpusDir"
 }
 
-$frames = @(Get-ChildItem -LiteralPath $corpusPath -Filter '*.png' -File -ErrorAction SilentlyContinue |
+$frames = @(Get-FmsFileDoChildItem -LiteralPath $corpusPath -Filter '*.png' -File -ErrorAction SilentlyContinue |
     Sort-Object Name)
 if ($frames.Count -eq 0) {
     Stop-Compress 2 "the corpus at $CorpusDir holds no frame"

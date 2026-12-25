@@ -38,6 +38,8 @@
 
 Set-StrictMode -Version Latest
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script:LocaleFingerprintsDefaultPath = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'quality/locale-source-fingerprints.json'
 $script:LocaleIdenticalAllowlistDefaultPath = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'quality/locale-identical-allowlist.json'
 
@@ -120,9 +122,9 @@ function Clear-LocaleStoreOrphanedTemp {
 
     $cutoff = (Get-Date).AddMinutes(-$OlderThanMinutes)
     $pattern = (Split-Path -Leaf $TargetPath) + '.*.tmp'
-    foreach ($stale in @(Get-ChildItem -LiteralPath $dir -Filter $pattern -File | Where-Object { $_.LastWriteTime -lt $cutoff })) {
+    foreach ($stale in @(Get-FmsFileDoChildItem -LiteralPath $dir -Filter $pattern -File | Where-Object { $_.LastWriteTime -lt $cutoff })) {
         try {
-            Remove-Item -LiteralPath $stale.FullName -Force
+            Remove-FmsFileDoItem -Path $stale.FullName -Permanent
         } catch {
             # The save this ran after already succeeded, so failing to tidy must not turn a written
             # document into an error the caller has to handle - it is reported and dropped.
@@ -139,7 +141,7 @@ function Save-LocaleStoreFileAtomic {
         Both savers in this library go through here, so the S3008 temp-file-plus-move discipline has
         one implementation and one failure story.
 
-        [System.IO.File]::Move(.., $true) fails with "Access to the path is denied" while another
+        The replacing move fails with "Access to the path is denied" while another
         process holds the DESTINATION open without FILE_SHARE_DELETE - a scanner or an indexer
         re-reading the 4.7 MB store it has just seen change. Get-LocaleFingerprintsMutexName cannot
         prevent that, because the holder is not a writer of this project: the S3305 batch was
@@ -169,10 +171,10 @@ function Save-LocaleStoreFileAtomic {
         $delayMs = $InitialDelayMs
         for ($attempt = 1; $attempt -le $Attempts; $attempt++) {
             try {
-                [System.IO.File]::Move($tempPath, $TargetPath, $true)
+                Move-FmsFileDoItem -Source $tempPath -Destination $TargetPath -Replace -Permanent -NoUndo
                 Clear-LocaleStoreOrphanedTemp -TargetPath $TargetPath
                 return
-            } catch [System.IO.IOException], [System.UnauthorizedAccessException] {
+            } catch {
                 if ($attempt -eq $Attempts) {
                     throw ("locale-fingerprints: could not replace $TargetPath after $Attempts attempt(s) - " +
                         "$($_.Exception.Message) Another process is holding the destination open. The temporary " +
@@ -190,7 +192,7 @@ function Save-LocaleStoreFileAtomic {
         # never mask the real failure, so a second error here is reported and dropped, not thrown over
         # the first.
         if (Test-Path -LiteralPath $tempPath) {
-            try { Remove-Item -LiteralPath $tempPath -Force }
+            try { Remove-FmsFileDoItem -Path $tempPath -Permanent }
             catch { Write-Warning "locale-fingerprints: could not remove the temporary $tempPath - $_" }
         }
     }

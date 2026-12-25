@@ -49,6 +49,7 @@
             android:fillViewport="true"
             android:clipToPadding="false"
             android:scrollbars="vertical"
+            android:fadeScrollbars="false"
             android:requiresFadingEdge="vertical"
             android:fadingEdgeLength="@dimen/welcome_body_fading_edge"
             app:layout_constraintBottom_toBottomOf="parent"

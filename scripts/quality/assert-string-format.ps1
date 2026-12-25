@@ -37,6 +37,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/android-string-format.ps1')
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
@@ -61,7 +63,7 @@ $findings = [System.Collections.Generic.List[object]]::new()
 
 foreach ($localeDir in $localeDirs) {
     $dirPath = Join-Path $resRoot $localeDir.Dir
-    $files = Get-ChildItem -LiteralPath $dirPath -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue | Sort-Object Name
+    $files = Get-FmsFileDoChildItem -LiteralPath $dirPath -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue | Sort-Object Name
     foreach ($file in $files) {
         [xml]$xml = Get-Content -LiteralPath $file.FullName -Encoding UTF8
         foreach ($node in @($xml.resources.string)) {

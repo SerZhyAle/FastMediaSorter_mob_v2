@@ -1,6 +1,9 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.ui.player.PlayerActivity
@@ -28,6 +31,7 @@ class PlayerTouchZoneSetupManager(
 
     /** True only while the pause is ours, so dismissing a hint never undoes a pause the user made. */
     private var playbackHeldByHint = false
+    private var firstRunInsetsApplied = false
 
     /**
      * Wire legacy 2-zone and 3-zone click listeners.
@@ -67,10 +71,34 @@ class PlayerTouchZoneSetupManager(
 
     fun dismissHintOverlay() {
         safeViews.firstRunHintOverlay.setOnClickListener(null)
+        safeViews.btnDismissFirstRunHint.setOnClickListener(null)
         safeViews.firstRunHintOverlay.isVisible = false
         safeViews.audioTouchZonesOverlay.setOnClickListener(null)
         safeViews.audioTouchZonesOverlay.isVisible = false
         releasePlaybackHold()
+    }
+
+    private fun ensureFirstRunOverlayInsets() {
+        if (firstRunInsetsApplied) return
+        firstRunInsetsApplied = true
+        val overlay = safeViews.firstRunHintOverlay
+        val baseLeft = overlay.paddingLeft
+        val baseTop = overlay.paddingTop
+        val baseRight = overlay.paddingRight
+        val baseBottom = overlay.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(overlay) { view, insets ->
+            val safe = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            view.updatePadding(
+                left = baseLeft + safe.left,
+                top = baseTop + safe.top,
+                right = baseRight + safe.right,
+                bottom = baseBottom + safe.bottom,
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(overlay)
     }
 
     /**
@@ -119,24 +147,20 @@ class PlayerTouchZoneSetupManager(
                 }
             }
             TouchZoneHintType.COMMAND_PANEL_3ZONE -> {
+                ensureFirstRunOverlayInsets()
                 safeViews.tvFirstRunHintText.setText(R.string.hint_touch_zone_3zone)
                 safeViews.firstRunHintOverlay.isVisible = true
-                safeViews.firstRunHintOverlay.requestFocus()
-                safeViews.firstRunHintOverlay.setOnClickListener {
-                    safeViews.firstRunHintOverlay.isVisible = false
-                    safeViews.firstRunHintOverlay.setOnClickListener(null)
-                    releasePlaybackHold()
-                }
+                safeViews.btnDismissFirstRunHint.requestFocus()
+                safeViews.btnDismissFirstRunHint.setOnClickListener { dismissHintOverlay() }
+                safeViews.firstRunHintOverlay.setOnClickListener { dismissHintOverlay() }
             }
             TouchZoneHintType.MEDIA_BOTTOM_RESERVED -> {
+                ensureFirstRunOverlayInsets()
                 safeViews.tvFirstRunHintText.setText(R.string.hint_touch_zone_media)
                 safeViews.firstRunHintOverlay.isVisible = true
-                safeViews.firstRunHintOverlay.requestFocus()
-                safeViews.firstRunHintOverlay.setOnClickListener {
-                    safeViews.firstRunHintOverlay.isVisible = false
-                    safeViews.firstRunHintOverlay.setOnClickListener(null)
-                    releasePlaybackHold()
-                }
+                safeViews.btnDismissFirstRunHint.requestFocus()
+                safeViews.btnDismissFirstRunHint.setOnClickListener { dismissHintOverlay() }
+                safeViews.firstRunHintOverlay.setOnClickListener { dismissHintOverlay() }
             }
         }
     }

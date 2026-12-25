@@ -2,6 +2,8 @@ package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.data.local.LocalMediaScanner
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.testing.createMediaResource
@@ -137,6 +139,48 @@ class RefreshResourceFileCountsUseCaseTest {
         }
         coVerify(exactly = 0) {
             scanner.getFileCount("/storage/emulated/0/Pictures", any(), any(), any(), any(), any())
+        }
+    }
+
+    @Test
+    fun `subfolder mode counts via listDirectoryContents and forwards showHiddenFiles`() = runTest {
+        val downloads = createMediaResource(
+            id = 20L,
+            path = "/storage/emulated/0/Download",
+            type = ResourceType.LOCAL,
+            scanSubdirectories = true,
+            showSubfoldersAsItems = true,
+            showHiddenFiles = true,
+            fileCount = 4,
+        )
+        repository.setResources(listOf(downloads))
+        val listed = List(8) { index ->
+            MediaFile(
+                name = "item_$index",
+                path = "/storage/emulated/0/Download/item_$index",
+                size = 1L,
+                createdDate = 1L,
+                type = MediaType.BINARY_OTHER,
+            )
+        }
+        coEvery {
+            scanner.listDirectoryContents(
+                path = "/storage/emulated/0/Download",
+                supportedTypes = any(),
+                sizeFilter = any(),
+                credentialsId = any(),
+                showHiddenFiles = true,
+            )
+        } returns listed
+
+        useCase(listOf(20L))
+
+        assertEquals(8, repository.resources.single().fileCount)
+        coVerify(exactly = 1) {
+            scanner.listDirectoryContents("/storage/emulated/0/Download", any(), any(), any(), true)
+        }
+        coVerify(exactly = 0) {
+            scanner.getFileCount("/storage/emulated/0/Download", any(), any(), any(), any(), any())
         }
     }
 }

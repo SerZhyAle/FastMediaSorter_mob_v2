@@ -63,7 +63,7 @@
             <!-- S1364: the counter-clockwise twin -->
             <item
                 android:id="@+id/menu_rotate_content_ccw_standalone"
-                android:icon="@drawable/ic_rotate_90"
+                android:icon="@drawable/ic_rotate_90_ccw"
                 android:title="@string/rotate_content_ccw_title"
                 app:showAsAction="never" />
         </menu>
@@ -122,7 +122,7 @@
     <item
         android:id="@+id/menu_translate_image"
         android:icon="@drawable/ic_translate"
-        android:title="@string/translate"
+        android:title="@string/recognize_translate_text"
         app:showAsAction="never" />
 
     <!-- S0410: translation/OCR settings (image host; ENABLE_TRANSLATION) -->

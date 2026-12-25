@@ -45,6 +45,19 @@
             android:visibility="gone"
             app:icon="@drawable/ic_qr_scan" />
 
+        <!-- Shown for a playlist import only: the same list can come from a file on this device. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnImportFile"
+            style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/token_spacing_8"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="@string/streams_import_file"
+            android:visibility="gone"
+            app:icon="@drawable/ic_import" />
+
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilTitle"
             android:layout_width="match_parent"
@@ -131,7 +144,8 @@
             </com.google.android.material.button.MaterialButtonToggleGroup>
         </LinearLayout>
 
-        <!-- S1144: per-channel track preference. Shown in both add and edit so a channel can be given its
+        <!-- Stacked, not inline: half of a portrait dialog cannot hold the selected value on one line.
+             S1144: per-channel track preference. Shown in both add and edit so a channel can be given its
              languages up front; "Default" means follow the global stream defaults (ADR-4). -->
         <com.sza.fastmediasorter.ui.common.widget.SettingsValueRowGroup
             android:id="@+id/trackPreferenceContainer"
@@ -143,7 +157,6 @@
                 android:id="@+id/rowChannelAudioLanguage"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:sdr_inline="true"
                 app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width"
                 app:sdr_title="@string/stream_channel_audio_language" />
 
@@ -151,7 +164,6 @@
                 android:id="@+id/rowChannelSubtitleLanguage"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:sdr_inline="true"
                 app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width"
                 app:sdr_title="@string/stream_channel_subtitle_language" />
 
@@ -159,7 +171,6 @@
                 android:id="@+id/rowChannelSubtitles"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:sdr_inline="true"
                 app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width"
                 app:sdr_title="@string/subtitle_track" />
         </com.sza.fastmediasorter.ui.common.widget.SettingsValueRowGroup>

@@ -80,4 +80,8 @@
     <string name="media_exchange_portal_link">Intercâmbio de mídia entre dispositivos</string>
     <string name="media_exchange_portal_open">Abrir o portal de intercâmbio de mídia</string>
     <string name="broadcast_portal_help">Como funciona a difusão entre dispositivos</string>
+    <string name="drive_app_folder_info">No Google Drive, o app vê apenas as pastas e os arquivos que ele mesmo criou. Crie uma pasta aqui e depois copie seus arquivos para ela pelo app.</string>
+    <string name="drive_app_folder_create">Criar pasta do app</string>
+    <string name="drive_app_folder_default_name">Mídia do FastMediaSorter</string>
+    <string name="drive_app_folder_notice">Agora o app só consegue abrir as pastas do Google Drive que ele mesmo criou, por isso esta pasta parece vazia. O app não excluiu seus arquivos. Para continuar usando o Google Drive aqui, crie uma pasta do app e copie arquivos para ela.</string>
 </resources>

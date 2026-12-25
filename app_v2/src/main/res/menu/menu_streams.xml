@@ -47,6 +47,14 @@
         android:title="@string/broadcast_import_menu_label"
         app:showAsAction="never" />
 
+    <!-- FMSAND-5743: visible only when both streams and cloud capabilities are compiled in. -->
+    <item
+        android:id="@+id/action_streams_sync"
+        android:icon="@drawable/ic_sync"
+        android:title="@string/streams_sync_menu_title"
+        android:visible="false"
+        app:showAsAction="never" />
+
     <item
         android:id="@+id/action_stream_refresh"
         android:icon="@drawable/ic_refresh"

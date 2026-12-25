@@ -143,6 +143,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 if ([string]::IsNullOrWhiteSpace($Package)) {
     $Package = if ($F1Proof -or $WalkMatrix) { 'com.sza.fastmediasorter.debug' } else { 'com.sza.fastmediasorter' }
 }
@@ -197,9 +199,8 @@ $recipes = @{
 # network monitor, the tourist dashboard, the mini-game, both flashlights and SOS are off by default; their
 # rows sit in the collapsed "Additional programs" section of the operations tab), so those recipes expect the
 # switches on.
-# No recipe, so the page is published without a screenshot: the stopwatch and the tourist dashboard redraw
-# continuously, which keeps uiautomator from ever reaching an idle tree (adb.ps1 exit 7, even with the animation
-# scales at zero); the network monitor crashes on open on the emulator (S4331); the resource editor, the
+# No recipe, so the page is published without a screenshot: the stopwatch redraws continuously without a
+# non-idle recipe yet; the network monitor crashes on open on the emulator (S4331); the resource editor, the
 # duplicates scan, the statistics dashboard, the tourist counter and both camera screens need a resource, scan
 # result, opt-in switch, dashboard tile or camera frame the script does not set up; the watch companion is a
 # Compose island with no view ids to read; the front flashlight has no entry in the programs menu to tap; "My
@@ -233,6 +234,13 @@ foreach ($key in $slice3.Keys) {
 # share block, the camera picture and the listener count exist only on air or with a camera mode, so one frame
 # is allowed to lack them (`FirstFrameOnly`) and their markers are simply not drawn.
 $recipes['broadcast'] = @{ Component = $mainComponent; Steps = $programsMenu + @(@{ TapLabelKey = 'broadcast_menu_label' }); Expect = 'BroadcastControlActivity'; FirstFrameOnly = $true }
+
+# FMSAND-5786. The tourist dashboard redraws live telemetry continuously, which keeps uiautomator from reaching
+# an idle tree (adb.ps1 exit 7). Setting NoIdle routes Get-FrameNodes through `adb.ps1 uidump -NoIdle`
+# (`android layout --no-idle --full`, S4901). Like the other programs-menu recipes, it expects the Tourist
+# switch (Settings, Operations tab, Additional programs) to be on; only the focused hero tile's controls are
+# visible on a single frame, so FirstFrameOnly allows tile-specific elements to be absent.
+$recipes['tourist-info'] = @{ Component = $mainComponent; Steps = $programsMenu + @(@{ TapLabelKey = 'tourist_info_title' }); Expect = 'TouristInfoActivity'; FirstFrameOnly = $true; NoIdle = $true }
 
 function Write-Fail([string]$Message) { Write-Host "capture-help-screenshots: $Message" -ForegroundColor Red }
 
@@ -279,7 +287,7 @@ function Get-UiString([string]$Key, [string]$Locale) {
     foreach ($folder in $folders) {
         $dir = Join-Path $resRoot $folder
         if (-not (Test-Path $dir)) { continue }
-        foreach ($file in Get-ChildItem $dir -Filter 'strings*.xml') {
+        foreach ($file in Get-FmsFileDoChildItem $dir -Filter 'strings*.xml' -File) {
             $m = [regex]::Match((Get-Content -Raw -Encoding UTF8 $file.FullName), "<string name=`"$([regex]::Escape($Key))`"[^>]*>([^<]*)</string>")
             if ($m.Success) { return [System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value) }
         }
@@ -321,8 +329,10 @@ function Get-PageIds($Map) {
     return $ids
 }
 
-function Get-FrameNodes {
-    $r = Invoke-AdbVerb @('uidump', '-Ids')
+function Get-FrameNodes([switch]$NoIdle) {
+    $verbArgs = @('uidump', '-Ids')
+    if ($NoIdle) { $verbArgs += '-NoIdle' }
+    $r = Invoke-AdbVerb $verbArgs
     return @($r.data.nodes)
 }
 
@@ -611,12 +621,14 @@ try {
                             $detailParts.Add("F1 foreground=$topF1")
                         }
 
-                        $nodesWalk = Get-FrameNodes
+                        $nodesWalk = Get-FrameNodes -NoIdle:([bool]$recipe.NoIdle)
                         $helpBtnIds = @('action_help', 'btnSettingsHelp', 'btnHelpHeader', 'btnWelcomeHelp', 'btnHelp', 'btnDialogHelp', 'btn_help')
                         $helpNode = @($nodesWalk | Where-Object { $helpBtnIds -contains $_.resIdShort -and $_.x2 -gt $_.x1 -and $_.y2 -gt $_.y1 }) | Select-Object -First 1
                         if ($helpNode) {
                             $btnId = [string]$helpNode.resIdShort
-                            Invoke-AdbVerb @('tap-id', '-ResourceId', $btnId, '-Exact') | Out-Null
+                            $tapArgs = @('tap-id', '-ResourceId', $btnId, '-Exact')
+                            if ($recipe.NoIdle) { $tapArgs += '-NoIdle' }
+                            Invoke-AdbVerb $tapArgs | Out-Null
                             Start-Sleep -Seconds $SettleSeconds
                             $topBtn = Invoke-DeviceShell 'dumpsys activity activities | grep -m1 topResumedActivity'
                             if ($topBtn -match 'HelpPageActivity') {
@@ -649,12 +661,12 @@ try {
                         }
                         continue
                     }
-                    $nodes = Get-FrameNodes
+                    $nodes = Get-FrameNodes -NoIdle:([bool]$recipe.NoIdle)
                     $unpublishable = @(Get-UnpublishableFindings $nodes)
                     if ($unpublishable.Count -gt 0) {
                         $held = Invoke-AdbVerb @('shot')
                         if ($held -and $held.data.file -and (Test-Path ([string]$held.data.file))) {
-                            Copy-FileDoItem -Source ([string]$held.data.file) -Destination (Join-Path $workDir "FAILED-$label.png") -Replace -Permanent
+                            Copy-FmsFileDoItem -Source ([string]$held.data.file) -Destination (Join-Path $workDir "FAILED-$label.png") -Replace -Permanent
                         }
                         throw "frame is not publishable: $($unpublishable -join '; ')"
                     }
@@ -679,7 +691,7 @@ try {
                     }
                     if ($missing.Count -gt 0) {
                         # The frame that failed is kept: the list of missing ids alone does not say which screen was shot.
-                        Copy-FileDoItem -Source $raw -Destination (Join-Path $workDir "FAILED-$label.png") -Replace -Permanent
+                        Copy-FmsFileDoItem -Source $raw -Destination (Join-Path $workDir "FAILED-$label.png") -Replace -Permanent
                         throw "element(s) missing from the frame: $($missing -join ', ')"
                     }
                     if ($markers.Count -eq 0) { throw 'no listed element is on the frame' }

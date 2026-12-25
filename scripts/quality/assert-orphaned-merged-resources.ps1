@@ -45,6 +45,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $moduleDir = Join-Path $repoRoot $Module
 
@@ -69,23 +71,23 @@ $srcDir = Join-Path $moduleDir 'src'
 $sourceResDirs = [System.Collections.Generic.List[string]]::new()
 
 if (Test-Path -LiteralPath $srcDir) {
-    foreach ($rd in Get-ChildItem -Path $srcDir -Recurse -Directory -Filter 'res' -ErrorAction SilentlyContinue) {
+    foreach ($rd in Get-FmsFileDoChildItem -Path $srcDir -Recurse -Directory -Filter 'res' -ErrorAction SilentlyContinue) {
         $sourceResDirs.Add($rd.FullName)
     }
 }
 
 $genDir = Join-Path $moduleDir 'build/generated'
 if (Test-Path -LiteralPath $genDir) {
-    foreach ($rd in Get-ChildItem -Path $genDir -Recurse -Directory -Filter 'res' -ErrorAction SilentlyContinue) {
+    foreach ($rd in Get-FmsFileDoChildItem -Path $genDir -Recurse -Directory -Filter 'res' -ErrorAction SilentlyContinue) {
         $sourceResDirs.Add($rd.FullName)
         # A task's own output is a resource root of its own: generated/res/<task>/xml/<file>.
-        foreach ($taskRoot in Get-ChildItem -LiteralPath $rd.FullName -Directory -ErrorAction SilentlyContinue) {
+        foreach ($taskRoot in Get-FmsFileDoChildItem -LiteralPath $rd.FullName -Directory -ErrorAction SilentlyContinue) {
             $sourceResDirs.Add($taskRoot.FullName)
         }
     }
 }
 
-$flatFiles = Get-ChildItem -Path $mergedResDir -Filter '*.flat' -Recurse -ErrorAction SilentlyContinue
+$flatFiles = Get-FmsFileDoChildItem -Path $mergedResDir -Filter '*.flat' -Recurse -ErrorAction SilentlyContinue -File
 
 if ($null -eq $flatFiles -or $flatFiles.Count -eq 0) {
     if (-not $Quiet) {

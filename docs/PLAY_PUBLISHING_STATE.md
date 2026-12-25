@@ -36,7 +36,7 @@ version again, the reader reads it with no change and the cell shows it.
 
 | Served version | Store `Updated on` | Updated at (UTC) | Detected by | Measured (UTC) |
 |----------------|--------------------|------------------|-------------|----------------|
-| `2.61.1250.223` | Nov 25, 2026 | `2026-11-25T10:45:23Z` | data-callback key 141 | 2026-12-08 |
+| `2.61.2161.649` | Dec 16, 2026 | `2026-12-16T20:57:46Z` | data-callback key 141 | 2026-12-22 |
 
 Reader exit code: 0.
 
@@ -65,13 +65,13 @@ first release was rendered, which dropped the live release of any track that als
 
 | Track | versionName | versionCode | Status | Measured (UTC) |
 |-------|-------------|-------------|--------|----------------|
-| `production` | `2.61.2040.130` | `261204013` | completed | 2026-12-08 |
-| `beta` | - | - | no release | 2026-12-08 |
-| `alpha` | - | - | no release | 2026-12-08 |
-| `internal` | `2.61.1121.756` | `261112175` | completed | 2026-12-08 |
-| `wear:beta` | - | - | no release | 2026-12-08 |
-| `wear:internal` | - | - | no release | 2026-12-08 |
-| `wear:production` | `2.61.2040.130` | `261204018` | completed | 2026-12-08 |
+| `production` | `2.61.2161.649` | `261216164` | completed | 2026-12-22 |
+| `beta` | - | - | no release | 2026-12-22 |
+| `alpha` | - | - | no release | 2026-12-22 |
+| `internal` | `2.61.2200.312` | `26122003`, `261220031` | completed | 2026-12-22 |
+| `wear:beta` | - | - | no release | 2026-12-22 |
+| `wear:internal` | - | - | no release | 2026-12-22 |
+| `wear:production` | `2.61.2161.649` | `261216169` | completed | 2026-12-22 |
 
 Reader exit code: 0.
 
@@ -374,7 +374,7 @@ the only writer of this block and the only script that reads that API.
 
 <!-- s2272:measured:vitals:begin -->
 
-**Verdict:** `insufficient-data` - measured 2026-12-16 (UTC), window 2026-11-17..2026-12-14 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
+**Verdict:** `insufficient-data` - measured 2026-12-20 (UTC), window 2026-11-22..2026-12-19 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
 
 | Finding | Scope | Value | Band | Colour | Distinct users |
 |---------|-------|-------|------|--------|----------------|
@@ -385,37 +385,7 @@ the only writer of this block and the only script that reads that API.
 
 Google anomalies in the window: none.
 
-Top error issues by distinct users (7):
-- `CRASH` android.os.Parcel.createExceptionOrNull at `java.lang.IllegalArgumentException` - 3 users, 13 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/80bc1efd6a749a1926821f75f2e881d0/details)
-  - `Exception java.lang.RuntimeException:`
-  - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
-  - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
-  - `at android.app.ActivityThread$H.handleMessage (ActivityThread.java:2192)`
-  - `at android.os.Handler.dispatchMessage (Handler.java:106)`
-  - `at android.os.Looper.loopOnce (Looper.java:201)`
-  - `at android.os.Looper.loop (Looper.java:288)`
-  - `at android.app.ActivityThread.main (ActivityThread.java:8010)`
-  - `at java.lang.reflect.Method.invoke`
-- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 2 users, 45 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/c833ca20a5b60832aa73b7f3b1773204/details)
-  - `Exception java.lang.RuntimeException:`
-  - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
-  - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
-  - `at android.app.ActivityThread$H.handleMessage (ActivityThread.java:2192)`
-  - `at android.os.Handler.dispatchMessage (Handler.java:106)`
-  - `at android.os.Looper.loopOnce (Looper.java:201)`
-  - `at android.os.Looper.loop (Looper.java:288)`
-  - `at android.app.ActivityThread.main (ActivityThread.java:8010)`
-  - `at java.lang.reflect.Method.invoke`
-- `CRASH` com.sza.fastmediasorter.core.ui.BaseActivity.getBinding at `java.lang.IllegalStateException` - 1 users, 1 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/24ae8c61985ee51e3a1b5cde78a538c3/details)
-  - `Exception java.lang.IllegalStateException: Binding is only valid between onCreate and onDestroy`
-  - `at com.sza.fastmediasorter.core.ui.BaseActivity.getBinding (BaseActivity.kt:78)`
-  - `at com.sza.fastmediasorter.ui.settings.SettingsActivity.refreshCollapseAllButton (SettingsActivity.kt:721)`
-  - `at com.sza.fastmediasorter.ui.settings.SettingsActivity.access$refreshCollapseAllButton (SettingsActivity.kt:54)`
-  - `at com.sza.fastmediasorter.ui.settings.SettingsActivity$setupViews$4.onPageSelected$lambda$0 (SettingsActivity.java:286)`
-  - `at android.os.Handler.handleCallback (Handler.java:1037)`
-  - `at android.os.Handler.dispatchMessage (Handler.java:108)`
-  - `at android.os.Looper.loopOnce (Looper.java:304)`
-  - `at android.os.Looper.loop (Looper.java:430)`
+Top error issues by distinct users (5):
 - `APPLICATION_NOT_RESPONDING` androidx.recyclerview.widget.OpReorderer.getLastMoveOutOfOrder at `Input dispatching timed out` - 1 users, 6 reports, last versionCode 261112175 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/4973f43d832111cb3ab08b3f52aa3823/details)
   - `"main" tid=1 Runnable`
   - `at androidx.recyclerview.widget.OpReorderer.getLastMoveOutOfOrder (OpReorderer.java:214)`
@@ -436,6 +406,16 @@ Top error issues by distinct users (7):
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayoutStep1 (RecyclerView.java:4545)`
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
   - `at androidx.recyclerview.widget.RecyclerView.onLayout (RecyclerView.java:4919)`
+- `CRASH` android.os.Parcel.createExceptionOrNull at `java.lang.IllegalArgumentException` - 1 users, 7 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/80bc1efd6a749a1926821f75f2e881d0/details)
+  - `Exception java.lang.RuntimeException:`
+  - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
+  - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
+  - `at android.app.ActivityThread$H.handleMessage (ActivityThread.java:2192)`
+  - `at android.os.Handler.dispatchMessage (Handler.java:106)`
+  - `at android.os.Looper.loopOnce (Looper.java:201)`
+  - `at android.os.Looper.loop (Looper.java:288)`
+  - `at android.app.ActivityThread.main (ActivityThread.java:8010)`
+  - `at java.lang.reflect.Method.invoke`
 - `APPLICATION_NOT_RESPONDING` java.util.ArrayList.get at `Input dispatching timed out` - 1 users, 1 reports, last versionCode 261204013 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/9567461908dddbf85f5728ad510eca1d/details)
   - `"main" tid=1 Runnable`
   - `at java.util.ArrayList.get (ArrayList.java:435)`
@@ -446,16 +426,16 @@ Top error issues by distinct users (7):
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayoutStep1 (RecyclerView.java:4545)`
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
   - `at androidx.recyclerview.widget.RecyclerView.onLayout (RecyclerView.java:4919)`
-- `CRASH` qb/115066909 0a177c1de5a73eab8fa56f9e1b073b2be652f2e6f0716c8331c21d42b37c3368 - com.att.iqi.lib.Metric$$ExternalSyntheticBUOutline0.m at `android.os.RemoteException` - 1 users, 2 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/e588f4ab06f5fc3a43a88e10cf4ab3f6/details)
+- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 1 users, 29 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/c833ca20a5b60832aa73b7f3b1773204/details)
   - `Exception java.lang.RuntimeException:`
-  - `at android.net.Uri$$ExternalSyntheticBUOutline0.m (D8$$SyntheticClass)`
-  - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:6566)`
+  - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
-  - `at android.app.ActivityThread$H.handleMessage (ActivityThread.java:3190)`
-  - `at android.os.Handler.dispatchMessageImpl (Handler.java:142)`
-  - `at android.os.Handler.dispatchMessage (Handler.java:125)`
-  - `at android.os.Looper.loopOnce (Looper.java:321)`
-  - `at android.os.Looper.loop (Looper.java:422)`
+  - `at android.app.ActivityThread$H.handleMessage (ActivityThread.java:2192)`
+  - `at android.os.Handler.dispatchMessage (Handler.java:106)`
+  - `at android.os.Looper.loopOnce (Looper.java:201)`
+  - `at android.os.Looper.loop (Looper.java:288)`
+  - `at android.app.ActivityThread.main (ActivityThread.java:8010)`
+  - `at java.lang.reflect.Method.invoke`
 
 <!-- s2272:measured:vitals:end -->
 
@@ -807,7 +787,7 @@ Each `Verified` row records one application-id and certificate pair as shown by 
 | `com.sza.fastmediasorter` | Registered | release key and Play app signing key Verified; see per-pair records below | Play installs, GitHub APKs of standard, noLegal and VR, the watch app |
 | `com.sza.fastmediasorter.watchface` | Registered | release key and three other registered keys Verified; see per-pair record below | watch face from Play, and an APK of it signed with the release key |
 | `com.sza.fastmediasorter.photos` | Registered 2026-12-13 | release key | GitHub APK |
-| `com.sza.fastmediasorter.legacy` | Registered 2026-12-13 | release key | GitHub APK |
+| `com.sza.fastmediasorter.legacy` | Registered 2026-12-13 | release key | GitHub APKs published up to 2026-12; no build carries this id any more |
 | `com.sza.fastmediasorter.lite` | Registered 2026-12-13 | release key | GitHub APK |
 
 **Verified pairs for external APKs** (Play Console page read 2026-12-14; one
@@ -821,6 +801,29 @@ application-id and signer-certificate pair per line):
   Google asks for proof of ownership, it shows a snippet: build any APK with that application id, put the
   snippet into `assets/adi-registration.properties`, sign it with the release key and upload it there. The
   proof APK is never distributed. `.photos` was accepted without one.
+
+---
+
+## Two phone bundles in one release (PACKAGE-VERSIONING section 14)
+
+A phone release holds two bundles of `com.sza.fastmediasorter`: `standard` for Android 8 and newer and `legacy`
+for Android 7. The legacy code is the standard code without its last digit, so it is always the lower one and Play
+gives a device the highest code it can run.
+
+**Measured on the `internal` track, accepted by the owner 2026-12-21** (edit `10757740608971915535`,
+`edits.validate` passed, both codes read back from the live track):
+
+| Bundle | versionCode | minSdk |
+|--------|-------------|--------|
+| standard | `261220031` | 26 |
+| legacy | `26122003` | 24 |
+
+- **Floor is API 24.** The same upload with `minSdk` 23 was refused with HTTP 403: Play automatic protection does
+  not accept a lower floor, so Android 6.0 stays outside Google Play.
+- **Unverified:** which bundle the store serves to an Android 7 device and to an Android 8+ device. It is read on
+  devices before the first production release that carries the pair.
+- **Every later phone release names both codes.** A track update replaces the whole release; a release with one
+  bundle would withdraw the other from its devices. `scripts/release/publish-play-release.py` refuses such a plan.
 
 ---
 

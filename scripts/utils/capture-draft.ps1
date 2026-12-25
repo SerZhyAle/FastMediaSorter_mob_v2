@@ -56,8 +56,10 @@
 
 .PARAMETER Complexity
     Complexity level written as the `**Complexity:**` header line right after `**Verify:**` (after
-    `**Tier:**` when there is none), in the form `<light|medium|hard> - <one-line reason>`
-    (.claude/rules/spec-catalog.md "Complexity level"). The queue runner maps it to Haiku, Sonnet or
+    `**Tier:**` when there is none), in the form `<level> - <one-line reason>`
+    (.claude/rules/spec-catalog.md "Complexity level"). The level is `light`, `medium`, `hard`, or a
+    grade of two or three digits up to 100, optionally `<grade> pinned` (contract TASK-FLOW rule 51:
+    below 40 light, below 70 medium, from 70 hard). The queue runner maps it to Haiku, Sonnet or
     Opus for the NEXT pass (S4193). Always written: omitted -> `medium - not assessed at capture`, so
     no captured ticket is without a level and the first pass's research is what confirms or revises it.
 
@@ -126,7 +128,11 @@ if ($Verify -and $Verify -notmatch '^(edit|build|emulator|device) - \S') {
     Stop-BadInvocation "-Verify '$Verify' is not '<edit|build|emulator|device> - <reason>'"
 }
 if ($Complexity -and $Complexity -notmatch '^(light|medium|hard) - \S') {
-    Stop-BadInvocation "-Complexity '$Complexity' is not '<light|medium|hard> - <reason>'"
+    # One digit is refused rather than written: the queue reads a single digit d as the grade d*10+5.
+    $grade = [regex]::Match($Complexity, '^(?<n>[0-9]{2,3})( pinned)? - \S')
+    if (-not $grade.Success -or [int]$grade.Groups['n'].Value -gt 100) {
+        Stop-BadInvocation "-Complexity '$Complexity' is not '<light|medium|hard|two- or three-digit grade up to 100> - <reason>'"
+    }
 }
 
 $attachments = @($Attach -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -243,7 +249,7 @@ foreach ($path in $attachments) {
     $destRel = "PLAN/${id}_$Slug/attachments/$name"
     $dest = Join-Path $RepoRoot $destRel
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
-    Copy-FileDoItem -Source $path -Destination $dest -Permanent
+    Copy-FmsFileDoItem -Source $path -Destination $dest -Permanent
     $attachmentLines.Add("- $([System.IO.Path]::GetFileName($path)) - ``$destRel``")
 }
 

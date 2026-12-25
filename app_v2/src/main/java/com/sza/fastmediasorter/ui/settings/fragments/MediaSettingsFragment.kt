@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.broadcast.BroadcastSourceController
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
+import com.sza.fastmediasorter.core.util.XrDeviceProbe
 import com.sza.fastmediasorter.core.xr.VrMediaSectionContract
 import com.sza.fastmediasorter.databinding.FragmentSettingsMediaContainerBinding
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
@@ -145,12 +146,12 @@ class MediaSettingsFragment : BaseSettingsFragment() {
                 "media_video",
                 if (mediaCapabilities.supportsVideo) ({ VideoSettingsFragment() }) else null
             ),
-            // S0249: VR section defaults to expanded (preserved across the unification).
+            // Outside an XR device the block holds only a disabled toggle, so it must not take the screen.
             MediaChildSection(
                 binding.headerVr,
                 binding.containerVr,
                 "media__vr",
-                true,
+                XrDeviceProbe.isXrDevice(requireContext()),
                 "media_vr",
                 if (vrMediaSection.isAvailable) ({ vrSectionFragment() }) else null
             ),
@@ -217,6 +218,8 @@ class MediaSettingsFragment : BaseSettingsFragment() {
             if (factory == null) {
                 section.header.isVisible = false
                 section.container.isVisible = false
+                // Hide the enclosing MaterialCardView so unavailable sections leave no empty card or gap.
+                (section.header.parent?.parent as? View)?.isVisible = false
                 return@forEach
             }
             sectionsManager.register(

@@ -68,6 +68,7 @@ internal object RemoteCommandLogText {
         "schedule run" to R.string.remote_command_verb_schedule_run,
         "schedule add" to R.string.remote_command_verb_schedule_add,
         "schedule remove" to R.string.remote_command_verb_schedule_remove,
+        RemoteCommandLogEntry.VERB_NEW_DEVICE_INHERITED to R.string.external_control_new_devices,
     )
 
     private val ARG_LABEL_RES: Map<String, Int> = mapOf(
@@ -167,6 +168,9 @@ internal object RemoteCommandLogText {
         reason == RemoteSentCommand.REASON_PROPOSAL_ALREADY_SHARED ->
             R.string.external_control_outcome_proposal_already_shared
         reason == RemoteSentCommand.REASON_PROPOSAL_FULL -> R.string.external_control_outcome_proposal_full
+        reason == RemoteCommandLogEntry.REASON_INHERITED_SAFE -> R.string.external_control_sum_safe
+        reason == RemoteCommandLogEntry.REASON_INHERITED_ALL -> R.string.external_control_sum_all
+        reason == RemoteCommandLogEntry.REASON_INHERITED_CUSTOM -> R.string.external_control_sum_custom
         else -> statusRes(status, reason)
     }
 

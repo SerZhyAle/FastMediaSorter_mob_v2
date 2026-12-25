@@ -60,6 +60,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = "$Dimension/$Lang"; files = 'docs/content/recipes*' })
 
@@ -306,7 +308,7 @@ foreach ($loc in $targetLangs) {
     if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
         Exit-CouldNotVerify "recipe directory missing: $dir"
     }
-    $files = Get-ChildItem -LiteralPath $dir -Filter '*.md' | Sort-Object Name
+    $files = Get-FmsFileDoChildItem -LiteralPath $dir -Filter '*.md' -File | Sort-Object Name
     foreach ($f in $files) {
         $rel = ($f.FullName.Substring($Root.Length).TrimStart('\', '/') -replace '\\', '/')
         $model = Read-RecipeModel $f.FullName

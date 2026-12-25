@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.cloud.CloudFile
 import com.sza.fastmediasorter.data.cloud.CloudResult
 import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketCodec
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketManifest
@@ -37,8 +38,16 @@ sealed interface TicketInboxVerdict {
 @Singleton
 class GoogleDriveTicketInboxDataSource @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val drive: GoogleDriveRestClient
+    private val drive: GoogleDriveRestClient,
+    private val scopePolicy: GoogleDriveScopePolicy
 ) {
+
+    /**
+     * FMSAND-5828: whether this edition can see the inbox at all. The PC creates the folders, `projects.json`
+     * and the answers; under `drive.file` a search returns only what the app itself created, so an upload would
+     * build a second `SZA` the PC never reads and still count as delivered. The caller asks before every call.
+     */
+    val isReachable: Boolean get() = scopePolicy.supportsArbitraryFolderBrowse
 
     suspend fun ensureSignedIn(): Boolean = drive.isAuthenticated() || drive.tryRestoreFromStorage()
 

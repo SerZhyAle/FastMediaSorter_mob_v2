@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.streams
 
+import android.app.Activity
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,6 +13,8 @@ import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.data.repository.settings.StreamsSessionStore
 import com.sza.fastmediasorter.data.repository.streams.StreamFramePersistentStore
 import com.sza.fastmediasorter.domain.delivery.ArtworkManifestSource
+import com.sza.fastmediasorter.domain.identity.IdentityFailureReason
+import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.BackgroundAudioExitBehavior
 import com.sza.fastmediasorter.domain.model.BroadcastStartState
@@ -21,9 +24,18 @@ import com.sza.fastmediasorter.domain.model.StreamDefaultSort
 import com.sza.fastmediasorter.domain.model.StreamMediaTypeFilter
 import com.sza.fastmediasorter.domain.model.StreamResumeState
 import com.sza.fastmediasorter.domain.model.StreamsCatalogRefreshPolicy
+import com.sza.fastmediasorter.domain.model.transfer.DriveChannelOff
+import com.sza.fastmediasorter.domain.model.transfer.DriveConsentRequired
+import com.sza.fastmediasorter.domain.model.transfer.DriveDailyLimit
+import com.sza.fastmediasorter.domain.model.transfer.DriveQueueFull
+import com.sza.fastmediasorter.domain.model.transfer.DriveSignInRequired
+import com.sza.fastmediasorter.domain.model.transfer.FavoritesAndPinsSyncReport
+import com.sza.fastmediasorter.domain.model.transfer.IncompatibleTransferFile
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.repository.StreamResumeStateRepository
+import com.sza.fastmediasorter.domain.streams.StreamMarksAccountReport
+import com.sza.fastmediasorter.domain.streams.StreamMarksSyncManager
 import com.sza.fastmediasorter.domain.streams.facets.StreamDomainExtractor
 import com.sza.fastmediasorter.domain.streams.facets.StreamLanguageInference
 import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
@@ -52,6 +64,7 @@ import com.sza.fastmediasorter.domain.usecase.streams.StreamTrackPreferenceUseCa
 import com.sza.fastmediasorter.domain.usecase.streams.UnpinStreamSourceUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.UpdateStreamSourceUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.WatchBroadcastStartUseCase
+import com.sza.fastmediasorter.domain.usecase.transfer.SynchronizeFavoritesAndPinnedStreamsUseCase
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeMessageText
 import com.sza.fastmediasorter.ui.streams.helpers.StreamTopicLabelProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -75,6 +88,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.io.InputStream
 import javax.inject.Inject
 
 /**
@@ -154,10 +168,16 @@ class StreamsViewModel @Inject constructor(
     // S5508, STREAM-BANK 2.17: reversible local Hide and restore for catalog channels.
     private val hideStreamSource: HideStreamSourceUseCase,
     observeHiddenStreamSources: ObserveHiddenStreamSourcesUseCase,
+    // FMSAND-5743: Lazy so Drive sync dependencies stay cold until the user taps Sync.
+    private val synchronizeFavoritesAndPinnedStreams: dagger.Lazy<SynchronizeFavoritesAndPinnedStreamsUseCase>,
+    // STREAM-MARKS-SYNC rule 25: opening the channel list triggers automatic marks sync when an account is on.
+    private val streamMarksSyncManager: dagger.Lazy<StreamMarksSyncManager>,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(StreamsUiState())
     val state: StateFlow<StreamsUiState> = _state.asStateFlow()
+    private val _syncState = MutableStateFlow<StreamSyncUiState>(StreamSyncUiState.Idle)
+    val syncState: StateFlow<StreamSyncUiState> = _syncState.asStateFlow()
     private var collectionSelectionJob: Job? = null
 
     // S0577: the streams screen reads the background-playback gate and exit preference to mirror the
@@ -322,9 +342,26 @@ class StreamsViewModel @Inject constructor(
         }
             .flowOn(defaultDispatcher)
             .onEach { newState ->
-                _state.update { newState.copy(isImporting = it.isImporting, displayMode = it.displayMode) }
+                _state.update {
+                    newState.copy(
+                        isImporting = it.isImporting,
+                        displayMode = it.displayMode,
+                        // A pass for an older filter leaves the newer one still pending.
+                        isFiltering = newState.filter.copy(query = _filter.value.query) != _filter.value,
+                    )
+                }
                 dropSelectionIfCollectionGone(newState)
                 dropVanishedFacetSelection(newState)
+            }
+            .launchIn(viewModelScope)
+
+        // Raised on the main thread the moment a facet changes, because the pass above runs off it. Typing
+        // is left out: a bar flashing on every keystroke reads as a fault.
+        _filter
+            .onEach { filter ->
+                _state.update {
+                    it.copy(isFiltering = it.filter.copy(query = filter.query) != filter && !it.isLoading)
+                }
             }
             .launchIn(viewModelScope)
     }
@@ -384,6 +421,7 @@ class StreamsViewModel @Inject constructor(
     fun onScreenOpened() = viewModelScope.launch {
         if (catalogPolicyApplied) return@launch
         catalogPolicyApplied = true
+        streamMarksSyncManager.get().onStreamsListOpened()
         when (settings.value.streamsCatalogRefreshPolicy) {
             StreamsCatalogRefreshPolicy.MANUAL -> Unit
             StreamsCatalogRefreshPolicy.ON_OPEN -> resolveStreamCatalogOffer()?.let { stamp ->
@@ -516,22 +554,26 @@ class StreamsViewModel @Inject constructor(
         applicationScope.launch { streamResumeStateRepository.clear() }
     }
 
-    fun onImport(listUrl: String) = viewModelScope.launch {
+    /** [openFile] is set for a picked local file; [listUrl] then only names it. */
+    fun onImport(listUrl: String, openFile: (() -> InputStream?)? = null) = viewModelScope.launch {
         if (listUrl.isBlank()) {
-            _events.send(StreamsEvent.Message(R.string.streams_error_invalid_url))
+            _events.send(StreamsEvent.ImportFailed(R.string.streams_error_invalid_url))
             return@launch
         }
-        when (val result = importStreamPlaylist(listUrl)) {
+        when (val result = importStreamPlaylist(listUrl, openFile)) {
             is ImportStreamPlaylistUseCase.ImportResult.Success ->
                 _events.send(StreamsEvent.ImportFinished(result.inserted))
             ImportStreamPlaylistUseCase.ImportResult.Empty ->
                 _events.send(StreamsEvent.ImportFinished(0))
             ImportStreamPlaylistUseCase.ImportResult.HlsManifest ->
-                _events.send(StreamsEvent.Message(R.string.streams_error_playlist_hls_manifest))
+                _events.send(StreamsEvent.ImportFailed(R.string.streams_error_playlist_hls_manifest))
             ImportStreamPlaylistUseCase.ImportResult.UnsupportedFormat ->
-                _events.send(StreamsEvent.Message(R.string.streams_error_playlist_json_unsupported))
-            is ImportStreamPlaylistUseCase.ImportResult.Failure ->
-                _events.send(StreamsEvent.Message(R.string.streams_error_network))
+                _events.send(StreamsEvent.ImportFailed(R.string.streams_error_playlist_json_unsupported))
+            is ImportStreamPlaylistUseCase.ImportResult.Failure -> _events.send(
+                StreamsEvent.ImportFailed(
+                    if (openFile == null) R.string.streams_error_network else R.string.streams_error_playlist_file
+                )
+            )
         }
     }
 
@@ -954,14 +996,14 @@ class StreamsViewModel @Inject constructor(
             // no sorting at all. Identity by default so the pure filter stays testable without a Context.
             topicLabel: (String?) -> String? = { it },
         ): FilteredStreams {
-            // S1502: the query is trimmed but NOT lowercased - matching folds case per comparison instead,
-            // so neither side allocates a lowercased copy per catalog row on every keystroke.
-            val query = filter.query.trim()
+            // S1502: the query is split into tokens but NOT lowercased - matching folds case per comparison
+            // instead, so neither side allocates a lowercased copy per catalog row on every keystroke.
+            val tokens = queryTokens(filter.query)
             // S4614: the free-text half reads the rubric label of every row on each keystroke, and the label
             // is a Resources lookup. Memoised per pass so each distinct topic is resolved once, not once per row.
             val labelCache = HashMap<String?, String?>()
             val labelOf: (String?) -> String? = { topic -> labelCache.getOrPut(topic) { topicLabel(topic) } }
-            val matched = sources.filter { source -> matchesFacets(source, filter, query, labelOf) }
+            val matched = sources.filter { source -> matchesFacets(source, filter, tokens, labelOf) }
             // S4613: the Recent category is itself an ordering - a "played lately" list sorted by name
             // would hide the one property it exists to show - so it outranks the sort mode and the
             // curator's order for as long as it is active.
@@ -985,10 +1027,10 @@ class StreamsViewModel @Inject constructor(
         private fun matchesFacets(
             source: StreamSourceEntity,
             filter: StreamsFilter,
-            query: String,
+            tokens: List<String>,
             labelOf: (String?) -> String?,
         ): Boolean {
-            val queryHit = matchesQuery(source, query, labelOf)
+            val queryHit = matchesQuery(source, tokens, labelOf)
             val categoryHit = filter.category == null || source.category == filter.category
             val languageHit = filter.language == null ||
                 StreamLanguageInference.effectiveLanguages(source.language, source.country, source.url)
@@ -1014,7 +1056,9 @@ class StreamsViewModel @Inject constructor(
          * collection are left alone: their own widgets display them, and the filter state cannot reset them.
          */
         internal fun revealFilterFor(source: StreamSourceEntity, filter: StreamsFilter): StreamsFilter? {
-            val passes: (StreamsFilter) -> Boolean = { matchesFacets(source, it, it.query.trim()) { label -> label } }
+            val passes: (StreamsFilter) -> Boolean = {
+                matchesFacets(source, it, queryTokens(it.query)) { label -> label }
+            }
             val own = filter.copy(mediaKind = MediaKindFilter.OWN)
             return when {
                 passes(filter) -> null
@@ -1048,23 +1092,35 @@ class StreamsViewModel @Inject constructor(
             }
         }
 
+        private val QUERY_SEPARATORS = Regex("[^\\p{L}\\p{M}\\p{N}]+")
+
+        /**
+         * The words of a search query, punctuation and brackets dropped. A query with no letter or digit
+         * at all stays one token, so that it still narrows the list.
+         */
+        private fun queryTokens(query: String): List<String> {
+            val trimmed = query.trim()
+            if (trimmed.isEmpty()) return emptyList()
+            return trimmed.split(QUERY_SEPARATORS).filter(String::isNotEmpty).ifEmpty { listOf(trimmed) }
+        }
+
         /**
          * The free-text half of [matchesFacets], split out for the same reason that function was
-         * split out of `applyFilter`: each half stays within the complexity budget. `query` arrives
-         * pre-trimmed but in the user's original case - it is the same for every row, and each
-         * comparison folds case itself rather than allocating a lowercased copy of the row.
+         * split out of `applyFilter`: each half stays within the complexity budget. Every token must
+         * be found, each in any of the searched fields, folding case per comparison instead of
+         * allocating a lowercased copy of the row.
          */
         private fun matchesQuery(
             source: StreamSourceEntity,
-            query: String,
+            tokens: List<String>,
             labelOf: (String?) -> String?,
-        ): Boolean =
-            query.isEmpty() ||
-                source.title.contains(query, ignoreCase = true) ||
-                source.topic?.contains(query, ignoreCase = true) == true ||
+        ): Boolean = tokens.all { token ->
+            source.title.contains(token, ignoreCase = true) ||
+                source.topic?.contains(token, ignoreCase = true) == true ||
                 // S4614: a reader of the localized list types the rubric word the row shows, not the catalog id.
-                labelOf(source.topic)?.contains(query, ignoreCase = true) == true ||
-                source.language?.contains(query, ignoreCase = true) == true
+                labelOf(source.topic)?.contains(token, ignoreCase = true) == true ||
+                source.language?.contains(token, ignoreCase = true) == true
+        }
 
         /**
          * S2669: membership is a map lookup, never a scan. The map was built once when the selection
@@ -1149,6 +1205,8 @@ class StreamsViewModel @Inject constructor(
         val collections: List<StreamCollection> = emptyList(),
         val isLoading: Boolean = true,
         val isImporting: Boolean = false,
+        // A facet change is being applied and the list still shows the previous selection.
+        val isFiltering: Boolean = false,
         val displayMode: DisplayMode = DisplayMode.LIST,
         // Tells an empty catalog from a filter that hid everything - the two need different remedies.
         val hasStoredSources: Boolean = false,
@@ -1193,9 +1251,81 @@ class StreamsViewModel @Inject constructor(
     /** Category facet: media buckets exclude manual rows; OWN contains every manual row regardless of kind. */
     enum class MediaKindFilter { ALL, AUDIO, VIDEO, OWN, RECENT }
 
+    // STREAM-MARKS-SYNC rule 27: the marks outcome of the current menu run, shown with the file outcome.
+    private var syncMarks: List<StreamMarksAccountReport> = emptyList()
+
+    fun onSyncRequested() {
+        val current = _syncState.value
+        val active = current is StreamSyncUiState.Preparing ||
+            current is StreamSyncUiState.PreviewReady ||
+            current is StreamSyncUiState.Committing
+        if (active) return
+        viewModelScope.launch {
+            _syncState.value = StreamSyncUiState.Preparing
+            syncMarks = streamMarksSyncManager.get().syncNowAndAwait()
+            // A server account alone asks for no Drive sign-in, so the file favourites stay out of this run.
+            if (syncMarks.isNotEmpty() && syncMarks.none { it.isDrive }) {
+                _syncState.value = StreamSyncUiState.Result(report = null, marks = syncMarks)
+                return@launch
+            }
+            val sync = synchronizeFavoritesAndPinnedStreams.get()
+            if (!sync.ensureAuthenticated()) {
+                _syncState.value = StreamSyncUiState.SignInRequired
+                return@launch
+            }
+            sync.prepare()
+                .onSuccess { preview ->
+                    if (preview.favoritesPreview != null) {
+                        _syncState.value = StreamSyncUiState.PreviewReady(preview)
+                    } else {
+                        runSyncCommit(preview)
+                    }
+                }
+                .onFailure { _syncState.value = mapStreamSyncFailure(it, syncMarks) }
+        }
+    }
+
+    fun onSyncPreviewConfirmed(preview: SynchronizeFavoritesAndPinnedStreamsUseCase.SyncPreview) {
+        if (_syncState.value !is StreamSyncUiState.PreviewReady) return
+        viewModelScope.launch { runSyncCommit(preview) }
+    }
+
+    private suspend fun runSyncCommit(preview: SynchronizeFavoritesAndPinnedStreamsUseCase.SyncPreview) {
+        _syncState.value = StreamSyncUiState.Committing
+        synchronizeFavoritesAndPinnedStreams.get().commit(preview)
+            .onSuccess { _syncState.value = StreamSyncUiState.Result(it, syncMarks) }
+            .onFailure { _syncState.value = mapStreamSyncFailure(it, syncMarks) }
+    }
+
+    fun onSyncSignInRequested(activity: Activity) {
+        viewModelScope.launch {
+            val mapped = mapStreamSyncSignInResult(synchronizeFavoritesAndPinnedStreams.get().signIn(activity))
+            _syncState.value = mapped ?: StreamSyncUiState.Idle
+            if (mapped == null) onSyncRequested()
+        }
+    }
+
+    fun onSyncConsentRequested(activity: Activity) {
+        viewModelScope.launch {
+            val granted = synchronizeFavoritesAndPinnedStreams.get().grantAppFolder(activity)
+            _syncState.value = StreamSyncUiState.Idle
+            if (granted) onSyncRequested()
+        }
+    }
+
+    /** True while the current menu run carried the marks sync, so the pinned half stays out of its texts. */
+    fun hasMarksRun(): Boolean = syncMarks.isNotEmpty()
+
+    fun onSyncDismissed() {
+        _syncState.value = StreamSyncUiState.Idle
+    }
+
     sealed interface StreamsEvent {
         data class Message(@StringRes val messageResId: Int) : StreamsEvent
         data class ImportFinished(val inserted: Int) : StreamsEvent
+
+        /** A playlist import that added nothing because it failed; the reason needs more than a toast. */
+        data class ImportFailed(@StringRes val messageResId: Int) : StreamsEvent
 
         /** S1780: how many downloaded channels the clear actually removed. */
         data class DownloadedCleared(val removed: Int) : StreamsEvent
@@ -1214,4 +1344,68 @@ class StreamsViewModel @Inject constructor(
         /** S4247: the imported link names a broadcast that has not started; row [streamId] waits for it. */
         data class BroadcastWaiting(val streamId: String) : StreamsEvent
     }
+}
+
+sealed interface StreamSyncUiState {
+    data object Idle : StreamSyncUiState
+    data object Preparing : StreamSyncUiState
+    data class PreviewReady(val preview: SynchronizeFavoritesAndPinnedStreamsUseCase.SyncPreview) :
+        StreamSyncUiState
+    data object Committing : StreamSyncUiState
+    data object SignInRequired : StreamSyncUiState
+    data object ConsentRequired : StreamSyncUiState
+
+    /** [report] is null when only the marks ran; [marks] is empty while the marks sync is off. */
+    data class Result(
+        val report: FavoritesAndPinsSyncReport?,
+        val marks: List<StreamMarksAccountReport> = emptyList(),
+    ) : StreamSyncUiState
+    data class Failure(
+        val kind: StreamSyncErrorKind,
+        val freeBytes: Long? = null,
+        val marks: List<StreamMarksAccountReport> = emptyList(),
+    ) : StreamSyncUiState
+}
+
+enum class StreamSyncErrorKind {
+    DRIVE_UNAVAILABLE,
+    CHANNEL_OFF,
+    DAILY_LIMIT,
+    NOT_ENOUGH_SPACE,
+    INCOMPATIBLE_FILE,
+    SIGN_IN_CANCELLED,
+    NETWORK_ERROR,
+    PLAY_SERVICES_UNAVAILABLE,
+    AUTH_FAILED,
+}
+
+private fun mapStreamSyncSignInResult(result: IdentitySignInResult): StreamSyncUiState? = when (result) {
+    is IdentitySignInResult.Success -> null
+    IdentitySignInResult.Cancelled -> StreamSyncUiState.Failure(StreamSyncErrorKind.SIGN_IN_CANCELLED)
+    is IdentitySignInResult.Failed -> {
+        val kind = when (result.reason) {
+            IdentityFailureReason.UserCancelled -> StreamSyncErrorKind.SIGN_IN_CANCELLED
+            IdentityFailureReason.NetworkError -> StreamSyncErrorKind.NETWORK_ERROR
+            IdentityFailureReason.PlayServicesUnavailable -> StreamSyncErrorKind.PLAY_SERVICES_UNAVAILABLE
+            else -> StreamSyncErrorKind.AUTH_FAILED
+        }
+        StreamSyncUiState.Failure(kind)
+    }
+}
+
+private fun mapStreamSyncFailure(
+    error: Throwable,
+    marks: List<StreamMarksAccountReport>,
+): StreamSyncUiState {
+    Timber.e(error, "Streams Drive sync failed")
+    val mapped = when (error) {
+        is DriveSignInRequired -> StreamSyncUiState.SignInRequired
+        is DriveConsentRequired -> StreamSyncUiState.ConsentRequired
+        is DriveChannelOff -> StreamSyncUiState.Failure(StreamSyncErrorKind.CHANNEL_OFF)
+        is DriveDailyLimit -> StreamSyncUiState.Failure(StreamSyncErrorKind.DAILY_LIMIT)
+        is DriveQueueFull -> StreamSyncUiState.Failure(StreamSyncErrorKind.NOT_ENOUGH_SPACE, error.freeBytes)
+        is IncompatibleTransferFile -> StreamSyncUiState.Failure(StreamSyncErrorKind.INCOMPATIBLE_FILE)
+        else -> StreamSyncUiState.Failure(StreamSyncErrorKind.DRIVE_UNAVAILABLE)
+    }
+    return if (mapped is StreamSyncUiState.Failure) mapped.copy(marks = marks) else mapped
 }

@@ -148,14 +148,14 @@ Features include:
 
 ## Editions 🎯
 
-Fast Media Sorter & Organizer ships **six editions** - four for everyday phones and tablets (Standard, Lite, Photos, Legacy) plus two headset and sideload builds, VR and noLegal. The exact capability grid is generated from the build in [FLAVOR_MATRIX.md](docs/FLAVOR_MATRIX.md):
+Fast Media Sorter & Organizer ships **six editions** - four for everyday phones and tablets (Standard, Lite, Photos, Legacy) plus two headset and sideload builds, VR and noLegal. The exact capability grid is generated from the build in [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md):
 
 | Edition | Description | Features |
 |---------|-------------|----------|
 | **Standard** | Full-featured version | Broadest feature set for media, documents, OCR, and integrations |
 | **Lite** | Lightweight daily-use version | Local files only - video, audio and images; no network sources, cloud, documents or Streams |
 | **Photos** | Image-centric version | Images only, with network sources and cloud; no video and no audio |
-| **Legacy** | Compatibility-focused version | Same feature set as Standard, built for older Android devices (API 23-25) |
+| **Legacy** | Compatibility-focused version | For Android 7 (API 24-25): the Standard features without the launcher, the Network Monitor, screen capture and the watch companion |
 | **VR** | Store-clean headset build | Full media set for headsets; no Google Cast and no Wear OS companion |
 | **noLegal** | Sideload build | Everything in Standard plus the OpenXR immersive player and sideload-only extras |
 
@@ -164,7 +164,7 @@ Fast Media Sorter & Organizer ships **six editions** - four for everyday phones 
 - **Standard** ⭐ **(Recommended)**: Best default choice for most users
 - **Lite**: Prefer this if you want a lighter package and simpler setup
 - **Photos**: Prefer this for photo-first workflows
-- **Legacy**: Choose this for older Android devices (API 23-25)
+- **Legacy**: Nothing to choose - Google Play installs it on Android 7 from the same app page, and Standard on Android 8 and newer
 - **VR**: Choose this for an XR headset - the store build without Cast and Wear support
 - **noLegal**: Sideload only - pick it when you need the OpenXR immersive player
 
@@ -194,7 +194,7 @@ Available on GitHub Store - install, update, and discover apps directly from Git
 | **Standard** | `FastMediaSorter_standard_release.zip` | Full features (Cloud, OCR, EPUB, Translation) |
 | **Lite** | `FastMediaSorter_lite_release.zip` | Local media only (Videos, Audio, Images; no network, cloud, documents or Streams) |
 | **Photos** | `FastMediaSorter_photos_release.zip` | Images only (with network and cloud support) |
-| **Legacy** | `FastMediaSorter_legacy_release.zip` | Same features as Standard (Android 6/7 compatibility, API 23-25) |
+| **Legacy** | Google Play | Android 7 (API 24-25), without the launcher, the Network Monitor, screen capture and the watch companion |
 
 > **Note**: All builds are automatically uploaded to Google Drive after successful compilation.
 >
@@ -330,7 +330,7 @@ Downloads folder cluttered? Open it in the source panel, set up destination butt
 
 ## Documentation 📚
 
-**🗺️ Documentation Map / Карта документации:** [View all docs / Все документы](docs/DOCS_MAP.md)
+**🗺️ Documentation Map / Карта документации:** [View all docs / Все документы](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 
 **🌐 Official Website:** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
@@ -345,7 +345,7 @@ Downloads folder cluttered? Open it in the source panel, set up destination butt
 The following files should be treated as the authoritative sources for user-facing details:
 
 - [Complete Feature List](docs/FEATURES.md)
-- [Documentation Map](docs/DOCS_MAP.md)
+- [Documentation Map](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 - [Product History](docs/PRODUCT_HISTORY.md)
 - [Downloads (EN)](docs/DOWNLOADS.md)
 - [How-To Guides](docs/HOW_TO.md)
@@ -388,10 +388,10 @@ Detailed guides are available in multiple languages:
 
 **Technical / Developer Docs:**
 
-- [Architecture Overview](docs/ARCHITECTURE.md)
-- [DevOps & Build Scripts](docs/DEV_OPS.md)
+- [Architecture Overview](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/ARCHITECTURE.md)
+- [DevOps & Build Scripts](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DEV_OPS.md)
 - [Technology Stack](docs/TECH_STACK.md)
-- [Wear OS Documentation](docs/WEAR_OS_QUICK_START.md)
+- [Wear OS Documentation](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md)
 - [Open Source Components](docs/OPEN_SOURCE.md)
 
 ## Wear OS Companion ⌚
@@ -407,14 +407,14 @@ There is also a separate, free watch face for Wear OS 6 and newer: [FastMediaSor
 
 Wear OS docs:
 
-- [Wear OS Quick Start](docs/WEAR_OS_QUICK_START.md)
-- [Wear OS Setup](docs/WEAR_OS_SETUP.md)
-- [Wear OS Status](docs/WEAR_OS_STATUS.md)
+- [Wear OS Quick Start](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md)
+- [Wear OS Setup](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_SETUP.md)
+- [Wear OS Status](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_STATUS.md)
 - [Wear OS section in Features](docs/FEATURES.md#20-wear-os-companion-app)
 
 ## Build Instructions
 
-Which module and which flavor you build, and how to switch between them: [Module Selection Guide](docs/MODULE_SELECTION.md).
+Which module and which flavor you build, and how to switch between them: [Module Selection Guide](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/MODULE_SELECTION.md).
 
 ### Requirements
 
@@ -422,7 +422,7 @@ Which module and which flavor you build, and how to switch between them: [Module
 
 - JDK 17+
 - Android SDK 35
-- Minimum Android version: 8.0 (API 26) for Standard/Lite/Photos/VR/noLegal; 6.0 (API 23) for Legacy
+- Minimum Android version: 8.0 (API 26) for Standard/Lite/Photos/VR/noLegal; 7.0 (API 24) for Legacy; 6.0 (API 23) for FOSS
 
 ### Build
 
@@ -493,11 +493,10 @@ Remove-Item install.ps1
 
 ### Documentation
 
-- 📚 [Quick Start Guide](maestro/QUICK_START.md)
-- 📝 [Writing Tests](maestro/WRITING_TESTS.md)
-- 🔍 [Test Examples](maestro/EXAMPLES.md)
-- 🔧 [Troubleshooting](maestro/TROUBLESHOOTING.md)
-- 📖 [Full Documentation](maestro/README.md)
+- 📝 [Writing Tests](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/WRITING_TESTS.md)
+- 🔍 [Test Examples](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/EXAMPLES.md)
+- 🔧 [Troubleshooting](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/TROUBLESHOOTING.md)
+- 📖 [Full Documentation](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/README.md)
 
 ### CI/CD Integration
 
@@ -550,7 +549,7 @@ Tests run automatically on every push via GitHub Actions. See [`.github/workflow
 
 Version format: `Y.YM.MDDH.Hmm` (e.g., `2.60.1102.207` for 2026/01/10 20:07)
 
-See [dev/CHANGELOG.md](dev/CHANGELOG.md) for detailed release notes.
+See [GitHub Releases](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases) for detailed release notes.
 
 ---
 

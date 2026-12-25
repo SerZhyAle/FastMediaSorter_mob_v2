@@ -48,7 +48,7 @@ function Backup-IfExists([string]$Path) {
     if (-not (Test-Path 'temp')) { New-Item -ItemType Directory -Path 'temp' -Force | Out-Null }
     $ts = (Get-Date).ToString('yyyyMMdd-HHmmss')
     $backup = Join-Path 'temp' ("{0}.{1}.bak" -f (Split-Path -Leaf $Path), $ts)
-    Copy-FileDoItem -Source $Path -Destination $backup -Replace -Permanent
+    Copy-FmsFileDoItem -Source $Path -Destination $backup -Replace -Permanent
     if (-not (Test-Path $backup)) { throw "Backup failed: $backup" }
     return $backup
 }
@@ -400,6 +400,38 @@ $script:CatalogNamePlaceholders = @(
     'null'
 )
 
+# Drop a trailing parenthetical that only repeats the name (STREAM-BANK 2.5, item AO). Clients may drop an
+# exact `Name (Name)` only, so the other spellings (`Dnipro TV (DniproTV)`) have to be folded here.
+# Whitespace and case are ignored; punctuation is not, because `Canal (Canal+)` names another channel.
+# A quality suffix is the one difference folded in, and the longer form wins so the marker survives.
+function Remove-CatalogRedundantParenthetical {
+    param([string]$Name)
+    $value = [string]$Name
+    while ($value -match '^(?<outer>[^\s].*?)\s*\((?<inner>[^()]+)\)$') {
+        $outer = $Matches['outer']
+        $inner = $Matches['inner'].Trim()
+        $outerKey = ($outer -replace '\s+', '').ToLowerInvariant()
+        $innerKey = ($inner -replace '\s+', '').ToLowerInvariant()
+        if (-not $innerKey) { break }
+        if ($innerKey -ceq $outerKey) { $value = $outer }
+        elseif (@('sd', 'hd', 'fhd', 'uhd') -ccontains ($innerKey -replace ('^' + [regex]::Escape($outerKey)), '') -and
+            $innerKey.StartsWith($outerKey, [StringComparison]::Ordinal)) { $value = $inner }
+        elseif (@('sd', 'hd', 'fhd', 'uhd') -ccontains ($outerKey -replace ('^' + [regex]::Escape($innerKey)), '') -and
+            $outerKey.StartsWith($innerKey, [StringComparison]::Ordinal)) { $value = $outer }
+        else { break }
+    }
+    return $value
+}
+
+# The placeholder lookup key: folded, and unwrapped from one enclosing pair, because encoders write
+# `(MBStudioCloud)` as often as `MBStudioCloud`.
+function Get-CatalogPlaceholderKeys {
+    param([string]$Name)
+    $folded = (([string]$Name).Trim().ToLowerInvariant() -replace '\s+', ' ')
+    $folded
+    if ($folded -match '^\(\s*(?<inner>[^()]+?)\s*\)$') { $Matches['inner'] }
+}
+
 # Repair one catalog name. Returns the input unchanged when no rule applies.
 function Repair-CatalogName {
     param([string]$Name)
@@ -413,7 +445,8 @@ function Repair-CatalogName {
     $value = Repair-CatalogAccents -Name $value
     $value = $value -replace $script:CatalogNameMachinePrefix, ''
     $value = ($value -replace '\s+', ' ').Trim()
-    return $value.TrimEnd($script:CatalogNameTrailingSeparators.ToCharArray()).Trim()
+    $value = $value.TrimEnd($script:CatalogNameTrailingSeparators.ToCharArray()).Trim()
+    return Remove-CatalogRedundantParenthetical -Name $value
 }
 
 # The token an uninformative name is rebuilt from: the host, plus the port when the row carries a
@@ -498,8 +531,7 @@ function Test-CatalogNameUninformative {
     $value = ([string]$Name).Trim()
     if (-not $value) { return $true }
     if ($value -notmatch '[\p{L}\p{N}]') { return $true }
-    $folded = ($value.ToLowerInvariant() -replace '\s+', ' ')
-    return $script:CatalogNamePlaceholders -contains $folded
+    return @(Get-CatalogPlaceholderKeys $value | Where-Object { $script:CatalogNamePlaceholders -contains $_ }).Count -gt 0
 }
 
 # True when nothing in the name is worth carrying into the repaired one.
@@ -508,8 +540,7 @@ function Test-CatalogNameDiscardable {
     $value = ([string]$Name).Trim()
     if (-not $value) { return $true }
     if ($value -notmatch '[\p{L}\p{N}]') { return $true }
-    $folded = ($value.ToLowerInvariant() -replace '\s+', ' ')
-    return $script:CatalogNameNullTokens -contains $folded
+    return @(Get-CatalogPlaceholderKeys $value | Where-Object { $script:CatalogNameNullTokens -contains $_ }).Count -gt 0
 }
 
 # Name the repair that fired, so the move report reads rule by rule. A restored accent gets its own label

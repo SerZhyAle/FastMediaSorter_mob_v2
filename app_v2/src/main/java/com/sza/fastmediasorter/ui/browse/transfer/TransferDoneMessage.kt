@@ -27,7 +27,7 @@ internal object TransferDoneMessage {
             FileOperationType.COPY -> if (count == 1) {
                 context.getString(R.string.msg_copy_success, dest)
             } else {
-                context.getString(R.string.msg_copy_success_count, count, dest)
+                context.resources.getQuantityString(R.plurals.msg_copy_success_count_plural, count, count, dest)
             }
             FileOperationType.MOVE -> movedTo(context, count, dest)
             else -> format(context, operationType, count)

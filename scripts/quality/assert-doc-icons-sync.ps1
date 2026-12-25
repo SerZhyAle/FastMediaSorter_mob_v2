@@ -27,6 +27,8 @@ param([switch]$Gate)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $mapPath  = Join-Path $repoRoot 'docs/icons/doc-icon-map.json'
 $docDir   = Join-Path $repoRoot 'docs/icons/doc'
@@ -60,7 +62,7 @@ foreach ($n in $names) {
 }
 $expected = [System.Collections.Generic.HashSet[string]]::new()
 foreach ($n in $names) { [void]$expected.Add($n + '.svg'); [void]$expected.Add($n + '.png') }
-Get-ChildItem -LiteralPath $docDir -File | Where-Object { -not $expected.Contains($_.Name) } | ForEach-Object {
+Get-FmsFileDoChildItem -LiteralPath $docDir -File | Where-Object { -not $expected.Contains($_.Name) } | ForEach-Object {
     Bad "orphan asset $($_.Name) (not in doc-icon-map)"
 }
 
@@ -83,7 +85,7 @@ foreach ($f in 'index.html', 'index-ru.html', 'index-uk.html') {
 
 # 4: every docs page, not a named list (S3442): a referenced PNG exists and its drawable is declared by the
 # map, so an icon hand-embedded on a page nobody listed cannot pick a picture outside ICON-SET rule 8.
-$pageFiles = Get-ChildItem -LiteralPath (Join-Path $repoRoot 'docs') -Recurse -File -Include '*.md', '*.html' |
+$pageFiles = Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'docs') -Recurse -File -Include '*.md', '*.html' |
     Where-Object { $_.FullName -notmatch '[\\/]docs[\\/](archive|icons)[\\/]' }
 foreach ($pf in $pageFiles) {
     $f = [IO.Path]::GetRelativePath($repoRoot, $pf.FullName) -replace '\\', '/'

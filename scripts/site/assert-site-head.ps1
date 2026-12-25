@@ -70,6 +70,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $Scope = @($Scope -split ',' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
 $unknown = @($Scope | Where-Object { $_ -notin 'landing', 'portal', 'docs' })
 if ($unknown.Count -gt 0 -or $Scope.Count -eq 0) {
@@ -293,7 +295,7 @@ function Test-DocsSet {
     $patterns = @(Get-Content -LiteralPath $registryPath | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json } |
         Where-Object { $_.published -eq $true -and $_.indexable -eq $true } | ForEach-Object { @($_.paths) } |
         Where-Object { $_ -like 'docs/*.md' -and $_ -notlike 'docs/*/*' })
-    foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Root 'docs') -Filter '*.md' -File) {
+    foreach ($file in Get-FmsFileDoChildItem -LiteralPath (Join-Path $Root 'docs') -Filter '*.md' -File) {
         $rel = "docs/$($file.Name)"
         if (-not ($patterns | Where-Object { $rel -like $_ })) { continue }
         $fm = Get-FrontMatter $file.FullName
@@ -308,14 +310,14 @@ function Test-DocsSet {
 
 $judged = 0
 if ('landing' -in $Scope) {
-    $landings = @(Get-ChildItem -LiteralPath $Root -Filter 'index*.html' -File)
+    $landings = @(Get-FmsFileDoChildItem -LiteralPath $Root -Filter 'index*.html' -File)
     if ($landings.Count -eq 0) { Write-Output 'assert-site-head: COULD NOT VERIFY - no landing page found'; exit 2 }
     foreach ($f in $landings) { Test-RenderedPage $f.Name 'landing'; $judged++ }
 }
 if ('portal' -in $Scope) {
     $portalRoot = Join-Path $Root 'documentation'
     if (-not (Test-Path -LiteralPath $portalRoot)) { Write-Output 'assert-site-head: COULD NOT VERIFY - documentation/ not found'; exit 2 }
-    foreach ($f in Get-ChildItem -LiteralPath $portalRoot -Filter '*.html' -File -Recurse) {
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $portalRoot -Filter '*.html' -File -Recurse) {
         $rel = [IO.Path]::GetRelativePath($Root, $f.FullName).Replace('\', '/')
         Test-RenderedPage $rel 'portal'
         $judged++

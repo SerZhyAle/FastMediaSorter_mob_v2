@@ -49,6 +49,8 @@ class PlatformDetailsCollector @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
 
+    private val unknown: String get() = context.getString(R.string.sysinfo_value_unknown)
+
     fun extraDeviceFields(): List<Pair<String, String>> = listOf(
         label(R.string.sysinfo_field_brand) to safe { sanitize(Build.BRAND) },
         label(R.string.sysinfo_field_board) to safe { sanitize(Build.BOARD) },
@@ -65,7 +67,7 @@ class PlatformDetailsCollector @Inject constructor(
         },
         label(R.string.sysinfo_field_user_work_profile) to safe {
             val um = context.getSystemService(Context.USER_SERVICE) as UserManager
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) yesNo(um.isManagedProfile) else UNKNOWN
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) yesNo(um.isManagedProfile) else unknown
         },
         label(R.string.sysinfo_field_user_unlocked) to safe {
             val um = context.getSystemService(Context.USER_SERVICE) as UserManager
@@ -99,9 +101,14 @@ class PlatformDetailsCollector @Inject constructor(
 
     fun extraBatteryFields(details: BatteryDetails?, unavailable: String): List<Pair<String, String>> {
         val currentAvg = details?.averageCurrentMicroamps?.let {
-            String.format(Locale.getDefault(), "%.1f mA", it / MICROAMPS_PER_MILLIAMP)
+            context.getString(
+                R.string.sysinfo_unit_milliamps,
+                String.format(Locale.getDefault(), "%.1f", it / MICROAMPS_PER_MILLIAMP),
+            )
         } ?: unavailable
-        val chargeCounter = details?.chargeCounterMilliampHours?.let { "$it mAh" } ?: unavailable
+        val chargeCounter = details?.chargeCounterMilliampHours?.let {
+            context.getString(R.string.sysinfo_unit_milliamp_hours, it.toString())
+        } ?: unavailable
         val cycles = details?.cycleCount?.toString() ?: unavailable
         val policy = details?.chargingPolicy ?: unavailable
         return listOf(
@@ -167,53 +174,54 @@ class PlatformDetailsCollector @Inject constructor(
     )
 
     private fun skuInfo(): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return UNKNOWN
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return unknown
         val parts = listOfNotNull(
-            Build.SKU.takeIf { it.isNotBlank() && it != UNKNOWN },
-            Build.ODM_SKU.takeIf { it.isNotBlank() && it != UNKNOWN && it != Build.SKU },
+            Build.SKU.takeIf { it.isNotBlank() && it != RAW_UNKNOWN },
+            Build.ODM_SKU.takeIf { it.isNotBlank() && it != RAW_UNKNOWN && it != Build.SKU },
         )
-        return if (parts.isEmpty()) UNKNOWN else parts.joinToString(" / ")
+        return if (parts.isEmpty()) unknown else parts.joinToString(" / ")
     }
 
     private fun formFactor(): String {
         val pm = context.packageManager
         val config = context.resources.configuration
         return when {
-            pm.hasSystemFeature(PackageManager.FEATURE_WATCH) -> "Watch"
+            pm.hasSystemFeature(PackageManager.FEATURE_WATCH) -> label(R.string.sysinfo_value_watch)
             pm.hasSystemFeature(PackageManager.FEATURE_TELEVISION) ||
-                pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK) -> "TV"
-            pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE) -> "Automotive"
-            pm.hasSystemFeature(PackageManager.FEATURE_PC) -> "PC / Chromebook"
-            config.smallestScreenWidthDp >= 600 -> "Tablet"
-            else -> "Phone"
+                pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK) -> label(R.string.sysinfo_value_tv)
+            pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE) -> label(R.string.sysinfo_value_automotive)
+            pm.hasSystemFeature(PackageManager.FEATURE_PC) -> label(R.string.sysinfo_value_pc)
+            config.smallestScreenWidthDp >= 600 -> label(R.string.sysinfo_value_tablet)
+            else -> label(R.string.sysinfo_value_phone)
         }
     }
 
     private fun mediaPerformanceClass(): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return UNKNOWN
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return unknown
         val mpc = Build.VERSION.MEDIA_PERFORMANCE_CLASS
-        return if (mpc > 0) "API $mpc" else "none"
+        return if (mpc > 0) "API $mpc" else label(R.string.sysinfo_value_none)
     }
 
     private fun playServicesVersion(): String = try {
         val info = context.packageManager.getPackageInfoCompat("com.google.android.gms")
         sanitize(info.versionName)
     } catch (_: Exception) {
-        "not installed"
+        label(R.string.sysinfo_value_not_installed)
     }
 
     private fun vulkanSupport(): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return UNKNOWN
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return unknown
         val features = context.packageManager.systemAvailableFeatures
         val versionFeature = features.firstOrNull { it.name == PackageManager.FEATURE_VULKAN_HARDWARE_VERSION }
         val levelFeature = features.firstOrNull { it.name == PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL }
-        if (versionFeature == null) return "none"
+        if (versionFeature == null) return label(R.string.sysinfo_value_none)
         val v = versionFeature.version
         val major = v ushr 22
         val minor = (v ushr 12) and 0x3ff
         val patch = v and 0xfff
-        val level = levelFeature?.version?.let { ", level $it" }.orEmpty()
-        return "$major.$minor.$patch$level"
+        val version = "$major.$minor.$patch"
+        val level = levelFeature?.version ?: return version
+        return context.getString(R.string.sysinfo_value_vulkan_level, version, level)
     }
 
     private fun targetAndMinSdk(): String {
@@ -223,35 +231,36 @@ class PlatformDetailsCollector @Inject constructor(
     }
 
     private fun standbyBucket(): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return UNKNOWN
-        val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return UNKNOWN
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return unknown
+        val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return unknown
         return when (usm.appStandbyBucket) {
-            UsageStatsManager.STANDBY_BUCKET_ACTIVE -> "Active"
-            UsageStatsManager.STANDBY_BUCKET_WORKING_SET -> "Working set"
-            UsageStatsManager.STANDBY_BUCKET_FREQUENT -> "Frequent"
-            UsageStatsManager.STANDBY_BUCKET_RARE -> "Rare"
-            UsageStatsManager.STANDBY_BUCKET_RESTRICTED -> "Restricted"
-            else -> "Bucket(${usm.appStandbyBucket})"
+            UsageStatsManager.STANDBY_BUCKET_ACTIVE -> label(R.string.sysinfo_value_bucket_active)
+            UsageStatsManager.STANDBY_BUCKET_WORKING_SET -> label(R.string.sysinfo_value_bucket_working_set)
+            UsageStatsManager.STANDBY_BUCKET_FREQUENT -> label(R.string.sysinfo_value_bucket_frequent)
+            UsageStatsManager.STANDBY_BUCKET_RARE -> label(R.string.sysinfo_value_bucket_rare)
+            UsageStatsManager.STANDBY_BUCKET_RESTRICTED -> label(R.string.sysinfo_value_bucket_restricted)
+            else -> context.getString(R.string.sysinfo_value_bucket_other, usm.appStandbyBucket)
         }
     }
 
     private fun lastExitReason(): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return UNKNOWN
-        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return UNKNOWN
-        val exit = am.getHistoricalProcessExitReasons(context.packageName, 0, 1).firstOrNull() ?: return "none"
-        return "${exitReasonName(exit.reason)} (status ${exit.status})"
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return unknown
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return unknown
+        val exit = am.getHistoricalProcessExitReasons(context.packageName, 0, 1).firstOrNull()
+            ?: return label(R.string.sysinfo_value_none)
+        return context.getString(R.string.sysinfo_value_exit_with_status, exitReasonName(exit.reason), exit.status)
     }
 
     private fun exitReasonName(reason: Int): String = when (reason) {
-        1 -> "Exit self"
-        2 -> "Signaled"
-        3 -> "Low memory"
-        4 -> "Crash"
-        5 -> "Native crash"
+        1 -> label(R.string.sysinfo_value_exit_self)
+        2 -> label(R.string.sysinfo_value_exit_signaled)
+        3 -> label(R.string.sysinfo_value_exit_low_memory)
+        4 -> label(R.string.sysinfo_value_exit_crash)
+        5 -> label(R.string.sysinfo_value_exit_native_crash)
         6 -> "ANR"
-        10 -> "User requested"
-        11 -> "User stopped"
-        else -> "Reason($reason)"
+        10 -> label(R.string.sysinfo_value_exit_user_requested)
+        11 -> label(R.string.sysinfo_value_exit_user_stopped)
+        else -> context.getString(R.string.sysinfo_value_exit_reason_code, reason)
     }
 
     private fun appStorageSizes(): String {
@@ -265,7 +274,7 @@ class PlatformDetailsCollector @Inject constructor(
             }
         }
         val apkBytes = runCatching { File(context.applicationInfo.sourceDir).length() }.getOrDefault(0L)
-        return "${formatMegabytes(apkBytes)} / unknown / unknown"
+        return "${formatMegabytes(apkBytes)} / $unknown / $unknown"
     }
 
     private fun cpuFrequencies(): String {
@@ -276,32 +285,32 @@ class PlatformDetailsCollector @Inject constructor(
             val minKhz = readLongFile("$base/cpuinfo_min_freq") ?: 0L
             "${minKhz / 1000}-${maxKhz / 1000} MHz"
         }.distinct()
-        return if (ranges.isEmpty()) UNKNOWN else ranges.joinToString(", ")
+        return if (ranges.isEmpty()) unknown else ranges.joinToString(", ")
     }
 
     private fun readLongFile(path: String): Long? =
         runCatching { File(path).takeIf { it.canRead() }?.readText()?.trim()?.toLongOrNull() }.getOrNull()
 
     private fun thermalStatus(): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return UNKNOWN
-        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return UNKNOWN
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return unknown
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return unknown
         return when (pm.currentThermalStatus) {
-            PowerManager.THERMAL_STATUS_NONE -> "None"
-            PowerManager.THERMAL_STATUS_LIGHT -> "Light"
-            PowerManager.THERMAL_STATUS_MODERATE -> "Moderate"
-            PowerManager.THERMAL_STATUS_SEVERE -> "Severe"
-            PowerManager.THERMAL_STATUS_CRITICAL -> "Critical"
-            PowerManager.THERMAL_STATUS_EMERGENCY -> "Emergency"
-            PowerManager.THERMAL_STATUS_SHUTDOWN -> "Shutdown"
-            else -> UNKNOWN
+            PowerManager.THERMAL_STATUS_NONE -> label(R.string.sysinfo_value_thermal_none)
+            PowerManager.THERMAL_STATUS_LIGHT -> label(R.string.sysinfo_value_thermal_light)
+            PowerManager.THERMAL_STATUS_MODERATE -> label(R.string.sysinfo_value_thermal_moderate)
+            PowerManager.THERMAL_STATUS_SEVERE -> label(R.string.sysinfo_value_thermal_severe)
+            PowerManager.THERMAL_STATUS_CRITICAL -> label(R.string.sysinfo_value_thermal_critical)
+            PowerManager.THERMAL_STATUS_EMERGENCY -> label(R.string.sysinfo_value_thermal_emergency)
+            PowerManager.THERMAL_STATUS_SHUTDOWN -> label(R.string.sysinfo_value_thermal_shutdown)
+            else -> unknown
         }
     }
 
     private fun thermalHeadroom(): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return UNKNOWN
-        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return UNKNOWN
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return unknown
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return unknown
         val headroom = pm.getThermalHeadroom(0)
-        return if (headroom.isNaN() || headroom <= 0f) UNKNOWN else String.format(Locale.US, "%.2f", headroom)
+        return if (headroom.isNaN() || headroom <= 0f) unknown else String.format(Locale.getDefault(), "%.2f", headroom)
     }
 
     private fun hardwareFeatures(): String {
@@ -311,14 +320,14 @@ class PlatformDetailsCollector @Inject constructor(
             "BLE" to PackageManager.FEATURE_BLUETOOTH_LE,
             "USB Host" to PackageManager.FEATURE_USB_HOST,
             "Wi-Fi Direct" to PackageManager.FEATURE_WIFI_DIRECT,
-            "Fingerprint" to PackageManager.FEATURE_FINGERPRINT,
+            label(R.string.sysinfo_value_feature_fingerprint) to PackageManager.FEATURE_FINGERPRINT,
             "UWB" to "android.hardware.uwb",
             "StrongBox" to "android.hardware.strongbox_keystore",
         )
         val supported = checks.mapNotNull { (label, feature) ->
             label.takeIf { pm.hasSystemFeature(feature) }
         }
-        return if (supported.isEmpty()) "none" else supported.joinToString(", ")
+        return if (supported.isEmpty()) label(R.string.sysinfo_value_none) else supported.joinToString(", ")
     }
 
     private fun ramUsedAndPercent(): String {
@@ -332,15 +341,21 @@ class PlatformDetailsCollector @Inject constructor(
     private fun ramThresholdAndLowFlag(): String {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val info = ActivityManager.MemoryInfo().also(am::getMemoryInfo)
-        val flag = if (info.lowMemory) "low!" else "normal"
+        val flag = if (info.lowMemory) {
+            label(
+                R.string.sysinfo_value_memory_low
+            )
+        } else {
+            label(R.string.sysinfo_value_memory_normal)
+        }
         return "${formatMegabytes(info.threshold)} ($flag)"
     }
 
     private fun swapFromProcMeminfo(): String {
         val lines = File("/proc/meminfo").takeIf { it.canRead() }?.readLines().orEmpty()
-        val totalKb = parseMeminfoKb(lines, "SwapTotal:") ?: return UNKNOWN
+        val totalKb = parseMeminfoKb(lines, "SwapTotal:") ?: return unknown
         val freeKb = parseMeminfoKb(lines, "SwapFree:") ?: 0L
-        if (totalKb <= 0L) return "none"
+        if (totalKb <= 0L) return label(R.string.sysinfo_value_none)
         val usedKb = (totalKb - freeKb).coerceAtLeast(0L)
         return "${formatMegabytes(usedKb * 1024L)} / ${formatMegabytes(totalKb * 1024L)}"
     }
@@ -361,8 +376,8 @@ class PlatformDetailsCollector @Inject constructor(
 
     private fun memoryClassSummary(): String {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        val lowRam = if (am.isLowRamDevice) ", low-RAM device" else ""
-        return "${am.memoryClass} MB (large ${am.largeMemoryClass} MB$lowRam)"
+        val summary = context.getString(R.string.sysinfo_value_memory_class, am.memoryClass, am.largeMemoryClass)
+        return if (am.isLowRamDevice) "$summary, ${label(R.string.sysinfo_value_low_ram_device)}" else summary
     }
 
     private fun externalStorageUsedAndPercent(): String {
@@ -378,28 +393,35 @@ class PlatformDetailsCollector @Inject constructor(
         val stat = StatFs(Environment.getDataDirectory().absolutePath)
         val total = stat.blockCountLong * stat.blockSizeLong
         val avail = stat.availableBlocksLong * stat.blockSizeLong
-        return "${formatGigabytes(avail)} free / ${formatGigabytes(total)}"
+        return context.getString(R.string.sysinfo_value_free_of, formatGigabytes(avail), formatGigabytes(total))
     }
 
     private fun storageVolumesSummary(): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return UNKNOWN
-        val sm = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager ?: return UNKNOWN
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return unknown
+        val sm = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager ?: return unknown
         val volumes = sm.storageVolumes.map { vol ->
             val kind = when {
-                vol.isPrimary -> "Primary"
-                vol.isRemovable -> "Removable"
-                else -> "Volume"
+                vol.isPrimary -> label(R.string.sysinfo_value_volume_primary)
+                vol.isRemovable -> label(R.string.sysinfo_value_volume_removable)
+                else -> label(R.string.sysinfo_value_volume_other)
             }
-            "$kind (${vol.state})"
+            val state = if (vol.state == Environment.MEDIA_MOUNTED) {
+                label(
+                    R.string.sysinfo_value_volume_mounted
+                )
+            } else {
+                vol.state
+            }
+            "$kind ($state)"
         }
-        return if (volumes.isEmpty()) UNKNOWN else volumes.joinToString(", ")
+        return if (volumes.isEmpty()) unknown else volumes.joinToString(", ")
     }
 
     private fun fileEncryptionStatus(): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return UNKNOWN
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return unknown
         // The static StorageManager.isFileEncrypted() is not a public API; the public probe is the
         // instance isEncrypted(File), available since the same API 24 the guard above enforces.
-        val sm = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager ?: return UNKNOWN
+        val sm = context.getSystemService(Context.STORAGE_SERVICE) as? StorageManager ?: return unknown
         return yesNo(sm.isEncrypted(Environment.getDataDirectory()))
     }
 
@@ -410,33 +432,41 @@ class PlatformDetailsCollector @Inject constructor(
             .filterIsInstance<Inet6Address>()
             .mapNotNull { it.hostAddress?.substringBefore('%') }
             .distinct()
-        return if (addresses.isEmpty()) "none" else addresses.take(2).joinToString(", ")
+        return if (addresses.isEmpty()) label(R.string.sysinfo_value_none) else addresses.take(2).joinToString(", ")
     }
 
     private fun linkBandwidth(): String {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return UNKNOWN
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return "offline") ?: return UNKNOWN
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return unknown
+        val network = cm.activeNetwork ?: return label(R.string.sysinfo_value_offline)
+        val caps = cm.getNetworkCapabilities(network) ?: return unknown
         return "${caps.linkDownstreamBandwidthKbps} / ${caps.linkUpstreamBandwidthKbps} kbps"
     }
 
     private fun validatedAndPortal(): String {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return UNKNOWN
-        val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return "offline") ?: return UNKNOWN
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return unknown
+        val network = cm.activeNetwork ?: return label(R.string.sysinfo_value_offline)
+        val caps = cm.getNetworkCapabilities(network) ?: return unknown
         val validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
         val portal = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
-        return "Validated: ${yesNo(validated)}, Portal: ${yesNo(portal)}"
+        return context.getString(R.string.sysinfo_value_validated_portal, yesNo(validated), yesNo(portal))
     }
 
     private fun dnsSummary(): String {
-        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return UNKNOWN
-        val lp = cm.getLinkProperties(cm.activeNetwork ?: return "offline") ?: return UNKNOWN
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return unknown
+        val network = cm.activeNetwork ?: return label(R.string.sysinfo_value_offline)
+        val lp = cm.getLinkProperties(network) ?: return unknown
         val servers = lp.dnsServers.mapNotNull { it.hostAddress }.distinct()
         val privateDns = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            if (lp.isPrivateDnsActive) "Private(${lp.privateDnsServerName ?: "auto"})" else "Standard"
+            if (lp.isPrivateDnsActive) {
+                val server = lp.privateDnsServerName ?: label(R.string.sysinfo_value_auto)
+                context.getString(R.string.sysinfo_value_dns_private, server)
+            } else {
+                label(R.string.sysinfo_value_dns_standard)
+            }
         } else {
-            "Standard"
+            label(R.string.sysinfo_value_dns_standard)
         }
-        val list = if (servers.isEmpty()) "none" else servers.take(3).joinToString(", ")
+        val list = if (servers.isEmpty()) label(R.string.sysinfo_value_none) else servers.take(3).joinToString(", ")
         return "$list [$privateDns]"
     }
 
@@ -450,16 +480,17 @@ class PlatformDetailsCollector @Inject constructor(
             null
         }
         val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-        val info = transportInfo ?: runCatching { wm?.connectionInfo }.getOrNull() ?: return "n/a"
+        val info = transportInfo ?: runCatching { wm?.connectionInfo }.getOrNull()
+            ?: return label(R.string.sysinfo_value_na)
         val speed = info.linkSpeed
         val freq = info.frequency
         val rssi = info.rssi
-        if (speed <= 0 && freq <= 0) return "not connected"
+        if (speed <= 0 && freq <= 0) return label(R.string.sysinfo_value_not_connected)
         return "$speed Mbps, $freq MHz ($rssi dBm)"
     }
 
     private fun wifiRadioCapabilities(): String {
-        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return UNKNOWN
+        val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager ?: return unknown
         val bands = mutableListOf<String>()
         if (wm.is5GHzBandSupported) bands += "5 GHz"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && wm.is6GHzBandSupported) bands += "6 GHz"
@@ -477,42 +508,42 @@ class PlatformDetailsCollector @Inject constructor(
     private fun bluetoothAndNfcState(): String {
         val pm = context.packageManager
         val btState = when {
-            pm.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) -> "supported (BLE)"
-            pm.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) -> "supported"
-            else -> "n/a"
+            pm.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE) -> label(R.string.sysinfo_value_supported_ble)
+            pm.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH) -> label(R.string.sysinfo_value_supported)
+            else -> label(R.string.sysinfo_value_na)
         }
         val nfc = (context.getSystemService(Context.NFC_SERVICE) as? NfcManager)?.defaultAdapter
         val nfcState = when (nfc?.isEnabled) {
-            true -> "on"
-            false -> "off"
-            null -> "n/a"
+            true -> label(R.string.sysinfo_value_on)
+            false -> label(R.string.sysinfo_value_off)
+            null -> label(R.string.sysinfo_value_na)
         }
         return "BT: $btState, NFC: $nfcState"
     }
 
     private fun physicalDiagonal(metrics: DisplayMetrics): String {
-        if (metrics.xdpi <= 0f || metrics.ydpi <= 0f) return UNKNOWN
+        if (metrics.xdpi <= 0f || metrics.ydpi <= 0f) return unknown
         val widthIn = metrics.widthPixels / metrics.xdpi.toDouble()
         val heightIn = metrics.heightPixels / metrics.ydpi.toDouble()
         val diag = hypot(widthIn, heightIn)
-        return if (diag in 1.0..100.0) String.format(Locale.US, "%.2f in", diag) else UNKNOWN
+        return if (diag in 1.0..100.0) String.format(Locale.getDefault(), "%.2f in", diag) else unknown
     }
 
     private fun refreshRateRange(display: Display): String {
         val rates = display.supportedModes.map { it.refreshRate }
         val min = rates.minOrNull() ?: display.refreshRate
         val max = rates.maxOrNull() ?: display.refreshRate
-        return String.format(Locale.US, "%.0f - %.0f Hz", min, max)
+        return String.format(Locale.getDefault(), "%.0f - %.0f Hz", min, max)
     }
 
     @Suppress("DEPRECATION")
     private fun hdrTypesAndLuminance(display: Display): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return UNKNOWN
-        val caps = display.hdrCapabilities ?: return "none"
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return unknown
+        val caps = display.hdrCapabilities ?: return label(R.string.sysinfo_value_none)
         val types = caps.supportedHdrTypes?.map { hdrTypeName(it) }.orEmpty()
-        if (types.isEmpty()) return "none"
-        val maxLum = String.format(Locale.US, "%.0f nits", caps.desiredMaxLuminance)
-        return "${types.joinToString(", ")} (max $maxLum)"
+        if (types.isEmpty()) return label(R.string.sysinfo_value_none)
+        val maxLum = String.format(Locale.getDefault(), "%.0f nits", caps.desiredMaxLuminance)
+        return context.getString(R.string.sysinfo_value_hdr_max, types.joinToString(", "), maxLum)
     }
 
     private fun hdrTypeName(type: Int): String = when (type) {
@@ -524,48 +555,52 @@ class PlatformDetailsCollector @Inject constructor(
     }
 
     private fun cutoutSummary(display: Display): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return UNKNOWN
-        val cutout = display.cutout ?: return "none"
-        return "${cutout.boundingRects.size} rect(s)"
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return unknown
+        val cutout = display.cutout ?: return label(R.string.sysinfo_value_none)
+        return context.getString(R.string.sysinfo_value_rect_count, cutout.boundingRects.size)
     }
 
     private fun brightnessSummary(): String {
         val cr = context.contentResolver
         val level = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, -1)
         val mode = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, -1)
-        val modeText = if (mode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) "auto" else "manual"
+        val modeText = if (mode == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) {
+            label(R.string.sysinfo_value_auto)
+        } else {
+            label(R.string.sysinfo_value_manual)
+        }
         return if (level >= 0) "$level / 255 ($modeText)" else modeText
     }
 
     private fun screenTimeoutSummary(): String {
         val ms = Settings.System.getLong(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, -1L)
-        return if (ms > 0L) "${ms / 1000L} s" else UNKNOWN
+        return if (ms > 0L) "${ms / 1000L} s" else unknown
     }
 
     private fun navigationMode(): String {
         val resId = context.resources.getIdentifier("config_navBarInteractionMode", "integer", "android")
-        if (resId == 0) return UNKNOWN
+        if (resId == 0) return unknown
         return when (context.resources.getInteger(resId)) {
-            0 -> "3-button"
-            1 -> "2-button"
-            2 -> "Gesture"
-            else -> UNKNOWN
+            0 -> label(R.string.sysinfo_value_nav_three_button)
+            1 -> label(R.string.sysinfo_value_nav_two_button)
+            2 -> label(R.string.sysinfo_value_nav_gesture)
+            else -> unknown
         }
     }
 
     private fun firstDayOfWeek(): String = when (Calendar.getInstance(Locale.getDefault()).firstDayOfWeek) {
-        Calendar.MONDAY -> "Monday"
-        Calendar.SUNDAY -> "Sunday"
-        Calendar.SATURDAY -> "Saturday"
-        else -> UNKNOWN
+        Calendar.MONDAY -> label(R.string.sysinfo_value_monday)
+        Calendar.SUNDAY -> label(R.string.sysinfo_value_sunday)
+        Calendar.SATURDAY -> label(R.string.sysinfo_value_saturday)
+        else -> unknown
     }
 
     private fun measurementSystem(): String {
         val country = Locale.getDefault().country.uppercase(Locale.US)
         return when (country) {
-            "US" -> "US Customary"
-            "LR", "MM" -> "Imperial"
-            else -> "Metric (SI)"
+            "US" -> label(R.string.sysinfo_value_units_us)
+            "LR", "MM" -> label(R.string.sysinfo_value_units_imperial)
+            else -> label(R.string.sysinfo_value_units_metric)
         }
     }
 
@@ -573,7 +608,7 @@ class PlatformDetailsCollector @Inject constructor(
         val days = TimeUnit.MILLISECONDS.toDays(millis)
         val hours = TimeUnit.MILLISECONDS.toHours(millis) % 24
         val mins = TimeUnit.MILLISECONDS.toMinutes(millis) % 60
-        return "${days}d ${hours}h ${mins}m"
+        return context.getString(R.string.sysinfo_value_uptime, days, hours, mins)
     }
 
     private fun awakeAndDeepSleep(): String {
@@ -592,14 +627,18 @@ class PlatformDetailsCollector @Inject constructor(
     }
 
     private fun webViewSummary(): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return UNKNOWN
-        val pkg = WebView.getCurrentWebViewPackage() ?: return "none"
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return unknown
+        val pkg = WebView.getCurrentWebViewPackage() ?: return label(R.string.sysinfo_value_none)
         return "${pkg.packageName} (${pkg.versionName})"
     }
 
     private fun accessibilitySummary(): String {
-        val am = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager ?: return UNKNOWN
-        return "Enabled: ${yesNo(am.isEnabled)}, Touch exploration: ${yesNo(am.isTouchExplorationEnabled)}"
+        val am = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager ?: return unknown
+        return context.getString(
+            R.string.sysinfo_value_accessibility,
+            yesNo(am.isEnabled),
+            yesNo(am.isTouchExplorationEnabled),
+        )
     }
 
     private fun animationScales(): String {
@@ -607,7 +646,7 @@ class PlatformDetailsCollector @Inject constructor(
         val win = Settings.Global.getFloat(cr, Settings.Global.WINDOW_ANIMATION_SCALE, 1f)
         val trans = Settings.Global.getFloat(cr, Settings.Global.TRANSITION_ANIMATION_SCALE, 1f)
         val anim = Settings.Global.getFloat(cr, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
-        return String.format(Locale.US, "%.1fx / %.1fx / %.1fx", win, trans, anim)
+        return String.format(Locale.getDefault(), "%.1fx / %.1fx / %.1fx", win, trans, anim)
     }
 
     private fun devOptionsAndAdb(): String {
@@ -618,14 +657,18 @@ class PlatformDetailsCollector @Inject constructor(
     }
 
     private fun formatGigabytes(bytes: Long): String =
-        String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
+        String.format(Locale.getDefault(), "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0))
 
     private fun formatMegabytes(bytes: Long): String =
-        String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0))
+        String.format(Locale.getDefault(), "%.1f MB", bytes / (1024.0 * 1024.0))
 
-    private fun sanitize(value: String?): String = value?.takeIf { it.isNotBlank() } ?: UNKNOWN
-    private fun yesNo(value: Boolean): String = if (value) "yes" else "no"
-    private fun onOff(value: Boolean): String = if (value) "on" else "off"
+    private fun sanitize(value: String?): String = value?.takeIf { it.isNotBlank() && it != RAW_UNKNOWN } ?: unknown
+    private fun yesNo(value: Boolean): String = label(
+        if (value) R.string.sysinfo_value_yes else R.string.sysinfo_value_no
+    )
+    private fun onOff(value: Boolean): String = label(
+        if (value) R.string.sysinfo_value_on else R.string.sysinfo_value_off
+    )
     private fun label(@StringRes resId: Int): String = context.getString(resId)
 
     private inline fun safe(block: () -> String): String = try {
@@ -636,11 +679,11 @@ class PlatformDetailsCollector @Inject constructor(
         } else {
             Timber.w(e, "System info: failed to read platform field")
         }
-        UNKNOWN
+        unknown
     }
 
     private companion object {
-        const val UNKNOWN = "unknown"
+        const val RAW_UNKNOWN = "unknown"
         const val MICROAMPS_PER_MILLIAMP = 1_000.0
     }
 }

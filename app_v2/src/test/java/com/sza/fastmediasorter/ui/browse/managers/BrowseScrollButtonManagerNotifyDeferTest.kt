@@ -1,7 +1,9 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
 import android.app.Activity
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.ui.browse.MediaFileAdapter
 import com.sza.fastmediasorter.ui.common.widget.ActionBarView
 import io.mockk.every
@@ -99,6 +101,45 @@ class BrowseScrollButtonManagerNotifyDeferTest {
         verify(exactly = 0) { adapter.notifyItemRangeChanged(any(), any(), any()) }
     }
 
+    @Test
+    fun updateScrollButtonsVisibility_hidesTopStripAtListTopAndAddsNoRightPadding() {
+        val layoutManager = mockk<LinearLayoutManager>(relaxed = true)
+        every { layoutManager.findFirstVisibleItemPosition() } returns 0
+        every { layoutManager.findLastVisibleItemPosition() } returns LAST_VISIBLE_MID
+        every { layoutManager.itemCount } returns ITEM_COUNT
+        val recyclerView = mockk<RecyclerView>(relaxed = true)
+        every { recyclerView.layoutManager } returns layoutManager
+        every { recyclerView.canScrollVertically(-1) } returns false
+        every { recyclerView.canScrollVertically(1) } returns true
+        val manager = manager(recyclerView)
+
+        manager.updateScrollButtonsVisibility(ITEM_COUNT)
+
+        verify { barScrollTop.setActionVisible(R.id.actionBrowseScrollToTop, false) }
+        verify { barScrollTop.setActionVisible(R.id.actionBrowsePageUp, false) }
+        verify { barScrollBottom.setActionVisible(R.id.actionBrowsePageDown, true) }
+        verify { barScrollBottom.setActionVisible(R.id.actionBrowseScrollToBottom, true) }
+        verify(exactly = 0) { recyclerView.setPaddingRelative(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun updateScrollButtonsVisibility_hidesTopStripWhenCannotScrollUpEvenIfFirstVisiblePositive() {
+        val layoutManager = mockk<LinearLayoutManager>(relaxed = true)
+        every { layoutManager.findFirstVisibleItemPosition() } returns 1
+        every { layoutManager.findLastVisibleItemPosition() } returns LAST_VISIBLE_MID
+        every { layoutManager.itemCount } returns ITEM_COUNT
+        val recyclerView = mockk<RecyclerView>(relaxed = true)
+        every { recyclerView.layoutManager } returns layoutManager
+        every { recyclerView.canScrollVertically(-1) } returns false
+        every { recyclerView.canScrollVertically(1) } returns true
+        val manager = manager(recyclerView)
+
+        manager.updateScrollButtonsVisibility(ITEM_COUNT)
+
+        verify { barScrollTop.setActionVisible(R.id.actionBrowseScrollToTop, false) }
+        verify { barScrollTop.setActionVisible(R.id.actionBrowsePageUp, false) }
+    }
+
     /**
      * Runs what was posted since the previous frame, each runnable once, as Choreographer does: a
      * re-post lands in the next frame. Iterating [posted] directly would fail on the re-post it
@@ -115,6 +156,7 @@ class BrowseScrollButtonManagerNotifyDeferTest {
         const val COUNT = 3
         const val OTHER_START = 8
         const val OTHER_COUNT = 2
+        const val LAST_VISIBLE_MID = 6
         const val ITEM_COUNT = 20
         const val PAYLOAD = "LOAD_THUMBNAILS"
         const val POST_RUNS = 10

@@ -62,6 +62,9 @@ internal class CommandPanelAvailabilityUpdater(
     /** Supplied by [CommandPanelController] so animated play/pause appears only for decoded animated images. */
     var isAnimatedContentProvider: () -> Boolean = { false }
 
+    /** Supplied by [CommandPanelController] so PiP keeps destination panels hidden across async updates. */
+    var isInPipModeProvider: () -> Boolean = { false }
+
     fun update(state: PlayerViewModel.PlayerState) {
         onCachedStateChange(state)
         val currentFile = state.currentFile ?: return
@@ -180,10 +183,11 @@ internal class CommandPanelAvailabilityUpdater(
             state.imageEditMode != com.sza.fastmediasorter.ui.player.state.PlayerImageEditMode.NONE
         // The image viewer's centre-tap toggle hides these panels with the top panel.
         val chromeHidden = state.commandChromeHidden && isImage
-        val copyPanelVisible = effectiveShowCommandPanel && state.enableCopying && hasCopyButtons &&
-            !state.isLiveVideoStream && !editOverlayActive && !chromeHidden
-        val movePanelVisible = effectiveShowCommandPanel && state.enableMoving && hasMoveButtons &&
-            canWrite && !state.isLiveVideoStream && !editOverlayActive && !chromeHidden
+        val inPipMode = isInPipModeProvider()
+        val copyPanelVisible = !inPipMode && effectiveShowCommandPanel && state.enableCopying &&
+            hasCopyButtons && !state.isLiveVideoStream && !editOverlayActive && !chromeHidden
+        val movePanelVisible = !inPipMode && effectiveShowCommandPanel && state.enableMoving &&
+            hasMoveButtons && canWrite && !state.isLiveVideoStream && !editOverlayActive && !chromeHidden
         safeViews.copyToPanel.isVisible = copyPanelVisible
         safeViews.moveToPanel.isVisible = movePanelVisible
 
@@ -259,9 +263,9 @@ internal class CommandPanelAvailabilityUpdater(
         binding.btnSlideshowCmd.isVisible = showSlideshow
         val activeCommands = resolveActiveCommands(state, canWrite, canRead, showRandomNavigation)
         val availablePx = resolveAvailableCenterWidthPx()
-        val density = binding.root.resources.displayMetrics.density
-        val buttonPx = (40 * density).toInt()
-        val overflowPx = (40 * density).toInt()
+        val resources = binding.root.resources
+        val buttonPx = resources.getDimensionPixelSize(R.dimen.player_cmd_button_size)
+        val overflowPx = resources.getDimensionPixelSize(R.dimen.player_cmd_overflow_width)
         val result = planner.planLayout(activeCommands, availablePx, buttonPx, overflowPx)
         setLatestOverflowCommands(result.overflowCommands)
         getOverflowableButtons().forEach { it.isVisible = false }
@@ -425,7 +429,7 @@ internal class CommandPanelAvailabilityUpdater(
         if (kinds.isImage) {
             safeViews.btnTranslateImageCmd.isVisible = state.enableTranslation
             safeViews.btnOcrImageCmd.isVisible = state.enableOcr
-            safeViews.btnImageTextSettingsCmd.isVisible = !isTvMode || state.enableOcr || state.enableTranslation
+            safeViews.btnImageTextSettingsCmd.isVisible = state.enableOcr || state.enableTranslation
         } else {
             safeViews.btnTranslateImageCmd.isVisible = false
             safeViews.btnImageTextSettingsCmd.isVisible = false

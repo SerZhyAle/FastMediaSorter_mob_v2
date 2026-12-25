@@ -48,6 +48,7 @@ import androidx.core.content.getSystemService
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.util.AnimationIntent
 import com.sza.fastmediasorter.ui.common.compose.FastMediaSorterComposeTheme
 import com.sza.fastmediasorter.ui.common.compose.rememberAnimationAllowed
@@ -55,11 +56,16 @@ import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.settings.WearSyncUiState
 import com.sza.fastmediasorter.ui.settings.WearSyncViewModel
+import com.sza.fastmediasorter.ui.wearresources.WearResourceSelectionActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class BeamAnimationDialog : DialogFragment() {
+
+    @Inject
+    lateinit var mediaCapabilities: MediaCapabilities
 
     private val viewModel: WearSyncViewModel by viewModels(
         { requireParentFragment() },
@@ -77,7 +83,8 @@ class BeamAnimationDialog : DialogFragment() {
                     BeamDialogContent(
                         viewModel = viewModel,
                         onHelp = openHelp,
-                        onDismiss = { dismissAllowingStateLoss() }
+                        onDismiss = { dismissAllowingStateLoss() },
+                        onSelectResources = resourceSelectionOpener()
                     )
                 }
             }
@@ -87,6 +94,12 @@ class BeamAnimationDialog : DialogFragment() {
             window?.setBackgroundDrawableResource(android.R.color.transparent)
             setCanceledOnTouchOutside(false)
         }
+    }
+
+    /** Null where the build withholds resource selection, so the dialog never offers a dead button. */
+    private fun resourceSelectionOpener(): (() -> Unit)? {
+        if (!mediaCapabilities.supportsWearCompanion) return null
+        return { WearResourceSelectionActivity.start(requireContext()) }
     }
 
     // The plain Dialog has no keyboard delegate; attach wires F1 here and finds no XML slot for a button.
@@ -114,7 +127,8 @@ private const val HELP_SURFACE_ID = "BeamAnimationDialog"
 private fun BeamDialogContent(
     viewModel: WearSyncViewModel,
     onHelp: (() -> Unit)?,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onSelectResources: (() -> Unit)?
 ) {
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -156,7 +170,12 @@ private fun BeamDialogContent(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (onHelp != null) BeamHelpRow(onHelp)
-            BeamDialogBody(state = state, viewModel = viewModel, onDismiss = onDismiss)
+            BeamDialogBody(
+                state = state,
+                viewModel = viewModel,
+                onDismiss = onDismiss,
+                onSelectResources = onSelectResources
+            )
         }
     }
 }
@@ -178,7 +197,8 @@ private fun BeamHelpRow(onHelp: () -> Unit) {
 private fun BeamDialogBody(
     state: WearSyncUiState,
     viewModel: WearSyncViewModel,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onSelectResources: (() -> Unit)?
 ) {
     when (state) {
         WearSyncUiState.Idle -> {
@@ -232,27 +252,44 @@ private fun BeamDialogBody(
                 Text(stringResource(R.string.cancel))
             }
         }
-        WearSyncUiState.NothingSelected -> {
-            Text(
-                stringResource(R.string.wear_sync_nothing_selected),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(12.dp))
-            TextButton(
-                onClick = {
-                    viewModel.reset()
-                    onDismiss()
-                },
-                modifier = Modifier.testTag("beam_close_button")
-            ) {
-                Text(stringResource(R.string.close))
-            }
-        }
+        WearSyncUiState.NothingSelected -> NothingSelectedBody(viewModel, onDismiss, onSelectResources)
         WearSyncUiState.SettingsPushed -> {
             // Settings push completed - dialog auto-dismisses via LaunchedEffect above
             Text("✓", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.primary)
         }
+    }
+}
+
+@Composable
+private fun NothingSelectedBody(
+    viewModel: WearSyncViewModel,
+    onDismiss: () -> Unit,
+    onSelectResources: (() -> Unit)?
+) {
+    val close = {
+        viewModel.reset()
+        onDismiss()
+    }
+    Text(
+        stringResource(R.string.wear_sync_nothing_selected),
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center
+    )
+    Spacer(Modifier.height(12.dp))
+    if (onSelectResources != null) {
+        Button(
+            onClick = {
+                onSelectResources()
+                close()
+            },
+            modifier = Modifier.testTag("beam_select_resources_button")
+        ) {
+            Text(stringResource(R.string.wear_resource_selection_title))
+        }
+        Spacer(Modifier.height(8.dp))
+    }
+    TextButton(onClick = close, modifier = Modifier.testTag("beam_close_button")) {
+        Text(stringResource(R.string.close))
     }
 }
 

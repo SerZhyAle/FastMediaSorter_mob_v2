@@ -25,6 +25,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $gate = Join-Path $RepoRoot 'scripts/quality/assert-portal-pages.ps1'
 if (-not (Test-Path -LiteralPath $gate)) { Write-Error "missing: $gate" -ErrorAction Continue; exit 2 }
 . (Join-Path $RepoRoot 'scripts/docs/lib/portal-fingerprint.ps1')
@@ -116,13 +118,13 @@ try {
 
     Write-Host 'case: a missing language variant'
     $site = New-Portal; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'docs/portal/windows-servers-uk.md')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'docs/portal/windows-servers-uk.md') -Permanent
     $r = Invoke-Gate $site 'variants'
     Assert-That ($r.Exit -eq 1 -and $r.Output -match "section 'windows-servers' lacks its uk variant") 'the gate refuses a section published in two languages'
 
     Write-Host 'case: a picture in two languages'
     $site = New-Portal; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'docs/portal/diagrams/three-ways-ru.svg')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'docs/portal/diagrams/three-ways-ru.svg') -Permanent
     $r = Invoke-Gate $site 'variants'
     Assert-That ($r.Exit -eq 1 -and $r.Output -match 'diagrams/three-ways-ru\.svg is missing') 'the gate refuses a picture missing one language'
 
@@ -158,11 +160,11 @@ try {
 
     Write-Host 'case: the manifest is missing'
     $site = New-Portal; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'scripts/docs/portal-sections.json')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'scripts/docs/portal-sections.json') -Permanent
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 2 -and $r.Output -match 'COULD NOT VERIFY') 'the gate exits 2 when the manifest is missing'
 } finally {
-    foreach ($s in $sites) { Remove-Item -LiteralPath $s -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $sites -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) { Write-Host "assert-portal-pages tests: FAIL ($script:failures)" -ForegroundColor Red; exit 1 }

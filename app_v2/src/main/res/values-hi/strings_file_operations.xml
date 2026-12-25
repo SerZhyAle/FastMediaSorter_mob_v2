@@ -158,4 +158,13 @@
     <string name="addresource_connection_auth_failed">सर्वर ने साइन-इन स्वीकार नहीं किया। उपयोगकर्ता नाम और पासवर्ड या कुंजी जाँचें।</string>
     <string name="addresource_connection_unreachable">सर्वर तक पहुँचा नहीं जा सका। पता और पोर्ट जाँचें, और देखें कि सर्वर चालू है।</string>
     <string name="addresource_connection_host_not_found">सर्वर का नाम नहीं मिला। जाँचें कि पता सही लिखा है या नहीं।</string>
+    <string name="file_info_type_image">इमेज</string>
+    <string name="file_info_type_video">वीडियो</string>
+    <string name="file_info_type_audio">ऑडियो</string>
+    <string name="file_info_type_text">टेक्स्ट</string>
+    <string name="file_info_type_archive">आर्काइव</string>
+    <string name="file_info_type_disk_image">डिस्क इमेज</string>
+    <string name="file_info_type_binary">अन्य फ़ाइल</string>
+    <string name="file_info_type_office">ऑफ़िस दस्तावेज़</string>
+    <string name="file_info_type_program">प्रोग्राम</string>
 </resources>

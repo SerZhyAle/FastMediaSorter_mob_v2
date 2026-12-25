@@ -58,6 +58,7 @@ data class ExchangeAttachResult(
     val alreadyAttached: Int,
     val failed: Int,
     val needPin: List<ExchangeBinding> = emptyList(),
+    val createdResourceIds: List<Long> = emptyList(),
 )
 
 /** How presenting a PIN for one protected resource ended; none of them leaves a PIN the owner did not accept. */
@@ -151,6 +152,7 @@ object ExchangeAttachPlanner {
         access: Access,
         credentialsId: String,
         defaults: ExchangeResourceDefaults,
+        includeSubfolders: Boolean = true,
     ): MediaResource = MediaResource(
         name = item.record.name.ifBlank { access.payload.hosts.firstOrNull() ?: item.record.deviceId },
         path = access.path,
@@ -160,13 +162,14 @@ object ExchangeAttachPlanner {
         sortMode = defaults.sortMode,
         slideshowInterval = defaults.slideshowInterval,
         supportedMediaTypes = defaults.supportedMediaTypes,
-        scanSubdirectories = true,
-        showSubfoldersAsItems = true,
+        scanSubdirectories = includeSubfolders,
+        showSubfoldersAsItems = includeSubfolders,
         isWritable = true,
         hostKeyFingerprint = access.pin,
         altAccessPaths = access.altPaths,
         exchangeAccount = item.sourceKey,
         exchangeResourceId = item.record.resourceId,
+        exchangeDeviceName = item.deviceName?.takeIf { it.isNotBlank() },
     )
 
     /**
@@ -175,7 +178,13 @@ object ExchangeAttachPlanner {
      * server that listed the same folder (item BB): this listing does not own it. [entryHost] is the server of the
      * entry that listed [access].
      */
-    fun refreshed(bound: MediaResource, access: Access, credentialsId: String, entryHost: String?): MediaResource? {
+    fun refreshed(
+        bound: MediaResource,
+        access: Access,
+        credentialsId: String,
+        entryHost: String?,
+        deviceName: String? = null,
+    ): MediaResource? {
         val otherServers = bound.altAccessPaths.filter { alt ->
             val tunnel = SftpTunnelAddress.parse(alt.host)
             tunnel != null && tunnel.exchangeHost != entryHost && alt !in access.altPaths
@@ -185,6 +194,7 @@ object ExchangeAttachPlanner {
             credentialsId = credentialsId,
             hostKeyFingerprint = access.pin,
             altAccessPaths = access.altPaths + otherServers,
+            exchangeDeviceName = deviceName?.takeIf { it.isNotBlank() } ?: bound.exchangeDeviceName,
         )
         return updated.takeIf { it != bound }
     }
@@ -211,6 +221,7 @@ object ExchangeAttachPlanner {
             altAccessPaths = (existing.altAccessPaths + offered).distinct().filterNot { it == primary },
             exchangeAccount = if (unbound) item.sourceKey else existing.exchangeAccount,
             exchangeResourceId = if (unbound) item.record.resourceId else existing.exchangeResourceId,
+            exchangeDeviceName = existing.exchangeDeviceName ?: item.deviceName?.takeIf { it.isNotBlank() },
         )
         return updated.takeIf { it != existing }
     }

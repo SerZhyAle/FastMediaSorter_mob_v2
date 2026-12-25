@@ -153,6 +153,24 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
         }
     }
 
+    // FMSAND-5746: child creation screens (Stream editor, Cloud folder pickers) inherit
+    // pinShortcutOnCreate and return RESULT_OK on save so AddResourceActivity closes back to
+    // the caller surface (launcher desktop or MainActivity).
+    private val childResourceCreatorLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            finish()
+        }
+    }
+
+    internal fun launchChildResourceCreator(intent: Intent) {
+        if (pinShortcutOnCreate) {
+            intent.putExtra(CreatedResourcePlacementManager.EXTRA_PIN_SHORTCUT_ON_CREATE, true)
+        }
+        childResourceCreatorLauncher.launch(intent)
+    }
+
     override fun getViewBinding(): ActivityAddResourceBinding =
         ActivityAddResourceBinding.inflate(layoutInflater)
 
@@ -249,12 +267,12 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
         if (isShown(binding.btnAddToResources)) return binding.btnAddToResources
         return listOf(
             binding.cardLocalFolder,
+            binding.cardMyDevices,
             binding.cardNetworkFolder,
             binding.cardSftpFolder,
             binding.cardCloudStorage,
             binding.cardStream,
             binding.cardPairedWatch,
-            binding.cardMyDevices,
         ).firstOrNull(isShown) ?: binding.btnAddToResources
     }
 
@@ -269,7 +287,12 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
         scanManager = AddResourceScanManager(this, viewModel, folderPickerLauncher, mediaCapabilities)
         helper = AddResourceHelper(this)
         watchPromptManager = AddResourceWatchPromptManager(this, viewModel)
-        directoryDialog = ExchangeDirectoryDialogManager(this, directoryViewModel)
+        directoryDialog = ExchangeDirectoryDialogManager(
+            activity = this,
+            viewModel = directoryViewModel,
+            onAttachmentsCompleted = { createdResourceIds -> routeResourcesAdded(createdResourceIds) },
+            onPartialResourcesCreated = ::placeCreatedResourcesWithoutFinish,
+        )
 
         binding.toolbar.setUpNavigation(this)
         HelpToolbarEntryManager.install(binding.toolbar, this, getHelpSurfaceId(), UiSurface.ADD_RESOURCE)
@@ -305,10 +328,11 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
         }
         binding.cardStream.setOnClickListener {
             com.sza.fastmediasorter.utils.UserActionLogger.logButtonClick("StreamCard", "AddResource")
-            startActivity(
+            launchChildResourceCreator(
                 com.sza.fastmediasorter.ui.resourceeditor.ResourceEditorActivity.createAddIntent(
                     this,
-                    ResourceType.HTTP_STREAM
+                    ResourceType.HTTP_STREAM,
+                    pinShortcutOnCreate = pinShortcutOnCreate,
                 )
             )
         }
@@ -554,7 +578,10 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
                     event.presentedFingerprint
                 )
                 is AddResourceEvent.LoadResourceForCopy -> prefillCopy(event)
-                is AddResourceEvent.ResourcesAdded -> routeResourcesAdded(event.createdResourceIds)
+                is AddResourceEvent.ResourcesAdded -> routeResourcesAdded(
+                    createdResourceIds = event.createdResourceIds,
+                    requestSystemPin = event.requestSystemPin,
+                )
                 AddResourceEvent.ShowNoSharesFound -> connectionManager.showNoSharesFoundDialog()
                 is AddResourceEvent.ShowSharePicker -> connectionManager.showSharePickerDialog(
                     event.server,
@@ -603,26 +630,34 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
      * requested is deliberate: the add confirmation has already been shown and the tile appearing
      * is the confirmation.
      */
-    private fun routeResourcesAdded(createdResourceIds: List<Long>) {
-        if (!pinShortcutOnCreate) {
-            lifecycleScope.launch {
-                createdResourcePlacementManager.placeLauncherTiles(createdResourceIds, sectionOnly = true)
-                finishAfterHeldMessage()
-            }
-            return
-        }
+    private fun routeResourcesAdded(createdResourceIds: List<Long>, requestSystemPin: Boolean = true) {
         lifecycleScope.launch {
-            createdResourcePlacementManager.placeLauncherTiles(createdResourceIds)
-            if (createdResourcePlacementManager.shouldRequestSystemPin()) {
-                val message = createdResourcePinManager.pinCreatedResources(
-                    context = this@AddResourceActivity,
-                    resourceIds = createdResourceIds
-                )
-                if (message != null) {
-                    Toast.makeText(this@AddResourceActivity, message, Toast.LENGTH_LONG).show()
-                }
+            val pinMessage = createdResourcePlacementManager.completeResourceCreation(
+                context = this@AddResourceActivity,
+                resourceIds = createdResourceIds,
+                pinShortcutOnCreate = pinShortcutOnCreate,
+                pinManager = createdResourcePinManager,
+                requestSystemPin = pinShortcutOnCreate && requestSystemPin,
+            )
+            if (pinMessage != null) {
+                Toast.makeText(this@AddResourceActivity, pinMessage, Toast.LENGTH_LONG).show()
             }
             finishAfterHeldMessage()
+        }
+    }
+
+    private fun placeCreatedResourcesWithoutFinish(createdResourceIds: List<Long>) {
+        if (createdResourceIds.isEmpty()) return
+        lifecycleScope.launch {
+            val pinMessage = createdResourcePlacementManager.completeResourceCreation(
+                context = this@AddResourceActivity,
+                resourceIds = createdResourceIds,
+                pinShortcutOnCreate = pinShortcutOnCreate,
+                pinManager = createdResourcePinManager,
+            )
+            if (pinMessage != null) {
+                Toast.makeText(this@AddResourceActivity, pinMessage, Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -760,7 +795,8 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
     companion object {
         private const val EXTRA_COPY_RESOURCE_ID = "extra_copy_resource_id"
         private const val EXTRA_PRESELECTED_TAB = "extra_preselected_tab"
-        private const val EXTRA_PIN_SHORTCUT_ON_CREATE = "extra_pin_shortcut_on_create"
+        private const val EXTRA_PIN_SHORTCUT_ON_CREATE =
+            CreatedResourcePlacementManager.EXTRA_PIN_SHORTCUT_ON_CREATE
         private const val EXTRA_OPEN_MY_DEVICES_DIRECTORY = "extra_open_my_devices_directory"
         internal const val DEFAULT_SMB_PORT = 445
 

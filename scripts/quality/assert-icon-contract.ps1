@@ -98,6 +98,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 
 $mapRel = 'docs/icons/icon-contract-map.json'
@@ -340,7 +342,7 @@ foreach ($m in $modules) {
     foreach ($pair in @(@('en', 'values'), @('ru', 'values-ru'), @('uk', 'values-uk'))) {
         $dir = Join-Path $srcRoot "main/res/$($pair[1])"
         if (-not (Test-Path -LiteralPath $dir)) { continue }
-        foreach ($f in Get-ChildItem -LiteralPath $dir -Filter 'strings*.xml' -File) {
+        foreach ($f in Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'strings*.xml' -File) {
             $stringFiles.Add((ConvertTo-RelPath $f.FullName))
             $doc = New-Object System.Xml.XmlDocument
             $doc.LoadXml([System.IO.File]::ReadAllText($f.FullName).TrimStart([char]0xFEFF))
@@ -379,7 +381,7 @@ foreach ($m in $modules) {
     # reference index and label-glyph sites
     $refFiles = @{}
     $composeRefFiles = @{}
-    $files = Get-ChildItem -LiteralPath $srcRoot -Recurse -File -Include *.kt, *.xml, *.java |
+    $files = Get-FmsFileDoChildItem -LiteralPath $srcRoot -Recurse -File -Include *.kt, *.xml, *.java |
         Where-Object { ($_.FullName -replace '\\', '/') -notmatch '/(build|test|androidTest)/' }
     foreach ($f in $files) {
         $text = [System.IO.File]::ReadAllText($f.FullName)
@@ -478,17 +480,15 @@ foreach ($m in $modules) {
 
     # unmapped: every referenced ic*/ico* drawable the module actually carries
     $carried = @{}
-    foreach ($ss in Get-ChildItem -LiteralPath $srcRoot -Directory) {
-        $res = Join-Path $ss.FullName 'res'
-        if (-not (Test-Path -LiteralPath $res)) { continue }
-        foreach ($dir in Get-ChildItem -LiteralPath $res -Directory | Where-Object { $_.Name -match '^drawable' }) {
-            foreach ($f in Get-ChildItem -LiteralPath $dir.FullName -File) {
-                $n = [IO.Path]::GetFileNameWithoutExtension($f.Name)
-                if ($n -notlike 'ic*') { continue }
-                if (-not $carried.ContainsKey($n)) { $carried[$n] = [System.Collections.Generic.List[string]]::new() }
-                $carried[$n].Add((ConvertTo-RelPath $f.FullName))
-            }
-        }
+    $resDirs = @(Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory | ForEach-Object { Join-Path $_.FullName 'res' } |
+            Where-Object { Test-Path -LiteralPath $_ })
+    $drawableDirs = @(if ($resDirs.Count) { Get-FmsFileDoChildItem -LiteralPath $resDirs -Directory -Filter 'drawable*' | ForEach-Object FullName })
+    $drawables = @(if ($drawableDirs.Count) { Get-FmsFileDoChildItem -LiteralPath $drawableDirs -File })
+    foreach ($f in $drawables) {
+        $n = [IO.Path]::GetFileNameWithoutExtension($f.Name)
+        if ($n -notlike 'ic*') { continue }
+        if (-not $carried.ContainsKey($n)) { $carried[$n] = [System.Collections.Generic.List[string]]::new() }
+        $carried[$n].Add((ConvertTo-RelPath $f.FullName))
     }
     foreach ($n in ($carried.Keys | Sort-Object)) {
         if (-not $refFiles.ContainsKey($n)) { continue }

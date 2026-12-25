@@ -54,6 +54,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $RepoRoot 'scripts/docs/lib/icon-contract-svg.ps1')
 . (Join-Path $RepoRoot 'scripts/docs/lib/icon-style-rules.ps1')
 . (Join-Path $RepoRoot 'scripts/quality/lib/icon-tint-rule.ps1')
@@ -76,7 +78,7 @@ $all = New-Object System.Collections.Generic.List[object]
 foreach ($d in $dirs.Keys) {
     $abs = Join-Path $RepoRoot $d
     if (-not (Test-Path -LiteralPath $abs)) { continue }
-    foreach ($f in Get-ChildItem -LiteralPath $abs -Filter 'ic_*.xml' | Sort-Object Name) {
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $abs -Filter 'ic_*.xml' -File | Sort-Object Name) {
         $all.Add([pscustomobject]@{ Key = $dirs[$d] + $f.BaseName; Name = $f.BaseName; Path = $f.FullName; Rel = ($d + '/' + $f.Name) })
     }
 }
@@ -123,7 +125,7 @@ function Test-IconSizeTiers([string] $root, [hashtable] $exceptions, [bool] $rep
     $used = @{}
     $resDir = Join-Path $root 'app_v2/src/main/res'
     $byQual = [ordered]@{}
-    foreach ($d in Get-ChildItem -LiteralPath $resDir -Directory -Filter 'values*' | Sort-Object Name) {
+    foreach ($d in Get-FmsFileDoChildItem -LiteralPath $resDir -Directory -Filter 'values*' | Sort-Object Name) {
         $f = Join-Path $d.FullName 'dimens.xml'
         if (-not (Test-Path -LiteralPath $f)) { continue }
         $map = @{}
@@ -153,7 +155,9 @@ function Test-IconSizeTiers([string] $root, [hashtable] $exceptions, [bool] $rep
             $out.Add("$qual/dimens.xml: size - $name = $v (tiers: $($IconTiers -join ', ') dp)")
         }
     }
-    foreach ($lf in Get-ChildItem -LiteralPath $resDir -Directory -Filter 'layout*' | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter '*.xml' } | Sort-Object FullName) {
+    $layoutDirs = @(Get-FmsFileDoChildItem -LiteralPath $resDir -Directory -Filter 'layout*' | ForEach-Object FullName)
+    $layoutFiles = @(if ($layoutDirs.Count) { Get-FmsFileDoChildItem -LiteralPath $layoutDirs -Filter '*.xml' -File })
+    foreach ($lf in $layoutFiles | Sort-Object FullName) {
         foreach ($m in [regex]::Matches([System.IO.File]::ReadAllText($lf.FullName), 'app:iconSize="(\d+)dp"')) {
             if ($IconTiers -contains [int]$m.Groups[1].Value) { continue }
             $key = "layout:$($lf.Name):$($m.Groups[1].Value)dp"

@@ -53,7 +53,7 @@ $rules = @(
 )
 
 $planned = @()
-foreach ($file in Get-ChildItem -LiteralPath $docsRoot -Filter '*.md' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $docsRoot -Filter '*.md' -File) {
     foreach ($rule in $rules) {
         if ($file.Name -match $rule.Pattern) {
             $newName = [regex]::Replace($file.Name, $rule.Pattern, $rule.Replacement)
@@ -92,7 +92,7 @@ foreach ($p in $planned) {
         if ($LASTEXITCODE -eq 0 -and $tracked) {
             & git -C $RepoRoot mv -- $p.From $p.To
         } else {
-            Move-FileDoItem -Source $p.From -Destination $p.To -Permanent
+            Move-FmsFileDoItem -Source $p.From -Destination $p.To -Permanent
         }
     }
 }

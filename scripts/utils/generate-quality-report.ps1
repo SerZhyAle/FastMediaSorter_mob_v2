@@ -25,6 +25,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 $ProjectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $Date        = Get-Date -Format "yyyy-MM-dd"
 $Month       = Get-Date -Format "yyyy-MM"
@@ -52,7 +54,7 @@ function Get-UnitTestStats {
         return @{ Total = 0; Passed = 0; Failed = 0; Skipped = 0; Found = $false }
     }
 
-    $xmlFiles = Get-ChildItem -Path $testReportDir -Filter "*.xml" -Recurse
+    $xmlFiles = Get-FmsFileDoChildItem -Path $testReportDir -Filter "*.xml" -Recurse -File
     $total = 0; $failed = 0; $skipped = 0
 
     foreach ($f in $xmlFiles) {
@@ -95,7 +97,7 @@ function Get-ApkSize {
     param([string]$FlavorName)
     $apkDir = Join-Path $ProjectRoot "app_v2\build\outputs\apk\${FlavorName}\debug"
     if (-not (Test-Path $apkDir)) { return "N/A" }
-    $apk = Get-ChildItem -Path $apkDir -Filter "*.apk" | Select-Object -First 1
+    $apk = Get-FmsFileDoChildItem -Path $apkDir -Filter "*.apk" -File | Select-Object -First 1
     if (-not $apk) { return "N/A" }
     $sizeMb = [math]::Round($apk.Length / 1MB, 1)
     return "${sizeMb} MB"

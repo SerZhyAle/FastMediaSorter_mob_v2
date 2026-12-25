@@ -1226,6 +1226,7 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
             gridPadding,
             binding.launcherGridScroll.paddingBottom,
         )
+        taskbarManager.onHostConfigurationChanged()
         geometryManager.applyGridGeometry()
         if (geometryManager.consumeOrientationChange()) {
             editModeManager.onOrientationChanged()

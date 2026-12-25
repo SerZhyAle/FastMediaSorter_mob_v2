@@ -181,6 +181,21 @@ class LauncherDesktopGeometryManager(
         density = resources.displayMetrics.density,
     )
 
+    /**
+     * Reserves the page-dot strip height before the first multi-screen seed reveals it, so
+     * bottom-row shortcut captions are not clipped once the indicator appears below the grid.
+     */
+    private fun seedContentHeightDp(): Float {
+        val measuredHeightDp = contentHeightDp()
+        if (viewModel.launcherDesktopSettings.value.launcherScreenCount > 1) return measuredHeightDp
+        val chrome = LauncherGridGeometry.chromeMetricsDp(
+            windowWidthDp = resources.configuration.screenWidthDp.toFloat(),
+            densityFactor = viewModel.densityFactor.value,
+            strongFocusFrame = viewModel.cellLook.value.strongFocusFrame,
+        )
+        return (measuredHeightDp - chrome.pageDotSizeDp - PAGE_INDICATOR_VERTICAL_PADDING_DP).coerceAtLeast(0f)
+    }
+
     private fun isMeasuredForCurrentConfiguration(): Boolean =
         measuredAtScreenWidthDp == resources.configuration.screenWidthDp &&
             measuredAtScreenHeightDp == resources.configuration.screenHeightDp &&
@@ -258,7 +273,7 @@ class LauncherDesktopGeometryManager(
         viewModel.seedOrientationIfNeeded(
             orientation = currentOrientation(),
             contentWidthDp = contentWidthDp(),
-            contentHeightDp = contentHeightDp(),
+            contentHeightDp = seedContentHeightDp(),
         )
     }
 
@@ -301,6 +316,7 @@ class LauncherDesktopGeometryManager(
     companion object {
         private const val UNMEASURED = -1
         private const val FALLBACK_SEED_DELAY_MS = 350L
+        private const val PAGE_INDICATOR_VERTICAL_PADDING_DP = 8f
 
         /**
          * S4492: the width, in dp, the desktop's columns divide. A viewport measured at the current window

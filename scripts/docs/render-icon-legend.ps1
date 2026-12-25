@@ -39,6 +39,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 if (-not $OutDir) { $OutDir = Join-Path $RepoRoot 'docs' }
 
@@ -78,7 +80,7 @@ function ConvertFrom-AndroidString([string] $raw) {
 function Read-StringTable([string] $valuesDir) {
     $map = @{}
     if (-not (Test-Path $valuesDir)) { return $map }
-    Get-ChildItem -Path $valuesDir -Filter '*.xml' | Sort-Object Name | ForEach-Object {
+    Get-FmsFileDoChildItem -Path $valuesDir -Filter '*.xml' -File | Sort-Object Name | ForEach-Object {
         $txt = [System.IO.File]::ReadAllText($_.FullName)
         # Drop XML comments so a commented-out <string> cannot pollute the table.
         $txt = [regex]::Replace($txt, '<!--.*?-->', '', 'Singleline')

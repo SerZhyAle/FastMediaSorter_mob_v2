@@ -43,7 +43,7 @@
 #>
 
 $script:HelpCaptureFileName = 'captures.json'
-if (-not (Get-Command Get-FileDoSha256 -ErrorAction SilentlyContinue)) {
+if (-not (Get-Command Get-FmsFileDoSha256 -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 }
 $script:HelpVersionPattern = '^\d+\.\d+\.\d+\.\d+$'
@@ -83,7 +83,7 @@ function Get-HelpStringsTable {
     foreach ($folder in $folders) {
         $dir = Join-Path $ResRoot $folder
         if (-not (Test-Path -LiteralPath $dir -PathType Container)) { continue }
-        foreach ($file in @(Get-ChildItem -LiteralPath $dir -Filter 'strings*.xml' -File | Sort-Object Name)) {
+        foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'strings*.xml' -File | Sort-Object Name)) {
             $raw = [System.IO.File]::ReadAllText($file.FullName)
             foreach ($m in [regex]::Matches($raw, '<string\s+name="([^"]+)"[^>]*>([^<]*)</string>')) {
                 $table[$m.Groups[1].Value] = [System.Net.WebUtility]::HtmlDecode($m.Groups[2].Value)
@@ -148,10 +148,10 @@ function Get-HelpCaptureInputsHash {
         $escaped = @($viewIds | ForEach-Object { [regex]::Escape($_) })
         [Array]::Sort($escaped, [StringComparer]::Ordinal)
         $idPattern = 'android:id="@\+?id/(?:' + ($escaped -join '|') + ')"'
-        $layoutDirs = @(Get-ChildItem -LiteralPath $ResRoot -Directory -Filter 'layout*' -ErrorAction SilentlyContinue | Sort-Object Name)
+        $layoutDirs = @(Get-FmsFileDoChildItem -LiteralPath $ResRoot -Directory -Filter 'layout*' -ErrorAction SilentlyContinue | Sort-Object Name)
         $matchedLayouts = [System.Collections.Generic.List[string]]::new()
         foreach ($dir in $layoutDirs) {
-            foreach ($file in @(Get-ChildItem -LiteralPath $dir.FullName -Filter '*.xml' -File | Sort-Object Name)) {
+            foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $dir.FullName -Filter '*.xml' -File | Sort-Object Name)) {
                 $xml = [System.IO.File]::ReadAllText($file.FullName)
                 if ([regex]::IsMatch($xml, $idPattern)) {
                     $rel = "$($dir.Name)/$($file.Name)"
@@ -276,7 +276,7 @@ function Set-HelpCaptureRecord {
     $records[$ImageName] = [pscustomobject]@{
         version    = $Version
         date       = $Date
-        sha256     = Get-FileDoSha256 -Path $image
+        sha256     = Get-FmsFileDoSha256 -Path $image
         inputsHash = $InputsHash
     }
     [string[]]$names = @($records.Keys)
@@ -325,7 +325,7 @@ function Get-HelpPageCapture {
         if (-not $Records.ContainsKey($name)) { return }
         $path = Join-Path $ImageRoot $name
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return }
-        if ((Get-FileDoSha256 -Path $path -Upper) -ne $Records[$name].sha256.ToUpperInvariant()) { return }
+        if ((Get-FmsFileDoSha256 -Path $path -Upper) -ne $Records[$name].sha256.ToUpperInvariant()) { return }
         $entries.Add($Records[$name])
     }
     return @($entries | Sort-Object -Property date, @{ Expression = { [version]$_.version } })[0]
@@ -350,8 +350,8 @@ function Test-HelpCaptureFreshness {
     $checked = 0
     $carried = 0
 
-    $imageHashes = Get-FileDoDirSha256Map -Path $ImageRoot
-    $images = @(Get-ChildItem -LiteralPath $ImageRoot -Filter '*.webp' -File -ErrorAction SilentlyContinue | Sort-Object Name)
+    $imageHashes = Get-FmsFileDoDirSha256Map -Path $ImageRoot
+    $images = @(Get-FmsFileDoChildItem -LiteralPath $ImageRoot -Filter '*.webp' -File -ErrorAction SilentlyContinue | Sort-Object Name)
     foreach ($img in $images) {
         if ($img.Name -notmatch '^(?<help>.+)-(?<locale>[a-z]{2}(?:-[A-Za-z]+)?)-(?<theme>light|dark)\.webp$') { continue }
         $checked++
@@ -364,7 +364,7 @@ function Test-HelpCaptureFreshness {
             continue
         }
         $entry = $records[$name]
-        $actualSha = if ($imageHashes.ContainsKey($name)) { $imageHashes[$name] } else { Get-FileDoSha256 -Path $img.FullName }
+        $actualSha = if ($imageHashes.ContainsKey($name)) { $imageHashes[$name] } else { Get-FmsFileDoSha256 -Path $img.FullName }
         if ($actualSha -cne $entry.sha256) {
             $findings.Add("IMAGE-HASH-MISMATCH $name (recorded $($entry.sha256), disk $actualSha)")
             continue

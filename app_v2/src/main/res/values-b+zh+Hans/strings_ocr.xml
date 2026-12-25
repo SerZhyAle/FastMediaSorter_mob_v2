@@ -25,7 +25,7 @@
     <string name="translation_model_prewarm_ready">翻译模型已准备就绪。</string>
     <string name="translation_model_prewarm_retry">重试</string>
     <string name="translation_no_text_found">未找到要翻译的文本</string>
-    <string name="translation_settings">文本设置</string>
+    <string name="translation_settings">翻译设置</string>
     <string name="translation_source_language">原文</string>
     <string name="translation_source_language_and_ocr">原始语言和OCR</string>
     <string name="translation_started">翻译开始..</string>

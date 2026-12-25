@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.ui.player.helpers.ImageWriteConsentManager
 
 /**
  * S0393: binding-agnostic seam that type-specific action delegates (crop, draw, ..) consume instead
@@ -69,4 +70,13 @@ interface PlayerActionHost {
      * In-app navigates to it; a single-file host typically just confirms with a toast.
      */
     fun onFileSavedInFolder(savedPath: String)
+
+    /** Coordinates Android 11+ MediaStore write-consent requests when the host supports them. */
+    val imageWriteConsentManager: ImageWriteConsentManager? get() = null
+
+    /** Captures host-level share chaining state before launching an external write-consent dialog. */
+    fun isPendingShareAfterCrop(): Boolean = false
+
+    /** Restores host-level share chaining state when the write-consent result returns. */
+    fun restorePendingShareAfterCrop(pending: Boolean) {}
 }

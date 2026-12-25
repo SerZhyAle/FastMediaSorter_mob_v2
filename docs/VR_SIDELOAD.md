@@ -116,4 +116,4 @@ Find the Quest IP address in **Settings → Wi-Fi → Connected Network → Deta
 ## Related Documentation
 
 - [VR Edition Overview](VR_EDITION.md) - what the VR edition does and how it differs from standard
-- [Build Scripts](../scripts/builders/README.md) - all available build commands
+- [Build Scripts](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/scripts/builders/README.md) - all available build commands

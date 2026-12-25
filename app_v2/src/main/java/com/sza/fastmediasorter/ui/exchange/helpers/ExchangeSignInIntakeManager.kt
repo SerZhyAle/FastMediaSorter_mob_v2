@@ -131,8 +131,15 @@ class ExchangeSignInIntakeManager(
         value.loginHint?.let { binding.etExchangeSignInLogin.setText(it) }
         binding.etExchangeSignInSecret.text = null
         binding.etExchangeSignInIntake.text = null
-        val server = value.name?.let { "$it (${value.endpoint})" } ?: value.endpoint.toString()
-        binding.textExchangeSignInServer.text = activity.getString(R.string.exchange_signin_server_summary, server)
+        val serverName = value.name?.takeIf { it.isNotBlank() }
+        if (serverName != null) {
+            binding.textExchangeSignInServer.text =
+                activity.getString(R.string.exchange_signin_server_summary, serverName)
+            binding.textExchangeSignInServer.isVisible = true
+        } else {
+            binding.textExchangeSignInServer.text = null
+            binding.textExchangeSignInServer.isVisible = false
+        }
         binding.textExchangeSignInPin.setText(
             if (value.fingerprint != null) {
                 R.string.exchange_signin_fingerprint_present
@@ -143,7 +150,6 @@ class ExchangeSignInIntakeManager(
         binding.textExchangeSignInPinValue.text = value.fingerprint.orEmpty()
         binding.textExchangeSignInPinValue.isVisible = false
         binding.btnExchangeSignInPinDetails.isVisible = value.fingerprint != null
-        binding.textExchangeSignInServer.isVisible = true
         binding.textExchangeSignInPin.isVisible = true
         status.hide()
         renderMode()
@@ -178,10 +184,12 @@ class ExchangeSignInIntakeManager(
     }
 
     private fun renderMode() {
+        val hasPrefill = filled != null
         val fromString = invitation != null
         val code = !fromString && binding.checkExchangeSignInUseCode.isChecked
-        binding.tilExchangeSignInIntake.isVisible = !fromString
-        binding.layoutExchangeSignInIntakeActions.isVisible = !fromString
+        // Collapse the intake controls after any valid prefill so the fields and options fit in portrait.
+        binding.tilExchangeSignInIntake.isVisible = !hasPrefill
+        binding.layoutExchangeSignInIntakeActions.isVisible = !hasPrefill
         binding.textExchangeSignInInvitation.isVisible = fromString
         binding.checkExchangeSignInUseCode.isVisible = !fromString
         binding.checkExchangeSignInUseInvitationPassword.isVisible = !fromString

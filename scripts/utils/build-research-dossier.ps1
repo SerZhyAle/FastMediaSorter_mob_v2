@@ -42,6 +42,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $TempRoot = Join-Path $Root 'temp'
 
@@ -374,7 +376,7 @@ function Get-ScoredFileMatches {
             continue
         }
 
-        foreach ($file in Get-ChildItem -Path $directory -Recurse -File) {
+        foreach ($file in Get-FmsFileDoChildItem -Path $directory -Recurse -File) {
             if ($file.Extension -notin $Extensions) {
                 continue
             }

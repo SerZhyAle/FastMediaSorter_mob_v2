@@ -158,4 +158,13 @@
     <string name="addresource_connection_auth_failed">El servidor no aceptó el inicio de sesión. Comprueba el usuario y la contraseña o la clave.</string>
     <string name="addresource_connection_unreachable">No se puede contactar con el servidor. Comprueba la dirección y el puerto, y que el servidor esté encendido.</string>
     <string name="addresource_connection_host_not_found">No se encontró el nombre del servidor. Comprueba cómo está escrita la dirección.</string>
+    <string name="file_info_type_image">Imagen</string>
+    <string name="file_info_type_video">Vídeo</string>
+    <string name="file_info_type_audio">Archivo de audio</string>
+    <string name="file_info_type_text">Texto</string>
+    <string name="file_info_type_archive">Archivo comprimido</string>
+    <string name="file_info_type_disk_image">Imagen de disco</string>
+    <string name="file_info_type_binary">Otro archivo</string>
+    <string name="file_info_type_office">Documento de oficina</string>
+    <string name="file_info_type_program">Programa</string>
 </resources>

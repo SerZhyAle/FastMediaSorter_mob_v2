@@ -71,6 +71,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 function Exit-CannotVerify([string]$Why) {
     Write-Host "assert-release-tree-binding: COULD NOT VERIFY - $Why" -ForegroundColor Yellow
     exit 2
@@ -134,7 +136,7 @@ if ($ExpectedVersionCode) {
     }
     $meta = $null
     foreach ($dir in $searchDirs) {
-        $meta = Get-ChildItem -LiteralPath $dir -Filter 'output-metadata.json' -File -Recurse -ErrorAction SilentlyContinue |
+        $meta = Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'output-metadata.json' -File -Recurse -ErrorAction SilentlyContinue |
             Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
         if ($meta) { break }
     }

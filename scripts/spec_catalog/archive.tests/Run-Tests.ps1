@@ -48,6 +48,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
@@ -188,8 +190,8 @@ try {
     }
     else {
         # The artefact is gone by the time archive.ps1 looks - exactly the production shape.
-        Remove-Item -LiteralPath (Join-Path $planDir 'S9976_s2400-fixture-s9976.md') -Force
-        Remove-Item -LiteralPath (Join-Path $planDir 'S9978_s2400-fixture-s9978.md') -Force
+        Remove-FmsFileDoItem -Path (Join-Path $planDir 'S9976_s2400-fixture-s9976.md') -Permanent
+        Remove-FmsFileDoItem -Path (Join-Path $planDir 'S9978_s2400-fixture-s9978.md') -Permanent
 
         # F. refuse, and leave the record exactly where it was.
         $rowsBeforeF = (Read-Rows $archivePath).Count
@@ -232,15 +234,15 @@ try {
 finally {
     Remove-Item Env:\FMS_SPEC_CATALOG_DIR -ErrorAction SilentlyContinue
     Remove-Item Env:\FMS_SKIP_RELEASE_QUEUE -ErrorAction SilentlyContinue
-    if (Test-Path -LiteralPath $sandboxDir) { Remove-Item -LiteralPath $sandboxDir -Recurse -Force }
+    if (Test-Path -LiteralPath $sandboxDir) { Remove-FmsFileDoItem -Path $sandboxDir -Permanent }
     # `S99??` and not `S997?`: the fixture range grew past S997x, and a sweep narrower than the
     # fixture set leaves a stray .md in the real PLAN/ that the next run inherits.
-    Get-ChildItem -LiteralPath $planDir -Filter 'S99??_s2400-fixture-*.md' -File -ErrorAction SilentlyContinue |
-        Remove-Item -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path @(Get-FmsFileDoChildItem -LiteralPath $planDir -Filter 'S99??_s2400-fixture-*.md' -File -ErrorAction SilentlyContinue |
+        ForEach-Object FullName) -Permanent -IgnoreErrors
     # Case I leaves a real directory in PLAN/ when it fails before the move - the file sweep above
     # would walk past it and the next run would inherit a half-set fixture.
-    Get-ChildItem -LiteralPath $planDir -Filter 'S99??_s2400-fixture-*' -Directory -ErrorAction SilentlyContinue |
-        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path @(Get-ChildItem -LiteralPath $planDir -Filter 'S99??_s2400-fixture-*' -Directory -ErrorAction SilentlyContinue |
+        ForEach-Object FullName) -Permanent -IgnoreErrors
 }
 
 if (-not $prepared) {
@@ -277,7 +279,7 @@ else {
     $jFixtures = @(@('S9980', 'BlockNeedUserTest', 'A'), @('S9981', 'BlockNeedUserTest', 'B'), @('S9982', 'Verified', 'C'))
 
     function Reset-ProbeProject([bool]$removeOnExit, [string]$removeCommand) {
-        if (Test-Path -LiteralPath $jRoot) { Remove-Item -LiteralPath $jRoot -Recurse -Force }
+        if (Test-Path -LiteralPath $jRoot) { Remove-FmsFileDoItem -Path $jRoot -Permanent }
         New-Item -ItemType Directory -Force -Path (Join-Path $jRoot 'PLAN'), (Join-Path $jRoot 'temp'),
             (Join-Path $jRoot 'scripts/quality'), $jSrc | Out-Null
         $tree = Get-Content -LiteralPath $jProfilePath -Raw | ConvertFrom-Json -AsHashtable
@@ -286,7 +288,7 @@ else {
         [System.IO.File]::WriteAllText((Join-Path $jRoot '.sza-profile.json'), ($tree | ConvertTo-Json -Depth 64), $jUtf8)
         # The remover resolves the repository from its own location, so this copy rewrites only the
         # fixture below it (S2925).
-        Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/remove-ticket-probes.ps1') -Destination (Join-Path $jRoot 'scripts/quality')
+        Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/remove-ticket-probes.ps1') -Destination (Join-Path $jRoot 'scripts/quality') -Replace -Permanent
         [System.IO.File]::WriteAllText((Join-Path $jRoot 'CLAUDE.md'), "# sandbox`n", $jUtf8)
         $jRows = foreach ($f in $jFixtures) {
             $rel = "PLAN/$($f[0])_probe-fixture.md"
@@ -304,7 +306,7 @@ else {
         return [pscustomobject]@{
             Code      = $LASTEXITCODE
             Text      = $out
-            LocksLeft = @(Get-ChildItem -LiteralPath (Join-Path $jRoot 'temp') -Filter '*.LOCK' -File).Count
+            LocksLeft = @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $jRoot 'temp') -Filter '*.LOCK' -File).Count
         }
     }
 
@@ -341,7 +343,7 @@ else {
     finally {
         $env:SZA_PROJECT_ROOT = $jInheritedRoot
         Remove-Item Env:\FMS_SKIP_RELEASE_QUEUE -ErrorAction SilentlyContinue
-        if (Test-Path -LiteralPath $jRoot) { Remove-Item -LiteralPath $jRoot -Recurse -Force -ErrorAction SilentlyContinue }
+        if (Test-Path -LiteralPath $jRoot) { Remove-FmsFileDoItem -Path $jRoot -Permanent -IgnoreErrors }
     }
 }
 

@@ -45,6 +45,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 function Fail-CannotVerify {
     param([string] $Message)
@@ -69,7 +70,7 @@ if (-not $TranscriptRoot) {
         Fail-CannotVerify "Claude Code projects directory not found: $projects"
     }
     $slug = $repoRoot -replace '[:\\/_]', '-'
-    $match = Get-ChildItem -Path $projects -Directory |
+    $match = Get-FmsFileDoChildItem -Path $projects -Directory |
         Where-Object { $_.Name -ieq $slug } |
         Select-Object -First 1
     if (-not $match) {

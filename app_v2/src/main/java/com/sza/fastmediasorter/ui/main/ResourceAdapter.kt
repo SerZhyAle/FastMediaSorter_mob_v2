@@ -413,17 +413,21 @@ class ResourceAdapter(
         }
 
         /** The source name the row chip shows; the table's Source column reads the same label. */
-        fun sourceLabel(context: Context, resource: MediaResource): String = context.getString(
-            when (resource.type) {
-                ResourceType.LOCAL -> R.string.resource_type_local
-                ResourceType.SMB -> R.string.resource_type_smb
-                ResourceType.SFTP -> R.string.resource_type_sftp
-                ResourceType.FTP -> R.string.resource_type_ftp
-                ResourceType.CLOUD -> R.string.resource_type_cloud
-                ResourceType.HTTP_STREAM, ResourceType.RTSP_STREAM -> R.string.resource_type_stream
-                ResourceType.WEAR_WATCH -> R.string.resource_type_wear_watch
-            }
-        )
+        fun sourceLabel(context: Context, resource: MediaResource): String {
+            val friendlyDevice = resource.exchangeDeviceName?.takeIf { it.isNotBlank() }
+            if (friendlyDevice != null) return friendlyDevice
+            return context.getString(
+                when (resource.type) {
+                    ResourceType.LOCAL -> R.string.resource_type_local
+                    ResourceType.SMB -> R.string.resource_type_smb
+                    ResourceType.SFTP -> R.string.resource_type_sftp
+                    ResourceType.FTP -> R.string.resource_type_ftp
+                    ResourceType.CLOUD -> R.string.resource_type_cloud
+                    ResourceType.HTTP_STREAM, ResourceType.RTSP_STREAM -> R.string.resource_type_stream
+                    ResourceType.WEAR_WATCH -> R.string.resource_type_wear_watch
+                }
+            )
+        }
 
         /** Tints the source chip by type and picks a text colour that stays readable on it. */
         fun applySourceChip(chip: android.widget.TextView, resource: MediaResource) {
@@ -486,12 +490,23 @@ class ResourceAdapter(
 
         /** The address a row shows: SAF URIs are formatted cleanly; cloud names its provider and account. */
         fun displayPath(resource: MediaResource): String {
+            val friendlyDevice = resource.exchangeDeviceName?.takeIf { it.isNotBlank() }
             val provider = resource.cloudProvider
-            if (resource.type != ResourceType.CLOUD || provider == null) {
-                return SafHelper.formatDisplayPath(resource.path)
+            return when {
+                friendlyDevice != null -> {
+                    val folder = com.sza.fastmediasorter.utils.SftpPathUtils.parseSftpPath(resource.path)
+                        ?.remotePath
+                        ?.trim('/')
+                        ?.takeIf { it.isNotEmpty() }
+                        ?: resource.name
+                    "$friendlyDevice / $folder"
+                }
+                resource.type != ResourceType.CLOUD || provider == null -> SafHelper.formatDisplayPath(resource.path)
+                else -> {
+                    val account = resource.accountId?.takeIf { it.isNotEmpty() }
+                    if (account != null) "${provider.name} ($account)" else "${provider.name} / ${resource.name}"
+                }
             }
-            val account = resource.accountId?.takeIf { it.isNotEmpty() }
-            return if (account != null) "${provider.name} ($account)" else "${provider.name} / ${resource.name}"
         }
 
         /** A predefined virtual resource has no address a user could open; its comment line names it instead. */
@@ -1042,7 +1057,7 @@ class ResourceAdapter(
 
                     val p4 = (4 * root.resources.displayMetrics.density).toInt()
                     val p8 = (8 * root.resources.displayMetrics.density).toInt()
-                    rootLayout.setPadding(p8, p4, p8, p4)
+                    layoutRowContent.setPadding(p8, p4, p8, p4)
 
                     val iconSize = (24 * root.resources.displayMetrics.density).toInt()
                     ivResourceTypeIcon.layoutParams.width = iconSize
@@ -1054,7 +1069,7 @@ class ResourceAdapter(
 
                     val paddingH = root.resources.getDimensionPixelSize(R.dimen.item_row_padding_horizontal)
                     val paddingV = root.resources.getDimensionPixelSize(R.dimen.item_row_padding_vertical)
-                    rootLayout.setPadding(paddingH, paddingV, paddingH, paddingV)
+                    layoutRowContent.setPadding(paddingH, paddingV, paddingH, paddingV)
 
                     val iconSize = root.resources.getDimensionPixelSize(R.dimen.resource_row_icon_size)
                     ivResourceTypeIcon.layoutParams.width = iconSize
@@ -1227,7 +1242,7 @@ class ResourceAdapter(
         // bind and the PAYLOAD_SELECTION partial rebind.
         fun applySelectionVisual(resource: MediaResource, selectedId: Long?) {
             applyRowSelectionState(binding.root, resource.id == selectedId)
-            applyUnavailableSurface(binding.rootLayout, resource.isAvailable)
+            applyUnavailableSurface(binding.layoutRowContent, resource.isAvailable)
         }
     }
 

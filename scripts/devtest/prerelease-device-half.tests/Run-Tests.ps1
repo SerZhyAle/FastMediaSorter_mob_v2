@@ -24,6 +24,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -87,7 +89,7 @@ try {
     $null = & pwsh -NoProfile -File $half -DeviceIds 'RFCR110NBQJ' -SelfTestDeviceId 'emulator-5558' -OutDir $scratch -Json 2>&1
     Assert-Equal -Label 'orchestrator: a refused role exits 2 before touching a device' -Expected 2 -Actual $LASTEXITCODE
     Assert-Equal -Label 'orchestrator: a refused role still writes the timings file' `
-        -Expected 1 -Actual @(Get-ChildItem -LiteralPath $scratch -Filter 'stages_*.json').Count
+        -Expected 1 -Actual @(Get-FmsFileDoChildItem -LiteralPath $scratch -Filter 'stages_*.json' -File).Count
 
     # --- exit-code fold ---------------------------------------------------------------------------
     $fold = @(
@@ -187,7 +189,7 @@ try {
     Assert-Equal -Label 'host load: the walk beside live gates exits 2' -Expected 2 -Actual $refusedExit
     Assert-Equal -Label 'host load: the refusal names the gates' -Expected $true -Actual ("$refused" -match 'release-scope gates are running')
     Assert-Equal -Label 'host load: a refused walk leaves no walk marker behind' -Expected 0 `
-        -Actual @(Get-ChildItem -LiteralPath $env:FMS_HOST_LOAD_DIR -Filter 'device-walk.*.json').Count
+        -Actual @(Get-FmsFileDoChildItem -LiteralPath $env:FMS_HOST_LOAD_DIR -Filter 'device-walk.*.json' -File).Count
 
     $record = Get-Content -LiteralPath $markerPath -Raw | ConvertFrom-Json
     $record.startTicks = [long]$record.startTicks - 1
@@ -199,7 +201,7 @@ try {
 }
 finally {
     $env:FMS_HOST_LOAD_DIR = $savedLoadDir
-    Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $scratch -Permanent -IgnoreErrors
 }
 
 Write-Host ""

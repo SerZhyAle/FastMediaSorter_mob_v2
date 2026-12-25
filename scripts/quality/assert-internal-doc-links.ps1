@@ -52,6 +52,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'docs'; scope = 'internal-doc-links'; files = $(if ($Files) { $Files } else { 'docs/**/*.md,dev/**/*.md' }) })
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
@@ -169,7 +171,7 @@ if ($scoped) {
     foreach ($root in $corpusRoots) {
         $rootFull = Join-Path $RepoRoot $root
         if (-not (Test-Path -LiteralPath $rootFull)) { continue }
-        foreach ($file in @(Get-ChildItem -LiteralPath $rootFull -Recurse -File -Filter *.md -ErrorAction SilentlyContinue)) {
+        foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $rootFull -Recurse -File -Filter *.md -ErrorAction SilentlyContinue)) {
             $relative = Get-Relative $file.FullName
             if (Test-InCorpus $relative) { $judged.Add($relative) }
         }

@@ -17,6 +17,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-site-family-map.ps1')).Path
 $Renderer = (Resolve-Path (Join-Path $PSScriptRoot '..\..\site\render-family-footer.ps1')).Path
 $passed = 0
@@ -147,11 +149,11 @@ try {
     Invoke-Case 'an absent catalog cannot verify' $f 2 'COULD NOT VERIFY' (Join-Path $f.Root 'no-catalog')
 
     $f = New-Fixture
-    Remove-Item -LiteralPath (Join-Path $f.Root 'nolegal-ru.html')
+    Remove-FmsFileDoItem -Path (Join-Path $f.Root 'nolegal-ru.html') -Permanent
     Invoke-Case 'a missing page cannot verify' $f 2 'COULD NOT VERIFY'
 }
 finally {
-    foreach ($dir in $fixtures) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-site-family-map suite: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

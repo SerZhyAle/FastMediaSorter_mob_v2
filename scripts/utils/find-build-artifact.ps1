@@ -64,6 +64,8 @@
     invoked as a script.
 #>
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 function Resolve-SingleArtifactFile {
     <#
     .SYNOPSIS
@@ -77,7 +79,7 @@ function Resolve-SingleArtifactFile {
         [Parameter(Mandatory)] [string] $Pattern
     )
 
-    $found = @(Get-ChildItem -LiteralPath $Dir -Filter $Pattern -File -ErrorAction SilentlyContinue)
+    $found = @(Get-FmsFileDoChildItem -LiteralPath $Dir -Filter $Pattern -File -ErrorAction SilentlyContinue)
 
     if ($found.Count -eq 0) { return $null }
     if ($found.Count -eq 1) { return $found[0] }

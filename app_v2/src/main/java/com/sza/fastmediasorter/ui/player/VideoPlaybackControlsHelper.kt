@@ -8,7 +8,7 @@ import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.models.TranslationFontFamily
 import com.sza.fastmediasorter.domain.models.TranslationFontSize
 import com.sza.fastmediasorter.ui.player.helpers.PanelStereoCropApplier
-import com.sza.fastmediasorter.ui.player.helpers.applyConfiguredVideoEffects
+import com.sza.fastmediasorter.ui.player.helpers.applyVideoColorAdjustments
 import com.sza.fastmediasorter.ui.player.helpers.brightnessAdjustmentToProgress
 import com.sza.fastmediasorter.ui.player.helpers.brightnessProgressToAdjustment
 import com.sza.fastmediasorter.ui.player.helpers.saveCurrentPosition
@@ -49,11 +49,8 @@ internal class VideoPlaybackControlsHelper(
             StereoMode.MONO
         }
         manager.stereoVideoProcessor.setStereoMode(effectiveMode)
-        manager.applyConfiguredVideoEffects()
 
-        // S0264: Media3 1.2.1 effects pipeline does not visually render Crop when PlayerView
-        // uses surface_type=texture_view (issue androidx/media#779). Apply the single-eye
-        // crop directly to the TextureView matrix instead - this is what actually moves pixels.
+        // S0264: the single-eye crop is a TextureView matrix, not a Media3 effect - see the applier's KDoc.
         PanelStereoCropApplier.apply(
             playerView = manager.currentPlayerView,
             mode = resolved,
@@ -69,7 +66,7 @@ internal class VideoPlaybackControlsHelper(
         manager.videoColorProcessor.setHueAdjustmentDegrees(hueDegrees)
         Timber.d(
             "VideoPlayerManager: setHueAdjustmentDegrees requested=$hueDegrees " +
-                "stored=${manager.videoColorProcessor.getHueAdjustmentDegrees()} pipelineActive=${manager.effectsPipelineActive}"
+                "stored=${manager.videoColorProcessor.getHueAdjustmentDegrees()}"
         )
         playbackControlPrefs.edit()
             .putFloat(
@@ -77,7 +74,7 @@ internal class VideoPlaybackControlsHelper(
                 manager.videoColorProcessor.getHueAdjustmentDegrees()
             )
             .apply()
-        manager.applyConfiguredVideoEffects()
+        manager.applyVideoColorAdjustments()
     }
 
     fun getHueAdjustmentDegrees(): Float = manager.videoColorProcessor.getHueAdjustmentDegrees()
@@ -86,7 +83,7 @@ internal class VideoPlaybackControlsHelper(
         manager.videoColorProcessor.setBrightnessAdjustment(brightnessAdjustment)
         Timber.d(
             "VideoPlayerManager: setBrightnessAdjustment requested=$brightnessAdjustment " +
-                "stored=${manager.videoColorProcessor.getBrightnessAdjustment()} pipelineActive=${manager.effectsPipelineActive}"
+                "stored=${manager.videoColorProcessor.getBrightnessAdjustment()}"
         )
         playbackControlPrefs.edit()
             .putInt(
@@ -94,7 +91,7 @@ internal class VideoPlaybackControlsHelper(
                 manager.brightnessAdjustmentToProgress(manager.videoColorProcessor.getBrightnessAdjustment())
             )
             .apply()
-        manager.applyConfiguredVideoEffects()
+        manager.applyVideoColorAdjustments()
     }
 
     fun getBrightnessAdjustment(): Float = manager.videoColorProcessor.getBrightnessAdjustment()

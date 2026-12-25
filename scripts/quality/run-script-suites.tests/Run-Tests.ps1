@@ -41,6 +41,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $runner = Join-Path $repoRoot 'scripts/quality/run-script-suites.ps1'
 if (-not (Test-Path -LiteralPath $runner)) {
@@ -175,7 +177,7 @@ try {
 
     Write-Host 'Pass cache (S3515)' -ForegroundColor Yellow
 
-    Remove-Item -LiteralPath $env:FMS_SCRIPT_SUITE_CACHE -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $env:FMS_SCRIPT_SUITE_CACHE -Permanent -IgnoreErrors
     $first = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/alpha.ps1")
     $second = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/alpha.ps1")
     Assert-That 'C1 a repeat run over unchanged files reports a cached PASS without executing' `
@@ -270,7 +272,7 @@ try {
         ($k5.Text -match 'campaign cache: 0 reused, 5 executed' -and ($storeCampaigns -join ',') -eq 'k-two') `
         "store campaigns: $($storeCampaigns -join ','); text: $($k5.Text)"
 
-    Remove-Item -LiteralPath $campaignStore -Force
+    Remove-FmsFileDoItem -Path $campaignStore -Permanent
     $ticketInCampaign = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/alpha.ps1")
     Set-FixtureCampaign -Id 'k-one' -State 'closed'
     $k6 = Invoke-Runner @('-Root', $fixtureRoot)
@@ -314,7 +316,7 @@ try {
     $w1Json = Join-Path $fixtureRoot 'w1.json'
     $w3Json = Join-Path $fixtureRoot 'w3.json'
     $w1 = Invoke-Runner @('-Root', $fixtureRoot, '-Workers', '1', '-Json', $w1Json)
-    Remove-Item -LiteralPath $windowLog -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $windowLog -Permanent -IgnoreErrors
     $w3 = Invoke-Runner @('-Root', $fixtureRoot, '-Workers', '3', '-Json', $w3Json)
     $w1Set = Get-VerdictSet $w1Json
     $w3Set = Get-VerdictSet $w3Json
@@ -367,7 +369,7 @@ try {
         'exit 0'
     )
 
-    Remove-Item -LiteralPath $slowCanary -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $slowCanary -Permanent -IgnoreErrors
     $t1 = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/slowdir/script.ps1", '-Tier', 'Fast')
     Assert-That 'T1 a fast-tier neighbour run skips a suite declaring Tier: release and says so' `
         ($t1.Code -eq 0 -and $t1.Text -match 'SKIPPED' -and $t1.Text -match 'slowdir\.tests' -and
@@ -375,13 +377,13 @@ try {
         $t1.Text -match 'every selected suite declared' -and -not (Test-Path -LiteralPath $slowCanary)) `
         "exit $($t1.Code); canary present: $(Test-Path -LiteralPath $slowCanary); text: $($t1.Text)"
 
-    Remove-Item -LiteralPath $slowCanary -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $slowCanary -Permanent -IgnoreErrors
     $t2 = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/slowdir/script.ps1", '-Tier', 'Release')
     Assert-That 'T2 the same neighbour run at the release tier executes the declared suite' `
         ($t2.Code -eq 0 -and $t2.Text -match 'fixture suite slowdir reporting' -and (Test-Path -LiteralPath $slowCanary)) `
         "exit $($t2.Code); canary present: $(Test-Path -LiteralPath $slowCanary); text: $($t2.Text)"
 
-    Remove-Item -LiteralPath $slowCanary -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $slowCanary -Permanent -IgnoreErrors
     $t3 = Invoke-Runner @('-Root', $fixtureRoot, '-Tier', 'Fast')
     Assert-That 'T3 a full sweep never skips a declared suite whatever the tier' `
         ($t3.Code -eq 1 -and $t3.Text -match 'fixture suite slowdir reporting' -and (Test-Path -LiteralPath $slowCanary)) `
@@ -405,7 +407,7 @@ finally {
     $env:FMS_RELEASE_CAMPAIGN_ROOT = $inheritedCampaignRoot
     $env:FMS_SCRIPT_SUITE_CAMPAIGN_CACHE = $inheritedCampaignCache
     if (Test-Path -LiteralPath $fixtureRoot) {
-        Remove-Item -LiteralPath $fixtureRoot -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $fixtureRoot -Permanent -IgnoreErrors
     }
 }
 

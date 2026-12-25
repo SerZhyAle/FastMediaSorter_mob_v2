@@ -48,6 +48,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = if ($env:FMS_REPO_ROOT) { $env:FMS_REPO_ROOT } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $inventoryLib = Join-Path $repoRoot 'scripts/utils/temp-root-inventory.ps1'
@@ -79,7 +80,7 @@ $filePatterns = @($inventory.FixedFilePatterns) + @($inventory.RetainedFilePatte
 $findings = [System.Collections.Generic.List[string]]::new()
 $counts = [ordered]@{ 'declared-dir' = 0; 'declared-file' = 0; 'ticket-scratch' = 0 }
 
-foreach ($entry in Get-ChildItem -LiteralPath $target -Force) {
+foreach ($entry in Get-FmsFileDoChildItem -LiteralPath $target -Force) {
     $name = $entry.Name
 
     if ($entry.PSIsContainer) {

@@ -39,6 +39,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $verdict = [ordered]@{
@@ -77,7 +79,7 @@ foreach ($dir in $ResultsDir) {
         $verdict.problems += "results directory missing: $dir"
         continue
     }
-    $files = @(Get-ChildItem -LiteralPath $dir -Recurse -File -Filter '*.xml')
+    $files = @(Get-FmsFileDoChildItem -LiteralPath $dir -Recurse -File -Filter '*.xml')
     if ($files.Count -eq 0) {
         $verdict.problems += "no JUnit XML under $dir"
         continue

@@ -48,7 +48,7 @@
            place the permission's presence or absence can actually be read.
     flr  - Fast lint-rules detector test suite (:lint-rules:test)
     fl   - Android lint, app_v2 (:app_v2:lintStandardDebug) - runs long, background it
-    fll  - Android lint, app_v2 legacy flavor (:app_v2:lintLegacyDebug, NewApi against minSdk 23) - runs long, background it
+    fll  - Android lint, app_v2 legacy flavor (:app_v2:lintLegacyDebug, NewApi against minSdk 24) - runs long, background it
     flw  - Android lint, wear (:wear:lintStandardDebug) - runs long, background it
     ff   - S4488: THE between-release check. Runs the fast tier (checks of 5 s or less) over the files
            you changed and nothing slower: .\a.ps1 ff -Files "a.kt,b.md". It judges and stops - no dev-log
@@ -146,6 +146,8 @@
 param(
     [string]$Command = ''
 )
+
+. (Join-Path $PSScriptRoot 'scripts\utils\filedo-cli.ps1')
 
 # Everything after <Command> is forwarded verbatim to the target script (after its preset
 # Args), e.g. `.\a.ps1 adb log -Tail 400 -Grep S0035` or `.\a.ps1 adb shot -DeviceId X`.
@@ -516,7 +518,7 @@ if (-not $scripts.ContainsKey($Command)) {
     Write-Host "         a wear/src/<flavor> change needs fwn too - fw only sees standard (S2486)." -ForegroundColor DarkCyan
     Write-Host "  flr  - Fast lint-rules detector test suite (:lint-rules:test)" -ForegroundColor Cyan
     Write-Host "  fl   - Android lint, app_v2 - runs long, background it" -ForegroundColor Cyan
-    Write-Host "  fll  - Android lint, app_v2 legacy (minSdk 23 NewApi) - runs long, background it" -ForegroundColor Cyan
+    Write-Host "  fll  - Android lint, app_v2 legacy (minSdk 24 NewApi) - runs long, background it" -ForegroundColor Cyan
     Write-Host "  flw  - Android lint, wear - runs long, background it" -ForegroundColor Cyan
     Write-Host "  fg   - Fast static gates batch (neuroslop+pm+listener+flavor+ticket-log)" -ForegroundColor Cyan
     Write-Host "  fs   - Script regression suites (-ChangedFiles / -ListOnly; bare = full sweep)" -ForegroundColor Cyan
@@ -714,7 +716,7 @@ if ($releaseCommands -contains $Command) {
                     if (-not (Test-Path $dstDir)) {
                         New-Item -ItemType Directory -Path $dstDir -Force | Out-Null
                     }
-                    Copy-Item -Path $srcFile -Destination $dstFile -Force
+                    Copy-FmsFileDoItem -Source $srcFile -Destination $dstFile -Replace -Permanent
                     Write-Host "  synced: $relPath" -ForegroundColor DarkGray
                 }
                 else {
@@ -762,10 +764,10 @@ if ($releaseCommands -contains $Command) {
                     New-Item -ItemType Directory -Path $localDownloads | Out-Null
                 }
                 # Copy all build artifacts (overwrite) - skip the journal so we append below
-                Get-ChildItem -Path $worktreeDownloads -File |
+                Get-FmsFileDoChildItem -Path $worktreeDownloads -File |
                 Where-Object { $_.Name -ne "builds_versions.lst" } |
                 ForEach-Object {
-                    Copy-Item -Path $_.FullName -Destination (Join-Path $localDownloads $_.Name) -Force
+                    Copy-FmsFileDoItem -Source $_.FullName -Destination (Join-Path $localDownloads $_.Name) -Replace -Permanent
                 }
                 # Append only the last journal line (most recent build entry) to local journal
                 $worktreeJournal = Join-Path $worktreeDownloads "builds_versions.lst"
@@ -816,7 +818,7 @@ if ($queueRunnerStartCommands -contains $Command) {
         $windowMinutes = if ($concurrency.activeAgentWindowMinutes) { [double]$concurrency.activeAgentWindowMinutes } else { 2 }
         $cutoff = (Get-Date).AddMinutes(-$windowMinutes)
         $lastSeen = @{}
-        foreach ($record in @(Get-ChildItem -Path (Join-Path $ProjectRoot 'temp\AGENT-CHAT') -Filter '*.json' -File -Recurse -ErrorAction SilentlyContinue)) {
+        foreach ($record in @(Get-FmsFileDoChildItem -Path (Join-Path $ProjectRoot 'temp\AGENT-CHAT') -Filter '*.json' -File -Recurse -ErrorAction SilentlyContinue)) {
             if ($record.LastWriteTime -lt $cutoff) { continue }
             try { $parsed = Get-Content -LiteralPath $record.FullName -Raw | ConvertFrom-Json } catch { continue }
             $agentId = [string]$parsed.agent.id

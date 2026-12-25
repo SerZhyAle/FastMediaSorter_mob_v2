@@ -111,7 +111,6 @@
     <string name="remote_command_verb_schedule_remove_task">Видалити заплановане завдання: %1$s</string>
     <string name="external_control_program_fms_wear">Fast Media Sorter &amp; Organizer для годинника</string>
     <string name="external_control_summary_controllers">%1$d/%2$d дозволено - %3$d у мережі</string>
-    <string name="external_control_summary_targets">%1$d у мережі - %2$d</string>
     <string name="external_control_summary_count">%1$d</string>
     <string name="external_control_summary_count_preview">%1$d - %2$s</string>
     <string name="external_control_class_other">Інші команди</string>
@@ -262,4 +261,15 @@
     <string name="external_control_t3_empty_channel">Поки жоден інший пристрій не може надсилати команди. Увійдіть на ньому в той самий акаунт обміну або акаунт Google.</string>
     <string name="external_control_power_title">%1$s просить %2$s</string>
     <string name="external_control_power_countdown">Виконається через %1$d с. Скасуйте, щоб зупинити.</string>
+    <string name="external_control_new_devices">Нові пристрої (типово)</string>
+    <string name="external_control_bulk_all_to_all">Дозволити все всім пристроям</string>
+    <string name="external_control_bulk_all_to_all_body">Усі пристрої зі списку та нові пристрої цього акаунта виконуватимуть на цьому пристрої без запитання до вас: %1$s.</string>
+    <string name="external_control_summary_targets_of">%1$d у мережі з %2$d</string>
+    <string name="external_control_list_not_permitted">Ця програма не приймає команди з цього пристрою. Увімкніть приймання команд і дозвольте цей пристрій у налаштуваннях тієї програми.</string>
+    <plurals name="external_control_summary_commands">
+        <item quantity="one">%1$d команда</item>
+        <item quantity="few">%1$d команди</item>
+        <item quantity="many">%1$d команд</item>
+        <item quantity="other">%1$d команди</item>
+    </plurals>
 </resources>

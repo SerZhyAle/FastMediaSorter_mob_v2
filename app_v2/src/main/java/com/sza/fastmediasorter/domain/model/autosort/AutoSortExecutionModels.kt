@@ -59,6 +59,8 @@ data class AutoSortUndoRecord(
     val destPath: String,
     val sourceResourceId: Long,
     val targetResourceId: Long,
+    /** Display name before the batch; a document URI does not end in the file name. */
+    val sourceName: String = sourcePath.substringAfterLast('/'),
 )
 
 /** Progress snapshot emitted while applying a confirmed preview batch. */

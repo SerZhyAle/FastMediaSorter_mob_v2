@@ -256,6 +256,16 @@
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:visibility="gone" />
 
+                <TextView
+                    android:id="@+id/tvSubtitlesNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/token_spacing_4"
+                    android:text="@string/clip_trim_subtitles_dropped_notice"
+                    android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:visibility="gone" />
+
                 <LinearLayout
                     android:id="@+id/trimProgressContainer"
                     android:layout_width="match_parent"

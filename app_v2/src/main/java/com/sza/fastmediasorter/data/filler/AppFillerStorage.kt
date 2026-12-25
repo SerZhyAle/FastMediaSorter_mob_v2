@@ -38,7 +38,12 @@ class AppFillerStorage @Inject constructor(
     suspend fun place(): FillerPlace? = withContext(Dispatchers.IO) {
         val directory = root() ?: return@withContext null
         val volume = volumes.listVolumes().firstOrNull { it.isPrimary && it.isMounted }
-        FillerPlace(target(), volume?.displayName?.ifEmpty { PRIMARY } ?: PRIMARY, directory.absolutePath)
+        FillerPlace(
+            target = target(),
+            volumeName = volume?.displayName?.ifEmpty { PRIMARY } ?: PRIMARY,
+            folderName = directory.absolutePath,
+            isAppFolder = true,
+        )
     }
 
     suspend fun validate(target: FillerTarget): Boolean = withContext(Dispatchers.IO) {

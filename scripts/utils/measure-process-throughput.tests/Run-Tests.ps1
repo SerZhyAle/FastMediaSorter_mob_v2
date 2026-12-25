@@ -22,6 +22,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'measure-process-throughput.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Error "script not found: $script" -ErrorAction Continue
@@ -277,9 +279,7 @@ try {
     }
 }
 finally {
-    foreach ($root in $roots) {
-        Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
-    }
+    Remove-FmsFileDoItem -Path $roots -Permanent -IgnoreErrors
 }
 
 if ($failures -gt 0) {

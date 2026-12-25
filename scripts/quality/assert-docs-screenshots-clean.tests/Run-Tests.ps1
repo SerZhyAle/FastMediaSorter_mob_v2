@@ -31,6 +31,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-docs-screenshots-clean.ps1'
 $captureScript = Join-Path $repoRoot 'scripts/docs/capture-docs-screenshots.ps1'
@@ -122,7 +124,7 @@ dark_visible.save(out / "dark-visible.png")
     $fakeImagesDir = Join-Path $tmpRoot 'documentation/assets/images/getting-started'
     New-Item -ItemType Directory -Force -Path $fakeImagesDir | Out-Null
     $baselinedTarget = Join-Path $fakeImagesDir 'main-screen-resource-list.png'
-    Copy-Item -LiteralPath $overlayPng -Destination $baselinedTarget -Force
+    Copy-FmsFileDoItem -Source $overlayPng -Destination $baselinedTarget -Replace -Permanent
     $tempBaseline = Join-Path $tmpRoot 'baseline.txt'
     Set-Content -LiteralPath $tempBaseline -Encoding UTF8 -Value 'documentation/assets/images/getting-started/main-screen-resource-list.png'
 
@@ -194,9 +196,9 @@ dark_visible.save(out / "dark-visible.png")
     $howToBlank = 'docs/howto/screenshots/blank.png'
     $howToOverlay = 'docs/howto/screenshots/overlay.png'
     $publishedBlank = 'documentation/assets/images/getting-started/blank.png'
-    Copy-Item -LiteralPath $allBlackPng -Destination (Join-Path $tmpRoot $howToBlank)
-    Copy-Item -LiteralPath $overlayPng -Destination (Join-Path $tmpRoot $howToOverlay)
-    Copy-Item -LiteralPath $allBlackPng -Destination (Join-Path $tmpRoot $publishedBlank)
+    Copy-FmsFileDoItem -Source $allBlackPng -Destination (Join-Path $tmpRoot $howToBlank) -Replace -Permanent
+    Copy-FmsFileDoItem -Source $overlayPng -Destination (Join-Path $tmpRoot $howToOverlay) -Replace -Permanent
+    Copy-FmsFileDoItem -Source $allBlackPng -Destination (Join-Path $tmpRoot $publishedBlank) -Replace -Permanent
     Add-Content -LiteralPath $tempBaseline -Value @($howToOverlay, $publishedBlank)
 
     $explicitOut = (& pwsh -NoProfile -File $gateScript -RepoRoot $tmpRoot -BaselinePath $tempBaseline `
@@ -221,5 +223,5 @@ dark_visible.save(out / "dark-visible.png")
     Write-Host 'assert-docs-screenshots-clean.tests: PASS (10/10)' -ForegroundColor Green
     exit 0
 } finally {
-    Remove-Item -LiteralPath $tmpRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $tmpRoot -Permanent -IgnoreErrors
 }

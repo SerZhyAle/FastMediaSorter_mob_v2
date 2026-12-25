@@ -204,7 +204,7 @@ private fun ListenActions(
             }
             is ListenRequestUiState.Failed,
             is ListenRequestUiState.Ended -> StandardWearChip(
-                label = stringResource(R.string.wear_listen_request_decline),
+                label = stringResource(R.string.wear_listen_close),
                 onClick = onFinished,
                 icon = { ActionIcon(Icons.Default.Close) },
                 primary = false

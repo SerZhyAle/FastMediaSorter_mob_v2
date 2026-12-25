@@ -334,7 +334,6 @@ object BackupSettingsKeys {
         "video_snapshot_resource_id",
         "vr_auto_immersive",
         "vr_disable_3d",
-        "vr_rendering_mode",
         "vr_show_fps",
         // SftpExchangeSettingsStore
         "sftp_exchange_enabled",
@@ -353,6 +352,7 @@ object BackupSettingsKeys {
         "sftp_server_username",
         // SlideshowSettingsStore
         "enable_slideshow_background_music",
+        "skip_videos_in_slideshow",
         "slideshow_interval",
         "slideshow_music_resource_id",
         // StereoSettingsStore

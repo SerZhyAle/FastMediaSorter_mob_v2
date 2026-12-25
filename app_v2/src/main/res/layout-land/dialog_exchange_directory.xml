@@ -24,16 +24,30 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:focusable="true"
-        android:nextFocusDown="@id/btnExchangeDirectoryMyDevices"
+        android:nextFocusDown="@id/checkExchangeDirectorySubfolders"
         android:overScrollMode="ifContentScrolls"
         android:scrollbars="vertical"
         app:layout_constrainedHeight="true"
-        app:layout_constraintBottom_toTopOf="@id/btnExchangeDirectoryMyDevices"
+        app:layout_constraintBottom_toTopOf="@id/checkExchangeDirectorySubfolders"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHeight_max="@dimen/dialog_landscape_list_max_height"
+        app:layout_constraintHeight_max="@dimen/exchange_directory_landscape_list_max_height"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/textExchangeDirectoryStatus"
         app:layout_constraintVertical_bias="0.0" />
+
+    <com.sza.fastmediasorter.ui.common.widget.FormCheckboxRow
+        android:id="@+id/checkExchangeDirectorySubfolders"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/margin_small"
+        android:nextFocusDown="@id/btnExchangeDirectoryMyDevices"
+        android:nextFocusUp="@id/rvExchangeDirectory"
+        app:fcr_checked="true"
+        app:fcr_title="@string/exchange_directory_include_subfolders"
+        app:layout_constraintBottom_toTopOf="@id/btnExchangeDirectoryMyDevices"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/rvExchangeDirectory" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnExchangeDirectoryMyDevices"
@@ -43,12 +57,12 @@
         android:layout_marginTop="@dimen/margin_small"
         android:clickable="true"
         android:focusable="true"
-        android:nextFocusUp="@id/rvExchangeDirectory"
+        android:nextFocusUp="@id/checkExchangeDirectorySubfolders"
         android:nextFocusRight="@+id/btnExchangePortalDirectory"
         android:text="@string/exchange_devices_title"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/rvExchangeDirectory" />
+        app:layout_constraintTop_toBottomOf="@id/checkExchangeDirectorySubfolders" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnExchangePortalDirectory"
@@ -60,10 +74,10 @@
         android:clickable="true"
         android:focusable="true"
         android:nextFocusLeft="@id/btnExchangeDirectoryMyDevices"
-        android:nextFocusUp="@id/rvExchangeDirectory"
+        android:nextFocusUp="@id/checkExchangeDirectorySubfolders"
         android:text="@string/exchange_portal_link_folders_exchange_server"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/btnExchangeDirectoryMyDevices"
-        app:layout_constraintTop_toBottomOf="@id/rvExchangeDirectory" />
+        app:layout_constraintTop_toBottomOf="@id/checkExchangeDirectorySubfolders" />
 </androidx.constraintlayout.widget.ConstraintLayout>

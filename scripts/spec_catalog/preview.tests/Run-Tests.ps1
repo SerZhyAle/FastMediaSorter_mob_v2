@@ -64,6 +64,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
@@ -81,8 +83,8 @@ $archiveJournal = Join-Path $repoRoot 'PLAN/spec-catalog-archive.jsonl'
 # two suites running side by side never share one. Torn down in finally.
 $sandboxDir = Join-Path $repoRoot ('temp/scratch/spec-catalog-sandbox-{0}' -f $PID)
 New-Item -ItemType Directory -Force -Path $sandboxDir | Out-Null
-Copy-Item (Join-Path $repoRoot 'PLAN/spec-catalog.jsonl') (Join-Path $sandboxDir 'spec-catalog.jsonl') -Force
-Copy-Item $archiveJournal (Join-Path $sandboxDir 'spec-catalog-archive.jsonl') -Force
+Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'PLAN/spec-catalog.jsonl') -Destination (Join-Path $sandboxDir 'spec-catalog.jsonl') -Replace -Permanent
+Copy-FmsFileDoItem -Source $archiveJournal -Destination (Join-Path $sandboxDir 'spec-catalog-archive.jsonl') -Replace -Permanent
 $env:FMS_SPEC_CATALOG_DIR = $sandboxDir
 # The release queue reconciles against the real PLAN/RELEASE_QUEUE.md, which the sandbox has no
 # business reordering - SCHEMA.md names this the supported switch for an alternate-catalog run.
@@ -514,15 +516,13 @@ Temporary fixture written by scripts/spec_catalog/preview.tests/Run-Tests.ps1. D
     }
 }
 finally {
-    foreach ($folder in $script:probeFolders) {
-        Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
-    }
+    Remove-FmsFileDoItem -Path $script:probeFolders -Permanent -IgnoreErrors
 
     # Per record, never the whole journal (S1490) - see the header note.
     $residue = @()
     foreach ($p in $script:probeIds) {
-        & $pwshExe -NoProfile -File $deletePs1 -Id $p.id -Confirm *> $null
-        Remove-Item -LiteralPath (Join-Path $repoRoot $p.file) -Force -ErrorAction SilentlyContinue
+        & $pwshExe -NoProfile -File $deletePs1 -Id $p.id -Confirm -Reason 'preview-tests probe cleanup' *> $null
+        Remove-FmsFileDoItem -Path (Join-Path $repoRoot $p.file) -Permanent -IgnoreErrors
         # "Cleaned" means "no longer live", not "absent": delete.ps1 is a soft delete - it moves the
         # record to PLAN/spec-catalog-archive.jsonl with status Archived, and select.ps1 -Id reads
         # that archive too. Asserting absence here fires on every green run.
@@ -543,7 +543,7 @@ finally {
     # select.ps1 would answer from the copy and the check would pass no matter what leaked.
     $env:FMS_SPEC_CATALOG_DIR = $null
     $env:FMS_SKIP_RELEASE_QUEUE = $null
-    Remove-Item -LiteralPath $sandboxDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandboxDir -Permanent -IgnoreErrors
 
     # Every reserved id is checked, not just the ones this run inserted: a case that skipped for
     # want of a fixture still must not have left a row behind from an earlier, leakier run.

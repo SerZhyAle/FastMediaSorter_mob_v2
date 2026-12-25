@@ -317,7 +317,7 @@
     <color name="activity_player_unified_btnVolumeUp_background">@color/player_overlay_light</color>
     <color name="activity_player_unified_toolbar_background">@color/player_overlay_light</color>
     <color name="activity_player_unified_audioSlideshowSongLabel_background">@color/player_overlay_subtle</color>
-    <color name="activity_player_unified_tvBackgroundMusicTrack_background">@color/player_overlay_minimal</color>
+    <color name="activity_player_unified_tvBackgroundMusicTrack_background">@color/player_overlay_heavy</color>
 
     <!-- Action panel backgrounds (green/blue dark for light theme) -->
     <color name="activity_player_unified_copyToPanel_background">@color/player_panel_copy</color>
@@ -358,7 +358,7 @@
 
     <!-- Overlay text colors (white with alpha) -->
     <color name="activity_player_unified_tvFileNameOverlay_textColor">@color/player_filename_overlay_text</color>
-    <color name="activity_player_unified_tvBackgroundMusicTrack_textColor">@color/player_music_track_text</color>
+    <color name="activity_player_unified_tvBackgroundMusicTrack_textColor">@color/player_overlay_on_primary</color>
 
     <!-- Player button tints (Material colors) -->
     <color name="activity_player_unified_btnCloseTextViewer_tint">@color/player_close_action</color>
@@ -605,6 +605,9 @@
     <color name="tourist_tile_bg_group_navigation">#E0F7F4</color>
     <color name="tourist_tile_bg_group_environment">#FFFDE0</color>
     <color name="tourist_tile_bg_group_weather">#E3F2FD</color>
+    <!-- FMSAND-5775: fixed day/night tonal pair for Tourist action buttons so Android 15 dynamic color does not darken light-theme buttons. -->
+    <color name="tourist_action_tonal_bg">#E8EEF7</color>
+    <color name="tourist_action_tonal_fg">#1B2A3A</color>
 
     <!-- S3252: minigame board entity palette. game_player/game_kryvavitsa/game_shadow are the
          deliberate brand hues for the three actor types (owner quiz decision 2026-09-18) - fixed

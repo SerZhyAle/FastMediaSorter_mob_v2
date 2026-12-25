@@ -80,4 +80,8 @@
     <string name="media_exchange_portal_link">Échange de médias entre appareils</string>
     <string name="media_exchange_portal_open">Ouvrir le portail d\'échange de médias</string>
     <string name="broadcast_portal_help">Comment fonctionne la diffusion entre appareils</string>
+    <string name="drive_app_folder_info">Dans Google Drive, l\'application ne voit que les dossiers et les fichiers qu\'elle a créés elle-même. Créez un dossier ici, puis copiez-y vos fichiers depuis l\'application.</string>
+    <string name="drive_app_folder_create">Créer un dossier de l\'application</string>
+    <string name="drive_app_folder_default_name">Médias FastMediaSorter</string>
+    <string name="drive_app_folder_notice">L\'application ne peut désormais ouvrir que les dossiers Google Drive qu\'elle a créés elle-même, c\'est pourquoi ce dossier semble vide. L\'application n\'a pas supprimé vos fichiers. Pour continuer à utiliser Google Drive ici, créez un dossier de l\'application et copiez-y des fichiers.</string>
 </resources>

@@ -173,4 +173,22 @@ class RemoteCommandLogTextTest {
             assertFalse("unexpected '$acceptedWord' in '$line'", line.contains(acceptedWord, ignoreCase = true))
         }
     }
+
+    @Test
+    fun `line renders auto-inherited new-devices notice with localized template summary`() {
+        val entry = RemoteCommandLogEntry(
+            timeMillis = 1_700_000_000_000L,
+            controllerName = "Tablet",
+            deviceId = "tab-1",
+            verified = true,
+            verb = RemoteCommandLogEntry.VERB_NEW_DEVICE_INHERITED,
+            riskClass = null,
+            status = RemoteCommandAnswer.STATUS_DONE,
+            reason = RemoteCommandLogEntry.REASON_INHERITED_SAFE,
+        )
+        val line = RemoteCommandLogText.line(context, entry)
+        assertTrue("expected device name in '$line'", line.contains("Tablet"))
+        assertTrue("expected new-devices title in '$line'", line.contains("New devices (default)"))
+        assertTrue("expected safe summary in '$line'", line.contains("safe only"))
+    }
 }

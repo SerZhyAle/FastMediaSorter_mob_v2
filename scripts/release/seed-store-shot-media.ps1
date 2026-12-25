@@ -42,6 +42,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot  = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $adb       = Join-Path $repoRoot 'scripts/devtest/adb.ps1'
 $generator = Join-Path $repoRoot 'scripts/release/store_shot_media.py'
@@ -74,7 +76,7 @@ if (-not $SkipGenerate) {
 }
 
 $folders = @('Photos', 'Videos', 'Music', 'Books')
-$localFiles = @(Get-ChildItem -Path $localRoot -Recurse -File -ErrorAction SilentlyContinue)
+$localFiles = @(Get-FmsFileDoChildItem -Path $localRoot -Recurse -File -ErrorAction SilentlyContinue)
 if ($localFiles.Count -eq 0) {
     Write-Host "SEED FAIL: no files under $localRoot - nothing to push."
     exit 2

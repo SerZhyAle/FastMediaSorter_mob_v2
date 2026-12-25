@@ -28,6 +28,8 @@
 # every consumer's whole scope - a side effect none of them asked for. Same reasoning as
 # gradle-run-verdict.ps1 next to it.
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 function Get-BuildOutputVariantDir {
     <#
         The intermediates directory is named for the variant with a lower-case first letter
@@ -56,7 +58,7 @@ function Get-BuildOutputRJarPath {
     )
     $root = Join-Path $ProjectRoot "$Module\build\intermediates\compile_and_runtime_r_class_jar"
     if (-not (Test-Path -LiteralPath $root)) { return @() }
-    $found = @(Get-ChildItem -LiteralPath $root -Recurse -Filter 'R.jar' -File -ErrorAction SilentlyContinue)
+    $found = @(Get-FmsFileDoChildItem -LiteralPath $root -Recurse -Filter 'R.jar' -File -ErrorAction SilentlyContinue)
     if ([string]::IsNullOrWhiteSpace($VariantDir)) {
         return @($found | ForEach-Object { $_.FullName })
     }
@@ -98,18 +100,16 @@ function Get-BuildOutputHolder {
     #>
     param([Parameter(Mandatory)][string] $Module)
 
-    $procs = @(Get-CimInstance Win32_Process -Filter "Name='java.exe'" `
-            -Property ProcessId, CreationDate, CommandLine, KernelModeTime, UserModeTime `
-            -ErrorAction SilentlyContinue)
+    $procs = @(Get-FmsFileDoProcesses -Name 'java.exe' -Details)
     $moduleWorkerDir = [regex]::Escape("$Module\build\tmp\test")
     $holders = @()
     foreach ($p in $procs) {
         if ([string]::IsNullOrWhiteSpace($p.CommandLine)) { continue }
         if ($p.CommandLine -notmatch 'org\.gradle\.internal\.worker\.tmpdir') { continue }
         if ($p.CommandLine -notmatch $moduleWorkerDir) { continue }
-        # 100-ns ticks to seconds. High CPU against a long wall clock is what separates a hung worker
-        # from a working one - neither number alone says anything.
-        $cpuSeconds = [math]::Round((([double]$p.KernelModeTime + [double]$p.UserModeTime) / 1e7), 1)
+        # High CPU against a long wall clock is what separates a hung worker from a working one - neither
+        # number alone says anything.
+        $cpuSeconds = [math]::Round($p.CpuSeconds, 1)
         $holders += [pscustomobject]@{
             ProcessId   = $p.ProcessId
             StartTime   = $p.CreationDate

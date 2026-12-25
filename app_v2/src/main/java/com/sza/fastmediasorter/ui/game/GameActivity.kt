@@ -142,6 +142,12 @@ class GameActivity : BaseActivity<ActivityGameBinding>() {
         boardView.requestLayout()
     }
 
+    private fun playerHintRes(mode: GameMode): Int = if (mode == GameMode.KRYVAVITSA) {
+        R.string.game_help_legend_player_kryvavitsa
+    } else {
+        R.string.game_help_legend_player
+    }
+
     private fun currentMode(): GameMode = (viewModel.state.value as? GameUiState.Ready)?.mode ?: GameMode.CLASSIC
 
     private fun handleResetAction() {
@@ -184,6 +190,7 @@ class GameActivity : BaseActivity<ActivityGameBinding>() {
         binding.txtGameLevel.text = getString(R.string.game_level, ready.levelNumber)
         binding.txtGameScore.text = getString(R.string.game_score, ready.score)
         binding.txtGameTurns.text = getString(R.string.game_turns, ready.turns)
+        binding.txtGamePlayerHint.setText(playerHintRes(ready.mode))
         binding.btnGameReset.isEnabled = true
         binding.btnGameReset.text = resetActionText(ready)
         applyResetButtonRole(destructive = ready.levelState.status == GameStatus.PLAYING)

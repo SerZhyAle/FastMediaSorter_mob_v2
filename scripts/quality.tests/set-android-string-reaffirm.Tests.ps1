@@ -22,6 +22,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $sandbox = Join-Path $repoRoot 'temp/S3306/reaffirm-tests'
 $pwshExe = (Get-Process -Id $PID).Path
@@ -53,12 +55,13 @@ function New-SandboxFile {
 # is copied rather than a hand-listed subset: naming the tool's dot-sources here is a registry that
 # has to stay in sync with a file this one is not part of, and it fell out of sync once already (S2126).
 function New-Sandbox {
-    if (Test-Path $sandbox) { Remove-Item -Recurse -Force $sandbox }
+    if (Test-Path $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 
     New-Item -ItemType Directory -Force (Join-Path $sandbox 'scripts/utils') | Out-Null
     New-Item -ItemType Directory -Force (Join-Path $sandbox 'scripts/quality/lib') | Out-Null
-    Copy-Item (Join-Path $repoRoot 'scripts/utils/set-android-string.ps1') (Join-Path $sandbox 'scripts/utils/')
-    Copy-Item (Join-Path $repoRoot 'scripts/utils/locale-set.ps1') (Join-Path $sandbox 'scripts/utils/')
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/set-android-string.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/locale-set.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
     Copy-Item (Join-Path $repoRoot 'scripts/quality/lib/*.ps1') (Join-Path $sandbox 'scripts/quality/lib/')
 
     $res = Join-Path $sandbox 'app_v2/src/main/res'
@@ -257,7 +260,7 @@ Assert-Equal 'and still leaves the file alone'             $true  ($esBefore -ce
 $wrongAction = Invoke-Tool @('-Action', 'get', '-Key', 'broadcast_title', '-Locale', 'es', '-ReaffirmTranslation')
 Assert-Equal 'the switch on another action is refused'     $true  ($wrongAction.ExitCode -ne 0)
 
-Remove-Item -Recurse -Force $sandbox
+Remove-FmsFileDoItem -Path $sandbox -Permanent
 
 Write-Host "set-android-string-reaffirm.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -eq 0) { exit 0 } else { exit 1 }

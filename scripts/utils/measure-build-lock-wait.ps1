@@ -73,6 +73,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 if (-not $LogDir) {
     $LogDir = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path 'temp'
 }
@@ -89,7 +91,7 @@ $namePattern = '^check_fast_(?<module>.+)_(?<mode>[A-Za-z]+)_(?<stamp>\d{8}_\d{6
 
 $runs = [System.Collections.Generic.List[object]]::new()
 $refusals = [System.Collections.Generic.List[object]]::new()
-foreach ($file in Get-ChildItem -LiteralPath $LogDir -Filter 'check_fast_*.log' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $LogDir -Filter 'check_fast_*.log' -File) {
     if ($file.Name -notmatch $namePattern) { continue }
     $mode = $Matches['mode']
     $module = $Matches['module']

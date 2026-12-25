@@ -69,6 +69,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
@@ -123,8 +125,8 @@ function Get-OffendingSteps {
     return , $offenders
 }
 
-$phaseFiles = @(Get-ChildItem -LiteralPath $planRoot -Directory -ErrorAction SilentlyContinue |
-    ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -Filter 'PHASE_*.md' -File -ErrorAction SilentlyContinue })
+$phaseFiles = @(Get-FmsFileDoChildItem -LiteralPath $planRoot -Directory -ErrorAction SilentlyContinue |
+    ForEach-Object { Get-FmsFileDoChildItem -LiteralPath $_.FullName -Filter 'PHASE_*.md' -File -ErrorAction SilentlyContinue })
 
 $offenders = [System.Collections.Generic.List[string]]::new()
 foreach ($file in $phaseFiles) {

@@ -22,6 +22,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $gate = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-set-baseline-rise.ps1'
 if (-not (Test-Path -LiteralPath $gate)) {
     Write-Error "gate not found: $gate" -ErrorAction Continue
@@ -53,7 +55,7 @@ function Invoke-Git([string[]]$GitArgs) {
 }
 
 function New-Fixture {
-    if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
     New-Item -ItemType Directory -Path $fixture -Force | Out-Null
     & git -C $fixture init --quiet 2>&1 | Out-Null
     $rows = @(
@@ -181,7 +183,7 @@ Assert-Case 'an absorption-owned set and a count ratchet are not judged here' {
 
 Assert-Case 'a missing inventory exits 2' {
     Reset-Fixture
-    Remove-Item -LiteralPath (Join-Path $fixture 'scripts/quality/baseline-inventory.jsonl')
+    Remove-FmsFileDoItem -Path (Join-Path $fixture 'scripts/quality/baseline-inventory.jsonl') -Permanent
     Test-Result (Invoke-Gate @('-Gate')) 2 @('COULD NOT VERIFY')
 }
 
@@ -203,7 +205,7 @@ Assert-Case 'a changed set that names the baseline is charged (exit 1)' {
     Test-Result (Invoke-Gate @('-Gate', '-ChangedFiles', 'scripts/quality/a-baseline.txt')) 1 @('+ gamma')
 }
 
-Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
 
 $verdict = if ($script:failures -gt 0) { 'FAIL' } else { 'PASS' }
 Write-Host ("assert-set-baseline-rise.tests: {0} (run={1} skipped=0)" -f $verdict, $script:run)

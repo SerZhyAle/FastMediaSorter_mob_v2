@@ -3,11 +3,14 @@ package com.sza.fastmediasorter.domain.usecase
 import com.sza.fastmediasorter.data.local.db.FavoritesEntity
 import com.sza.fastmediasorter.domain.model.SOURCE_ID_LOCAL
 import com.sza.fastmediasorter.domain.model.SOURCE_ID_NETWORK
+import com.sza.fastmediasorter.domain.model.SOURCE_ID_STREAM
 import com.sza.fastmediasorter.domain.model.SOURCE_ID_VOICE_NOTE
 import com.sza.fastmediasorter.domain.model.SyntheticResourceIds
 import com.sza.fastmediasorter.domain.model.WearFavoriteDeltaItem
 import com.sza.fastmediasorter.domain.model.WearFavoritesDeltaPayload
 import com.sza.fastmediasorter.testing.fakes.FakeFavoritesRepository
+import io.mockk.coVerify
+import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,11 +22,12 @@ class ApplyWatchFavoritesDeltaUseCaseTest {
 
     private lateinit var repo: FakeFavoritesRepository
     private lateinit var useCase: ApplyWatchFavoritesDeltaUseCase
+    private val streamStar = mockk<ApplyWatchStreamStarUseCase>(relaxed = true)
 
     @Before
     fun setup() {
         repo = FakeFavoritesRepository()
-        useCase = ApplyWatchFavoritesDeltaUseCase(repo)
+        useCase = ApplyWatchFavoritesDeltaUseCase(repo, streamStar)
     }
 
     private fun item(path: String, isFav: Boolean) =
@@ -71,6 +75,19 @@ class ApplyWatchFavoritesDeltaUseCaseTest {
 
         assertTrue(repo.addedFavorites.any { it.uri == "/a.mp3" })
         assertEquals(listOf("/b.mp3"), repo.removedUris)
+    }
+
+    @Test
+    fun `stream heart becomes a stream star and no file favorite`() = runTest {
+        val url = "https://host.tv/one"
+        useCase(
+            WearFavoritesDeltaPayload(
+                listOf(WearFavoriteDeltaItem(SOURCE_ID_STREAM, url, isFavorite = true, changedAt = 1L))
+            )
+        )
+
+        coVerify(exactly = 1) { streamStar(url, true) }
+        assertTrue(repo.addedFavorites.isEmpty())
     }
 
     @Test

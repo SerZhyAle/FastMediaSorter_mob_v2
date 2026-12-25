@@ -40,11 +40,13 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/portal-fingerprint.ps1')
 if (-not $PortalDir) { $PortalDir = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path 'docs/media-exchange-portal' }
 
 $translations = if ($All -or $Check) {
-    @(Get-ChildItem -LiteralPath $PortalDir -File -Filter *.md | Where-Object { $_.BaseName -match '-[a-z]{2}$' } | ForEach-Object Name)
+    @(Get-FmsFileDoChildItem -LiteralPath $PortalDir -File -Filter *.md | Where-Object { $_.BaseName -match '-[a-z]{2}$' } | ForEach-Object Name)
 } else {
     @($Pages -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 }

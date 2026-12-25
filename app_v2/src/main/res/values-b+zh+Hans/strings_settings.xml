@@ -179,7 +179,7 @@
     <string name="setting_show_video_thumbnails_desc">在文件浏览器中为视频文件生成预览帧</string>
     <string name="setting_skip_camera_filename_dialog">拍摄照片和视频后不询问文件名</string>
     <string name="setting_skip_camera_filename_dialog_summary">拍摄后直接使用时间戳作为文件名，不再询问</string>
-    <string name="setting_slideshow_background_music_desc">浏览时播放一份音频列表（选择图片，同时听音频）</string>
+    <string name="setting_slideshow_background_music_desc">照片幻灯片放映时轻声播放背景音乐</string>
     <string name="setting_small_controls_desc">缩小播放器底部的控制按钮以节省空间</string>
     <string name="setting_support_audio_desc">播放 MP3、FLAC、AAC、OGG 等音频格式</string>
     <string name="setting_support_epub_desc">阅读 EPUB 图书，支持书签和目录</string>
@@ -304,4 +304,8 @@
     <string name="setting_video_recording_destination_default_camera">默认：如果当前资源不可用，则使用设备相机文件夹</string>
     <string name="setting_translation_desc_without_ocr">翻译文档和图书中的文字。此设备上无法使用相机翻译。</string>
     <string name="settings_category_statistics_logs">统计信息和调试日志</string>
+    <string name="skip_videos_in_slideshow">幻灯片放映时跳过视频</string>
+    <string name="setting_skip_videos_in_slideshow_desc">幻灯片切换时自动跳过视频文件</string>
+    <string name="settings_category_sorting_slideshow_summary">排序方式、间隔和幻灯片音乐</string>
+    <string name="background_audio_group_summary">应用最小化时继续播放音频</string>
 </resources>

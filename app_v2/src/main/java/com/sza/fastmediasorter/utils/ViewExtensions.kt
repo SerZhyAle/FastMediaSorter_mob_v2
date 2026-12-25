@@ -215,6 +215,29 @@ fun View.applySystemBarInsetPadding(
 }
 
 /**
+ * Left and right padding that keeps content off a side navigation bar and the cutout. A side bar can be
+ * drawn while the window reports it hidden (transient show), so its strip is reserved regardless.
+ */
+fun View.applyReservedSideBarPadding() {
+    val base = systemBarInsetBasePadding()
+
+    fun apply(insets: WindowInsetsCompat) {
+        val bars = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())
+        val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+        updatePadding(
+            left = base.left + maxOf(bars.left, cutout.left),
+            right = base.right + maxOf(bars.right, cutout.right),
+        )
+    }
+
+    ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+        apply(insets)
+        insets
+    }
+    ViewCompat.getRootWindowInsets(this)?.let(::apply) ?: ViewCompat.requestApplyInsets(this)
+}
+
+/**
  * [applySystemBarInsetPadding] for a form whose bottom has to stay above the keyboard (S5056).
  *
  * Edge to edge, the window no longer resizes for the keyboard on API 30+ even with `adjustResize`, so
@@ -300,34 +323,58 @@ fun Activity.matchStatusBarIconsToHeader() {
 }
 
 /**
- * Keeps a top-anchored overlay clear of the status bar and the display cutout by growing its top margin.
+ * Keeps a top/end-anchored overlay clear of the status bar, landscape navigation bar and display
+ * cutout by growing its top and end margins.
  *
- * For a button that floats over an edge-to-edge media surface: the margin written in the layout counts
- * from window y=0, so while the status bar is visible the button sits inside the bar's band, where a tap
- * never reaches it. The inset is read from the typed insets only - never through [getStatusBarHeightSafe],
- * whose resource-height fallback would reserve a band for a bar that is hidden (S1087). The listener
- * re-runs on every dispatch, which is how the margin follows the bar in and out of immersive mode.
+ * For a button that floats over an edge-to-edge media surface: the margins written in the layout count
+ * from the window edges, so while the status bar or a side navigation bar is visible the button sits
+ * inside the bar's band, where a tap never reaches it. Insets are read from the typed insets only -
+ * never through [getStatusBarHeightSafe], whose resource-height fallback would reserve a band for a
+ * bar that is hidden (S1087). The listener re-runs on every dispatch, which is how the margins follow
+ * the bars in and out of immersive mode.
  *
  * The margins written in the layout are remembered on the view at the first call and every later call
- * measures from them, so calling this twice cannot stack the inset. [ConstraintLayout.LayoutParams.goneTopMargin]
- * moves with the plain margin because a button anchored under a GONE sibling is positioned by it instead.
+ * measures from them, so calling this twice cannot stack the inset. [ConstraintLayout.LayoutParams]
+ * gone margins move with the plain margins when set (`>= 0`) because a button anchored to a GONE
+ * sibling is positioned by them instead.
  */
-fun View.applyTopSystemBarInsetMargin() {
+fun View.applyTopSystemBarInsetMargin(reserveHiddenSideBars: Boolean = false) {
     val base = topInsetBaseMargin() ?: return
 
     fun apply(insets: WindowInsetsCompat) {
-        val inset = maxOf(
-            insets.getInsets(WindowInsetsCompat.Type.systemBars()).top,
-            insets.getInsets(WindowInsetsCompat.Type.displayCutout()).top,
-        )
+        val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+        val topInset = maxOf(systemBars.top, cutout.top)
+        val sideBars = if (reserveHiddenSideBars) {
+            insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.navigationBars())
+        } else {
+            systemBars
+        }
+        val endInset = if (layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+            maxOf(sideBars.left, cutout.left)
+        } else {
+            maxOf(sideBars.right, cutout.right)
+        }
         val params = layoutParams as? ViewGroup.MarginLayoutParams ?: return
         val constraintParams = params as? ConstraintLayout.LayoutParams
-        val goneTop = base.goneTop + inset
-        val unchanged = params.topMargin == base.top + inset &&
-            (constraintParams == null || constraintParams.goneTopMargin == goneTop)
+        val targetTop = base.top + topInset
+        val targetEnd = base.end + endInset
+        val targetGoneTop = if (base.goneTop >= 0) base.goneTop + topInset else base.goneTop
+        val targetGoneEnd = if (base.goneEnd >= 0) base.goneEnd + endInset else base.goneEnd
+        val unchanged = params.topMargin == targetTop &&
+            params.marginEnd == targetEnd &&
+            (
+                constraintParams == null ||
+                    (
+                        constraintParams.goneTopMargin == targetGoneTop &&
+                            constraintParams.goneEndMargin == targetGoneEnd
+                        )
+                )
         if (unchanged) return
-        params.topMargin = base.top + inset
-        constraintParams?.goneTopMargin = goneTop
+        params.topMargin = targetTop
+        params.marginEnd = targetEnd
+        constraintParams?.goneTopMargin = targetGoneTop
+        constraintParams?.goneEndMargin = targetGoneEnd
         layoutParams = params
     }
 
@@ -338,15 +385,24 @@ fun View.applyTopSystemBarInsetMargin() {
     ViewCompat.getRootWindowInsets(this)?.let(::apply) ?: ViewCompat.requestApplyInsets(this)
 }
 
-private data class TopInsetBaseMargin(val top: Int, val goneTop: Int)
+private data class TopInsetBaseMargin(
+    val top: Int,
+    val goneTop: Int,
+    val end: Int,
+    val goneEnd: Int,
+)
 
-/** The view's top margins as the layout declared them, or null when it has no margin parameters. */
+/** The view's top and end margins as the layout declared them, or null when it has no margin parameters. */
 private fun View.topInsetBaseMargin(): TopInsetBaseMargin? {
     val remembered = getTag(R.id.topInsetBaseMargin) as? TopInsetBaseMargin
     val params = layoutParams as? ViewGroup.MarginLayoutParams
     return remembered ?: params?.let {
-        val goneTop = (it as? ConstraintLayout.LayoutParams)?.goneTopMargin ?: 0
-        TopInsetBaseMargin(it.topMargin, goneTop).also { base -> setTag(R.id.topInsetBaseMargin, base) }
+        val constraintParams = it as? ConstraintLayout.LayoutParams
+        val goneTop = constraintParams?.goneTopMargin ?: 0
+        val goneEnd = constraintParams?.goneEndMargin ?: 0
+        TopInsetBaseMargin(it.topMargin, goneTop, it.marginEnd, goneEnd).also { base ->
+            setTag(R.id.topInsetBaseMargin, base)
+        }
     }
 }
 

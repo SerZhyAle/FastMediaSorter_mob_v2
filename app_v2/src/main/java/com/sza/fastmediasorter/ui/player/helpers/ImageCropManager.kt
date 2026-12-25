@@ -7,6 +7,7 @@ import android.graphics.BitmapRegionDecoder
 import android.graphics.Rect
 import android.graphics.RectF
 import android.media.MediaScannerConnection
+import android.net.Uri
 import android.os.Environment
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -27,6 +28,7 @@ import com.sza.fastmediasorter.util.InPlaceFileReplacer
 import com.sza.fastmediasorter.util.image.ImageMetadataReader
 import com.sza.fastmediasorter.util.image.ImageMetadataWriter
 import com.sza.fastmediasorter.util.image.ImageSavePlan
+import com.sza.fastmediasorter.util.image.MediaStoreWriteConsent
 import com.sza.fastmediasorter.util.image.SafImageDocumentTransport
 import com.sza.fastmediasorter.util.image.UprightOrientation
 import com.sza.fastmediasorter.util.image.imageEditFailureText
@@ -65,6 +67,16 @@ class ImageCropManager(
         fun onError(message: String)
         fun onCropModeEntered(mode: CropMode)
         fun onCropModeExited()
+        fun onWriteConsentRequired(
+            consentUri: Uri,
+            stagedFile: File,
+            currentFile: MediaFile,
+            currentResource: MediaResource?,
+        ) {}
+    }
+
+    fun finishWriteConsentFlow() {
+        clearCropEditMode()
     }
 
     private var currentMode: CropMode? = null
@@ -147,6 +159,7 @@ class ImageCropManager(
         val ext = currentFile.name.substringAfterLast('.', "jpg")
         val outTemp = File(context.cacheDir, "crop_out_$timestamp.$ext")
         var srcTemp: File? = null
+        var handedOffToConsent = false
         try {
             // ensureLocalSource must precede mapScreenRectToOriginal: BitmapFactory cannot decode
             // network URIs (SMB/SFTP/cloud), so origWidth/origHeight would fall back to viewWidth/
@@ -154,10 +167,18 @@ class ImageCropManager(
             val srcFile = ensureLocalSource(currentFile, currentResource, timestamp, ext)
                 .also { srcTemp = if (it.path != currentFile.path.removePrefix("file://")) it else null }
             val mappedRect = mapScreenRectToOriginal(screenRect, viewWidth, viewHeight, srcFile.path)
+            val normalizedSourcePath = currentFile.path.removePrefix("file://")
+            var consentUri: Uri? = null
 
             val bitmap = withContext(Dispatchers.IO) {
+                consentUri = if (SafHelper.isContentUri(normalizedSourcePath) || isNetworkUri(normalizedSourcePath)) {
+                    null
+                } else {
+                    MediaStoreWriteConsent.findConsentUriIfNeeded(context, normalizedSourcePath)
+                }
                 // PlayerCropDelegate asks first; a network file shows its frames only after the download.
-                ImageSavePlan.blockFor(srcFile.path)?.let { throw IOException("Cannot overwrite the source: $it") }
+                ImageSavePlan.blockFor(srcFile.path) { consentUri != null }
+                    ?.let { throw IOException("Cannot overwrite the source: $it") }
                 // BitmapRegionDecoder returns raw (unrotated) pixels - rotate to match display orientation.
                 val raw = decodeRegion(srcFile.path, mappedRect)
                 UprightOrientation.apply(raw, UprightOrientation.matrixOf(srcFile))
@@ -165,12 +186,22 @@ class ImageCropManager(
 
             withContext(Dispatchers.IO) {
                 saveEdited(bitmap, srcFile, outTemp)
-                copyToDestination(outTemp, currentFile.path, currentResource)
+                if (consentUri == null) {
+                    copyToDestination(outTemp, currentFile.path, currentResource)
+                }
             }
 
-            withContext(Dispatchers.Main) {
-                clearCropEditMode()
-                callback.onSuccess(currentFile.path, CropMode.CROP)
+            val resolvedConsentUri = consentUri
+            if (resolvedConsentUri != null) {
+                handedOffToConsent = true
+                withContext(Dispatchers.Main) {
+                    callback.onWriteConsentRequired(resolvedConsentUri, outTemp, currentFile, currentResource)
+                }
+            } else {
+                withContext(Dispatchers.Main) {
+                    clearCropEditMode()
+                    callback.onSuccess(currentFile.path, CropMode.CROP)
+                }
             }
         } catch (e: Exception) {
             e.errorUnlessCancellation("performCrop failed")
@@ -179,9 +210,13 @@ class ImageCropManager(
                 callback.onError(e.imageEditFailureText(context, R.string.crop_failed))
             }
         } finally {
-            withContext(NonCancellable + Dispatchers.Main) { clearCropEditMode() }
+            if (!handedOffToConsent) {
+                withContext(NonCancellable + Dispatchers.Main) { clearCropEditMode() }
+            }
             withContext(Dispatchers.IO) {
-                runCatching { outTemp.delete() }
+                if (!handedOffToConsent) {
+                    runCatching { outTemp.delete() }
+                }
                 srcTemp?.let { runCatching { it.delete() } }
             }
         }

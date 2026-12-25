@@ -45,10 +45,16 @@ data class ExchangeListedResource(
     val online: Boolean,
     /** Offline because Android paused its producer's sharing (DEVICE-EXCHANGE 26 item DC), not closed. */
     val paused: Boolean = false,
+    /** Friendly peer device name captured from the listing so attached resources persist it (FMSAND-5755). */
+    val deviceName: String? = null,
 ) {
 
     /** Why access that came through the server is not usable here (27 item DR); null when nothing is wrong. */
     val sealNotice: ExchangeMessage? get() = record.sealIssue?.message
+
+    /** True while an online peer's sealed box does not address this device yet and may still be re-sealing. */
+    val awaitingReseal: Boolean
+        get() = online && record.sealIssue == ExchangeSealIssue.SEALED_FAILED && record.sealNotAddressed
 
     val access: ExchangeResourceAccess
         get() = when {
@@ -211,7 +217,13 @@ object ExchangeDirectoryRules {
                 device = device,
                 resources = resources[deviceId].orEmpty().map { record ->
                     val online = isOnline(record, device)
-                    ExchangeListedResource(source.key, record, online, !online && device?.isSharePaused == true)
+                    ExchangeListedResource(
+                        sourceKey = source.key,
+                        record = record,
+                        online = online,
+                        paused = !online && device?.isSharePaused == true,
+                        deviceName = device?.deviceName?.takeIf { it.isNotBlank() },
+                    )
                 },
                 broadcasts = broadcasts[deviceId].orEmpty().map { record ->
                     ExchangeListedBroadcast(source.key, record, record.mode in playableModes)

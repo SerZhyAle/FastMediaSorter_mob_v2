@@ -9,7 +9,9 @@ import com.sza.fastmediasorter.data.repository.ExchangeE2eRepository
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.identity.PrimaryGoogleAccountState
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
+import com.sza.fastmediasorter.domain.model.ExchangeSealState
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteTrustedController
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -75,10 +77,41 @@ class RemoteCommandCoordinator @Inject constructor(
             }
         }
         scope.launch(ioDispatcher) {
+            tunnel.liveDirectory.collect { held ->
+                reconcileServerDirectorySafely(held?.identity, held?.directory?.devices)
+            }
+        }
+        scope.launch(ioDispatcher) {
             for (incoming in queue) intake(incoming)
         }
         scope.launch(ioDispatcher) {
             for (opened in turns) serve(opened)
+        }
+    }
+
+    private suspend fun reconcileServerDirectorySafely(
+        identity: String?,
+        devices: List<com.sza.fastmediasorter.domain.model.SftpRendezvousDevice>?,
+    ) {
+        if (identity == null || devices == null) return
+        val entry = tunnel.liveEntry?.takeIf { it.identity == identity && it.acceptsCommands } ?: return
+        try {
+            val sealing = e2e.sealing(entry, devices)
+            val trusted = devices.mapNotNull { device ->
+                val kem = device.e2eKem?.takeIf(String::isNotBlank) ?: return@mapNotNull null
+                val eligible = device.deviceId != entry.deviceId &&
+                    device.canReceiveSealed &&
+                    sealing.states[device.deviceId] == ExchangeSealState.TRUSTED
+                if (eligible) {
+                    RemoteTrustedController(device.deviceId, device.deviceName, kem, RemoteTransport.SERVER)
+                } else {
+                    null
+                }
+            }
+            val changed = sealing.states.filterValues { it == ExchangeSealState.KEY_CHANGED }.keys
+            remoteControl.reconcileControllers(RemoteTransport.SERVER, trusted, changed, complete = true)
+        } catch (error: IOException) {
+            Timber.w(error, "Could not reconcile server remote-control controllers")
         }
     }
 

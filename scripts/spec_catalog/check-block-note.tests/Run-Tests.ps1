@@ -38,6 +38,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
@@ -66,11 +68,11 @@ $sandboxPlan = Join-Path $sandboxRoot 'PLAN'
 
 try {
     if (Test-Path -LiteralPath $sandboxRoot) {
-        Remove-Item -LiteralPath $sandboxRoot -Recurse -Force -Confirm:$false
+        Remove-FmsFileDoItem -Path $sandboxRoot -Permanent
     }
     New-Item -ItemType Directory -Force -Path $sandboxPlan | Out-Null
     New-Item -ItemType Directory -Force -Path (Join-Path $sandboxRoot 'temp') | Out-Null
-    Copy-Item (Join-Path $repoRoot '.sza-profile.json') (Join-Path $sandboxRoot '.sza-profile.json') -Force
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination (Join-Path $sandboxRoot '.sza-profile.json') -Replace -Permanent
     # A project-root marker, so the harness's upward walk cannot escape into the real repository
     # even if SZA_PROJECT_ROOT were ever dropped.
     Set-Content -LiteralPath (Join-Path $sandboxRoot 'CLAUDE.md') -Value '# sandbox' -Encoding utf8
@@ -205,7 +207,7 @@ try {
 
     Write-Host 'The escape hatch survives (S2581 section 3.2)'
     Reset-Sandbox
-    $r = Invoke-Update @('-Id', 'S9005', '-Status', 'BlockQuestions', '-StatusNote', 'needs a placement decision')
+    $r = Invoke-Update @('-Id', 'S9005', '-Status', 'BlockQuestions', '-StatusNote', 'Q: where should the control be placed?')
     Assert-That 'a duplicate heading does not refuse a BlockQuestions park' ($r.Code -eq 0) $r.Out
 
     Write-Host 'BlockNeedUserTest gains the note gate, it does not lose its own'

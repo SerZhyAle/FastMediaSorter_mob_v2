@@ -26,6 +26,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $gate = Join-Path $RepoRoot 'scripts/quality/assert-released-addresses.ps1'
 $writer = Join-Path $RepoRoot 'scripts/docs/record-released-addresses.ps1'
 foreach ($p in $gate, $writer) { if (-not (Test-Path -LiteralPath $p)) { Write-Error "missing: $p" -ErrorAction Continue; exit 2 } }
@@ -111,7 +113,7 @@ try {
 
     Write-Host 'case: a released page that stops answering'
     $site = New-Site; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'documentation/demo/page.html')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'documentation/demo/page.html') -Permanent
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 1 -and $r.Output -match 'documentation/demo/page\.html \(released in 1\.0\) no longer answers with a page') 'the gate refuses a deleted released page'
 
@@ -145,16 +147,16 @@ try {
 
     Write-Host 'case: the record is missing'
     $site = New-Site; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'docs/site-released-addresses.jsonl')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'docs/site-released-addresses.jsonl') -Permanent
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 2 -and $r.Output -match 'COULD NOT VERIFY') 'the gate exits 2 when the record is missing'
 
     Write-Host 'case: the writer on a tree without a sitemap'
     $site = New-Site; $sites.Add($site)
-    Remove-Item -LiteralPath (Join-Path $site 'sitemap.xml')
+    Remove-FmsFileDoItem -Path (Join-Path $site 'sitemap.xml') -Permanent
     Assert-That ((Invoke-Writer $site '2.0').Exit -eq 2) 'the writer exits 2 when the tree has no sitemap'
 } finally {
-    foreach ($s in $sites) { Remove-Item -LiteralPath $s -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $sites -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) { Write-Host "assert-released-addresses tests: FAIL ($script:failures)" -ForegroundColor Red; exit 1 }

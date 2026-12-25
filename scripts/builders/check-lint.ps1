@@ -20,7 +20,7 @@
     Which module to lint: app_v2 or wear.
 
 .PARAMETER Flavor
-    Standard (default) or Legacy - app_v2 only. Legacy lints against minSdk 23 for NewApi (S3891).
+    Standard (default) or Legacy - app_v2 only. Legacy lints against minSdk 24 for NewApi (S3891).
 
 .PARAMETER Regenerate
     Delete the module's lint-baseline.xml first, so the run rewrites it from the current tree.
@@ -52,7 +52,7 @@ param(
     [ValidateSet('app_v2', 'wear')]
     [string]$Module,
 
-    # S3891: NewApi is judged against each flavor's own minSdk, and legacy (23) sits below the
+    # S3891: NewApi is judged against each flavor's own minSdk, and legacy (24) sits below the
     # standard floor (26), so a standard-only lint run never sees an API 24-25 call that crashes legacy.
     [ValidateSet('Standard', 'Legacy')]
     [string]$Flavor = 'Standard',
@@ -84,7 +84,7 @@ try {
     $baseline = Join-Path $projectRoot "$Module\lint-baseline.xml"
     if ($Regenerate) {
         if (Test-Path -LiteralPath $baseline) {
-            Remove-FileDoItem -Path $baseline -Permanent
+            Remove-FmsFileDoItem -Path $baseline -Permanent
             Write-Host "Deleted $Module\lint-baseline.xml - this run rewrites it." -ForegroundColor Yellow
         }
         else {

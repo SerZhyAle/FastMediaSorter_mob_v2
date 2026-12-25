@@ -41,6 +41,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pyScript = Join-Path $repoRoot 'scripts/release/compose-play-screenshots.py'
 $venvPython = Join-Path $repoRoot '.venv/Scripts/python.exe'
@@ -149,7 +151,7 @@ try {
     $probeExit = $LASTEXITCODE
 }
 finally {
-    Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $probeFile -Permanent -IgnoreErrors
 }
 
 if ($probeExit -ne 0) {

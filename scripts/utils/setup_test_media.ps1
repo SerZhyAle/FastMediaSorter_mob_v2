@@ -186,7 +186,7 @@ function Push-File {
     if (-not $found -and $Local.Count -gt 0) {
         $ext = [System.IO.Path]::GetExtension($Local[0])
         if ($ext) {
-            $matched = Get-ChildItem -Path $LocalMediaDir -Filter "*$ext" -ErrorAction SilentlyContinue |
+            $matched = Get-FmsFileDoChildItem -Path $LocalMediaDir -Filter "*$ext" -ErrorAction SilentlyContinue |
                 Where-Object { $AllowDuplicate -or -not $script:PushedFiles.Contains($_.Name) } |
                 Select-Object -First 1
             if ($matched) {
@@ -199,7 +199,7 @@ function Push-File {
         return
     }
     $srcPath = Join-Path $LocalMediaDir $found
-    $md5 = Get-FileDoHash -Path $srcPath -Algorithm MD5
+    $md5 = Get-FmsFileDoHash -Path $srcPath -Algorithm MD5
     foreach ($folder in @('DCIM', 'Audio', 'Docs')) {
         $prefix = "$DeviceDestDir/$folder/"
         if ($Remote.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -372,7 +372,7 @@ printf 'This file has no extension. FastMediaSorter should display it without cr
 
     # ── 10b. Push any remaining files from $LocalMediaDir ───────────────────
     Write-Host "[10b/11] Pushing remaining files from test media directory..." -ForegroundColor Yellow
-    $allLocalFiles = Get-ChildItem -Path $LocalMediaDir -File -ErrorAction SilentlyContinue
+    $allLocalFiles = Get-FmsFileDoChildItem -Path $LocalMediaDir -File -ErrorAction SilentlyContinue
     foreach ($localItem in $allLocalFiles) {
         if ($script:PushedFiles.Contains($localItem.Name)) { continue }
         $ext = $localItem.Extension.ToLowerInvariant()

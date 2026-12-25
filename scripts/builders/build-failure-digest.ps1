@@ -71,6 +71,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 # Verdict -> exit-code map. Single source of truth, shared by the real run and the
 # -DryRun plan printout so the documented contract and the runtime never drift.
 $verdictExit = [ordered]@{
@@ -106,7 +108,7 @@ function Resolve-PlannedLogPath {
     $tempDir = Join-Path $projectRoot 'temp'
     if (-not (Test-Path -Path $tempDir)) { return $null }
 
-    $latest = Get-ChildItem -Path $tempDir -Filter '*build*.log' -File -ErrorAction SilentlyContinue |
+    $latest = Get-FmsFileDoChildItem -Path $tempDir -Filter '*build*.log' -File -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First 1
     if ($null -eq $latest) { return $null }

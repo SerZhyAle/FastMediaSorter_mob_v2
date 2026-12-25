@@ -180,7 +180,7 @@
     <string name="setting_show_video_thumbnails_desc">Erzeugt Vorschaubilder für Videodateien im Dateibrowser</string>
     <string name="setting_skip_camera_filename_dialog">Nicht nach dem Dateinamen für aufgenommene Fotos und Videos fragen</string>
     <string name="setting_skip_camera_filename_dialog_summary">Nach der Aufnahme ohne Nachfrage einen Zeitstempel als Dateinamen verwenden</string>
-    <string name="setting_slideshow_background_music_desc">Eine Audioliste während der Betrachtung (Bilder wählen - Ton hören)</string>
+    <string name="setting_slideshow_background_music_desc">Während Foto-Diashows leise Hintergrundmusik abspielen</string>
     <string name="setting_small_controls_desc">Die unteren Bedienschaltflächen im Player verkleinern, um Platz zu sparen</string>
     <string name="setting_support_audio_desc">Wiedergabe von MP3, FLAC, AAC, OGG und weiteren Audioformaten</string>
     <string name="setting_support_epub_desc">Liest EPUB-Bücher mit Lesezeichen und Inhaltsverzeichnis</string>
@@ -305,4 +305,8 @@
     <string name="setting_video_recording_destination_default_camera">Standard: Ist die aktuelle Ressource nicht verfügbar, der Kameraordner des Geräts</string>
     <string name="setting_translation_desc_without_ocr">Übersetzt Text in Dokumenten und Büchern. Der Kameraübersetzer ist auf diesem Gerät nicht verfügbar.</string>
     <string name="settings_category_statistics_logs">Statistik und Debug-Protokolle</string>
+    <string name="skip_videos_in_slideshow">Videos in der Diashow überspringen</string>
+    <string name="setting_skip_videos_in_slideshow_desc">Videodateien automatisch überspringen, wenn die Diashow weitergeht</string>
+    <string name="settings_category_sorting_slideshow_summary">Sortierreihenfolge, Intervall und Diashow-Musik</string>
+    <string name="background_audio_group_summary">Audio weiter abspielen, wenn die App minimiert ist</string>
 </resources>

@@ -35,6 +35,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pyScript = Join-Path $repoRoot 'scripts/release/publish-play-listing.py'
 $ps1Script = Join-Path $repoRoot 'scripts/release/publish-play-listing.ps1'
@@ -107,7 +109,7 @@ try {
     $probeExit = $LASTEXITCODE
 }
 finally {
-    Remove-Item -LiteralPath $probeFile -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $probeFile -Permanent -IgnoreErrors
 }
 
 if ($probeExit -ne 0) {
@@ -280,7 +282,7 @@ try {
     $rootExit = $LASTEXITCODE
 }
 finally {
-    Remove-Item -LiteralPath $rootProbeFile -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $rootProbeFile -Permanent -IgnoreErrors
 }
 $lr = @{}
 foreach ($line in ($rootOut -split "`r?`n")) {

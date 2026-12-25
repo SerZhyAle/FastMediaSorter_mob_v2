@@ -199,7 +199,7 @@ function Get-GateScriptsFingerprint {
     foreach ($dirRel in @('scripts/quality', 'config/detekt')) {
         $dirFull = Join-Path $BaseDir $dirRel
         if (Test-Path -LiteralPath $dirFull -PathType Container) {
-            foreach ($f in (Get-ChildItem -LiteralPath $dirFull -Recurse -File -ErrorAction SilentlyContinue)) {
+            foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $dirFull -Recurse -File -ErrorAction SilentlyContinue)) {
                 $norm = ($f.FullName -replace '\\', '/')
                 if ($norm -match '(\.tests/|/tests/)') { continue }
                 $candidates.Add($f.FullName)
@@ -257,7 +257,7 @@ function Save-ClosurePassCache {
         $tmp = "$Path.$PID.tmp"
         $json = $Payload | ConvertTo-Json -Depth 6
         [System.IO.File]::WriteAllText($tmp, $json, [System.Text.UTF8Encoding]::new($false))
-        Move-FileDoItem -Source $tmp -Destination $Path -Replace -Permanent
+        Move-FmsFileDoItem -Source $tmp -Destination $Path -Replace -Permanent
     }
     catch {
         Write-Host "assert-release-tier-closure: warning - could not persist cache ($($_.Exception.Message))" -ForegroundColor DarkGray
@@ -460,7 +460,7 @@ for ($i = 0; $i -lt $chunks.Count; $i++) {
 }
 }
 finally {
-    Remove-Item -LiteralPath $replayLedger -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $replayLedger -Permanent -IgnoreErrors
     Remove-Item Env:FMS_GATE_REPLAY_LEDGER, Env:FMS_GATE_REPLAY_CHUNK -ErrorAction SilentlyContinue
 }
 Write-Host "assert-release-tier-closure: chunk exits $($codes -join ',')"

@@ -63,6 +63,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $sourceRoots = @('app_v2/src', 'wear/src')
 $extensions = @('.kt', '.java', '.cpp', '.h')
 $baselinePath = Join-Path $PSScriptRoot 'file-line-ceiling-baseline.txt'
@@ -74,7 +76,7 @@ foreach ($root in $sourceRoots) {
         Write-Host "assert-file-line-ceiling: COULD NOT VERIFY - source root missing: $root" -ForegroundColor Yellow
         exit 2
     }
-    foreach ($f in Get-ChildItem -LiteralPath $full -Recurse -File) {
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File) {
         if ($extensions -notcontains $f.Extension.ToLowerInvariant()) { continue }
         if ($f.FullName -match '(^|[\\/])build([\\/]|$)') { continue }
         $lines = 0

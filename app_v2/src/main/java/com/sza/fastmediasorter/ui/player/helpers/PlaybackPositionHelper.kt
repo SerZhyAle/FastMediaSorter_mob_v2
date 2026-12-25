@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
@@ -27,6 +28,15 @@ internal fun Player.hasPreparedDynamicWindow(): Boolean {
     if (timeline.isEmpty) return false
     val window = timeline.getWindow(currentMediaItemIndex, Timeline.Window())
     return window.isDynamic && !window.isPlaceholder
+}
+
+/**
+ * The position worth carrying to another screen, or [C.TIME_UNSET] when there is none: a live source
+ * is rejoined at its edge, and a source that is not prepared yet reports zero for "not known".
+ */
+internal fun Player.carriedPositionMs(): Long {
+    val notKnownYet = duration == C.TIME_UNSET && currentPosition <= 0L
+    return if (isCurrentMediaItemLive || notKnownYet) C.TIME_UNSET else currentPosition
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

@@ -47,6 +47,8 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'code-lock-scope.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -71,7 +73,7 @@ function Resolve-Targets {
             }
             if (Test-Path -LiteralPath $full -PathType Container) {
                 $filter = if ($ForArea -eq 'Prose') { '*.md' } else { 'strings*.xml' }
-                Get-ChildItem -LiteralPath $full -Filter $filter -File -Recurse | ForEach-Object { $files.Add($_) }
+                Get-FmsFileDoChildItem -LiteralPath $full -Filter $filter -File -Recurse | ForEach-Object { $files.Add($_) }
             } else {
                 $files.Add((Get-Item -LiteralPath $full))
             }
@@ -84,14 +86,14 @@ function Resolve-Targets {
         # Recursive, unlike the fix-ellipsis-docs.ps1 it replaces, which never saw docs/settings.
         $docs = Join-Path $repoRoot 'docs'
         if (Test-Path -LiteralPath $docs) {
-            Get-ChildItem -LiteralPath $docs -Filter '*.md' -File -Recurse | ForEach-Object { $files.Add($_) }
+            Get-FmsFileDoChildItem -LiteralPath $docs -Filter '*.md' -File -Recurse | ForEach-Object { $files.Add($_) }
         }
         return , $files
     }
     foreach ($module in @('app_v2', 'wear')) {
         $src = Join-Path $repoRoot "$module/src"
         if (-not (Test-Path -LiteralPath $src)) { continue }
-        Get-ChildItem -LiteralPath $src -Filter 'strings*.xml' -File -Recurse |
+        Get-FmsFileDoChildItem -LiteralPath $src -Filter 'strings*.xml' -File -Recurse |
             Where-Object { $_.Directory.Name -like 'values*' } |
             ForEach-Object { $files.Add($_) }
     }

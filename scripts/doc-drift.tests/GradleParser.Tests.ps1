@@ -1,3 +1,5 @@
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $repoRoot 'doc-drift/GradleParser.ps1')
 
@@ -42,10 +44,10 @@ Describe-Test -Name 'coordinate shared by both modules at one version resolves w
 Describe-Test -Name 'coordinate diverging between modules throws naming both versions' -Body {
     $divergentRoot = Join-Path $PSScriptRoot 'fixtures-divergent'
     if (Test-Path -LiteralPath $divergentRoot) {
-        Remove-Item -LiteralPath $divergentRoot -Recurse -Force
+        Remove-FmsFileDoItem -Path $divergentRoot -Permanent
     }
     try {
-        Copy-Item -LiteralPath $fixtureRoot -Destination $divergentRoot -Recurse -Force
+        Copy-FmsFileDoItem -Source $fixtureRoot -Destination $divergentRoot -Replace -Permanent -KeepEmptyDirs
         $wearFixture = Join-Path $divergentRoot 'wear/build.gradle.kts'
         (Get-Content -LiteralPath $wearFixture -Raw -Encoding UTF8).
             Replace('com.google.dagger:hilt-android:2.59', 'com.google.dagger:hilt-android:2.48') |
@@ -58,7 +60,7 @@ Describe-Test -Name 'coordinate diverging between modules throws naming both ver
     }
     finally {
         if (Test-Path -LiteralPath $divergentRoot) {
-            Remove-Item -LiteralPath $divergentRoot -Recurse -Force
+            Remove-FmsFileDoItem -Path $divergentRoot -Permanent
         }
     }
 }

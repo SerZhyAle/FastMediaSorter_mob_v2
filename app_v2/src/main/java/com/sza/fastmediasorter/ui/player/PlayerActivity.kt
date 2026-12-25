@@ -36,7 +36,6 @@ import com.sza.fastmediasorter.core.storage.RestrictedTreeTargetPolicy
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.core.ui.SelfManagedScreenOrientation
 import com.sza.fastmediasorter.core.xr.XrDetectionFacade
-import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
@@ -61,12 +60,16 @@ import com.sza.fastmediasorter.ui.player.contracts.PlayerHostCapabilities
 import com.sza.fastmediasorter.ui.player.contracts.VideoPlayerHandle
 import com.sza.fastmediasorter.ui.player.helpers.DocumentSelectionActionModeAugmentingCallback
 import com.sza.fastmediasorter.ui.player.helpers.DocumentSelectionActionModeCallback
+import com.sza.fastmediasorter.ui.player.helpers.DrawSaveMode
+import com.sza.fastmediasorter.ui.player.helpers.ImageWriteConsentManager
+import com.sza.fastmediasorter.ui.player.helpers.PendingWriteConsent
 import com.sza.fastmediasorter.ui.player.helpers.PlayerBindingSafeViews
 import com.sza.fastmediasorter.ui.player.helpers.PlayerBroadcastEndManager
 import com.sza.fastmediasorter.ui.player.helpers.PlayerDialogAndUiStateManager
 import com.sza.fastmediasorter.ui.player.helpers.PlayerDisplayMode
 import com.sza.fastmediasorter.ui.player.helpers.PlayerFpsMeter
 import com.sza.fastmediasorter.ui.player.helpers.PlayerNavigationManager
+import com.sza.fastmediasorter.ui.player.helpers.WriteConsentKind
 import com.sza.fastmediasorter.ui.player.model.TouchZoneHintType
 import com.sza.fastmediasorter.util.image.savedCopyText
 import dagger.Lazy
@@ -341,6 +344,78 @@ class PlayerActivity :
         }
     }
 
+    override val imageWriteConsentManager = ImageWriteConsentManager(
+        activity = this,
+        ioDispatcherProvider = { ioDispatcher },
+        callback = createImageWriteConsentCallback(),
+    )
+
+    private fun createImageWriteConsentCallback() = object : ImageWriteConsentManager.Callback {
+        override fun onOverwriteSucceeded(request: PendingWriteConsent, bytes: ByteArray) {
+            when (request.kind) {
+                WriteConsentKind.PLAYER_DRAW -> {
+                    if (::playerDrawingSaveHelper.isInitialized) {
+                        playerDrawingSaveHelper.onWriteConsentOverwriteSucceeded(request, bytes)
+                    } else {
+                        setResult(Activity.RESULT_OK)
+                        viewModel.refreshCurrentFileInfo()
+                        reloadCurrentImageInPlace()
+                        Toast.makeText(this@PlayerActivity, R.string.draw_save_ok_toast, Toast.LENGTH_SHORT).show()
+                        if (request.drawMode == DrawSaveMode.SAVE_AND_CLOSE) finish()
+                    }
+                }
+                WriteConsentKind.IMAGE_EDIT -> {
+                    if (isDialogHelperInitialized) dialogHelper.dismissImageEditDialog()
+                    imageEditFactory.applyImageEditPlan.recordEditStat()
+                    viewModel.refreshCurrentFileInfo()
+                    reloadCurrentImageInPlace()
+                    Toast.makeText(this@PlayerActivity, R.string.toast_image_edits_applied, Toast.LENGTH_SHORT).show()
+                }
+                WriteConsentKind.CROP -> {
+                    if (::cropDelegate.isInitialized) {
+                        cropDelegate.onWriteConsentOverwriteSucceeded()
+                    } else {
+                        viewModel.refreshCurrentFileInfo()
+                        reloadCurrentImageInPlace()
+                    }
+                }
+                WriteConsentKind.STANDALONE_DRAW -> Unit
+            }
+        }
+
+        override fun onCopySaved(request: PendingWriteConsent, savedPath: String, bytes: ByteArray) {
+            when (request.kind) {
+                WriteConsentKind.PLAYER_DRAW -> {
+                    if (::playerDrawingSaveHelper.isInitialized) {
+                        playerDrawingSaveHelper.onWriteConsentCopySaved(request, savedPath, bytes)
+                    } else {
+                        onFileSavedInFolder(savedPath)
+                        if (request.drawMode == DrawSaveMode.SAVE_AND_CLOSE) finish()
+                    }
+                }
+                WriteConsentKind.IMAGE_EDIT -> {
+                    if (isDialogHelperInitialized) dialogHelper.dismissImageEditDialog()
+                    imageEditFactory.applyImageEditPlan.recordEditStat()
+                    onFileSavedInFolder(savedPath)
+                }
+                WriteConsentKind.CROP -> {
+                    if (::cropDelegate.isInitialized) {
+                        cropDelegate.onWriteConsentCopySaved(savedPath)
+                    } else {
+                        onFileSavedInFolder(savedPath)
+                    }
+                }
+                WriteConsentKind.STANDALONE_DRAW -> Unit
+            }
+        }
+
+        override fun onCancelled(request: PendingWriteConsent) {
+            if (request.kind == WriteConsentKind.CROP && ::cropDelegate.isInitialized) {
+                cropDelegate.onWriteConsentCancelled()
+            }
+        }
+    }
+
     internal val folderPickerLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
@@ -409,7 +484,7 @@ class PlayerActivity :
     internal val touchZoneDetector = TouchZoneDetector()
     internal var useTouchZones = true // Use touch zones for images, gestures for video
     internal var loadFullSizeImages = false // Load full-size images with PhotoView (3-zone mode)
-    internal var nineZoneGridEnabled = true // S0620: false -> fullscreen uses the 3-zone fallback layout
+    internal var nineZoneGridEnabled = false // S0620: false (default) -> fullscreen uses the safe 3-zone layout
     internal val shownHintTypes = mutableSetOf<TouchZoneHintType>() // Track per-type hints shown in this session
     internal var slideshowModeRequested = false // Auto-start slideshow when files are loaded
     internal var isExplicitFullscreenMode = false // User requested fullscreen via button
@@ -446,8 +521,6 @@ class PlayerActivity :
     @Inject internal lateinit var sftpClientLazy: Lazy<SftpClient>
 
     @Inject internal lateinit var ftpClientLazy: Lazy<FtpClient>
-
-    @Inject internal lateinit var googleDriveClientLazy: Lazy<GoogleDriveRestClient>
 
     // S1379: the sanctioned reader of the compile-time background-audio axis; the player helpers get
     // the resolved value from here instead of reading the build flag themselves (CLAUDE.md Rule 14).
@@ -682,12 +755,18 @@ class PlayerActivity :
      * player simply stays fullscreen - no error surface (strategic §7 risk row 2 of S2230).
      */
     fun enterPipOnPlaybackReadyIfNeeded() {
-        if (pipOnReadyFired) return
-        if (!intent.getBooleanExtra(EXTRA_ENTER_PIP_ON_READY, false)) return
+        val canEnter = !pipOnReadyFired &&
+            intent.getBooleanExtra(EXTRA_ENTER_PIP_ON_READY, false) &&
+            viewModel.state.value.currentFile?.type != MediaType.AUDIO
+        if (!canEnter) return
         pipOnReadyFired = true
         Timber.i("PlayerActivity: entering picture-in-picture on playback ready")
         pipManager?.enterPictureInPicture()
     }
+
+    internal fun isInPipModeNow(): Boolean =
+        pipManager?.isInPipMode == true ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode)
 
     private var pipOnReadyFired = false
 
@@ -751,14 +830,18 @@ class PlayerActivity :
         val isVisualMedia = mediaType == MediaType.VIDEO ||
             mediaType == MediaType.IMAGE ||
             mediaType == MediaType.GIF
-        val targetMode = orientationModeManager.resolve(
-            isLandscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE,
-            isDeviceRotation = orientationModeManager.consumeQuarterTurn(
-                ContextCompat.getDisplayOrDefault(this).rotation
-            ),
-            followsDevice = screenRotationManager.followsDevice(),
-            isVisualMedia = isVisualMedia
-        )
+        val targetMode = if (isInPipModeNow()) {
+            null
+        } else {
+            orientationModeManager.resolve(
+                isLandscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE,
+                isDeviceRotation = orientationModeManager.consumeQuarterTurn(
+                    ContextCompat.getDisplayOrDefault(this).rotation
+                ),
+                followsDevice = screenRotationManager.followsDevice(),
+                isVisualMedia = isVisualMedia
+            )
+        }
         when (targetMode) {
             PlayerDisplayMode.FULLSCREEN -> viewModel.enterFullscreenMode()
             PlayerDisplayMode.COMMAND_PANEL -> viewModel.enterCommandPanelMode()
@@ -783,6 +866,14 @@ class PlayerActivity :
      * strategic §6 item 5, variant A) and re-wires the listeners that died with the old tree.
      */
     private fun rebindLayoutForOrientation() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N &&
+            isInPictureInPictureMode &&
+            pipManager?.isInPipMode != true
+        ) {
+            // Snapshot pre-PiP visibility on the outgoing tree if onConfigurationChanged arrived
+            // before onPictureInPictureModeChanged(true).
+            pipManager?.onPictureInPictureModeChanged(true)
+        }
         // The fresh tree has no hint and the manager holding its playback pause is rebuilt below.
         touchZoneSetupManager.dismissHintOverlay()
         rebindContentView()
@@ -806,6 +897,7 @@ class PlayerActivity :
         _videoPlayerManager?.let { playerLayoutRebindManager.repointVideoSurface(it, binding.playerView) }
         // Re-point the screen-level holders that capture the binding (constructed once per screen).
         commandPanelController.rebind(activityBinding)
+        if (::destinationButtonsManager.isInitialized) destinationButtonsManager.rebindRoot(binding.root)
         translationButtonManager.rebindRoot(binding.root)
         lyricsManager.rebindRoot(binding.root)
         if (isVideoErrorOverlayInitialized) videoErrorOverlayController.rebind()
@@ -887,12 +979,6 @@ class PlayerActivity :
     internal fun showTouchZoneHintOverlay(type: TouchZoneHintType) =
         touchZoneSetupManager.showFirstRunHint(type)
 
-    fun showTouchZonesHelpOverlay() {
-        val hintType = uiStateCoordinator.getCurrentHintType(viewModel.state.value, nineZoneGridEnabled)
-            ?: TouchZoneHintType.FULLSCREEN_9ZONE
-        touchZoneSetupManager.showHintOverlay(hintType)
-    }
-
     internal fun adjustTouchZonesForVideo(isVideo: Boolean) =
         mediaLoaderManager.adjustTouchZonesForVideo(isVideo, useTouchZones)
 
@@ -908,7 +994,7 @@ class PlayerActivity :
             isExplicitFullscreenMode = isExplicitFullscreenMode,
             settings = currentSettings,
             isDocumentFullscreen = _pdfViewerManager?.isInFullscreenMode() == true,
-            isMediaSlideshow = viewModel.state.value.isPhotoSlideshowActive,
+            isMediaSlideshow = !showCommandPanel && viewModel.state.value.isPhotoSlideshowActive,
             isAudioSlideshowPhotoMode = audioSlideshowPhotoModeManager.isActive,
             topCommandPanel = binding.topCommandPanel
         )
@@ -1091,6 +1177,9 @@ class PlayerActivity :
     internal fun showError(message: String, throwable: Throwable? = null) =
         eventHandler.showError(message, throwable)
 
+    internal fun showErrorWithAction(message: String, actionLabel: String, onAction: () -> Unit) =
+        eventHandler.showErrorWithAction(message, actionLabel, onAction)
+
     internal fun showFileNotFound(fileName: String) = eventHandler.showFileNotFound(fileName)
 
     internal fun showUnsupportedFormatError(message: String, filePath: String, isLocalFile: Boolean) =
@@ -1245,8 +1334,23 @@ class PlayerActivity :
                 _videoPlayerManager?.releasePlayer()
                 if (::broadcastEnd.isInitialized) broadcastEnd.onPipDismissed()
                 finish()
-            } else if (::broadcastEnd.isInitialized) {
-                broadcastEnd.onPipExpanded(this)
+            } else {
+                if (::broadcastEnd.isInitialized) {
+                    broadcastEnd.onPipExpanded(this)
+                }
+                val state = viewModel.state.value
+                if (::dialogAndUiStateManager.isInitialized) {
+                    updatePanelVisibility(state.showCommandPanel)
+                }
+                if (::commandPanelController.isInitialized) {
+                    updateCommandAvailability(state)
+                }
+                if (state.currentFile?.type == MediaType.VIDEO) {
+                    binding.playerView.showController()
+                    if (::controlsSetupManager.isInitialized) {
+                        controlsSetupManager.updateDocumentFullscreenExitButtonVisibility()
+                    }
+                }
             }
         }
     }

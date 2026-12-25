@@ -1,12 +1,12 @@
 ---
-source_sha256: a2b91ea64fb112f5c0f8597263e084a752c7e3e4ef3a3c2851088cd96d63c98b
+source_sha256: 1d58e6b3a79deeff8d7c3ae06440fc31b420c2a71086842acfc5e6d8f477ad69
 layout: doc
 title: "Обмін медіа між вашими пристроями"
 description: "Фото, відео й музика одного вашого пристрою відкриваються на інших ваших пристроях, буфер передається між ними, а трансляції йдуть наживо."
 category: "Обмін медіа"
 permalink: /docs/media-exchange-portal/index-uk.html
 ---
-<sub class="doc-stamp">26.12.06 06:22</sub>
+<sub class="doc-stamp">26.12.21 09:59</sub>
 
 <a id="обмін-медіа-між-вашими-пристроями"></a>
 # Ваші файли на всіх ваших пристроях
@@ -49,6 +49,12 @@ permalink: /docs/media-exchange-portal/index-uk.html
 - **ПК з Windows** - [STREAMS Player](https://serzhyale.github.io/StreamsPlayer/) відтворює прямі трансляції з телефона чи годинника. [Посібник з обміну медіа у STREAMS Player](streamsplayer-uk.html).
 - **Телефон Android і годинник Wear OS** - [StreamsPlayer](https://serzhyale.github.io/StreamsPlayer_Android/) відтворює прямі трансляції та веде мовлення з мікрофона чи камери телефона й з мікрофона годинника.
 - **Браузер** - [FastMediaSorter for Web](https://serzhyale.github.io/FastMediaSorter_WEB/) підключається до того самого облікового запису обміну як ще один пристрій у браузері й використовує той самий протокол обміну, що й установлені програми.
+
+<a id="filedo-commander-та-fms-a"></a>
+<a id="filedo-commander-та-fast-media-sorter"></a>
+## FileDO Commander та Fast Media Sorter
+
+[FileDO Commander](https://serzhyale.github.io/FileDO/commander/) - двопанельний файловий менеджер, що входить до FileDO для Windows, а Fast Media Sorter & Organizer (Android) і Fast Media Sorter & Sharing (Windows) відповідають за перегляд медіа, роздавання тек і обмін між вашими пристроями. Разом ці програми з'єднують ваші пристрої та доступні на них файли через домашню мережу, ваш власний сервер обміну або Google Диск (про необов'язкові віртуальні диски FileDO див. [Сервери Windows](windows-servers-uk.html)). У застосунку Android також є зовнішнє керування (типово вимкнено): пристрій приймає команду, лише якщо на ньому ввімкнено приймання команд і дозволено цей контролер та тип команди. Про програми й способи підключення читайте в [покрокових інструкціях](#покрокові-інструкції-за-сценаріями).
 
 <a id="покрокові-інструкції-за-сценаріями"></a>
 ## Покрокові інструкції за сценаріями

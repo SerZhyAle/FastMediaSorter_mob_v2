@@ -107,7 +107,6 @@
     <string name="remote_command_verb_schedule_remove_task">إزالة المهمة المجدولة: %1$s</string>
     <string name="external_control_program_fms_wear">Fast Media Sorter &amp; Organizer للساعة</string>
     <string name="external_control_summary_controllers">المسموح: %1$d/%2$d - المتصل: %3$d</string>
-    <string name="external_control_summary_targets">المتصل: %1$d - %2$d</string>
     <string name="external_control_class_other">أوامر أخرى</string>
     <string name="remote_command_verb_device_lock">قفل الجهاز</string>
     <string name="remote_command_verb_device_screen_off">إطفاء الشاشة</string>
@@ -252,4 +251,7 @@
     <string name="external_control_t3_empty_channel">لا يوجد جهاز آخر يستطيع إرسال الأوامر بعد. سجّل الدخول عليه بحساب التبادل نفسه أو بحساب Google نفسه.</string>
     <string name="external_control_power_title">%1$s يطلب %2$s</string>
     <string name="external_control_power_countdown">سيتم التنفيذ خلال %1$d ث. اضغط إلغاء لإيقافه.</string>
+    <string name="external_control_new_devices">الأجهزة الجديدة (افتراضي)</string>
+    <string name="external_control_bulk_all_to_all">السماح بكل شيء لجميع الأجهزة</string>
+    <string name="external_control_bulk_all_to_all_body">ستنفّذ كل الأجهزة المدرجة والأجهزة الجديدة التي تنضم إلى هذا الحساب هذه الأوامر على هذا الجهاز دون أن تسألك: %1$s.</string>
 </resources>

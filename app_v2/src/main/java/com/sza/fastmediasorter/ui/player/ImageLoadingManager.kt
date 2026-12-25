@@ -89,6 +89,9 @@ class ImageLoadingManager(
 
         /** S2151: true when the failure was recognised and already surfaced by its own cause. */
         fun onNetworkMediaLoadFailed(candidates: List<Throwable>): Boolean
+
+        /** Called on an instant cache miss when the resource is already known to be unreachable. */
+        fun onFolderKnownUnreachable(fileName: String) {}
         fun getExoPlayer(): androidx.media3.exoplayer.ExoPlayer?
         fun getString(resId: Int): String
         fun isShowingCommandPanel(): Boolean
@@ -122,6 +125,12 @@ class ImageLoadingManager(
 
     /** True once Glide has successfully delivered the current image to PhotoView. Reset on every new displayImage() call to suppress load-time scale events. */
     private var isPhotoViewImageLoaded = false
+
+    // Set by retryFromNetwork() for a single explicit user retry on an unreachable folder.
+    private var forceNetworkRetryPath: String? = null
+
+    // Non-null while an unreachable-folder load is restricted to Glide's local cache.
+    private var cacheOnlyUnreachablePath: String? = null
 
     private var dynamicBackgroundProcessor: DynamicBackgroundProcessor? = null
     private var isDynamicBackgroundEnabled: Boolean = false
@@ -262,12 +271,16 @@ class ImageLoadingManager(
         loadingIndicatorCoordinator.reset(LoadingSource.IMAGE_GLIDE)
     }
 
-    /** Trigger dynamic background processing from a decoded video frame bitmap. Called by [VideoPlayerManager] (via [PlayerMediaLoaderManager]) on first frame rendered. No-op when dynamic background is disabled or screen dimensions not yet resolved. */
+    /**
+     * Trigger dynamic background processing from a decoded video frame bitmap. Called by
+     * [VideoPlayerManager] (via [PlayerMediaLoaderManager]) on first frame rendered. No-op when
+     * dynamic background is disabled.
+     */
     fun triggerVideoBackground(bitmap: android.graphics.Bitmap, isPlaceholder: Boolean) {
         if (!isDynamicBackgroundEnabled) return
-        val w = currentDeviceWidth.takeIf { it > 0 } ?: return
-        val h = currentDeviceHeight.takeIf { it > 0 } ?: return
-        // processFromBitmap internally uses the backgroundView dimensions via process(), which now receives the view size - but for video we pass screen dims as fallback; the processor will use backgroundView.width/height if available via its own layout.
+        // DynamicBackgroundProcessor uses the live mediaContentArea size and defers until layout if 0.
+        val w = binding.mediaContentArea.width
+        val h = binding.mediaContentArea.height
         dynamicBackgroundProcessor?.processFromBitmap(bitmap, w, h)
         binding.ivDynamicBackground.contentDescription = if (isPlaceholder) {
             binding.root.context.getString(R.string.poster_thumbnail_unavailable)
@@ -420,12 +433,22 @@ class ImageLoadingManager(
         }
     }
 
+    /** Retries [path] over the network even when its resource is marked unavailable. */
+    fun retryFromNetwork(path: String) {
+        forceNetworkRetryPath = path
+        displayImage(path)
+    }
+
     // Display image in ImageView or PhotoView based on settings
     fun displayImage(path: String) {
         isInImageDisplayMode = true
         // Reset the zoom-ready flag so load-time PhotoView scale events are not
         // treated as intentional user zoom gestures on the new image.
         isPhotoViewImageLoaded = false
+        cacheOnlyUnreachablePath = null
+        if (forceNetworkRetryPath != path) {
+            forceNetworkRetryPath = null
+        }
         Timber.i("ImageLoadingManager.displayImage: START - path=$path")
         LoggingHelper.updateDebugMirrorTargetFromPath(path)
 
@@ -655,8 +678,10 @@ class ImageLoadingManager(
             }
 
             // Start prefetching adjacent images immediately (don't wait for current image to load).
-            // This ensures next image is ready by the time slideshow interval expires.
-            preloadNextImageIfNeeded()
+            // Skip prefetch when the folder is already known unreachable to avoid pointless timeouts.
+            if (resource?.isAvailable != false) {
+                preloadNextImageIfNeeded()
+            }
 
             callback.updateSlideShow()
         }
@@ -776,6 +801,7 @@ class ImageLoadingManager(
         )
         val cacheKey = networkData.getCacheKey()
 
+        val cacheOnly = resolveNetworkCacheOnly(path, resource)
         val isGif = currentFile.type == MediaType.GIF || path.endsWith(".gif", ignoreCase = true)
 
         if (isGif) {
@@ -784,6 +810,7 @@ class ImageLoadingManager(
                 .load(networkData)
                 .signature(ObjectKey(cacheKey))
                 .diskCacheStrategy(DiskCacheStrategy.ALL)
+                .onlyRetrieveFromCache(cacheOnly)
 
             val finalGifRequest = if (!loadFullSize || memoryTier == MemoryTier.LOW) {
                 val (screenWidth, screenHeight) = WindowMetricsCompat.getScreenSize(
@@ -809,6 +836,7 @@ class ImageLoadingManager(
             .load(networkData)
             .signature(ObjectKey(cacheKey))
             .diskCacheStrategy(DiskCacheStrategy.ALL) // Cache both source and decoded for persistence
+            .onlyRetrieveFromCache(cacheOnly)
             .withStereoCrop(cacheKey)
 
         // Apply memory-aware optimizations for LOW tier devices
@@ -851,6 +879,17 @@ class ImageLoadingManager(
             .transition(networkTransition)
             .listener(createGlideListener())
             .into(targetView)
+    }
+
+    private fun resolveNetworkCacheOnly(
+        path: String,
+        resource: com.sza.fastmediasorter.domain.model.MediaResource?,
+    ): Boolean {
+        val forceNetwork = forceNetworkRetryPath == path
+        if (forceNetwork) forceNetworkRetryPath = null
+        val cacheOnly = resource?.isAvailable == false && !forceNetwork
+        cacheOnlyUnreachablePath = if (cacheOnly) path else null
+        return cacheOnly
     }
 
     private suspend fun loadLocalImage(
@@ -995,7 +1034,13 @@ class ImageLoadingManager(
             logMemoryStats = ::logMemoryStats,
             // S0995: re-apply the session rotation once the new image is bound so it carries to the next file.
             reapplyRotation = ::applyRotationToCurrentView,
-        )
+        ).apply {
+            consumeCacheOnlyUnreachablePath = {
+                val pending = cacheOnlyUnreachablePath
+                cacheOnlyUnreachablePath = null
+                pending
+            }
+        }
     }
 
     private fun createGlideListener(): RequestListener<Drawable> = glideListeners.createDrawableListener()

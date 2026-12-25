@@ -32,7 +32,8 @@ Fast Media Sorter & Organizer combina reproducción y gestión de archivos local
 Abajo figuran los mínimos de instalación del código actual. El uso inmersivo VR/XR exige además visor/runtime compatible; **noLegal no está limitada a visores**. Una variante en el código no garantiza un APK publicado.
 
 - standard / noLegal / lite / photos: Android 8.0 / API 26
-- legacy / foss: Android 6.0 / API 23
+- legacy: Android 7.0 / API 24
+- foss: Android 6.0 / API 23
 - vr: Android 10 / API 29
 - xr: Android 8.0 / API 26
 - Wear OS app: API 28

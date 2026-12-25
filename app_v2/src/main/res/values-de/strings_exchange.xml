@@ -7,12 +7,12 @@
     <string name="exchange_devices_empty">Noch kein Austauschserver. Füge einen hinzu, um die Ressourcen und Übertragungen all deiner Geräte zu sehen.</string>
     <string name="exchange_devices_add_server">Server hinzufügen</string>
     <string name="exchange_devices_card_login">Benutzername: %1$s</string>
-    <string name="exchange_devices_outgoing">Ausgehend</string>
+    <string name="exchange_devices_outgoing">Server zum Veröffentlichen</string>
     <string name="exchange_devices_status_checking">Verbindung wird geprüft..</string>
     <string name="exchange_devices_status_online">Verbunden, Geräte: %1$d</string>
     <string name="exchange_devices_card_menu">Weitere Aktionen für den Server</string>
     <string name="exchange_devices_menu_edit_address">Adresse ändern</string>
-    <string name="exchange_devices_menu_make_outgoing">Als ausgehend festlegen</string>
+    <string name="exchange_devices_menu_make_outgoing">Zum Veröffentlichen verwenden</string>
     <string name="exchange_devices_menu_connect_watch">Uhr verbinden</string>
     <string name="exchange_devices_menu_share">Server weitergeben</string>
     <string name="exchange_devices_menu_auto_attach">Alles automatisch einbinden</string>
@@ -64,7 +64,7 @@
     <string name="exchange_devices_share_send">Senden</string>
     <string name="exchange_devices_share_unavailable">Diese Serveradresse kann nicht als Code weitergegeben werden</string>
     <string name="exchange_devices_qr_description">Verbindungscode des Austauschservers</string>
-    <string name="exchange_devices_outgoing_done">%1$s ist jetzt der ausgehende Server</string>
+    <string name="exchange_devices_outgoing_done">%1$s wird jetzt zum Veröffentlichen verwendet</string>
     <string name="exchange_devices_left_locally">Der vorherige Server wurde nicht erreicht. Die Veröffentlichung wurde auf diesem Telefon gestoppt; die Freigabe kann dort noch eine Weile aufgelistet bleiben.</string>
     <string name="exchange_devices_watch_progress">Uhr wird verbunden..</string>
     <string name="exchange_devices_watch_enrolled">Die Uhr ist dem Konto beigetreten</string>
@@ -86,10 +86,10 @@
     <string name="exchange_signin_fingerprint_absent">Dein Telefon prüft den Server automatisch.</string>
     <string name="exchange_signin_refused">Das ist keine Serverzeichenfolge. Prüfe den Text und versuche es erneut.</string>
     <string name="add_resource_my_devices">Von meinen Geräten</string>
-    <string name="add_resource_my_devices_description">Ressourcen, die deine anderen Geräte über deinen Austauschserver oder Google Drive veröffentlichen</string>
-    <string name="exchange_directory_attach">Einbinden</string>
-    <string name="exchange_directory_attach_all">Alle aufgelisteten einbinden</string>
-    <string name="exchange_directory_empty">Deine anderen Geräte veröffentlichen noch keine Ressourcen</string>
+    <string name="add_resource_my_devices_description">Von deinen anderen Computern, Handys und Tablets freigegebene Ordner</string>
+    <string name="exchange_directory_attach">Verbinden</string>
+    <string name="exchange_directory_attach_all">Alle verbinden</string>
+    <string name="exchange_directory_empty">Deine anderen Geräte haben noch keine Ordner freigegeben</string>
     <string name="exchange_directory_some_unreachable">Einige deiner Server sind gerade nicht erreichbar, daher ist die Liste möglicherweise unvollständig</string>
     <string name="exchange_directory_resource_attached">Eingebunden</string>
     <string name="exchange_directory_resource_offline">Das Gerät ist offline</string>
@@ -99,7 +99,7 @@
     <string name="exchange_directory_unavailable">Gerade nicht verfügbar</string>
     <string name="exchange_directory_attached_result">Eingebunden: %1$d</string>
     <string name="exchange_directory_attach_failed">Nicht eingebunden: %1$d</string>
-    <string name="exchange_directory_nothing_selected">Markiere die Ressourcen zum Einbinden</string>
+    <string name="exchange_directory_nothing_selected">Ordner zum Verbinden auswählen</string>
     <string name="streams_section_device_broadcasts">Übertragungen meiner Geräte</string>
     <string name="streams_device_broadcasts_loading">Übertragungen werden gesucht..</string>
     <string name="streams_device_broadcasts_empty">Deine anderen Geräte übertragen gerade nichts</string>
@@ -442,4 +442,8 @@
     <string name="exchange_failure_not_found_schedule">Das andere Gerät hat diesen Zeitplan oder diesen Ordner nicht.</string>
     <string name="exchange_failure_pin_required_schedule">Ein Ordner dieses Zeitplans ist mit einer PIN gesperrt, die das andere Gerät nicht gespeichert hat. Öffne den Ordner einmal auf jenem Gerät und gib dort die PIN ein.</string>
     <string name="exchange_failure_timeout_schedule">Das andere Gerät hat nicht rechtzeitig geantwortet. Falls es auf eine Bestätigung wartet, bestätige sie auf jenem Gerät.</string>
+    <string name="exchange_directory_waiting_keys">Warten, bis deine anderen Geräte den Zugriff für dieses Gerät freigeben..</string>
+    <string name="exchange_directory_resource_waiting_keys">Warten auf den Zugriff vom anderen Gerät..</string>
+    <string name="exchange_directory_include_subfolders">Unterordner einbeziehen</string>
+    <string name="exchange_directory_similar_folder_hint">Ordnerpfad: %1$s</string>
 </resources>

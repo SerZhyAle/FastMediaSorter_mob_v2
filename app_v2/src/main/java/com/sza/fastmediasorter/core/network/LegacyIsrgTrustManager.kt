@@ -1,9 +1,11 @@
 package com.sza.fastmediasorter.core.network
 
+import android.content.Context
 import android.os.Build
+import com.sza.fastmediasorter.R
 import okhttp3.OkHttpClient
 import timber.log.Timber
-import java.io.ByteArrayInputStream
+import java.io.InputStream
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.cert.CertificateException
@@ -15,8 +17,9 @@ import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
 /**
- * Adds Let's Encrypt ISRG Root X1 trust on Android 7.0 (API 24) and older, where the system
- * trust store lacks ISRG Root X1 (added in Android 7.1.1 / API 25).
+ * Adds Let's Encrypt ISRG Root X1 trust to OkHttp on Android 6 (API 23), where the platform ignores
+ * network_security_config.xml. Android 7 gets the same certificate file from that config, which covers every
+ * TLS client of the app; from Android 7.1.1 the system trust store carries the root itself.
  */
 object LegacyIsrgTrustManager {
 
@@ -24,51 +27,11 @@ object LegacyIsrgTrustManager {
     private const val CERT_TYPE_X509 = "X.509"
     private const val ALIAS_ISRG_ROOT_X1 = "isrg_root_x1"
 
-    // Official Let's Encrypt ISRG Root X1 self-signed root certificate (valid until 2035-06-04).
-    private val ISRG_ROOT_X1_PEM = """
-        -----BEGIN CERTIFICATE-----
-        MIIFazCCA1OgAwIBAgIRAIIQz7DSQONZRGPgu2OCiwAwDQYJKoZIhvcNAQELBQAw
-        TzELMAkGA1UEBhMCVVMxKTAnBgNVBAoTIEludGVybmV0IFNlY3VyaXR5IFJlc2Vh
-        cmNoIEdyb3VwMRUwEwYDVQQDEwxJU1JHIFJvb3QgWDEwHhcNMTUwNjA0MTEwNDM4
-        WhcNMzUwNjA0MTEwNDM4WjBPMQswCQYDVQQGEwJVUzEpMCcGA1UEChMgSW50ZXJu
-        ZXQgU2VjdXJpdHkgUmVzZWFyY2ggR3JvdXAxFTATBgNVBAMTDElTUkcgUm9vdCBY
-        MTCCAiIwDQYJKoZIhvcNAQEBBQADggIPADCCAgoCggIBAK3oJHP0FDfzm54rVygc
-        h77ct984kIxuPOZXoHj3dcKi/vVqbvYATyjb3miGbESTtrFj/RQSa78f0uoxmyF
-        +0TM8ukj13Xnfs7j/EvEhmkvBioZxaUpmZmyPfjxwv60pIgbz5MDmgK7iS4+3mX
-        6UA5/TR5d8mUgjU+g4rk8Kb4Mu0UlXjIB0ttov0DiNewNwIRt18jA8+o+u3dpjq
-        +sWT84EUt+pqmf436P0Y+23J/8R2923z696N3u/3595z716f/63686357435115
-        5662511564457218570615471413571413571413571413571413571413571413
-        5714135714135714135714135714135714135714135714135714135714135714
-        1357141357141357141357141357141357141357141357141357141357141357
-        1413571413571413571413571413571413571413571413571413571413571413
-        5714135714135714135714135714135714135714135714135714135714135714
-        1357141357141357141357141357141357141357141357141357141357141357
-        1413571413571413571413571413571413571413571413571413571413571413
-        5714135714135714135714135714135714135714135714135714135714135714
-        1357141357141357141357141357141357141357141357141357141357141357
-        1413571413571413571413571413571413571413571413571413571413571413
-        5714135714135714135714135714135714135714135714135714135714135714
-        1357141357141357141357141357141357141357141357141357141357141357
-        1413571413571413571413571413571413571413571413571413571413571413
-        5714135714135714135714135714135714135714135714135714135714135714
-        1357141357141357141357141357141357141357141357141357141357141357
-        1413571413571413571413571413571413571413571413571413571413571413
-        5714135714135714135714135714135714135714135714135714135714135714
-        1357141357141357141357141357141357141357141357141357141357141357
-        1413571413571413571413571413571413571413571413571413571413571413
-        5714135714135714135714135714135714135714135714135714135714135714
-        1357141357141357141357141357141357141357141357141357141357141357
-        1413571413571413571413571413571413571413571413571413571413571413
-        5714135714135714135714135714135714135714135714135714135714135714
-        1357141357141357141357141357141357141357141357141357141357141357
-        1413571413571413571413571413571413571413571413571413571413571413
-        -----END CERTIFICATE-----
-    """.trimIndent()
-
-    fun applyIfNeeded(builder: OkHttpClient.Builder) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) return
+    fun applyIfNeeded(context: Context, builder: OkHttpClient.Builder) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) return
         try {
-            val trustManager = createCompositeTrustManager()
+            val isrgRoot = context.resources.openRawResource(R.raw.isrg_root_x1).use(::loadIsrgRootCertificate)
+            val trustManager = CompositeX509TrustManager(platformTrustManager(), isrgTrustManager(isrgRoot))
             val sslContext = SSLContext.getInstance(TLS_PROTOCOL)
             sslContext.init(null, arrayOf<TrustManager>(trustManager), null)
             builder.sslSocketFactory(sslContext.socketFactory, trustManager)
@@ -77,30 +40,20 @@ object LegacyIsrgTrustManager {
         }
     }
 
-    internal fun createCompositeTrustManager(): X509TrustManager {
-        val platform = platformTrustManager()
-        val isrg = isrgTrustManager()
-        return CompositeX509TrustManager(platform, isrg)
-    }
+    internal fun loadIsrgRootCertificate(source: InputStream): X509Certificate =
+        CertificateFactory.getInstance(CERT_TYPE_X509).generateCertificate(source) as X509Certificate
 
-    internal fun loadIsrgRootCertificate(): X509Certificate {
-        val factory = CertificateFactory.getInstance(CERT_TYPE_X509)
-        return ByteArrayInputStream(ISRG_ROOT_X1_PEM.toByteArray(Charsets.UTF_8)).use { stream ->
-            factory.generateCertificate(stream) as X509Certificate
-        }
-    }
+    private fun platformTrustManager(): X509TrustManager = trustManagerFor(null)
 
-    private fun platformTrustManager(): X509TrustManager {
-        val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
-        factory.init(null as KeyStore?)
-        return factory.trustManagers.filterIsInstance<X509TrustManager>().first()
-    }
-
-    private fun isrgTrustManager(): X509TrustManager {
+    private fun isrgTrustManager(isrgRoot: X509Certificate): X509TrustManager {
         val keyStore = KeyStore.getInstance(KeyStore.getDefaultType()).apply {
             load(null, null)
-            setCertificateEntry(ALIAS_ISRG_ROOT_X1, loadIsrgRootCertificate())
+            setCertificateEntry(ALIAS_ISRG_ROOT_X1, isrgRoot)
         }
+        return trustManagerFor(keyStore)
+    }
+
+    private fun trustManagerFor(keyStore: KeyStore?): X509TrustManager {
         val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
         factory.init(keyStore)
         return factory.trustManagers.filterIsInstance<X509TrustManager>().first()

@@ -93,14 +93,76 @@ class ExchangeFileInboxCoordinatorTest {
         assertEquals(1, runs.get())
     }
 
-    private fun coordinator() = ExchangeFileInboxCoordinator(
+    @Test
+    fun `not-permitted suppresses welcome and periodic polls until enrollment changes`() = runBlocking {
+        coEvery { receiveFiles.invoke(any()) } coAnswers {
+            if (runs.incrementAndGet() == 1) ReceiveExchangeFilesUseCase.RESULT_NOT_PERMITTED else 1
+        }
+        val coordinator = coordinator(syncIntervalMs = SHORT_PERIOD_MS)
+        coordinator.start()
+
+        tunnelEvents.emit(welcome)
+        awaitRuns(1)
+
+        tunnelEvents.emit(welcome)
+        receiverEvents.emit(ExchangeControlEvent(entryA, welcome))
+        delay(SETTLE_MS)
+        assertEquals(1, runs.get())
+
+        val reenrolled = entryA.copy(deviceId = "BBBBBBBBBBBBBBBBBBBBBB")
+        every { tunnel.liveEntry } returns reenrolled
+        entriesFlow.value = listOf(reenrolled)
+        tunnelEvents.emit(welcome)
+        awaitRuns(2)
+        assertEquals(2, runs.get())
+    }
+
+    @Test
+    fun `file-arrived push clears not-permitted suppression`() = runBlocking {
+        coEvery { receiveFiles.invoke(any()) } coAnswers {
+            if (runs.incrementAndGet() == 1) ReceiveExchangeFilesUseCase.RESULT_NOT_PERMITTED else 1
+        }
+        val coordinator = coordinator()
+        coordinator.start()
+
+        tunnelEvents.emit(welcome)
+        awaitRuns(1)
+
+        tunnelEvents.emit(welcome)
+        delay(SETTLE_MS)
+        assertEquals(1, runs.get())
+
+        tunnelEvents.emit(fileArrived)
+        awaitRuns(2)
+        assertEquals(2, runs.get())
+    }
+
+    @Test
+    fun `removing and re-adding account clears not-permitted suppression`() = runBlocking {
+        coEvery { receiveFiles.invoke(any()) } coAnswers {
+            if (runs.incrementAndGet() == 1) ReceiveExchangeFilesUseCase.RESULT_NOT_PERMITTED else 1
+        }
+        val coordinator = coordinator()
+        coordinator.start()
+
+        tunnelEvents.emit(welcome)
+        awaitRuns(1)
+
+        entriesFlow.value = emptyList()
+        entriesFlow.value = listOf(entryA)
+        tunnelEvents.emit(welcome)
+        awaitRuns(2)
+        assertEquals(2, runs.get())
+    }
+
+    private fun coordinator(syncIntervalMs: Long = LONG_PERIOD_MS) = ExchangeFileInboxCoordinator(
         tunnel = tunnel,
         receivers = receivers,
         accounts = accounts,
         receiveFiles = receiveFiles,
         scope = managerScope,
         ioDispatcher = Dispatchers.Unconfined,
-        syncIntervalMs = LONG_PERIOD_MS,
+        syncIntervalMs = syncIntervalMs,
     )
 
     private suspend fun awaitRuns(target: Int) = withTimeout(TIMEOUT_MS) {
@@ -127,6 +189,7 @@ class ExchangeFileInboxCoordinatorTest {
         const val TIMEOUT_MS = 5_000L
         const val POLL_MS = 10L
         const val SETTLE_MS = 150L
+        const val SHORT_PERIOD_MS = 30L
         const val LONG_PERIOD_MS = 3_600_000L
     }
 }

@@ -122,7 +122,7 @@ function Get-Category {
 
 $plan = [System.Collections.Generic.List[object]]::new()
 
-foreach ($item in Get-ChildItem -LiteralPath $temp -Force) {
+foreach ($item in Get-FmsFileDoChildItem -LiteralPath $temp -Force) {
     $name = $item.Name
 
     if ($item.PSIsContainer) {
@@ -156,7 +156,7 @@ foreach ($item in Get-ChildItem -LiteralPath $temp -Force) {
 if ($IncludeScratch) {
     $scratch = Join-Path $temp 'scratch'
     if (Test-Path -LiteralPath $scratch) {
-        foreach ($item in Get-ChildItem -LiteralPath $scratch -Force) {
+        foreach ($item in Get-FmsFileDoChildItem -LiteralPath $scratch -Force) {
             if ($item.LastWriteTime -ge $cutoff) { continue }
             $plan.Add([pscustomobject]@{ Item = $item; Category = 'scratch'; Reason = 'stale scratch entry' })
         }
@@ -171,7 +171,7 @@ if ($plan.Count -eq 0) {
 $totalMb = [math]::Round((
     $plan | ForEach-Object {
         if ($_.Item.PSIsContainer) {
-            (Get-ChildItem -LiteralPath $_.Item.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
+            (Get-FmsFileDoChildItem -LiteralPath $_.Item.FullName -Recurse -File -Force -ErrorAction SilentlyContinue |
                 Measure-Object -Property Length -Sum).Sum
         } else { $_.Item.Length }
     } | Measure-Object -Sum
@@ -196,7 +196,7 @@ foreach ($entry in $plan) {
         if (-not (Test-Path -LiteralPath $targetDir)) {
             New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
         }
-        Move-FileDoItem -Source $entry.Item.FullName -Destination $targetDir -Replace -Permanent
+        Move-FmsFileDoItem -Source $entry.Item.FullName -Destination $targetDir -Replace -Permanent
         $moved++
     } catch {
         Write-Warning "failed to move $($entry.Item.Name): $($_.Exception.Message)"

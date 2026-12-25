@@ -114,7 +114,7 @@ function Fail {
 function Test-LogArchive {
     param([string]$Path)
     try {
-        $entries = @(Get-FileDoZipEntries -Archive $Path)
+        $entries = @(Get-FmsFileDoZipEntries -Archive $Path)
     } catch {
         return $null
     }
@@ -175,7 +175,7 @@ if ($ArchivePath) {
         Fail 1 ("SourceDir not found: " +
             $(if ($SourceDir) { $SourceDir } else { 'the RemoteLogs sink (set FMS_SINK_REMOTE_LOGS)' }))
     }
-    $candidates = Get-ChildItem -LiteralPath $SourceDir -File -ErrorAction SilentlyContinue |
+    $candidates = Get-FmsFileDoChildItem -LiteralPath $SourceDir -File -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending |
         Select-Object -First $MaxCandidates
     foreach ($candidate in $candidates) {
@@ -202,8 +202,8 @@ $destFull = (Get-Item -LiteralPath $DestDir).FullName
 $script:result.destDir = $destFull
 
 $knownContent = @{}
-Get-ChildItem -LiteralPath $destFull -Filter '*.log' -File | ForEach-Object {
-    $hash = Get-FileDoSha256 -Path $_.FullName
+Get-FmsFileDoChildItem -LiteralPath $destFull -Filter '*.log' -File | ForEach-Object {
+    $hash = Get-FmsFileDoSha256 -Path $_.FullName
     if (-not $knownContent.ContainsKey($hash)) {
         $knownContent[$hash] = $_.Name
     }
@@ -219,10 +219,10 @@ try {
     foreach ($entry in $zip.Entries) {
         if ($entry.Name -notlike '*.log') { continue }
         $stagedFile = Join-Path $logStaging $entry.Name
-        Expand-FileDoZipEntry -Archive $zip.ArchivePath -Entry $entry.FullName -Destination $stagedFile -Replace
-        $entryHash = Get-FileDoSha256 -Path $stagedFile
+        Expand-FmsFileDoZipEntry -Archive $zip.ArchivePath -Entry $entry.FullName -Destination $stagedFile -Replace
+        $entryHash = Get-FmsFileDoSha256 -Path $stagedFile
         if ($knownContent.ContainsKey($entryHash)) {
-            Remove-FileDoItem -Path $stagedFile -Permanent -IgnoreErrors
+            Remove-FmsFileDoItem -Path $stagedFile -Permanent -IgnoreErrors
             $unchangedFiles += $knownContent[$entryHash]
             continue
         }
@@ -234,14 +234,14 @@ try {
             $destPath = Join-Path $destFull $destName
         }
 
-        Move-FileDoItem -Source $stagedFile -Destination $destPath -Replace -Permanent
+        Move-FmsFileDoItem -Source $stagedFile -Destination $destPath -Replace -Permanent
         $knownContent[$entryHash] = $destName
         $newFiles += $destName
     }
 } catch {
     Fail 3 "Extraction failed: $($_.Exception.Message)"
 } finally {
-    Remove-FileDoItem -Path $logStaging -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path $logStaging -Permanent -IgnoreErrors
 }
 
 $script:result.newFiles = $newFiles

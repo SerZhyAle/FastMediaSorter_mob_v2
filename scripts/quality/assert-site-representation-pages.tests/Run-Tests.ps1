@@ -19,6 +19,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-site-representation-pages.ps1')).Path
 $tempBase = Join-Path ([System.IO.Path]::GetTempPath()) ("s5524-site-rep-tests-" + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Force -Path $tempBase | Out-Null
@@ -264,7 +266,7 @@ steps:
 
     Assert-Case 'missing root exits 2' @('-Root', (Join-Path $tempBase 'does-not-exist')) 2 'COULD NOT VERIFY'
 } finally {
-    Remove-Item -LiteralPath $tempBase -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $tempBase -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-site-representation-pages tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

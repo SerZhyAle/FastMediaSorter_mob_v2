@@ -28,7 +28,7 @@ permalink: /docs/README-zh-hans.html
 
 它建立在八大支柱之上：设备外壳、媒体播放器、直播流、应用启动、替代系统自带应用、手表伴侣、设备监控，以及完整的文件管理器。整理来自所有这些来源的文件正是这款应用的起点，也依然是其余一切的基石 - 但它已不再是应用的全部。
 
-本手册目前采用与 [FEATURES.md](FEATURES.md) 中权威功能清单，以及 [DOCS_MAP.md](DOCS_MAP.md) 中文档地图相同的公开术语体系。请以这两个页面作为应用故事、可用版本和当前功能范围的最新权威来源。
+本手册目前采用与 [FEATURES.md](FEATURES.md) 中权威功能清单，以及 [DOCS_MAP.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md) 中文档地图相同的公开术语体系。请以这两个页面作为应用故事、可用版本和当前功能范围的最新权威来源。
 
 ## Windows 版本 🖥️
 
@@ -66,14 +66,14 @@ permalink: /docs/README-zh-hans.html
 
 ## 版本 🎯 {#editions-}
 
-Fast Media Sorter & Organizer 提供**七个版本** - 面向日常手机和平板的五个版本（Standard、Lite、Photos、Legacy、FOSS），再加上两个头显与旁加载版本 VR 和 noLegal。权威的功能对照表由构建自动生成，见 [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md)：
+Fast Media Sorter & Organizer 提供**七个版本** - 面向日常手机和平板的五个版本（Standard、Lite、Photos、Legacy、FOSS），再加上两个头显与旁加载版本 VR 和 noLegal。权威的功能对照表由构建自动生成，见 [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)：
 
 | 版本 | 说明 | 备注 |
 |--------|-------------|-------|
 | **Standard** | 全功能版本 | 涵盖媒体、文档、OCR、翻译和云访问的最广泛功能集 |
 | **Lite** | 轻量版本 | 仅支持本地文件 - 视频、音频和图片；不支持网络来源、云、文档或 Streams |
 | **Photos** | 以照片为核心的版本 | 仅支持图片，配合 SMB/FTP/SFTP 和云；不支持视频和音频 |
-| **Legacy** | 面向兼容性的版本 | 功能集与 Standard 相同，包括 SMB/FTP/SFTP 和云（Google Drive、Dropbox、OneDrive）；面向 Android 6/7（API 23+）构建 |
+| **Legacy** | 面向兼容性的版本 | 功能集与 Standard 相同，包括 SMB/FTP/SFTP 和云（Google Drive、Dropbox、OneDrive）；面向 Android 7（API 24+）构建 |
 | **FOSS** | F-Droid 目录版本 | 不含任何专有 SDK：本地媒体、文档、EPUB 以及 SMB/FTP/SFTP；不支持云、Streams、OCR、翻译、投屏和 Wear OS 伴侣 |
 | **VR** | 商店合规的头显版本 | 面向头显的完整媒体功能集；不支持 Google Cast 和 Wear OS 伴侣 |
 | **noLegal** | 旁加载版本 | 包含 Standard 的全部功能，外加 OpenXR 沉浸式播放器和仅限旁加载的附加功能 |
@@ -83,7 +83,7 @@ Fast Media Sorter & Organizer 提供**七个版本** - 面向日常手机和平�
 - **Standard** ⭐ **（推荐）**：适合大多数用户的默认最佳选择
 - **Lite**：想要更轻量的安装包和更简单的设置时优先选择
 - **Photos**：适合以照片为主的使用流程
-- **Legacy**：适用于 Android 6/7 设备（API 23+）- 包含网络和云功能
+- **Legacy**：适用于 Android 7 设备（API 24+）- 包含网络和云功能
 - **FOSS**：想要一个不含专有 SDK 的构建时，从 F-Droid 目录中选择它
 - **VR**：适用于 XR 头显 - 不含 Cast 和 Wear 支持的商店版本
 - **noLegal**：仅限旁加载 - 需要 OpenXR 沉浸式播放器时选择它
@@ -110,7 +110,7 @@ Fast Media Sorter & Organizer 提供**七个版本** - 面向日常手机和平�
 | **Standard** | `FastMediaSorter_standard_release.zip` | 全部功能（云、OCR、EPUB、翻译） |
 | **Lite** | `FastMediaSorter_lite_release.zip` | 仅本地媒体（视频、音频、图片；不支持网络、云、文档或 Streams） |
 | **Photos** | `FastMediaSorter_photos_release.zip` | 仅图片，支持网络（SMB/FTP/SFTP）和云 |
-| **Legacy** | `FastMediaSorter_legacy_release.zip` | 功能与 Standard 相同，包括网络（SMB/FTP/SFTP）和云；适用于 Android 6/7（API 23+） |
+| **Legacy** | Google Play | 功能与 Standard 相同，包括网络（SMB/FTP/SFTP）和云；适用于 Android 7（API 24+） |
 
 > **注意：** 所有构建版本在编译成功后都会自动上传到 Google Drive。
 >
@@ -244,7 +244,7 @@ Fast Media Sorter & Organizer 支持广泛的格式：
 
 ## 文档 📚 {#documentation-}
 
-**🗺️ Documentation Map / Карта документации:** [View all docs / Все документы](DOCS_MAP.md)
+**🗺️ Documentation Map / Карта документации:** [View all docs / Все документы](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 
 **🌐 官方网站：** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
@@ -253,7 +253,7 @@ Fast Media Sorter & Organizer 支持广泛的格式：
 以下文件应被视为面向用户内容的权威信息来源：
 
 - [完整功能列表](FEATURES.md)
-- [文档地图](DOCS_MAP.md)
+- [文档地图](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 - [产品历史](PRODUCT_HISTORY.md)
 - [下载（英文）](DOWNLOADS.md)
 - [操作指南](HOW_TO-zh-hans.md)
@@ -298,10 +298,10 @@ Fast Media Sorter & Organizer 支持广泛的格式：
 
 **技术 / 开发者文档：**
 
-- [架构概览](ARCHITECTURE.md)
-- [DevOps 与构建脚本](DEV_OPS.md)
+- [架构概览](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/ARCHITECTURE.md)
+- [DevOps 与构建脚本](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DEV_OPS.md)
 - [技术栈](TECH_STACK.md)
-- [Wear OS 文档](WEAR_OS_QUICK_START.md)
+- [Wear OS 文档](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md)
 - [开源组件](OPEN_SOURCE.md)
 
 ## Wear OS 伴侣 ⌚ {#wear-os-companion-}
@@ -321,8 +321,8 @@ Fast Media Sorter & Organizer 包含一个功能完整的 Wear OS 独立应用�
 Wear OS 文档：
 
 - 🌟 **[Wear OS 网页门户](wear/index.md)** - 完整的功能展示、截图和应用商店下载入口
-- [Wear OS 快速上手](WEAR_OS_QUICK_START.md) - 分步配对与设置指南
-- [Wear OS 设置](WEAR_OS_SETUP.md) - 模块架构和伴侣桥接配置
+- [Wear OS 快速上手](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md) - 分步配对与设置指南
+- [Wear OS 设置](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_SETUP.md) - 模块架构和伴侣桥接配置
 - [Features 文档中的 Wear OS 部分](FEATURES.md#6-a-companion-on-the-watch)
 
 ## 构建说明 {#build-instructions}
@@ -333,7 +333,7 @@ Wear OS 文档：
 
 - JDK 17+
 - Android SDK 35
-- 最低 Android 版本：Standard/Lite/Photos/VR/noLegal 为 8.0（API 26）；Legacy 为 6.0（API 23）
+- 最低 Android 版本：Standard/Lite/Photos/VR/noLegal 为 8.0（API 26）；Legacy 为 7.0（API 24）
 
 ### 构建步骤
 
@@ -404,11 +404,11 @@ Remove-Item install.ps1  # External: Maestro installer
 
 ### 相关文档
 
-- 📚 [快速上手指南](../maestro/INDEX.md)
-- 📝 [编写测试](../maestro/WRITING_TESTS.md)
-- 🔍 [测试示例](../maestro/EXAMPLES.md)
-- 🔧 [故障排查](../maestro/TROUBLESHOOTING.md)
-- 📖 [完整文档](../maestro/README.md)
+- 📚 [快速上手指南](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/INDEX.md)
+- 📝 [编写测试](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/WRITING_TESTS.md)
+- 🔍 [测试示例](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/EXAMPLES.md)
+- 🔧 [故障排查](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/TROUBLESHOOTING.md)
+- 📖 [完整文档](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/README.md)
 
 ### CI/CD 集成
 
@@ -461,7 +461,7 @@ Remove-Item install.ps1  # External: Maestro installer
 
 版本号格式：`Y.YM.MDDH.Hmm`（例如 `2.60.1102.207` 对应 2026/01/10 20:07）
 
-详细的发布说明参见 [dev/CHANGELOG.md](../dev/CHANGELOG.md)。
+详细的发布说明参见 [GitHub Releases](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases)。
 
 ---
 

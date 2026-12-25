@@ -21,6 +21,9 @@ import re
 import sys
 from collections import Counter, defaultdict
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "utils"))
+from filedo_cli import list_files  # noqa: E402
+
 CORRECTION = re.compile(
     r"(?i)\b(нет,|не так|стоп|неверно|неправильно|опять|снова|я же (сказал|просил)|"
     r"почему ты|зачем ты|перестань|хватит|не надо|верни|откати|ты (сломал|не понял)|"
@@ -58,14 +61,10 @@ def discover_sessions(root):
     per-turn figure.
     """
     found = []
-    for dirpath, _dirnames, filenames in os.walk(root):
-        for fn in filenames:
-            if not fn.endswith(".jsonl"):
-                continue
-            path = os.path.join(dirpath, fn)
-            rel = os.path.relpath(path, root).replace("\\", "/")
-            tier = "nested" if "/" in rel else "main"
-            found.append((path, rel[:-6], tier))
+    for path in list_files(root, "*.jsonl"):
+        rel = os.path.relpath(path, root).replace("\\", "/")
+        tier = "nested" if "/" in rel else "main"
+        found.append((path, rel[:-6], tier))
     return found
 
 

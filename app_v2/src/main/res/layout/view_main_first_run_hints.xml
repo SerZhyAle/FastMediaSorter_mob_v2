@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/main_recycler_margin"
-        android:layout_marginTop="@dimen/margin_small"
+        android:layout_marginTop="@dimen/token_spacing_4"
         android:visibility="gone"
         app:cardBackgroundColor="?attr/colorSecondaryContainer"
         app:strokeWidth="0dp"
@@ -26,22 +26,43 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="@dimen/margin_medium"
-            android:paddingVertical="@dimen/margin_small">
+            android:paddingTop="@dimen/token_spacing_8"
+            android:paddingBottom="@dimen/token_spacing_8">
 
-            <TextView
-                android:id="@+id/tvFirstStepHint"
+            <!-- The text keeps an end margin for the button instead of sharing a weighted row: the row
+                 kept a height measured at full width and cut the last line of the sentence. -->
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/main_first_step_hint_text"
-                android:textColor="?attr/colorOnSecondaryContainer"
-                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/tvFirstStepHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/token_touch_target_min"
+                    android:text="@string/main_first_step_hint_text"
+                    android:textColor="?attr/colorOnSecondaryContainer"
+                    android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDismissFirstStepHint"
+                    style="@style/Widget.FastMediaSorter.Button.Icon"
+                    android:layout_width="@dimen/token_touch_target_min"
+                    android:layout_height="@dimen/token_touch_target_min"
+                    android:layout_gravity="top|end"
+                    android:contentDescription="@string/close"
+                    android:focusable="true"
+                    android:nextFocusDown="@id/btnFirstStepAdd"
+                    app:icon="@drawable/ic_clear"
+                    app:iconTint="?attr/colorOnSecondaryContainer" />
+            </FrameLayout>
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnFirstStepAdd"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/margin_small"
+                android:layout_marginTop="@dimen/token_spacing_4"
                 android:clickable="true"
                 android:focusable="true"
                 android:text="@string/main_first_step_hint_action"
@@ -49,17 +70,37 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <TextView
-        android:id="@+id/tvDestinationLegend"
+    <LinearLayout
+        android:id="@+id/layoutDestinationLegend"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/margin_small"
-        android:gravity="center"
-        android:paddingHorizontal="@dimen/margin_small"
-        android:paddingVertical="@dimen/margin_tiny"
-        android:text="@string/main_destination_legend"
-        android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail"
-        android:textColor="?attr/colorOnSurfaceVariant"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         android:visibility="gone"
-        tools:visibility="visible" />
+        tools:visibility="visible">
+
+        <TextView
+            android:id="@+id/tvDestinationLegend"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:paddingHorizontal="@dimen/margin_small"
+            android:paddingTop="@dimen/token_spacing_4"
+            android:paddingBottom="@dimen/token_spacing_4"
+            android:text="@string/main_destination_legend"
+            android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDismissDestinationLegend"
+            style="@style/Widget.FastMediaSorter.Button.Icon"
+            android:layout_width="@dimen/token_touch_target_min"
+            android:layout_height="@dimen/token_touch_target_min"
+            android:contentDescription="@string/close"
+            android:focusable="true"
+            app:icon="@drawable/ic_clear"
+            app:iconTint="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
 </LinearLayout>

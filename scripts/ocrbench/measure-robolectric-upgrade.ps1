@@ -79,7 +79,7 @@ $seedGlobs = @(
 
 function Get-DirectorySizeMb([string] $Path) {
     if (-not (Test-Path $Path)) { return 0 }
-    $bytes = (Get-ChildItem -LiteralPath $Path -Recurse -File -ErrorAction SilentlyContinue |
+    $bytes = (Get-FmsFileDoChildItem -LiteralPath $Path -Recurse -File -ErrorAction SilentlyContinue |
         Measure-Object -Property Length -Sum).Sum
     return [math]::Round(($bytes / 1MB), 1)
 }
@@ -88,7 +88,7 @@ function Get-DirectorySizeMb([string] $Path) {
 # is exactly what has to be visible, and a set derived from the run's own output cannot show it.
 function Get-ExpectedRobolectricClasses([string] $Root) {
     $testRoot = Join-Path $Root 'app_v2\src\test'
-    return Get-ChildItem -LiteralPath $testRoot -Recurse -Filter '*.kt' |
+    return Get-FmsFileDoChildItem -LiteralPath $testRoot -Recurse -Filter '*.kt' -File |
         Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -match 'RobolectricTestRunner|@Config\(' } |
         ForEach-Object { $_.BaseName } |
         Sort-Object -Unique
@@ -97,7 +97,7 @@ function Get-ExpectedRobolectricClasses([string] $Root) {
 function Read-JUnitResults([string] $ResultsDir) {
     $results = @{}
     if (-not (Test-Path $ResultsDir)) { return $results }
-    foreach ($file in Get-ChildItem -LiteralPath $ResultsDir -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue) {
+    foreach ($file in Get-FmsFileDoChildItem -LiteralPath $ResultsDir -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue -File) {
         [xml] $xml = Get-Content -LiteralPath $file.FullName -Raw
         $suite = $xml.testsuite
         if (-not $suite) { continue }
@@ -167,11 +167,11 @@ try {
     # carries sdk.dir, and GenerateReleasedTicketsTask reads PLAN/RELEASE_QUEUE.md and PLAN/spec-catalog.jsonl.
     # Without them Gradle fails during configuration (pre-S3155) or emits an empty listing.
     foreach ($glob in $seedGlobs) {
-        foreach ($source in @(Get-ChildItem -Path (Join-Path $repoRoot $glob) -File -ErrorAction SilentlyContinue)) {
+        foreach ($source in @(Get-FmsFileDoChildItem -Path (Join-Path $repoRoot $glob) -File -ErrorAction SilentlyContinue)) {
             $relative = $source.FullName.Substring($repoRoot.Length).TrimStart('\', '/')
             $target = Join-Path $worktreePath $relative
             New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
-            Copy-FileDoItem -Source $source.FullName -Destination $target -Replace -Permanent
+            Copy-FmsFileDoItem -Source $source.FullName -Destination $target -Replace -Permanent
             Write-Host "  seeded: $relative"
         }
     }
@@ -187,7 +187,7 @@ try {
 
     $probeDir = Join-Path $worktreePath 'app_v2\src\test\java\com\sza\fastmediasorter\ocrbench'
     New-Item -ItemType Directory -Path $probeDir -Force | Out-Null
-    Copy-FileDoItem -Source $templatePath -Destination (Join-Path $probeDir 'NativeGraphicsProbeTest.kt') -Replace -Permanent
+    Copy-FmsFileDoItem -Source $templatePath -Destination (Join-Path $probeDir 'NativeGraphicsProbeTest.kt') -Replace -Permanent
 
     . (Join-Path $repoRoot 'scripts\utils\agent-lock.ps1')
     Enter-BuildLockOrExit -Reason "measure-robolectric-upgrade.ps1 ($Version)" -Domain Build.Phone
@@ -281,14 +281,10 @@ try {
     if (-not $KeepWorktree) {
         & git -C $repoRoot worktree remove --force $worktreePath 2>&1 | Write-Host
         # Gradle's intermediates nest deep enough to exceed Windows' path limit, and git then deregisters the
-        # worktree but leaves ~1 GB of files behind (measured 2026-08-25: "Filename too long"). robocopy
-        # addresses paths natively and is the only reliable emptier here; its exit codes 0-7 are all success.
+        # worktree but leaves ~1 GB of files behind (measured 2026-08-25: "Filename too long"). filedo deletes
+        # such paths (a path of 427 characters, 2026-12-24).
         if (Test-Path $worktreePath) {
-            $emptyDir = Join-Path $env:TEMP "ocrbench-empty-$PID"
-            New-Item -ItemType Directory -Path $emptyDir -Force | Out-Null
-            robocopy $emptyDir $worktreePath /MIR /NFL /NDL /NJH /NJS /NC /NS | Out-Null
-            Remove-FileDoItem -Path $worktreePath -Permanent -IgnoreErrors
-            Remove-FileDoItem -Path $emptyDir -Permanent -IgnoreErrors
+            Remove-FmsFileDoItem -Path $worktreePath -Permanent -IgnoreErrors
             if (Test-Path $worktreePath) { Write-Host "  worktree could not be removed: $worktreePath" }
         }
         & git -C $repoRoot worktree prune 2>&1 | Write-Host

@@ -2,14 +2,19 @@ package com.sza.fastmediasorter.ui.exchange
 
 import android.content.Context
 import android.content.Intent
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.Menu
 import android.view.View
 import android.widget.PopupMenu
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.core.view.MenuCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
@@ -220,6 +225,7 @@ class MyDevicesActivity : BaseActivity<ActivityMyDevicesBinding>() {
             isVisible = mediaCapabilities.supportsDocuments && entry.mayProduce
             isChecked = entry.syncNotes
         }
+        markDeleteAccountDestructive(popup.menu)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.action_exchange_devices -> dialogs.showDevices(entry)
@@ -240,6 +246,15 @@ class MyDevicesActivity : BaseActivity<ActivityMyDevicesBinding>() {
             true
         }
         popup.show()
+    }
+
+    private fun markDeleteAccountDestructive(menu: Menu) {
+        MenuCompat.setGroupDividerEnabled(menu, true)
+        val item = menu.findItem(R.id.action_exchange_delete_account)
+        val color = MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorError)
+        item.title = SpannableString(item.title).apply {
+            setSpan(ForegroundColorSpan(color), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
     }
 
     companion object {

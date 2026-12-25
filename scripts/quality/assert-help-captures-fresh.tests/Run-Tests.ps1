@@ -25,6 +25,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $gate = Join-Path $repoRoot 'scripts/quality/assert-help-captures-fresh.ps1'
 . (Join-Path $repoRoot 'scripts/docs/lib/help-captures.ps1')
@@ -83,7 +85,7 @@ try {
     Assert-Case 'malformed captures.json exits 2 COULD NOT VERIFY' ($rBad.Exit -eq 2 -and $rBad.Text -match 'COULD NOT VERIFY')
 }
 finally {
-    foreach ($fixture in $fixtures) { Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-help-captures-fresh tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

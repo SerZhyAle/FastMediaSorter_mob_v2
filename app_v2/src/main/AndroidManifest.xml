@@ -323,7 +323,8 @@
              system recreate it is what makes its layout-land variant apply at all. -->
         <activity android:name=".ui.game.GameHelpActivity" android:exported="false" android:label="@string/game_help_title" android:configChanges="screenLayout|keyboardHidden" android:parentActivityName=".ui.game.GameActivity" />
 
-        <activity android:name=".ui.player.PlayerActivity" android:exported="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.FastMediaSorter.FullScreen" />
+        <!-- Isolate PiP/widget player tasks from MainActivity's default affinity so launching MainActivity never reuses a pinned PiP stack; keep standard launchMode for S0184 tear-off multi-window and ActivityResult callers. -->
+        <activity android:name=".ui.player.PlayerActivity" android:exported="true" android:supportsPictureInPicture="true" android:taskAffinity="${applicationId}.player.inapp" android:autoRemoveFromRecents="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.FastMediaSorter.FullScreen" />
         <activity android:name=".ui.trim.ClipTrimActivity" android:exported="false" android:label="@string/clip_trim_title" android:configChanges="keyboardHidden" android:windowSoftInputMode="adjustResize" android:theme="@style/Theme.FastMediaSorter.FullScreen" />
 
         <!-- S1549: no orientation|screenSize - the selected tab is restored by the framework, so recreation
@@ -1037,8 +1038,6 @@
                 <data android:mimeType="audio/opus" />
                 <data android:mimeType="audio/3gpp" />
                 <data android:mimeType="audio/midi" />
-                <data android:mimeType="audio/wav" />
-                <data android:mimeType="audio/x-wav" />
                 <data android:mimeType="audio/x-matroska" />
                 <data android:mimeType="audio/*" />
             </intent-filter>

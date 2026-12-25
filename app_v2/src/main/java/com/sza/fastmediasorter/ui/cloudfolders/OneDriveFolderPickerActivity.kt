@@ -8,15 +8,20 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
 import androidx.core.view.children
 import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityOnedriveFolderPickerBinding
 import com.sza.fastmediasorter.databinding.ItemCloudFolderBinding
+import com.sza.fastmediasorter.ui.addresource.helpers.CreatedResourcePinManager
+import com.sza.fastmediasorter.ui.addresource.helpers.CreatedResourcePlacementManager
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import timber.log.Timber
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class OneDriveFolderPickerActivity : BaseActivity<ActivityOnedriveFolderPickerBinding>() {
@@ -28,9 +33,14 @@ class OneDriveFolderPickerActivity : BaseActivity<ActivityOnedriveFolderPickerBi
     private val viewModel: OneDriveFolderPickerViewModel by viewModels()
 
     // S0391: compile-tier cloud support (Rule 14 - injected capability, not a BuildConfig read).
-    @javax.inject.Inject lateinit var mediaCapabilities: com.sza.fastmediasorter.core.capability.MediaCapabilities
+    @Inject lateinit var mediaCapabilities: com.sza.fastmediasorter.core.capability.MediaCapabilities
+
+    @Inject lateinit var createdResourcePlacementManager: CreatedResourcePlacementManager
+
+    @Inject lateinit var createdResourcePinManager: CreatedResourcePinManager
 
     private lateinit var folderAdapter: CloudFolderAdapter
+    private var closingAfterSelection = false
 
     // S0196 Phase 04: one-shot tag on the first non-empty folder list bind.
     private var firstListBoundLogged = false
@@ -161,20 +171,7 @@ class OneDriveFolderPickerActivity : BaseActivity<ActivityOnedriveFolderPickerBi
                     Toast.makeText(this@OneDriveFolderPickerActivity, event.message, Toast.LENGTH_SHORT).show()
                 }
                 is OneDriveFolderPickerEvent.FolderSelected -> {
-                    Toast.makeText(
-                        this@OneDriveFolderPickerActivity,
-                        getString(R.string.resource_added),
-                        Toast.LENGTH_SHORT
-                    ).show()
-
-                    val intent = Intent(
-                        this@OneDriveFolderPickerActivity,
-                        com.sza.fastmediasorter.ui.main.MainActivity::class.java
-                    ).apply {
-                        flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
-                    startActivity(intent)
-                    finish()
+                    handleFolderSelected(event.createdResourceIds)
                 }
             }
         }
@@ -193,6 +190,44 @@ class OneDriveFolderPickerActivity : BaseActivity<ActivityOnedriveFolderPickerBi
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyboardDelegate.handleKeyDown(keyCode, event)) return true
         return super.onKeyDown(keyCode, event)
+    }
+
+    private fun handleFolderSelected(createdResourceIds: List<Long>) {
+        if (closingAfterSelection) return
+        closingAfterSelection = true
+        val pinShortcutOnCreate = intent.getBooleanExtra(
+            CreatedResourcePlacementManager.EXTRA_PIN_SHORTCUT_ON_CREATE,
+            false,
+        )
+        lifecycleScope.launch {
+            val pinMessage = createdResourcePlacementManager.completeResourceCreation(
+                context = this@OneDriveFolderPickerActivity,
+                resourceIds = createdResourceIds,
+                pinShortcutOnCreate = pinShortcutOnCreate,
+                pinManager = createdResourcePinManager,
+            )
+            Toast.makeText(
+                this@OneDriveFolderPickerActivity,
+                getString(R.string.resource_added),
+                Toast.LENGTH_SHORT,
+            ).show()
+            if (pinMessage != null) {
+                Toast.makeText(this@OneDriveFolderPickerActivity, pinMessage, Toast.LENGTH_LONG).show()
+            }
+            setResult(RESULT_OK)
+            // When launched via AddResourceActivity (callingActivity != null) or from the launcher desktop,
+            // finishing with RESULT_OK returns control to the caller instead of hijacking to MainActivity.
+            if (!pinShortcutOnCreate && callingActivity == null) {
+                val mainIntent = Intent(
+                    this@OneDriveFolderPickerActivity,
+                    com.sza.fastmediasorter.ui.main.MainActivity::class.java,
+                ).apply {
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                startActivity(mainIntent)
+            }
+            finish()
+        }
     }
 
     private fun handleBackNavigation() {

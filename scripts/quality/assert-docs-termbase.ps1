@@ -107,6 +107,8 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $started = [Diagnostics.Stopwatch]::StartNew()
 
 function Resolve-RepoPath([string] $Path) {
@@ -391,10 +393,10 @@ if ($needsStrings) {
     foreach ($module in 'app_v2', 'wear') {
         $srcRoot = Join-Path $RepoRoot "$module/src"
         if (-not (Test-Path -LiteralPath $srcRoot -PathType Container)) { continue }
-        foreach ($set in (Get-ChildItem -LiteralPath $srcRoot -Directory)) {
+        foreach ($set in (Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory)) {
             $values = Join-Path $set.FullName 'res/values'
             if (-not (Test-Path -LiteralPath $values -PathType Container)) { continue }
-            foreach ($f in (Get-ChildItem -LiteralPath $values -File -Filter 'strings*.xml')) { $stringFiles.Add($f.FullName) }
+            foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $values -File -Filter 'strings*.xml')) { $stringFiles.Add($f.FullName) }
         }
     }
     if ($stringFiles.Count -eq 0) {
@@ -442,7 +444,7 @@ foreach ($rec in $records) {
 $definitionFolder = Resolve-RepoPath $DefinitionRoot
 $definitionFiles = @()
 if (Test-Path -LiteralPath $definitionFolder -PathType Container) {
-    $definitionFiles = @(Get-ChildItem -LiteralPath $definitionFolder -File -Filter 'termbase-definitions-*.json' | Sort-Object Name)
+    $definitionFiles = @(Get-FmsFileDoChildItem -LiteralPath $definitionFolder -File -Filter 'termbase-definitions-*.json' | Sort-Object Name)
 }
 foreach ($file in $definitionFiles) {
     $defRel = Get-Relative $file.FullName
@@ -513,11 +515,11 @@ if ($normChanged.Count -gt 0 -and -not $termbaseChanged) {
 else {
     $scope = if ($termbaseChanged) { 'whole corpus - termbase changed' } else { 'whole corpus' }
     if (Test-Path -LiteralPath $helpFolder -PathType Container) {
-        foreach ($f in (Get-ChildItem -LiteralPath $helpFolder -File -Filter '*.json' | Sort-Object Name)) { $helpSources.Add($f.FullName) }
+        foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $helpFolder -File -Filter '*.json' | Sort-Object Name)) { $helpSources.Add($f.FullName) }
     }
     foreach ($root in $corpusRoots) {
         if (Test-Path -LiteralPath $root.Full -PathType Container) {
-            foreach ($f in (Get-ChildItem -LiteralPath $root.Full -Recurse -File -Filter '*.md')) {
+            foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $root.Full -Recurse -File -Filter '*.md')) {
                 if (-not $pages.Contains($f.FullName)) { $pages.Add($f.FullName) }
             }
         }

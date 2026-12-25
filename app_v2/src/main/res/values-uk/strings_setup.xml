@@ -23,7 +23,7 @@
     <string name="welcome_profile_media_player_title">Спільний медіаплеєр</string>
     <string name="welcome_profile_other_desc">Зберігає поточні системні налаштування без змін. Пакетні передустановки не застосовуються.</string>
     <string name="welcome_profile_other_title">Інший / Без змін</string>
-    <string name="welcome_profile_personal_smartphone_desc">Оптимально для особистих телефонів. Налаштовує touch-інтерфейс, фонову синхронізацію та стандартні підтвердження безпеки.</string>
+    <string name="welcome_profile_personal_smartphone_desc">Оптимально для особистих телефонів. Налаштовує сенсорний інтерфейс, фонову синхронізацію та стандартні підтвердження безпеки.</string>
     <string name="welcome_profile_personal_smartphone_title">Особистий смартфон</string>
     <string name="welcome_profile_photo_frame_desc">Перетворює планшет на фоторамку. Вимикає відео, аудіо та документи; відразу запускає слайдшоу зображень.</string>
     <string name="welcome_profile_photo_frame_title">Цифрова фоторамка</string>
@@ -148,11 +148,11 @@
     <string name="welcome_streams_catalog_failed">Каталог не завантажено - джерела можна додати вручну</string>
     <string name="welcome_func_gestures">Увімкнути жести</string>
     <string name="welcome_func_gestures_summary">Свайпи від лівого краю: меню, знімок, тихий знімок</string>
-    <string name="welcome_networks_companion_note">Медіа на ПК з Windows? Fast Media Sorter &amp; Sharing for Windows розшарить ці папки сюди за кілька кліків - без налаштування сервера.</string>
+    <string name="welcome_networks_companion_note">Медіа на ПК з Windows? Fast Media Sorter &amp; Sharing for Windows відкриє доступ до цих папок за кілька кліків - без налаштування сервера.</string>
     <string name="welcome_networks_companion_button">Завантажити для Windows</string>
     <string name="welcome_networks_example_smb">Наприклад: спільна папка на ПК з Windows, NAS на кшталт Synology або QNAP, USB-диск у роутері.</string>
     <string name="welcome_networks_example_ftp">Наприклад: хостинг через FTP, власний домашній сервер через SFTP, камера, яка вивантажує знімки в папку FTP.</string>
-    <string name="welcome_networks_example_cloud">Наприклад: увійдіть у Google Drive один раз і відкривайте резервну копію фотографій як звичайну папку.</string>
+    <string name="welcome_networks_example_cloud">Наприклад: увійдіть у OneDrive один раз і відкривайте резервну копію фотографій як звичайну папку.</string>
     <string name="welcome_default_player_details">«Застосунок за замовчуванням» означає, що файл, відкритий з іншого застосунку - галереї, месенджера, файлового менеджера, - відкриється тут, а не в системному плеєрі.</string>
     <string name="welcome_default_player_revert_note">Це не назавжди: вибір зберігається в налаштуваннях самого Android, і його можна повернути будь-коли.</string>
     <string name="welcome_role_file_manager">Файловий менеджер</string>
@@ -278,4 +278,5 @@
     <string name="welcome_default_player_hint_tv">Виберіть одну з кнопок - з\'явиться системний діалог. Виберіть Fast Media Sorter &amp; Organizer і натисніть <b>Завжди</b>.</string>
     <string name="welcome_language_button_label">Мова: %1$s</string>
     <string name="welcome_enable_all_hint">Увімкне всі функції, дозволи та завершить налаштування</string>
+    <string name="profile_current_badge">Поточний</string>
 </resources>

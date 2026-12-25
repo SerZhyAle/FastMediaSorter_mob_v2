@@ -71,6 +71,7 @@ import com.sza.fastmediasorter.utils.viewScoped
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.util.Locale
 import javax.inject.Inject
 
 // S1161: extends BaseSettingsFragment so the two-column grid for collapsed groups is installed here too.
@@ -412,7 +413,8 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
         backupHelper.observeExportImportState()
         collectOnLifecycle(viewModel.deviceStorage) { state ->
             val text = when (state) {
-                is DeviceStorageState.Success -> String.format("%.1f GB", state.availableGb)
+                is DeviceStorageState.Success ->
+                    getString(R.string.unit_size_gb, String.format(Locale.getDefault(), "%.1f", state.availableGb))
                 is DeviceStorageState.Error -> state.message
             }
             binding.textDeviceStorageValue?.text = text

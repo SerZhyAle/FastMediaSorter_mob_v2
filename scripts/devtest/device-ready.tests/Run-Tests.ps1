@@ -29,6 +29,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $suiteDir = $PSScriptRoot
 $repoRoot = (Resolve-Path (Join-Path $suiteDir '..\..\..')).Path
 $readyScript = Join-Path $repoRoot 'scripts/devtest/device-ready.ps1'
@@ -56,10 +58,10 @@ function Assert-Equal {
 # Rule 10.1: scratch under temp/. One directory per run holding the stub, the throwaway chat root and
 # the miss report, so nothing this suite does can reach a real working file.
 $runDir = Join-Path $repoRoot ("temp/scratch/device-ready-suite-{0}" -f $PID)
-Get-ChildItem -Path (Join-Path $repoRoot 'temp/scratch') -Filter 'device-ready-suite-*' -Directory -ErrorAction SilentlyContinue |
-    ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
+Get-FmsFileDoChildItem -Path (Join-Path $repoRoot 'temp/scratch') -Filter 'device-ready-suite-*' -Directory -ErrorAction SilentlyContinue |
+    ForEach-Object { Remove-FmsFileDoItem -Path $_.FullName -Permanent -IgnoreErrors }
 New-Item -ItemType Directory -Path $runDir -Force | Out-Null
-Copy-Item -Path (Join-Path $suiteDir 'stub') -Destination (Join-Path $runDir 'stub') -Recurse -Force
+Copy-FmsFileDoItem -Source (Join-Path $suiteDir 'stub') -Destination (Join-Path $runDir 'stub') -Replace -Permanent -KeepEmptyDirs
 $missFile = Join-Path $runDir 'stub-misses.txt'
 $chatRoot = Join-Path $runDir 'chat'
 
@@ -163,7 +165,7 @@ try {
         # The exact shape that caused the incident: a live finding about the WATCH, written by
         # another agent, matching the canonical request a no-DeviceId call builds.
         param([Parameter(Mandatory)][string]$Serial)
-        Remove-Item -LiteralPath $chatRoot -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $chatRoot -Permanent -IgnoreErrors
         $env:FMS_AGENT_ID = 'suite-other-agent'
         try {
             & pwsh -NoProfile -File $chatCli -Verb Post -Finding -Kind device -Topic "device:$Serial" `
@@ -236,12 +238,12 @@ finally {
         Write-Host 'A miss means the probe changed how it talks to adb - extend the stub, do not ignore it.' -ForegroundColor Red
         $script:failed = -1
     }
-    Remove-Item -LiteralPath $runDir -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $runDir -Permanent -IgnoreErrors
     if (Test-Path -LiteralPath $portfolioRoot -PathType Container) {
         $resolved = (Resolve-Path -LiteralPath $portfolioRoot).Path
         $expectedParent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
         if ((Split-Path -Parent $resolved) -eq $expectedParent -and (Split-Path -Leaf $resolved) -like 'fms-device-ready-*') {
-            Remove-Item -LiteralPath $resolved -Recurse -Force
+            Remove-FmsFileDoItem -Path $resolved -Permanent
         }
     }
 }

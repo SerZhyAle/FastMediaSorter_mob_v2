@@ -46,6 +46,7 @@ sealed interface OpenResult {
 
     data class NotFound(val reason: String) : OpenResult
     data class Blocked(val reason: BlockedReason) : OpenResult
+    data class HttpError(val statusCode: Int) : OpenResult
     data class Error(val cause: Throwable) : OpenResult
 }
 

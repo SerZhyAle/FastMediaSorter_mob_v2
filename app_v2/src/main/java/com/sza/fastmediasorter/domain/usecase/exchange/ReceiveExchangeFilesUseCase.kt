@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase.exchange
 
 import com.sza.fastmediasorter.core.notification.ExchangeFileInboxNotifier
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeFileAckResult
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeFileInboxOutcome
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeFileListResult
@@ -31,20 +32,22 @@ class ReceiveExchangeFilesUseCase @Inject constructor(
     suspend operator fun invoke(entry: DeviceExchangeAccountEntry): Int {
         val lock = entryLocks.getOrPut(entry.identity) { Mutex() }
         return lock.withLock {
-            var delivered = 0
             when (val listed = repository.listPending(entry)) {
                 is ExchangeFileInboxOutcome.Done -> when (val queue = listed.value) {
-                    is ExchangeFileListResult.Queue -> queue.records.forEach { record ->
-                        if (receiveOne(entry, record)) delivered++
-                    }
-                    is ExchangeFileListResult.Refused ->
+                    is ExchangeFileListResult.Queue -> queue.records.count { record -> receiveOne(entry, record) }
+                    is ExchangeFileListResult.Refused -> {
                         Timber.i("ReceiveExchangeFilesUseCase: file-list refused (%s)", queue.reason)
+                        if (queue.reason == DeviceExchangeEnvelope.REASON_NOT_PERMITTED) {
+                            RESULT_NOT_PERMITTED
+                        } else {
+                            0
+                        }
+                    }
                 }
                 ExchangeFileInboxOutcome.NotOffered,
                 ExchangeFileInboxOutcome.Guest,
-                ExchangeFileInboxOutcome.NotSealed -> Unit
+                ExchangeFileInboxOutcome.NotSealed -> 0
             }
-            delivered
         }
     }
 
@@ -91,5 +94,10 @@ class ReceiveExchangeFilesUseCase @Inject constructor(
                 is ExchangeFileReceiveResult.Received -> Unit
             }
         }
+    }
+
+    companion object {
+        /** Returned by [invoke] when the server refuses `file-list` with `not-permitted`. */
+        const val RESULT_NOT_PERMITTED = -1
     }
 }

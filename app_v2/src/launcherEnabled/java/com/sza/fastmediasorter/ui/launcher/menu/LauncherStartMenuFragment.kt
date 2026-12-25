@@ -7,6 +7,8 @@ import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -39,6 +41,7 @@ import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlActivity
 import com.sza.fastmediasorter.ui.settings.LauncherSettingsDialogFragment
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.util.showBoundTo
+import com.sza.fastmediasorter.utils.setStatusBarHidden
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -236,9 +239,22 @@ class LauncherStartMenuFragment : BaseAppBottomSheet() {
 
     override fun onStart() {
         super.onStart()
+        keepStatusBarHidden()
         wrapPanelToContentWidth()
         capTopPanelToAvailableHeight()
         binding.rowOpenApp.requestFocus()
+    }
+
+    /**
+     * The panel has a window of its own, which brings the system status bar back over the launcher's
+     * strip unless that window asks for it to stay hidden too.
+     */
+    private fun keepStatusBarHidden() {
+        if (!viewModel.replaceSystemStatusArea.value) return
+        val panelWindow = dialog?.window ?: return
+        WindowCompat.getInsetsController(panelWindow, panelWindow.decorView).systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        panelWindow.setStatusBarHidden(true)
     }
 
     /** Keeps the Start panel only as wide as its longest row in either taskbar placement. */

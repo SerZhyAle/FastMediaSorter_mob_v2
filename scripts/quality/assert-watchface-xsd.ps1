@@ -81,7 +81,7 @@ function Stop-Unverified {
 function Test-Digest {
     param([Parameter(Mandatory)][string] $Path, [Parameter(Mandatory)][string] $Sha256)
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
-    return (Get-FileDoSha256 -Path $Path) -eq $Sha256
+    return (Get-FmsFileDoSha256 -Path $Path) -eq $Sha256
 }
 
 # JAVA_HOME can point at a JDK that is no longer installed, so each candidate is tested for the
@@ -92,7 +92,7 @@ function Resolve-Java {
     $onPath = Get-Command java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($onPath) { $candidates += $onPath.Source }
     if ($env:ProgramFiles) {
-        $candidates += Get-ChildItem -Path (Join-Path $env:ProgramFiles 'Java') -Directory -ErrorAction SilentlyContinue |
+        $candidates += Get-FmsFileDoChildItem -Path (Join-Path $env:ProgramFiles 'Java') -Directory -ErrorAction SilentlyContinue |
             Sort-Object Name -Descending |
             ForEach-Object { Join-Path $_.FullName 'bin/java.exe' }
     }
@@ -131,7 +131,7 @@ try {
             Write-Host "Fetching the WFF validator from $url .."
             try {
                 if (Test-Path -LiteralPath $url -PathType Leaf) {
-                    Copy-FileDoItem -Source $url -Destination $part -Replace -Permanent
+                    Copy-FmsFileDoItem -Source $url -Destination $part -Replace -Permanent
                 }
                 else {
                     Invoke-WebRequest -Uri $url -OutFile $part -TimeoutSec $TimeoutSec -MaximumRedirection 8
@@ -141,13 +141,13 @@ try {
                 Stop-Unverified "the validator cannot be fetched from ${url}: $($_.Exception.Message)"
             }
             if (-not (Test-Digest -Path $part -Sha256 $sha)) {
-                $actual = Get-FileDoSha256 -Path $part
+                $actual = Get-FmsFileDoSha256 -Path $part
                 Stop-Unverified "the fetched validator differs from the pin - pinned $sha, got $actual from $url; review the upstream build and update $PinFile"
             }
-            Move-FileDoItem -Source $part -Destination $jar -Replace -Permanent
+            Move-FmsFileDoItem -Source $part -Destination $jar -Replace -Permanent
         }
         finally {
-            if (Test-Path -LiteralPath $part) { Remove-FileDoItem -Path $part -Permanent -IgnoreErrors }
+            if (Test-Path -LiteralPath $part) { Remove-FmsFileDoItem -Path $part -Permanent -IgnoreErrors }
         }
     }
 

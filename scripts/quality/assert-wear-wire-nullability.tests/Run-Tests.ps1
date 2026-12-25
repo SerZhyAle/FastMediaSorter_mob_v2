@@ -28,6 +28,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
@@ -90,7 +92,7 @@ function Invoke-Gate([string]$declaration, [string]$baselineBody) {
     }
     $output = & $pwshExe @args 2>&1 | Out-String
     $result = [pscustomobject]@{ ExitCode = $LASTEXITCODE; Output = $output }
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
     $result
 }
 

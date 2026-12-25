@@ -20,6 +20,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $audit = (Resolve-Path (Join-Path $PSScriptRoot '..' 'audit-stale-suppressions.ps1')).Path
 $script:pass = 0
 $script:fail = 0
@@ -184,13 +186,13 @@ try {
     $outH = Read-Fixture $root 'H.kt'
     Assert-That 'P14 a detekt alias finding keeps the compiler name' ($outH.Contains('@Suppress("UNUSED_PARAMETER")')) $outH
 
-    $leftover = @(Get-ChildItem -LiteralPath (Join-Path $root 'src') -Filter '*.kt' | Where-Object { (Get-Content -LiteralPath $_.FullName -Raw).Contains('AUDIT_MASKED_') })
+    $leftover = @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $root 'src') -Filter '*.kt' -File | Where-Object { (Get-Content -LiteralPath $_.FullName -Raw).Contains('AUDIT_MASKED_') })
     Assert-That 'P12 no marker left' ($leftover.Count -eq 0) ($leftover -join ', ')
 
     $applied = @(Get-Content -LiteralPath (Join-Path $root 'out/applied-files.txt'))
     Assert-That 'P13 applied-files lists exactly the files that lost a name' ((@($applied | Sort-Object) -join ',') -eq 'src/A.kt,src/B.kt,src/C.kt,src/F.kt') ($applied -join ',')
 } finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 Write-Host 'audit-stale-suppressions: Restore is byte-exact' -ForegroundColor Yellow
@@ -209,7 +211,7 @@ try {
     $restored = [System.IO.File]::ReadAllBytes($gPath)
     Assert-That 'R3 Restore returns the original bytes (BOM + CRLF)' ([System.Linq.Enumerable]::SequenceEqual($original, $restored)) 'bytes differ'
 } finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 Write-Host ''

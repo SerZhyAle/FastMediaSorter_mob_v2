@@ -10,6 +10,7 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.FragmentNetworkMonitorSummaryBinding
 import com.sza.fastmediasorter.domain.model.networkmonitor.NetworkTransport
@@ -74,8 +75,11 @@ class NetworkMonitorSummaryFragment : Fragment() {
         renderActiveCard(state)
         tileStatusViews().forEach { (section, view) ->
             val availability = state.sections[section]
-            view.setText(availability.toStatusRes())
-            view.isVisible = availability != SectionAvailability.Available
+            val available = availability == SectionAvailability.Available
+            // A tile with a fact already says something; the hint only fills an otherwise bare one.
+            val hintRes = section.toHintRes()?.takeIf { available && state.facts[section] == null }
+            view.setText(hintRes ?: availability.toStatusRes())
+            view.isVisible = hintRes != null || !available
         }
         renderFacts(state)
     }
@@ -121,6 +125,7 @@ class NetworkMonitorSummaryFragment : Fragment() {
         // The external row stays visible without a link: the address is a property of the last connection
         // the outside world saw, and hiding it would read as "we lost it" rather than "you are offline".
         binding.networkMonitorExternalIpValue.text = externalIpText(state)
+        renderExternalIpAffordance(state.externalIp.isNullOrBlank() && !state.isResolvingExternalIp)
         binding.networkMonitorSpeedRow.isVisible = hasLink
         val rx = state.rxBytesPerSecond
         val tx = state.txBytesPerSecond
@@ -131,6 +136,18 @@ class NetworkMonitorSummaryFragment : Fragment() {
         } else {
             getString(R.string.network_monitor_value_unknown)
         }
+    }
+
+    /** The empty row is an action, so it has to look like a link rather than like one more value. */
+    private fun renderExternalIpAffordance(isTappablePrompt: Boolean) {
+        val value = binding.networkMonitorExternalIpValue
+        val colorAttr = if (isTappablePrompt) {
+            androidx.appcompat.R.attr.colorPrimary
+        } else {
+            com.google.android.material.R.attr.colorOnSurface
+        }
+        value.setTextColor(MaterialColors.getColor(value, colorAttr))
+        value.paint.isUnderlineText = isTappablePrompt
     }
 
     private fun externalIpText(state: NetworkMonitorSummaryUiState): String {
@@ -203,6 +220,15 @@ class NetworkMonitorSummaryFragment : Fragment() {
         NetworkMonitorSection.Tools to binding.tileToolsStatus,
         NetworkMonitorSection.Speed to binding.tileSpeedStatus,
     )
+}
+
+@StringRes
+private fun NetworkMonitorSection.toHintRes(): Int? = when (this) {
+    NetworkMonitorSection.Internet -> R.string.network_monitor_tile_hint_internet
+    NetworkMonitorSection.History -> R.string.network_monitor_tile_hint_history
+    NetworkMonitorSection.Tools -> R.string.network_monitor_tile_hint_tools
+    NetworkMonitorSection.Speed -> R.string.network_monitor_tile_hint_speed
+    else -> null
 }
 
 @StringRes

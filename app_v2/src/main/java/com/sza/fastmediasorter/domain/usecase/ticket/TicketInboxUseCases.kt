@@ -22,9 +22,7 @@ class DeliverQueuedTicketsUseCase @Inject constructor(private val repository: Ti
     suspend operator fun invoke(): TicketDeliveryReport {
         val report = repository.deliverQueued()
         repository.syncStatuses()
-        val awaitingVerdict = repository.outbox.value.count { entry ->
-            entry.state == TicketOutboxState.SENT || entry.state == TicketOutboxState.RECEIVED
-        }
+        val awaitingVerdict = repository.outbox.value.count { it.isAwaitingVerdict }
         return report.copy(awaitingVerdict = awaitingVerdict)
     }
 }
@@ -37,7 +35,16 @@ class SyncTicketInboxStatusUseCase @Inject constructor(private val repository: T
 /** S4554: the published picker list for the destination; null means "free text, project null". */
 class GetTicketProjectsUseCase @Inject constructor(private val repository: TicketInboxRepository) {
     suspend operator fun invoke(destination: TicketDestination = TicketDestination.Drive): List<TicketProject>? =
-        repository.loadProjects(destination)
+        repository.loadProjects(destination)?.sortedBy { platformPriority(it) }
+
+    private fun platformPriority(project: TicketProject): Int {
+        val text = "${project.key} ${project.name}".lowercase()
+        return when {
+            text.contains("android") || text.contains("_mob") || text.contains("mob_") -> 0
+            text.contains("windows") || text.contains("_win") || text.contains("win_") -> 1
+            else -> 2
+        }
+    }
 }
 
 /** S4554: the outbox as the composer lists it. */
@@ -65,9 +72,7 @@ class ObserveTicketOutboxUseCase @Inject constructor(private val repository: Tic
             repository.deliverQueued()
         }
         val afterDelivery = repository.outbox.value
-        val hasAwaitingVerdict = afterDelivery.any { entry ->
-            entry.state == TicketOutboxState.SENT || entry.state == TicketOutboxState.RECEIVED
-        }
+        val hasAwaitingVerdict = afterDelivery.any { it.isAwaitingVerdict }
         if (hasAwaitingVerdict) {
             repository.syncStatuses()
         }

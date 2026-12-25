@@ -197,6 +197,23 @@ object WearDataLayerPaths {
      */
     const val PHONE_RESOURCE_DELETE_ACK = "/fms/phone/phone_resource/delete_ack"
 
+    /** Message, phone → watch. Asks for one page of the files this watch stores (FMSAND-5983). */
+    const val WATCH_FILES_BROWSE_REQUEST = "/fms/phone/watch_files/browse"
+
+    /** Message, phone → watch. Asks for the bytes of one listed watch file (FMSAND-5983). */
+    const val WATCH_FILES_OPEN_REQUEST = "/fms/phone/watch_files/open"
+
+    /**
+     * Message, watch → phone. Answers one browse or open request, refusals included (FMSAND-5983).
+     *
+     * A message and not a Data Item: only the one waiting request reads it, so nothing has to survive
+     * a disconnection and nothing is left behind to delete.
+     */
+    const val WATCH_FILES_PAGE = "/fms/watch/watch_files/page"
+
+    /** Channel, watch → phone. The bytes of one file; the last path segment is the request id. */
+    const val WATCH_FILES_TRANSFER = "/fms/watch/watch_files/transfer"
+
     /** Message, watch → phone. Carries one log report for the developer. */
     const val LOG_REPORT_REQUEST = "/fms/watch/log_report"
 
@@ -406,6 +423,12 @@ object WearDataLayerPaths {
 
     /** Message, watch → phone. Carries stream pins delta payload (S2497). */
     const val STREAM_PINS_DELTA = "/fms/watch/stream_pins_delta"
+
+    /**
+     * Data Item, watch -> phone: one byte, 1 while the watch syncs its stream marks over its own server
+     * entry (STREAM-MARKS-SYNC rule 28), 0 when the phone is its way again.
+     */
+    const val STREAM_MARKS_WAY = "/fms/watch/stream_marks_way"
 
     /**
      * Message, phone → watch. Asks this watch to let the phone listen to its microphone (S2550).

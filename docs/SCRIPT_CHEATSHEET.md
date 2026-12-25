@@ -1633,18 +1633,47 @@ scripts/devtest/intent-fuzz.ps1
   Exit: 0 sweep finished, no CRASH and no ANR; 1 sweep finished with at least one CRASH or ANR; 2 could not run: not an emulator, device offline, package or aapt2 missing, no cases
 ```
 
+### live-device-load.ps1
+Unified physical-device-safe load-test runner for Android emulators and dedicated test hardware.
+
+```
+scripts/devtest/live-device-load.ps1
+  Unified physical-device-safe load-test runner for Android emulators and dedicated test hardware.
+  Params:
+    -Serial                    (req)  [String]
+    -Orientation                      [String] = 'portrait'  {portrait|landscape}
+    -Package                          [String] = 'com.sza.fastmediasorter.debug'
+    -Profile                          [String] = 'standard'  {smoke|standard|soak}
+    -DurationSeconds                  [Int32] = 0
+    -SampleIntervalSeconds            [Int32] = 0
+    -MonkeyEvents                     [Int32] = 0
+    -Seed                             [Int32] = 579801
+    -GrowthLimitMbPerHour             [Double] = 60.0
+    -SlopeSigmas                      [Double] = 2.0
+    -ActivitiesPerSwitchLimit         [Double] = 0.5
+    -MinAppSwitches                   [Int32] = 8
+    -Pin                              [String] = ''
+    -OutDir                           [String]
+    -SkipLease                        [SwitchParameter]
+    -DryRun                           [SwitchParameter]
+    -Json                             [SwitchParameter]
+  Exit: 0 - PASS (dry-run succeeded, or live run completed with no crash, ANR, restart, or excess memory slope); 1 - FAIL (crash, ANR, process restart, excess PSS slope, or excess Activities growth); 2 - COULD NOT VERIFY (refused serial, adb missing, device offline, package missing, orientation error); 3 - LEASED (target device is currently leased by another session)
+```
+
 ### long-run-sample.ps1
-Sample memory and frame statistics of a long-running app session on an emulator.
+Sample memory and frame statistics of a long-running app session on an emulator or test device.
 
 ```
 scripts/devtest/long-run-sample.ps1
-  Sample memory and frame statistics of a long-running app session on an emulator.
+  Sample memory and frame statistics of a long-running app session on an emulator or test device.
   Params:
     -Verb                  (req)  [String]  {Start|Report|Stop}
     -Serial                (req)  [String]
     -Name                  (req)  [String]
     -Minutes                      [Int32] = 60
     -IntervalMinutes              [Int32] = 5
+    -DurationSeconds              [Int32] = 0
+    -IntervalSeconds              [Int32] = 0
     -GrowthLimitMbPerHour         [Int32] = 60
     -Package                      [String] = 'com.sza.fastmediasorter.debug'
     -OutDir                       [String]
@@ -1665,18 +1694,20 @@ scripts/devtest/maestro-run.ps1
 ```
 
 ### monkey-sweep.ps1
-Seeded adb monkey sweep, one app section per run, on an emulator.
+Seeded adb monkey sweep, one app section per run, on an emulator or dedicated test device.
 
 ```
 scripts/devtest/monkey-sweep.ps1
-  Seeded adb monkey sweep, one app section per run, on an emulator.
+  Seeded adb monkey sweep, one app section per run, on an emulator or dedicated test device.
   Params:
-    -Serial   (req)  [String]
-    -Section         [String[]]
-    -Seed            [Int32] = 0
-    -Events          [Int32] = 0
-    -OutDir          [String]
-  Exit: 2 could not run (not an emulator, device offline, package missing, unknown section) or a
+    -Serial           (req)  [String]
+    -Section                 [String[]]
+    -Seed                    [Int32] = 0
+    -Events                  [Int32] = 0
+    -Package                 [String]
+    -KeepOrientation         [SwitchParameter]
+    -OutDir                  [String]
+  Exit: 2 could not run (refused serial, adb missing, device offline, package missing, unknown section) or a
 ```
 
 ### prerelease-configure.ps1
@@ -1711,6 +1742,7 @@ scripts/devtest/prerelease-device-half.ps1
     -PlanOnly                  [SwitchParameter]
     -WalkSectionsPath          [String]
     -LastValidPassPath         [String]
+    -LastFailedPath            [String]
   Exit: 0 - every shard flow passed (advisory and flaky outcomes are the verdict's business), the
 ```
 
@@ -2620,6 +2652,15 @@ scripts/devtest/lib/target-device.ps1
   (no param block)
 ```
 
+### test-device-guard.ps1
+Fail-closed device allowlist guard backed by docs/DEVICE_FLEET.md and protected serials.
+
+```
+scripts/devtest/lib/test-device-guard.ps1
+  Fail-closed device allowlist guard backed by docs/DEVICE_FLEET.md and protected serials.
+  (no param block)
+```
+
 ### ui-sweep-device-io.ps1
 S2380 - the device I/O layer of the phone UI sweep: console notes, the timeline, the adb.ps1 child calls, and the node-tree reads.
 
@@ -2760,6 +2801,18 @@ scripts/devtest/lib/target-device.tests/Run-Tests.ps1
   Contract tests for scripts/devtest/lib/target-device.ps1 (S3169).
   (no param block)
   Exit: 0 - every case passed.; 1 - at least one case failed.
+```
+
+## scripts\devtest\live-device-load.tests
+
+### Run-Tests.ps1
+Fast hermetic contract suite for live-device load-test harness and fleet device guard.
+
+```
+scripts/devtest/live-device-load.tests/Run-Tests.ps1
+  Fast hermetic contract suite for live-device load-test harness and fleet device guard.
+  (no param block)
+  Exit: 0 - every assertion passed; 1 - at least one assertion failed
 ```
 
 ## scripts\devtest\maestro-run-tests.tests
@@ -5078,8 +5131,9 @@ scripts/quality/assert-help-map.ps1
     -ChangedFiles         [String[]]
     -Gate                 [SwitchParameter]
     -Quiet                [SwitchParameter]
+    -ReleaseMode          [SwitchParameter]
     -Help                 [SwitchParameter]
-  Exit: 0 - the map covers every surface and every page row is complete.; 1 - at least one finding, charged to this run.; 2 - cannot verify: the map, the baseline, the enumerator or the surface sources are missing or unreadable;
+  Exit: 0 - the map covers every surface and every page row is complete, or (between releases) the findings
 ```
 
 ### assert-hook-inventory.ps1
@@ -5414,10 +5468,11 @@ The `wear` module's checked-in version must follow the same system as `app_v2`: 
 scripts/quality/assert-module-version-parity.ps1
   The `wear` module's checked-in version must follow the same system as `app_v2`: one identical versionName, and a versionCode derived from the app's by the documented rule.
   Params:
+    -AppGradle               [String] = ''
     -WatchFaceGradle         [String] = ''
     -Gate                    [SwitchParameter]
     -Quiet                   [SwitchParameter]
-  Exit: 0 - clean, both modules state one version under the documented derivation; 1 - versionName differs, the versionCode derivation is broken, or the watch face left the stamp; 2 - cannot verify: a build file is missing or states no version constants
+  Exit: 0 - clean, both modules state one version under the documented derivation; 1 - versionName differs, the versionCode derivation is broken, or the watch face or the
 ```
 
 ### assert-mutation-producer-registration.ps1
@@ -8274,11 +8329,11 @@ scripts/quality/lib/check-subject.ps1
 ```
 
 ### detekt-classpath.ps1
-S2112: assembling the detekt CLI classpath out of the gradle dependency cache, split out of
+Read the detekt version pin out of the root build.gradle.kts.
 
 ```
 scripts/quality/lib/detekt-classpath.ps1
-  S2112: assembling the detekt CLI classpath out of the gradle dependency cache, split out of
+  Read the detekt version pin out of the root build.gradle.kts.
   (no param block)
 ```
 
@@ -8610,11 +8665,11 @@ scripts/quality/lib/source-matchers.ps1
 ```
 
 ### source-scan.ps1
-S1338: one walk of the source tree, many matchers.
+Describe one lexical rule for Invoke-SourceScan.
 
 ```
 scripts/quality/lib/source-scan.ps1
-  S1338: one walk of the source tree, many matchers.
+  Describe one lexical rule for Invoke-SourceScan.
   (no param block)
 ```
 
@@ -8813,6 +8868,7 @@ Refuse a foreground-service type in the standard release that the previous relea
 scripts/release/assert-fgs-types-vs-previous.ps1
   Refuse a foreground-service type in the standard release that the previous release did not ship and the registry does not allow for standard (S4413).
   Params:
+    -Artifact             [String] = 'phone'  {phone|legacy}
     -Manifest             [String]
     -Snapshot             [String]
     -ArchiveRoot          [String]
@@ -8860,7 +8916,7 @@ Refuse a release bundle that shrinks reach against the previous release: a newly
 scripts/release/assert-required-features-vs-previous.ps1
   Refuse a release bundle that shrinks reach against the previous release: a newly required device feature, a higher minSdk or a dropped native ABI (S4668, S4957, contract GOOGLE-PLAY rule 9 and section 4 rung 2).
   Params:
-    -Artifact                    [String] = 'phone'  {phone|wear|watchface}
+    -Artifact                    [String] = 'phone'  {phone|legacy|wear|watchface}
     -Bundle                      [String]
     -Previous                    [String]
     -ArchiveRoot                 [String]
@@ -8975,7 +9031,7 @@ scripts/release/confirm-fgs-snapshot.ps1
   Promote a release's pending foreground-service type snapshot to the confirmed baseline once Google Play production carries that versionCode (S4499).
   Params:
     -VersionCode         [Int64]
-    -Artifact            [String] = 'phone'  {phone|wear|watchface}
+    -Artifact            [String] = 'phone'  {phone|legacy|wear|watchface}
     -ArchiveRoot         [String]
     -Help                [SwitchParameter]
   Exit: 0 - the snapshot is confirmed: promoted now, or already confirmed (phone: fgs-types.json;
@@ -9094,6 +9150,7 @@ scripts/release/publish-play-release.ps1
     -Track                    [String] = 'production'
     -Status                   [String] = 'completed'
     -Aab                      [String]
+    -LegacyAab                [String]
     -VersionCode              [Int32]
     -VersionName              [String]
     -NotesVersionCode         [Int32]
@@ -10249,16 +10306,18 @@ One-process preamble for a ticket-bound skill: resolve the record, claim the lea
 scripts/spec_catalog/spec-preamble.ps1
   One-process preamble for a ticket-bound skill: resolve the record, claim the lease, check drift, query the document registry and print ONE block the skill reads once.
   Params:
-    -Id           (req)  [String]
-    -Reason              [String] = 'spec-preamble'
-    -ProductArea         [String]
-    -Trigger             [String]
-    -NoLease             [SwitchParameter]
-    -Handoff             [String]
-    -Drift               [SwitchParameter]
-    -NoDrift             [SwitchParameter]
-    -Json                [SwitchParameter]
-    -Help         (req)  [SwitchParameter]
+    -Id                (req)  [String]
+    -Reason                   [String] = 'spec-preamble'
+    -ProductArea              [String]
+    -Trigger                  [String]
+    -NoLease                  [SwitchParameter]
+    -Handoff                  [String]
+    -Drift                    [SwitchParameter]
+    -NoDrift                  [SwitchParameter]
+    -Json                     [SwitchParameter]
+    -PrintTicket              [SwitchParameter]
+    -PrintTicketMaxKB         [Int32] = 64
+    -Help              (req)  [SwitchParameter]
   Exit: 0 record resolved and (unless -NoLease) the lease is owned by this session. Drift and the
 ```
 
@@ -10983,11 +11042,11 @@ scripts/utils/build-research-dossier.ps1
 ```
 
 ### build-version-stamp.ps1
-Single home of the build-version derivation: one instant -> one versionName and both modules' versionCode.
+Single home of the build-version derivation: one instant -> one versionName and the versionCode of every family: phone, watch and older-device phone build.
 
 ```
 scripts/utils/build-version-stamp.ps1
-  Single home of the build-version derivation: one instant -> one versionName and both modules' versionCode.
+  Single home of the build-version derivation: one instant -> one versionName and the versionCode of every family: phone, watch and older-device phone build.
   (no param block)
 ```
 
@@ -11262,6 +11321,23 @@ Shared FileDO CLI wrapper with capability probing, friction detection, and nativ
 scripts/utils/filedo-cli.ps1
   Shared FileDO CLI wrapper with capability probing, friction detection, and native fallbacks.
   (no param block)
+```
+
+### filedo-step-stats.ps1
+Reports what the development tools asked of FileDO and times the same steps both ways.
+
+```
+scripts/utils/filedo-step-stats.ps1
+  Reports what the development tools asked of FileDO and times the same steps both ways.
+  Params:
+    -Verb               [String] = 'Report'  {Report|Measure}
+    -Days               [Int32] = 7  {range 1..365}
+    -Top                [Int32] = 15  {range 1..500}
+    -SlowFactor         [Double] = 2
+    -SlowMs             [Double] = 50
+    -Repeat             [Int32] = 3  {range 1..25}
+    -OutFile            [String] = ''
+  Exit: 0 Report printed, or every measured step answered the same both ways.; 1 Measure found a step that answers differently through filedo.; 2 Nothing to do: no records, or filedo is absent.
 ```
 
 ### find-build-artifact.ps1

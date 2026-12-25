@@ -43,7 +43,7 @@ function Invoke-BrowserRouteGhApi {
         if ($LASTEXITCODE -ne 0) { throw "gh api $Method $Path failed (exit $LASTEXITCODE)" }
     }
     finally {
-        if ($bodyFile -and (Test-Path -LiteralPath $bodyFile)) { Remove-FileDoItem -Path $bodyFile -Permanent }
+        if ($bodyFile -and (Test-Path -LiteralPath $bodyFile)) { Remove-FmsFileDoItem -Path $bodyFile -Permanent }
     }
     return (($response -join "`n") | ConvertFrom-Json)
 }
@@ -199,13 +199,13 @@ function Sync-StreamBrowserRoute {
     $target = Join-Path ([System.IO.Path]::GetTempPath()) ('stream-catalog-sync-{0}.zip' -f [guid]::NewGuid().ToString('N'))
     try {
         Save-StreamReleaseAsset -Url $assets[0].browser_download_url -Path $target
-        $sha256 = Get-FileDoSha256 -Path $target
+        $sha256 = Get-FmsFileDoSha256 -Path $target
         if ($assets[0].digest -and $assets[0].digest -cne "sha256:$sha256") {
             throw "Downloaded $script:BrowserRouteAsset is sha256 $sha256 but the release records $($assets[0].digest). Not mirroring a replaced-in-flight asset; run it again."
         }
         return Publish-StreamBrowserRoute -ZipPath $target
     }
     finally {
-        if (Test-Path -LiteralPath $target) { Remove-FileDoItem -Path $target -Permanent }
+        if (Test-Path -LiteralPath $target) { Remove-FmsFileDoItem -Path $target -Permanent }
     }
 }

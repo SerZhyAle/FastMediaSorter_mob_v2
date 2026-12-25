@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.data.local.preferences
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -10,6 +11,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.sza.fastmediasorter.domain.model.FileFilter
 import com.sza.fastmediasorter.domain.model.MediaType
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,6 +27,7 @@ class BrowseStateDataStore @Inject constructor(
         private const val KEY_MIN_SIZE_MB = "filter_min_size_mb"
         private const val KEY_MAX_SIZE_MB = "filter_max_size_mb"
         private const val KEY_MEDIA_TYPES = "filter_media_types"
+        private const val KEY_DRIVE_SCOPE_NOTICE = "drive_scope_notice_acknowledged"
 
         // S2203: pre-fix keys carried no resourceId, so a filter set in one resource applied to
         // every other resource. Removed on the next saveFilter() call regardless of resourceId -
@@ -41,6 +44,7 @@ class BrowseStateDataStore @Inject constructor(
     private fun minSizeKey(resourceId: Long) = floatPreferencesKey("${KEY_MIN_SIZE_MB}_$resourceId")
     private fun maxSizeKey(resourceId: Long) = floatPreferencesKey("${KEY_MAX_SIZE_MB}_$resourceId")
     private fun mediaTypesKey(resourceId: Long) = stringSetPreferencesKey("${KEY_MEDIA_TYPES}_$resourceId")
+    private fun driveScopeNoticeKey(resourceId: Long) = booleanPreferencesKey("${KEY_DRIVE_SCOPE_NOTICE}_$resourceId")
 
     /** Filter persisted for [resourceId] only - never bleeds into a different resource (S2203). */
     fun filter(resourceId: Long): Flow<FileFilter?> = dataStore.data.map { preferences ->
@@ -118,6 +122,14 @@ class BrowseStateDataStore @Inject constructor(
 
     suspend fun clearFilter(resourceId: Long) {
         saveFilter(resourceId, null)
+    }
+
+    /** True once the user has acknowledged that this Google Drive folder is out of the app's reach. */
+    suspend fun isDriveScopeNoticeAcknowledged(resourceId: Long): Boolean =
+        dataStore.data.first()[driveScopeNoticeKey(resourceId)] == true
+
+    suspend fun acknowledgeDriveScopeNotice(resourceId: Long) {
+        dataStore.edit { preferences -> preferences[driveScopeNoticeKey(resourceId)] = true }
     }
 
     private fun removeLegacyGlobalKeys(preferences: MutablePreferences) {

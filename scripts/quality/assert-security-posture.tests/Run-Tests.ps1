@@ -28,6 +28,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-security-posture.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Error "script not found: $script" -ErrorAction Continue
@@ -64,7 +66,7 @@ function Write-Fixture {
         [string] $Properties,
         [string] $Trailer = ''
     )
-    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
+    if (Test-Path -LiteralPath $root) { Remove-FmsFileDoItem -Path $root -Permanent }
     foreach ($dir in @('docs', 'store_assets', 'app_v2\src\main\res\values')) {
         New-Item -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
     }
@@ -161,7 +163,7 @@ function Write-DeclarationFixture {
     }
     if ($WithDocument) { Set-Content -LiteralPath (Join-Path $root $Check.File) -Value '# Declaration' -Encoding UTF8 }
     $statusPath = Join-Path $root 'docs/PLAY_PUBLISHING_STATE.md'
-    if (-not $WithStatus) { Remove-Item -LiteralPath $statusPath; return }
+    if (-not $WithStatus) { Remove-FmsFileDoItem -Path $statusPath -Permanent; return }
     $lines = @('', '### Declaration', '')
     if ($WithMarker) { $lines += $Check.Marker }
     if ($WithState) { $lines += "**State:** $State" }
@@ -345,7 +347,7 @@ try {
     }
 }
 finally {
-    if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue }
+    if (Test-Path -LiteralPath $root) { Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors }
 }
 
 if ($failures -gt 0) {

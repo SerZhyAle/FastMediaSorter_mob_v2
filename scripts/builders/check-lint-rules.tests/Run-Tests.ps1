@@ -14,6 +14,8 @@ trap {
     Write-Host "check-lint-rules.tests: $word (run=$($passCount + $failCount) skipped=0)"
     exit $(if ($failCount) { 1 } else { 2 })
 }
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot '../lib/lint-rules-test-outcome.ps1')
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $sandbox = [IO.Path]::GetFullPath((Join-Path $repoRoot "temp/scratch/lint-rules-verdict-tests-$PID"))
@@ -91,7 +93,7 @@ try {
         }
         foreach ($file in @('check-lint-rules.ps1','gradle-run-verdict.ps1','lib/lint-rules-test-outcome.ps1')) {
             if ($case.ContainsKey('MissingLibrary') -and $file -eq 'lib/lint-rules-test-outcome.ps1') { continue }
-            Copy-Item -LiteralPath (Join-Path $PSScriptRoot "../$file") -Destination (Join-Path $project "scripts/builders/$file")
+            Copy-FmsFileDoItem -Source (Join-Path $PSScriptRoot "../$file") -Destination (Join-Path $project "scripts/builders/$file") -Replace -Permanent
         }
         $releaseBody = if ($case.ContainsKey('LockError')) {
             "Write-Host 'fixture lock release attempted'; throw 'fixture release failed'"
@@ -99,8 +101,8 @@ try {
         $lockStub = 'function Enter-BuildLockOrExit { param($Reason) }' + "`n" +
             'function Exit-AgentLock { param($Name) ' + $releaseBody + ' }'
         [IO.File]::WriteAllText((Join-Path $project 'scripts/utils/agent-lock.ps1'), $lockStub)
-        Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../../utils/spawn-handle-isolation.ps1') `
-            -Destination (Join-Path $project 'scripts/utils/spawn-handle-isolation.ps1')
+        Copy-FmsFileDoItem -Source (Join-Path $PSScriptRoot '../../utils/filedo-cli.ps1') -Destination (Join-Path $project 'scripts/utils/filedo-cli.ps1') -Replace -Permanent
+        Copy-FmsFileDoItem -Source (Join-Path $PSScriptRoot '../../utils/spawn-handle-isolation.ps1') -Destination (Join-Path $project 'scripts/utils/spawn-handle-isolation.ps1') -Replace -Permanent
         [IO.File]::WriteAllText((Join-Path $project 'scripts/quality/lib/check-subject.ps1'), @'
 function Write-CheckSubject { param($Axes) Write-Host 'fixture subject' }
 '@)
@@ -128,7 +130,7 @@ function Write-CheckSubject { param($Axes) Write-Host 'fixture subject' }
     }
 }
 finally {
-    if (Test-Path -LiteralPath $sandbox) { Remove-Item -LiteralPath $sandbox -Recurse -Force }
+    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 }
 Write-Host "check-lint-rules.tests: $(if ($failed) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"
 exit $(if ($failed) { 1 } else { 0 })

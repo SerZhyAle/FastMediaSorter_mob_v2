@@ -51,6 +51,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $RepoRoot     = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -136,7 +138,7 @@ $env:ANDROID_SERIAL = $TargetDevice
 
 if ($SkipBuild) {
     $apkDir = Join-Path $RepoRoot 'app_v2/build/outputs/apk/standard/debug'
-    $apk = @(Get-ChildItem -Path $apkDir -Filter '*.apk' -File -ErrorAction SilentlyContinue)
+    $apk = @(Get-FmsFileDoChildItem -Path $apkDir -Filter '*.apk' -File -ErrorAction SilentlyContinue)
     if ($apk.Count -eq 0) {
         Add-Stage 'install' 'FAIL' "-SkipBuild: no standard-debug APK under $apkDir - build it first (prerelease-prepare.ps1 without -SkipBuild)"
         Complete-Run 10

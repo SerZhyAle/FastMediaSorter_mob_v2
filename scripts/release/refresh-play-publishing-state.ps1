@@ -169,9 +169,10 @@ function Build-TracksBlock {
             $rows += "| ``$($track.track)`` | - | - | no release | $Stamp |"
             continue
         }
+        # Ranked by the highest code, not the first: a phone release also lists its Android 7 bundle, ten times smaller.
         $ordered = $releases | Sort-Object `
             @{ Expression = { Get-ReleaseStatusRank -Status $_.status } }, `
-            @{ Expression = { [int64] (@($_.versionCodes)[0]) }; Descending = $true }
+            @{ Expression = { [int64] (@($_.versionCodes) | ForEach-Object { [int64] $_ } | Measure-Object -Maximum).Maximum }; Descending = $true }
         foreach ($release in $ordered) {
             $version = Get-VersionName -RawName $release.name
             # A release may carry several version codes; all of them are what the track holds.

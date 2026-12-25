@@ -368,8 +368,8 @@ class WearSyncViewModelTest {
             viewModel.openLastWatchScreenshots()
             runCurrent()
 
-            assertEquals(LastWatchScreenshot(9_000L, 12L), viewModel.lastWatchScreenshot.value)
-            assertEquals(listOf<WearWatchResourceEvent>(WearWatchResourceEvent.Open(12L)), events)
+            assertEquals(LastWatchScreenshot(9_000L, 12L, "shot.png"), viewModel.lastWatchScreenshot.value)
+            assertEquals(listOf<WearWatchResourceEvent>(WearWatchResourceEvent.Open(12L, "shot.png")), events)
             collectJob.cancel()
         }
 
@@ -388,7 +388,7 @@ class WearSyncViewModelTest {
             viewModel.requestWatchScreenshot()
             runCurrent()
 
-            assertEquals(LastWatchScreenshot(9_000L, 12L), viewModel.lastWatchScreenshot.value)
+            assertEquals(LastWatchScreenshot(9_000L, 12L, "shot.png"), viewModel.lastWatchScreenshot.value)
             assertEquals(
                 ClipboardSendOutcomeText(R.string.wear_screenshot_no_answer),
                 viewModel.screenshotRequestOutcome.value
@@ -410,7 +410,7 @@ class WearSyncViewModelTest {
             viewModel.openLastWatchScreenshots()
             runCurrent()
 
-            assertEquals(LastWatchScreenshot(9_000L, null), viewModel.lastWatchScreenshot.value)
+            assertEquals(LastWatchScreenshot(9_000L, null, "shot.png"), viewModel.lastWatchScreenshot.value)
             assertTrue(events.isEmpty())
             collectJob.cancel()
         }

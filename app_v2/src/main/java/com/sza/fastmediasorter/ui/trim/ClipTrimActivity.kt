@@ -188,6 +188,7 @@ class ClipTrimActivity : BaseActivity<ActivityClipTrimBinding>() {
             binding.cbTrashOriginal.isChecked = state.moveOriginalToTrash
         }
         binding.tvReencodeNotice.isVisible = state.willReencode && !state.isLoading
+        binding.tvSubtitlesNotice.isVisible = resolved?.metadata?.hasSubtitleTracks == true
 
         renderProgress(state)
     }
@@ -271,6 +272,9 @@ class ClipTrimActivity : BaseActivity<ActivityClipTrimBinding>() {
             )
             insets
         }
+        // The insets pass may already have run before this listener was attached;
+        // without an explicit request the bottom actions stay under the navigation bar.
+        ViewCompat.requestApplyInsets(binding.clipTrimRoot)
     }
 
     private fun readSourceFromIntent(): ClipTrimSource? {

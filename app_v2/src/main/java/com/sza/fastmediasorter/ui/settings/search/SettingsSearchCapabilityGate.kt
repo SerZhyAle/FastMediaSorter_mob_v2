@@ -84,6 +84,8 @@ class SettingsSearchCapabilityGate @Inject constructor(
         // Slideshow background music - PlaybackSettingsFragment.
         "rowSlideshowBackgroundMusic",
         "rowMusicSource" -> mediaCapabilities.supportsAudio
+        // Skip videos during slideshow - PlaybackSettingsFragment.
+        "rowSkipVideosInSlideshow" -> mediaCapabilities.supportsVideo
         // OCR/translation - OtherMediaSettingsFragment + OperationsSettingsFragment, compile axis.
         // The OCR spinners and TextView language pickers (S0603) share this gate: their parent
         // layouts are GONE on flavors without the translation capability.

@@ -158,4 +158,13 @@
     <string name="addresource_connection_auth_failed">سرور نے سائن ان قبول نہیں کیا۔ صارف نام اور پاس ورڈ یا کلید چیک کریں۔</string>
     <string name="addresource_connection_unreachable">سرور تک رسائی نہیں ہو سکی۔ پتہ اور پورٹ چیک کریں، اور یہ بھی کہ سرور آن ہے۔</string>
     <string name="addresource_connection_host_not_found">سرور کا نام نہیں ملا۔ چیک کریں کہ پتہ کیسے لکھا گیا ہے۔</string>
+    <string name="file_info_type_image">تصویر</string>
+    <string name="file_info_type_video">ویڈیو</string>
+    <string name="file_info_type_audio">آڈیو</string>
+    <string name="file_info_type_text">متن</string>
+    <string name="file_info_type_archive">آرکائیو</string>
+    <string name="file_info_type_disk_image">ڈسک امیج</string>
+    <string name="file_info_type_binary">دیگر فائل</string>
+    <string name="file_info_type_office">آفس دستاویز</string>
+    <string name="file_info_type_program">پروگرام</string>
 </resources>

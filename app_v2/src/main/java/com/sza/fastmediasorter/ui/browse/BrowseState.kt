@@ -38,7 +38,16 @@ data class BrowseState(
     // segment is not a folder name for cloud resources (opaque provider id), so the name
     // must be tracked alongside the path instead of re-derived from it.
     val currentFolderName: String? = null,
-    val folderNameStack: List<String> = emptyList()
+    val folderNameStack: List<String> = emptyList(),
+    // Keeps unreachable folder state visible above a preserved list until connection recovers.
+    val unreachableState: BrowseUnreachableState? = null,
+)
+
+data class BrowseUnreachableState(
+    val message: String,
+    val driveRecoveryAdvice: String? = null,
+    val isPcCompanion: Boolean = false,
+    val alertDismissed: Boolean = false,
 )
 
 data class ExtractionState(

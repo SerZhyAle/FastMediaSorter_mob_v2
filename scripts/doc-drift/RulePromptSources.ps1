@@ -18,6 +18,8 @@
 
 # --- Private helpers ---------------------------------------------------------
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $script:RulePromptExcludeSegments = @(
     'temp/'
     'DOWNLOADS/'
@@ -83,7 +85,7 @@ function Get-RulePromptSources {
 
         if ($surfacePath -match '[\*\?]') {
             # Glob - expand to concrete files.
-            $matches = @(Get-ChildItem -Path $absPattern -File -ErrorAction SilentlyContinue)
+            $matches = @(Get-FmsFileDoChildItem -Path $absPattern -File -ErrorAction SilentlyContinue)
         } elseif (Test-Path -LiteralPath $absPattern -PathType Leaf) {
             $matches = @(Get-Item -LiteralPath $absPattern)
         } else {
@@ -128,7 +130,7 @@ function Get-RulePromptScriptInventory {
         # S1850: .sh as well as .ps1. Find-MissingDocumentedScript matches both extensions, so an
         # inventory of .ps1 alone made every documented .sh a structural false positive - there was no
         # arrangement of the tree under which scripts/ci/fetch-prebuilt-libs.sh could ever resolve.
-        $files = @(Get-ChildItem -Path $absRoot -Recurse -File -ErrorAction SilentlyContinue |
+        $files = @(Get-FmsFileDoChildItem -Path $absRoot -Recurse -File -ErrorAction SilentlyContinue |
             Where-Object { $_.Extension -in @('.ps1', '.sh') })
         foreach ($f in $files) {
             $rel = Convert-ToRelPath -AbsolutePath $f.FullName -RepoRoot $RepoRoot

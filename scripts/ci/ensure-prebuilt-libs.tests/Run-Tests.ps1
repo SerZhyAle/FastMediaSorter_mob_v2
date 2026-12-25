@@ -29,6 +29,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $subject = Join-Path $repoRoot 'scripts/ci/ensure-prebuilt-libs.ps1'
@@ -115,7 +117,7 @@ try {
     Assert-That 'no sandbox run reported a path under the real app_v2/libs' (-not ($sandboxed -match [regex]::Escape($realLibs))) $sandboxed
 }
 finally {
-    Remove-Item -LiteralPath (Split-Path -Parent $sandbox) -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path (Split-Path -Parent $sandbox) -Permanent -IgnoreErrors
 }
 
 Write-Host ''

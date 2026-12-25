@@ -61,7 +61,7 @@ class YtMusicAudioOnlyContract @Inject constructor() {
         private const val YT_MUSIC_HOST = "music.youtube.com"
         private const val FALLBACK_ALLOWED = false
 
-        private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "opus", "ogg", "wav", "flac")
+        private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "aac", "opus", "ogg", "flac")
         private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "gif", "webp")
     }
 }

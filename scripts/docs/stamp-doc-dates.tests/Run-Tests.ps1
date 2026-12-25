@@ -27,6 +27,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $lib = Join-Path $RepoRoot 'scripts/docs/lib/doc-stamp.ps1'
 $script = Join-Path $RepoRoot 'scripts/docs/stamp-doc-dates.ps1'
 foreach ($required in @($lib, $script)) {
@@ -79,8 +81,11 @@ New-Item -ItemType Directory -Path (Join-Path $tmp 'docs') -Force | Out-Null
 try {
     # The script resolves the repo root from its own location, so the scratch tree gets a copy of it.
     New-Item -ItemType Directory -Path (Join-Path $tmp 'scripts/docs/lib') -Force | Out-Null
-    Copy-Item $script (Join-Path $tmp 'scripts/docs/stamp-doc-dates.ps1')
-    Copy-Item $lib (Join-Path $tmp 'scripts/docs/lib/doc-stamp.ps1')
+    Copy-FmsFileDoItem -Source $script -Destination (Join-Path $tmp 'scripts/docs/stamp-doc-dates.ps1') -Replace -Permanent
+    Copy-FmsFileDoItem -Source $lib -Destination (Join-Path $tmp 'scripts/docs/lib/doc-stamp.ps1') -Replace -Permanent
+    # The script under test lists and deletes through this library, so the sandbox needs it beside the copy.
+    New-Item -ItemType Directory -Path (Join-Path $tmp 'scripts/utils') -Force | Out-Null
+    Copy-FmsFileDoItem -Source (Join-Path $PSScriptRoot '../../utils/filedo-cli.ps1') -Destination (Join-Path $tmp 'scripts/utils/filedo-cli.ps1') -Replace -Permanent
     $runner = Join-Path $tmp 'scripts/docs/stamp-doc-dates.ps1'
 
     $bomFile = Join-Path $tmp 'docs/bom.md'
@@ -144,7 +149,7 @@ try {
     $null = & pwsh -NoProfile -File $runner -Files 'docs/plain2.md' -Quiet
     Assert-That 'recipe: a non-recipe document restamps no page' (@(& $getCalls).Count -eq 1)
 } finally {
-    Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $tmp -Permanent -IgnoreErrors
 }
 
 if ($script:Failures.Count -gt 0) {

@@ -17,6 +17,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-help-map.ps1')).Path
 $passed = 0
 $failed = 0
@@ -133,7 +135,7 @@ try {
     Invoke-Case 'a none row without reason fails' $root 1 'NO-REASON'
 
     $root = New-Fixture
-    Remove-Item -LiteralPath (Join-Path $root 'app_v2/src/main/assets/help/uk/main.html')
+    Remove-FmsFileDoItem -Path (Join-Path $root 'app_v2/src/main/assets/help/uk/main.html') -Permanent
     Invoke-Case 'a page missing in uk fails' $root 1 'MISSING-PAGE'
 
     $root = New-Fixture
@@ -184,7 +186,7 @@ try {
     Invoke-Case 'a watch row that is not none fails' $root 1 'BAD-FORM'
 
     $root = New-WearFixture
-    Remove-Item -LiteralPath (Join-Path $root 'wear/help-map.json')
+    Remove-FmsFileDoItem -Path (Join-Path $root 'wear/help-map.json') -Permanent
     Invoke-Case 'a watch module without a watch map cannot be verified' $root 2 'COULD NOT VERIFY'
 
     $root = New-WearFixture
@@ -192,7 +194,7 @@ try {
     Invoke-Case 'a watch finding is not charged when no input is in the changed set' $root 3 'not charged' @('-ChangedFiles', 'README.md')
     Invoke-Case 'a watch finding is charged when the declaring file is in the changed set' $root 1 'UNMAPPED' @('-ChangedFiles', 'wear/src/main/java/com/example/wear/Nav.kt')
 } finally {
-    foreach ($f in $fixtures) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 }
 
 Write-Host "assert-help-map tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

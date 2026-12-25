@@ -570,6 +570,11 @@ val baseAppVersionCode = overrideAppVersionCode ?: stampedAppVersionCode ?: defa
 // (they stay below 10^9 through year 99) while staying under Play's 2100000000 ceiling. It is an
 // offset, not a partition: one release stamps one timestamp, and the XR code is derived from it.
 val xrVersionCodeOffset = 1_000_000_000
+// Google Play serves the highest versionCode a device can run. The older-device build shares the
+// listing with standard, so its code must stay below every phone code ever served: the phone code
+// without its last digit, eight digits against nine (PACKAGE-VERSIONING section 14). The divisor
+// lives with the other code maps in gradle/build-version-stamp.gradle.kts.
+val legacyVersionCode = baseAppVersionCode / (extra["fmsOlderDeviceVersionCodeDivisor"] as Int)
 // S0630/S0671: the standard flavor now splits screen capture into two independent gates.
 // fms.screenCapture controls the Play-shippable MediaProjection capture suite (consent activity,
 // capture service, notification, post-processing). fms.edgeGestureOverlay controls only the
@@ -653,11 +658,11 @@ android {
 
     defaultConfig {
         applicationId = "com.sza.fastmediasorter"
-        // Minimum supported Android 8.0 (API 26). Legacy flavor covers API 23-25.
+        // Minimum supported Android 8.0 (API 26). Legacy flavor covers API 24-25.
         minSdk = 26
         // targetSdk 37 (S4502) is the runtime-behaviour contract the Play mandate governs; the Android 17
         // deltas it switches on are listed in docs/RELEASE_READINESS_STANDARD.md. The vr flavor keeps 34
-        // (Meta band) and the wear module keeps 36. minSdk stays 26/23 - device reach unchanged.
+        // (Meta band) and the wear module keeps 36. targetSdk leaves device reach unchanged: minSdk decides it.
         targetSdk = 37
         // Three sources in one order - passed property, in-build stamp when this invocation
         // packages, checked-in sentinel. See the block above the constants for why each exists.
@@ -736,8 +741,11 @@ android {
     // are alternate builds of the same product, not separately distributed apps. A single
     // set of OAuth / MSAL / Dropbox registrations covers all of them. (S0250: vrUnlicensed
     // archived; noLegal now owns the sideload-VR distribution channel.)
-    // Store-published flavors (photos, legacy) keep their applicationIdSuffix because the
-    // Store binds the listing identity to it. lite has no cloud surface and is unaffected.
+    // legacy shares it too, for the opposite reason: it IS on the store, as the second phone bundle of
+    // the standard listing, so an Android 7 device that is upgraded to Android 8 moves to standard in
+    // place. Only its debug and staging builds keep a separate id (androidComponents.onVariants below).
+    // photos keeps its applicationIdSuffix because the Store binds its own listing identity to it.
+    // lite has no cloud surface and is unaffected.
     // Any new signing keystore additionally requires:
     //   (a) its hash in the build type's msalSignaturePath* manifest placeholder (S3519), and
     //   (b) a matching redirect URI registered in Azure (OneDrive), Google Cloud (Drive) and
@@ -965,18 +973,17 @@ android {
             buildConfigField("boolean", "SUPPORT_BROADCAST_SOURCE", "false")
         }
 
-        // ===== LEGACY (Full Features, Android 6.0+) =====
+        // ===== LEGACY (standard listing on Android 7.0-7.1) =====
         create("legacy") {
             dimension = "version"
             manifestPlaceholders["ossNoticesPayload"] = "@raw/oss_notices_legacy"
-            // CRITICAL: Do not change - legacy flavor for Android 6/7 devices (API 23-25)
-            // Standard flavor covers API 26+ (Android 8+); legacy covers the remaining API 23-25 gap.
-            minSdk = 23  // Android 6.0 (Marshmallow)
-            applicationIdSuffix = ".legacy"
+            // CRITICAL: Do not change - Google Play's automatic protection refuses a bundle whose
+            // minSdk is below 24 (HTTP 403 on upload), so 24 is the lowest floor this flavor can ship.
+            // Standard covers API 26+ (Android 8+); legacy covers API 24-25 in the same listing.
+            minSdk = 24  // Android 7.0 (Nougat)
+            versionCode = legacyVersionCode
             versionNameSuffix = "-Legacy"
             disableNativeBuild()
-            // Full feature set but compatible with older Android versions
-            // Target: Users with older Android devices (API 23-25)
             buildConfigField("boolean", "SUPPORT_VIDEO", "true")
             buildConfigField("boolean", "SUPPORT_AUDIO", "true")
             buildConfigField("boolean", "SUPPORT_STREAMS", "true")     // S0565: Трансляции entry-point
@@ -992,12 +999,8 @@ android {
             buildConfigField("boolean", "ENABLE_PERSISTENT_AUDIO_PLAYBACK", "true")
             buildConfigField("boolean", "SUPPORTS_DEFAULT_PLAYER", "true")
             buildConfigField("boolean", "SUPPORT_VR_PLAYER", "false")
-            // S1951: legacy carries applicationIdSuffix ".legacy", so the phone installs as
-            // com.sza.fastmediasorter.legacy while the watch app is com.sza.fastmediasorter.
-            // Play Services routes the Data Layer by (package name, signing certificate), so the
-            // pair can never talk - the companion was declared on a route that cannot exist. The
-            // suffix is a frozen anchor of a store-published flavor (see the applicationId policy
-            // above), so the claim goes instead of the identity. Owner ruling 2026-08-22, variant A.
+            // Product decision: the companion stays out of the build for old and weak phones, although
+            // the release id now matches the watch app and the Data Layer route would exist.
             buildConfigField("boolean", "SUPPORT_WEAR_COMPANION", "false")
             // AAR rebuilt with NDK r27c + -Wl,-z,max-page-size=16384 (LOAD Align=0x4000).
             buildConfigField("boolean", "SUPPORT_CAST", "true")
@@ -1185,7 +1188,7 @@ android {
             applicationIdSuffix = ".fdroid"
             versionNameSuffix = "-FOSS"
             // Owner ruling 2026-07-14: reach over API surface - de-googled ROMs are commonly older
-            // devices, so foss matches legacy's floor instead of the API 26 line.
+            // devices, so foss keeps API 23 instead of the API 26 line. It is not bound by the store's 24.
             minSdk = 23
             disableNativeBuild()
             buildConfigField("boolean", "SUPPORT_VIDEO", "true")
@@ -1295,6 +1298,19 @@ android {
                 kotlin.directories.add("src/testBroadcastSource/java")
             }
         }
+        // FMSAND-0639: mirror src/driveFullScope (noLegal, vr) and src/driveFullScopeDisabled
+        // (standard, photos, legacy, xr, lite, foss) so GoogleDriveScopePolicy tests compile only on
+        // flavors that mount their subject.
+        listOf("testNoLegal", "testVr").forEach { unitTestSet ->
+            getByName(unitTestSet) {
+                kotlin.directories.add("src/testDriveFullScope/java")
+            }
+        }
+        listOf("testStandard", "testPhotos", "testLegacy", "testXr", "testLite", "testFoss").forEach { unitTestSet ->
+            getByName(unitTestSet) {
+                kotlin.directories.add("src/testDriveFullScopeDisabled/java")
+            }
+        }
         // S1433: RadioControlContractImpl lives in src/networkMonitor, which only standard and noLegal
         // mount, so its test cannot live in the shared src/test set - that set compiles for every flavor
         // and the reference would break unit-test compilation on the other flavors, which is the S1450 shape
@@ -1381,6 +1397,7 @@ android {
             // which binds the no-op capability contract.
             kotlin.directories.add("src/networkMonitor/java")
             kotlin.directories.add("src/broadcastSource/java")
+            kotlin.directories.add("src/driveFullScopeDisabled/java")
         }
         getByName("noLegal") {
             // S0156: noLegal = standard + VR + sideload-only capabilities.
@@ -1417,6 +1434,7 @@ android {
             // S1433: Network Monitor program - part of the sideload superset.
             kotlin.directories.add("src/networkMonitor/java")
             kotlin.directories.add("src/broadcastSource/java")
+            kotlin.directories.add("src/driveFullScope/java")
         }
         getByName("legacy") {
             kotlin.directories.add("src/streamingEnabled/java")
@@ -1428,8 +1446,8 @@ android {
             kotlin.directories.add("src/playServicesEnabled/java")
             // S0403: Google Cast SDK seam impl (CastMediaManagerImpl); foss mounts castDisabled.
             kotlin.directories.add("src/castEnabled/java")
-            // S1951: no Wear companion in this flavor - the applicationIdSuffix makes the Data Layer
-            // route impossible, so mount the no-op contract instead of the GMS bridge.
+            // No Wear companion in this flavor (SUPPORT_WEAR_COMPANION above), so mount the no-op
+            // contract instead of the GMS bridge.
             kotlin.directories.add("src/wearStub/java")
             kotlin.directories.add("src/ocrEnabled/java")
             kotlin.directories.add("src/translationEnabled/java")
@@ -1442,6 +1460,7 @@ android {
             // S2447: no screen-capture suite here - mount the no-op AccessibilityServiceControl.
             kotlin.directories.add("src/screenCaptureDisabled/java")
             kotlin.directories.add("src/broadcastSource/java")
+            kotlin.directories.add("src/driveFullScopeDisabled/java")
         }
         getByName("vr") {
             kotlin.directories.add("src/streamingEnabled/java")
@@ -1468,6 +1487,7 @@ android {
             // S2447: no screen-capture suite here - mount the no-op AccessibilityServiceControl.
             kotlin.directories.add("src/screenCaptureDisabled/java")
             kotlin.directories.add("src/broadcastSourceDisabled/java")
+            kotlin.directories.add("src/driveFullScope/java")
         }
         getByName("xr") {
             // S0556: the OpenXR playback core by directory only. The src/vr manifest stays out - the
@@ -1493,6 +1513,7 @@ android {
             kotlin.directories.add("src/networkMonitorDisabled/java")
             kotlin.directories.add("src/screenCaptureDisabled/java")
             kotlin.directories.add("src/broadcastSourceDisabled/java")
+            kotlin.directories.add("src/driveFullScopeDisabled/java")
         }
         getByName("photos") {
             kotlin.directories.add("src/streamingDisabled/java")
@@ -1517,6 +1538,7 @@ android {
             // S2447: no screen-capture suite here - mount the no-op AccessibilityServiceControl.
             kotlin.directories.add("src/screenCaptureDisabled/java")
             kotlin.directories.add("src/broadcastSourceDisabled/java")
+            kotlin.directories.add("src/driveFullScopeDisabled/java")
         }
         // S0403: foss subtracts exactly the proprietary nodes. Every "disabled"/"stub" set below is
         // the no-op contract half of a seam whose real half links a Google, Microsoft or Dropbox
@@ -1538,6 +1560,7 @@ android {
             // S2447: no screen-capture suite here - mount the no-op AccessibilityServiceControl.
             kotlin.directories.add("src/screenCaptureDisabled/java")
             kotlin.directories.add("src/broadcastSourceDisabled/java")
+            kotlin.directories.add("src/driveFullScopeDisabled/java")
         }
         getByName("lite") {
             kotlin.directories.add("src/streamingDisabled/java")
@@ -1560,6 +1583,7 @@ android {
             // This is the flavor whose hiltJavaCompileLiteDebug failure opened the ticket.
             kotlin.directories.add("src/screenCaptureDisabled/java")
             kotlin.directories.add("src/broadcastSourceDisabled/java")
+            kotlin.directories.add("src/driveFullScopeDisabled/java")
         }
     }
 
@@ -1831,7 +1855,7 @@ android {
     }
 
     compileOptions {
-        // Required for java.time.* on API 23-25 (legacy flavor). API 26+ has native support.
+        // Required for java.time.* below API 26 (legacy and foss flavors). API 26+ has native support.
         isCoreLibraryDesugaringEnabled = true
         // CRITICAL: Do not change - Java 17 required for Kotlin 1.9.24 and modern Android libraries
         sourceCompatibility = JavaVersion.VERSION_17
@@ -1964,7 +1988,7 @@ android {
         // False positive: 0dp with layout_weight in LinearLayout or as ConstraintLayout child
         disable += "Suspicious0dp"
         // S3155: UseAppTint asks for app:tint over android:tint, which matters only below API 21 -
-        // the floor here is 23 (legacy) and 26 everywhere else, so android:tint is honoured on every
+        // the floor here is 23 (foss), 24 (legacy) and 26 or more elsewhere, so android:tint is honoured on every
         // device this ships to. Six of the seven findings are also RemoteViews widget layouts, which
         // the framework inflater renders: an AppCompat app: attribute is inert there, so taking the
         // advice would break the tint rather than fix it.
@@ -2045,6 +2069,13 @@ androidComponents {
         // own once minSdk reaches 24 - vr sits at 29. Set on the variant so no Play flavor changes.
         if (flavorName == "vr") {
             variant.signingConfig.enableV1Signing.set(true)
+        }
+
+        // The legacy release is a second bundle of the standard listing and must carry the store id;
+        // its debug and staging builds must install beside standard's, so only they keep ".legacy".
+        // A flavor suffix cannot express that - it would reach the release variant too.
+        if (flavorName == "legacy" && buildType in setOf("debug", "staging")) {
+            variant.applicationId.set("com.sza.fastmediasorter.legacy.$buildType")
         }
 
         // S1783: the released-tickets listing is bound to the debug build type, not to a flag inside
@@ -2340,7 +2371,7 @@ androidComponents {
 
 // S0174: Chaquopy is applied conditionally - only when a noLegal build is in progress.
 // Reason: Chaquopy 17.x requires minSdk >= 24 for every variant it processes, and the
-// `legacy` flavor has minSdk=23 (intentional - covers API 23-25 devices). There is no
+// `foss` flavor has minSdk=23 (intentional - reach on older de-googled devices). There is no
 // Kotlin-DSL variantFilter in Chaquopy (that API is Groovy-only / Chaquopy ≤14), so we
 // must avoid applying the plugin at all unless noLegal is actually being built.
 //
@@ -2373,7 +2404,7 @@ val isNoLegalBuild = when {
 }
 if (isNoLegalBuild) {
     // Chaquopy 17.x validates all variants at configuration time. Constraints:
-    //   - legacy has minSdk=23 (< Chaquopy's minimum of 24)
+    //   - foss has minSdk=23 (< Chaquopy's minimum of 24)
     //   - Python 3.10+ ships wheels only for arm64-v8a and x86_64; standard/lite/photos/legacy
     //     include armeabi-v7a in their abiFilters
     // The only escape: disable every non-noLegal variant via AGP beforeVariants so that
@@ -2475,7 +2506,7 @@ kotlin {
 
 dependencies {
     lintChecks(project(":lint-rules"))
-    // Core Library Desugaring: java.time.* and other Java 8+ APIs on API 23-25 (legacy flavor)
+    // Core Library Desugaring: java.time.* and other Java 8+ APIs below API 26 (legacy and foss flavors)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     // AndroidX Core
@@ -2802,7 +2833,7 @@ dependencies {
     "standardImplementation"(libs.androidx.wear.remote.interactions)
     "noLegalImplementation"(libs.androidx.wear.remote.interactions)
     // S1951: legacy dropped - it mounts wearStub, so the SDK was weight with no reachable route,
-    // on the one flavor whose whole purpose is old and weak devices (minSdk 23).
+    // on the one flavor whose whole purpose is old and weak devices (minSdk 24).
 
     // Cloud Storage - Google Drive (REST API + Google Sign-In)
     // S0403: both are reachable only through src/cloudEnabled, and play-services-auth is proprietary
@@ -2870,8 +2901,8 @@ dependencies {
     "noLegalImplementation"(libs.msal)
     "liteImplementation"(libs.msal)
     "photosImplementation"(libs.msal)
-    // S5105: MSAL 7+ declares minSdk 24 and legacy ships minSdk 23, so legacy stays on MSAL 6 and
-    // only its vulnerable transitive edges are lifted, to patched releases binary-compatible with it.
+    // S5105: legacy stays on MSAL 6 (minSdk 23), the line it has always shipped, and only its
+    // vulnerable transitive edges are lifted, to patched releases binary-compatible with it.
     "legacyImplementation"(libs.msal.legacy)
     constraints {
         "legacyImplementation"("org.apache.httpcomponents.core5:httpcore5:5.5") {

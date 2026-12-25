@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.stopwatch.helpers
 
 import android.graphics.Typeface
 import android.view.View
+import android.view.ViewGroup
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ActivityStopwatchBinding
@@ -14,7 +15,8 @@ import com.sza.fastmediasorter.ui.common.widget.ButtonWidthReserver
  * Draws [StopwatchScreenState] onto the four region slots and keeps the focus order honest.
  *
  * The geometry is the layout's business - portrait and landscape place the same four ids differently -
- * so this class only decides which regions are shown, what they read, and where focus goes next. Focus
+ * except for the grid, which reads row by row in both orientations. Otherwise this class only decides
+ * which regions are shown, what they read, and where focus goes next. Focus
  * is reassigned on every count change because a chain fixed in XML would walk into a hidden region as
  * soon as the participant count drops (Rule 16).
  */
@@ -31,7 +33,10 @@ class StopwatchRegionBinder(
         binding.stopwatchRegion3,
     )
 
-    private val rows: List<View> = listOf(binding.stopwatchRow0, binding.stopwatchRow1)
+    private val rows: List<ViewGroup> = listOf(binding.stopwatchRow0, binding.stopwatchRow1)
+
+    // Captured before any move: the placement the inflated orientation declares in XML.
+    private val declaredRows: List<ViewGroup> = regions.map { it.root.parent as ViewGroup }
 
     /** Wires the listeners once; [bind] afterwards only carries values, never new listeners. */
     fun attachListeners() {
@@ -53,6 +58,7 @@ class StopwatchRegionBinder(
     }
 
     fun bind(state: StopwatchScreenState, nowMillis: Long) {
+        placeRegions(state.participantCount)
         regions.forEachIndexed { participantId, region ->
             val visible = participantId < state.participantCount
             region.root.isVisible = visible
@@ -68,6 +74,22 @@ class StopwatchRegionBinder(
             if (state.anyRunning) R.string.stopwatch_action_stop_all else R.string.stopwatch_action_start_all,
         )
         applyFocusChain(state.participantCount)
+    }
+
+    /**
+     * Portrait XML declares column order (0,2 over 1,3) so that two participants split top and bottom.
+     * From three participants on that would read differently from landscape, so the grid is re-seated
+     * row by row; one or two keep the declared placement.
+     */
+    private fun placeRegions(participantCount: Int) {
+        val targets = if (participantCount > ROW_CAPACITY) {
+            regions.indices.map { rows[it / ROW_CAPACITY] }
+        } else {
+            declaredRows
+        }
+        if (regions.indices.all { regions[it].root.parent === targets[it] }) return
+        rows.forEach { it.removeAllViews() }
+        regions.forEachIndexed { index, region -> targets[index].addView(region.root) }
     }
 
     private fun bindRegion(
@@ -216,6 +238,8 @@ class StopwatchRegionBinder(
     companion object {
         /** No region owns the key: the caller must let it through instead of guessing a participant. */
         const val NO_REGION = -1
+
+        private const val ROW_CAPACITY = 2
 
         private const val SPLIT_SEPARATOR = "  +"
     }

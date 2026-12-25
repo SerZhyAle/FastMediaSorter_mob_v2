@@ -93,6 +93,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 trap {
     Write-Host "fanout-audit-slices: unexpected error - $($_.Exception.Message)" -ForegroundColor Red
@@ -133,7 +134,7 @@ $nl = if ($templateText -match "`r`n") { "`r`n" } else { "`n" }
 
 # The campaign's live defect-class registry sits in the umbrella ticket's research folder; every
 # slice points at it instead of carrying a frozen copy of the gate list (S3782).
-$parentDir = @(Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Directory -Filter "${Parent}_*" -ErrorAction SilentlyContinue) | Select-Object -First 1
+$parentDir = @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Directory -Filter "${Parent}_*" -ErrorAction SilentlyContinue) | Select-Object -First 1
 $classRegistry = if ($parentDir) { "PLAN/$($parentDir.Name)/research/05__defect-classes.md" } else { "PLAN/${Parent}_defect-classes.md" }
 
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }

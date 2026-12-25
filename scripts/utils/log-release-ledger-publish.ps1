@@ -27,6 +27,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 function Stop-RlLog([string]$Message) {
     Write-Warning "release ledger: $Message The publication stands; the ledger event is not written."
@@ -55,7 +56,7 @@ $rlHome = if ($env:USERPROFILE) { $env:USERPROFILE } elseif ($env:HOME) { $env:H
 $rlCache = if ($rlHome) { Join-Path $rlHome '.claude/plugins/cache/sza-unified-rules/sza' } else { $null }
 if ($rlCache -and (Test-Path -LiteralPath $rlCache -PathType Container)) {
     # Ordered as VERSIONS, not as strings - a string sort puts 2026.1001.1 below 2026.903.1.
-    $rlVersions = @(Get-ChildItem -LiteralPath $rlCache -Directory -ErrorAction SilentlyContinue |
+    $rlVersions = @(Get-FmsFileDoChildItem -LiteralPath $rlCache -Directory -ErrorAction SilentlyContinue |
         ForEach-Object {
             $rlParsed = $null
             [void][version]::TryParse($_.Name, [ref]$rlParsed)

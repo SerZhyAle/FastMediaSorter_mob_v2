@@ -14,6 +14,7 @@ import com.sza.fastmediasorter.domain.model.DuplicateScanProgress
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ScanPhase
+import com.sza.fastmediasorter.domain.mutation.MutationRecorder
 import com.sza.fastmediasorter.domain.repository.DuplicateHashRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.DeleteFilesUseCase
@@ -42,7 +43,8 @@ data class DuplicatesState(
     val result: DuplicateDetectionResult? = null,
     val selectedFilePaths: Set<String> = emptySet(),
     /** ID ресурса, переданного при запуске - выводится первым в списке и предвыбирается. */
-    val pinnedResourceId: Long? = null
+    val pinnedResourceId: Long? = null,
+    val useTrash: Boolean = false,
 )
 
 sealed class ScanState {
@@ -67,6 +69,7 @@ class DuplicatesViewModel @Inject constructor(
     private val detectDuplicatesUseCase: DetectDuplicatesUseCase,
     private val deleteFilesUseCase: DeleteFilesUseCase,
     private val hashRepository: DuplicateHashRepository,
+    private val mutationRecorder: MutationRecorder,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
@@ -89,6 +92,15 @@ class DuplicatesViewModel @Inject constructor(
 
     init {
         loadResources()
+        observeTrashSetting()
+    }
+
+    private fun observeTrashSetting() {
+        viewModelScope.launch {
+            deleteFilesUseCase.observeUseTrash().collect { useTrash ->
+                _state.update { it.copy(useTrash = useTrash) }
+            }
+        }
     }
 
     /**
@@ -292,6 +304,7 @@ class DuplicatesViewModel @Inject constructor(
                 val confirmed = confirmedDeletedPaths(outcome, filesToDelete)
                 val confirmedFiles = filesToDelete.filter { it.path in confirmed }
                 confirmedFiles.forEach { hashRepository.deleteHashEntry(it) }
+                recordDeletedFiles(confirmedFiles)
 
                 _state.update { current ->
                     val updatedResult = current.result?.let { oldResult ->
@@ -390,6 +403,7 @@ class DuplicatesViewModel @Inject constructor(
                     return@launch
                 }
                 hashRepository.deleteHashEntry(file)
+                recordDeletedFiles(listOf(file))
                 // Remove file from result in memory
                 _state.update { current ->
                     val updatedResult = current.result?.let { result ->
@@ -412,5 +426,24 @@ class DuplicatesViewModel @Inject constructor(
                 _events.send(DuplicatesEvent.ShowError(context.getString(R.string.delete_failed)))
             }
         }
+    }
+
+    private fun recordDeletedFiles(files: Collection<MediaFile>) {
+        files.forEach { file ->
+            val resource = resolveResourceForFile(file) ?: return@forEach
+            mutationRecorder.recordDelete(resource.id, file.path, resource.type)
+        }
+    }
+
+    private fun resolveResourceForFile(file: MediaFile): MediaResource? {
+        val current = _state.value
+        val resourcesById = current.availableResources.associateBy { it.id }
+        val selected = current.availableResources.filter { it.id in current.selectedResourceIds }
+        return file.resourceId?.let { resourcesById[it] }
+            ?: selected.singleOrNull()
+            ?: selected
+                .filter { it.path.isNotEmpty() && file.path.startsWith(it.path) }
+                .maxByOrNull { it.path.length }
+            ?: current.pinnedResourceId?.let { resourcesById[it] }
     }
 }

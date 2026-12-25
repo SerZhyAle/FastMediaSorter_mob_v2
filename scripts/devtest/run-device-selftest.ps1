@@ -40,6 +40,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -70,7 +72,7 @@ function Invoke-Pass([string]$Name, [string[]]$ExtraArgs) {
     # is not fatal: only XML written after this pass started is copied below.
     $passStart = Get-Date
     if (Test-Path -LiteralPath $xmlSource) {
-        try { Remove-Item -LiteralPath $xmlSource -Recurse -Force -ErrorAction Stop }
+        try { Remove-FmsFileDoItem -Path $xmlSource -Permanent }
         catch { Write-Warning "selftest: could not clear $xmlSource ($($_.Exception.Message)); older XML is filtered by time" }
     }
     # The connected XML writes a skip as a bare <skipped/>; the reason survives only in the runner's own
@@ -87,9 +89,9 @@ function Invoke-Pass([string]$Name, [string[]]$ExtraArgs) {
     $code = $LASTEXITCODE
     if ($logcat -and -not $logcat.HasExited) { Stop-Process -Id $logcat.Id -Force }
     if (Test-Path -LiteralPath $xmlSource) {
-        Get-ChildItem -LiteralPath $xmlSource -Recurse -File -Filter '*.xml' |
+        Get-FmsFileDoChildItem -LiteralPath $xmlSource -Recurse -File -Filter '*.xml' |
             Where-Object { $_.LastWriteTime -ge $passStart } |
-            ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $passDir }
+            ForEach-Object { Copy-FmsFileDoItem -Source $_.FullName -Destination $passDir -Replace -Permanent }
     }
     Write-Host "selftest: $Name pass - gradle exit $code"
     return $passDir

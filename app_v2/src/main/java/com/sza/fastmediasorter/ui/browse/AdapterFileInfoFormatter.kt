@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.core.util.formatMediaDuration
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.Quantity
+import com.sza.fastmediasorter.util.VirtualPathUtils
 import dagger.hilt.android.EntryPointAccessors
 import timber.log.Timber
 
@@ -64,17 +65,18 @@ object AdapterFileInfoFormatter {
     }
 
     /**
-     * A file name with line-break opportunities after `_`, `-` and every `.` but the last, so a name with no
+     * A file name with line-break opportunities after `_`, `-` and every `.`, so a name with no
      * space breaks at a separator instead of one character before the extension ("..133936.jp" / "g").
-     * The last dot is skipped to keep the extension attached to the final chunk. A right-to-left name is
-     * additionally isolated so that chunk stays at the end (S5410).
+     * The dot break lands before the extension, so the extension moves to the next line as a whole
+     * chunk - for a single-dot name like "DRACULA2.JPG" that dot is the only separator, and skipping
+     * it left TextView no break point at all, tearing the extension itself ("DRACULA2.JP" / "G").
+     * A right-to-left name is additionally isolated so the extension stays at the end (S5410).
      */
     fun buildWrappableFileName(name: String): String {
-        val lastDot = name.lastIndexOf('.')
         val out = StringBuilder(name.length)
         name.forEachIndexed { index, ch ->
             out.append(ch)
-            val isSeparator = ch == '_' || ch == '-' || (ch == '.' && index != lastDot)
+            val isSeparator = ch == '_' || ch == '-' || ch == '.'
             val hasNext = index < name.lastIndex
             if (isSeparator && hasNext && !name[index + 1].isWhitespace()) out.append(ZERO_WIDTH_SPACE)
         }
@@ -144,14 +146,14 @@ object AdapterFileInfoFormatter {
             }
 
             MediaType.VIDEO -> {
-                val resolution = if (file.width != null && file.height != null) "${file.width}x${file.height}" else null
+                val resolution = formatResolution(file.width, file.height)
                 val duration = formatDuration(file.duration)
                 val parts = listOfNotNull(resolution, duration, sizeSegment, dateSegment)
                 if (parts.isNotEmpty()) BidiText.joinSegments(parts) else legacyInfo
             }
 
             MediaType.IMAGE, MediaType.GIF -> {
-                val resolution = if (file.width != null && file.height != null) "${file.width}x${file.height}" else null
+                val resolution = formatResolution(file.width, file.height)
                 val imageDateMillis = file.exifDateTime ?: file.createdDate.takeIf { it > 0L }
                 val dateTaken = imageDateMillis?.let { formatTimestamp(context, it) }
                 val parts = listOfNotNull(resolution, sizeSegment, dateTaken)
@@ -161,6 +163,42 @@ object AdapterFileInfoFormatter {
             else -> legacyInfo
         }
     }
+
+    /** Formats positive media dimensions as `WxH`, or null when dimensions are absent/unknown. */
+    internal fun formatResolution(width: Int?, height: Int?): String? =
+        if ((width ?: 0) > 0 && (height ?: 0) > 0) "${width}x$height" else null
+
+    /**
+     * Returns the immediate parent folder name for a file shown inside a flat subfolder listing,
+     * or null when the file sits directly in [basePath] or is itself a folder.
+     */
+    fun extractSubfolderHint(file: MediaFile, basePath: String?): String? {
+        if (file.isDirectory || basePath.isNullOrBlank()) return null
+        val rawPath = (file.cloudDisplayPath?.takeIf { it.isNotBlank() } ?: file.path)
+            .replace('\\', '/')
+            .trimEnd('/')
+        val normalizedBase = basePath.replace('\\', '/').trimEnd('/')
+        val lastSlash = rawPath.lastIndexOf('/')
+        val parentPath = if (lastSlash > 0) rawPath.substring(0, lastSlash) else ""
+        val isUnderBase = parentPath.startsWith("$normalizedBase/", ignoreCase = true)
+        val allowExternal = !file.cloudDisplayPath.isNullOrBlank() || VirtualPathUtils.isVirtualPath(normalizedBase)
+        val isValidParent = parentPath.isNotEmpty() &&
+            !parentPath.equals(normalizedBase, ignoreCase = true) &&
+            (isUnderBase || allowExternal)
+        return if (isValidParent) {
+            parentPath.substringAfterLast('/').takeIf { it.isNotBlank() && !it.endsWith(':') }
+        } else {
+            null
+        }
+    }
+
+    /** Prepends a short subfolder hint to [infoLine] when present. */
+    fun prependSubfolderHint(subfolderHint: String?, infoLine: String): String =
+        if (subfolderHint.isNullOrBlank()) {
+            infoLine
+        } else {
+            BidiText.joinSegments(listOf(subfolderHint, infoLine))
+        }
 
     private fun buildLegacyFileInfo(context: Context, file: MediaFile): String {
         // Hide invalid FTP metadata (size=0 or date=1970-01-01)

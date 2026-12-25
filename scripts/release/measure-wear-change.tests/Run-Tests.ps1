@@ -19,6 +19,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $subject = Join-Path $repoRoot 'scripts/release/measure-wear-change.ps1'
 if (-not (Test-Path -LiteralPath $subject)) {
@@ -103,7 +105,7 @@ try {
     Set-File 'wear/src/main/B.kt' "new`nfile"
     $r = Measure-Case $release
     Assert-That 'an untracked shipping file is CHANGED, exit 0' ($r.Code -eq 0 -and @($r.Result.shipping).Path -contains 'wear/src/main/B.kt') $r.Text
-    Remove-Item -LiteralPath (Join-Path $work 'wear/src/main/B.kt')
+    Remove-FmsFileDoItem -Path (Join-Path $work 'wear/src/main/B.kt') -Permanent
 
     Set-File 'wear/build.gradle.kts' 'android {}'
     Add-Commit '2026-11-14T10:00:00' 'c4'
@@ -118,7 +120,7 @@ try {
 }
 finally {
     Remove-Item Env:GIT_AUTHOR_DATE, Env:GIT_COMMITTER_DATE -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $work -Permanent -IgnoreErrors
 }
 
 Write-Host ("measure-wear-change.tests: {0} (run={1} skipped=0)" -f $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }), ($script:pass + $script:fail))

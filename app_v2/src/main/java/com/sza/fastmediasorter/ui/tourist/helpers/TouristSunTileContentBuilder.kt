@@ -21,23 +21,23 @@ class TouristSunTileContentBuilder(
     fun sunTime(state: TouristDashboardState): TouristTileContent {
         val daylight = state.daylight
         return when {
-            daylight == null -> noFixContent()
+            daylight == null -> noFixContent(state)
             daylight.polarState == PolarSolarState.POLAR_DAY -> polarDayContent()
             daylight.polarState == PolarSolarState.POLAR_NIGHT -> polarNightContent(daylight)
             else -> normalContent(daylight)
         }
     }
 
-    private fun noFixContent(): TouristTileContent {
-        val noFix = string(R.string.tourist_status_no_fix)
+    private fun noFixContent(state: TouristDashboardState): TouristTileContent {
+        val status = string(locationStatusRes(state))
         return tileContent(
             context = context,
             iconRes = R.drawable.ic_sunrise,
             labelRes = R.string.tourist_tile_sun_time,
             reading = TileValue(NO_VALUE, ""),
-            detail = noFix,
+            detail = status,
             backgroundRes = R.color.tourist_tile_bg_sun_time,
-        ).copy(tileSubtitle = noFix)
+        ).copy(tileSubtitle = status)
     }
 
     private fun polarDayContent(): TouristTileContent = tileContent(

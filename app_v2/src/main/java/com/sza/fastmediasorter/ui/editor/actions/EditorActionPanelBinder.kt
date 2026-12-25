@@ -31,6 +31,7 @@ class EditorActionPanelBinder(
     private val buttons: EditorActionButtons,
     private val hostView: View,
     private val calculatorEnabled: StateFlow<Boolean>,
+    private val isNote: () -> Boolean = { false },
     private val isDirty: StateFlow<Boolean>,
     private val coroutineScope: CoroutineScope,
     private val cleanColor: Int,
@@ -76,7 +77,7 @@ class EditorActionPanelBinder(
                 target.onSendTo()
                 true
             }
-        if (calculatorEnabled.value) {
+        if (calculatorEnabled.value && !isNote()) {
             menu.add(Menu.NONE, MENU_CALCULATOR, ORDER_FIRST, context.getString(R.string.calculator_title))
                 .setIcon(R.drawable.ic_calculator)
                 .setOnMenuItemClickListener {

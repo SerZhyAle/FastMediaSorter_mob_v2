@@ -21,7 +21,6 @@
     <string name="settings_stereo_vr_default_projection_label">默认投影</string>
     <string name="settings_stereo_vr_auto_immersive_title">自动进入沉浸式体验</string>
     <string name="settings_stereo_vr_auto_immersive_summary">无需额外点击即可在头显视图中打开 3D/VR 媒体</string>
-    <string name="settings_stereo_vr_render_mode_label">渲染模式</string>
     <string name="settings_stereo_vr_show_fps_title">显示帧率叠加层</string>
     <string name="settings_stereo_vr_show_fps_summary">在沉浸式视图中显示帧率计数器</string>
     <string-array name="settings_stereo_vr_layout_entries">
@@ -32,11 +31,6 @@
     <string-array name="settings_stereo_vr_projection_entries">
         <item>平坦的</item>
         <item>圆柱</item>
-    </string-array>
-    <string-array name="settings_stereo_vr_render_mode_entries">
-        <item>电影</item>
-        <item>全并排</item>
-        <item>全场大小盘</item>
     </string-array>
     <string name="vr_hud_audio_label">声音的</string>
     <string name="vr_hud_subs_label">替补</string>

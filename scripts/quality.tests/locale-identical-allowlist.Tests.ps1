@@ -22,6 +22,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/quality/lib/locale-fingerprints.ps1')
 
@@ -41,7 +43,7 @@ function Assert-Equal {
 }
 
 $scratchDir = Join-Path $repoRoot 'temp/scratch/s3309-allowlist'
-if (Test-Path -LiteralPath $scratchDir) { Remove-Item -LiteralPath $scratchDir -Recurse -Force }
+if (Test-Path -LiteralPath $scratchDir) { Remove-FmsFileDoItem -Path $scratchDir -Permanent }
 New-Item -ItemType Directory -Path $scratchDir -Force | Out-Null
 
 function Write-Fixture {
@@ -138,7 +140,7 @@ Assert-Equal "First scope survives the merge" $true (Test-LocaleIdenticalAllowli
 Assert-Equal "Second scope survives the merge" $true (Test-LocaleIdenticalAllowlisted -Key 'shared_key' -Locale 'it' -Allowlist $dupe)
 Assert-Equal "Unnamed locale is still refused" $false (Test-LocaleIdenticalAllowlisted -Key 'shared_key' -Locale 'ar' -Allowlist $dupe)
 
-Remove-Item -LiteralPath $scratchDir -Recurse -Force
+Remove-FmsFileDoItem -Path $scratchDir -Permanent
 
 Write-Host "`n=== Summary ===" -ForegroundColor Cyan
 Write-Host "locale-identical-allowlist.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

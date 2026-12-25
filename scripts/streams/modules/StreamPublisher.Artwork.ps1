@@ -313,7 +313,7 @@ function Invoke-ArtworkCacheFetch {
                         try {
                             [System.IO.File]::WriteAllBytes($cacheFile, $bytes)
                             # A previous barren verdict is void once the host finally yields an image.
-                            if (Test-Path $missFile) { Remove-FileDoItem -Path $missFile -Permanent -IgnoreErrors }
+                            if (Test-Path $missFile) { Remove-FmsFileDoItem -Path $missFile -Permanent -IgnoreErrors }
                         }
                         catch { }
                     }
@@ -374,11 +374,11 @@ function Assert-AtlasBudget {
     if ($bytes -le $MaxAtlasBytes) { return }
 
     if ($RestoreFrom -and (Test-Path $RestoreFrom)) {
-        Copy-FileDoItem -Source $RestoreFrom -Destination $Path -Replace -Permanent
+        Copy-FmsFileDoItem -Source $RestoreFrom -Destination $Path -Replace -Permanent
         Write-Warning ("Restored the previous atlas from {0}; the over-cap sheet was discarded." -f $RestoreFrom)
     }
     elseif (Test-Path $Path) {
-        Remove-FileDoItem -Path $Path -Permanent
+        Remove-FmsFileDoItem -Path $Path -Permanent
     }
 
     throw ("Favicon atlas is {0:N0} B, over the {1:N0} B ceiling shared with the app (ImportStreamCatalogUseCase.MAX_ATLAS_BYTES) and with StreamsPlayer (StreamBankReader.MaximumAtlasBytes). About {2:N0} tile(s) fit at this density and {3:N0} were packed. Every consumer discards an over-cap atlas, and none of them says so to the user: the app wipes every favicon, while StreamsPlayer keeps the previously installed sheet and applies the new indices to it, so its channels show other stations' logos and look healthy." -f `
@@ -558,7 +558,7 @@ function Invoke-ChannelPreviewCapture {
     $cached = 0
     foreach ($row in $Rows) {
         $file = Get-PreviewFrameFile -Url ([string]$row.url) -Dir $frameDir
-        if ($RefreshPreviewFrames -and (Test-Path $file)) { Remove-FileDoItem -Path $file -Permanent }
+        if ($RefreshPreviewFrames -and (Test-Path $file)) { Remove-FmsFileDoItem -Path $file -Permanent }
         if (Test-Path $file) { $cached++ }
         $targets.Add([pscustomobject]@{ Url = [string]$row.url; File = $file; Pending = -not (Test-Path $file) })
     }
@@ -609,12 +609,12 @@ function Invoke-ChannelPreviewCapture {
             }
             catch { }
             if ((Test-Path $item.File) -and (Get-Item $item.File).Length -eq 0) {
-                Remove-FileDoItem -Path $item.File -Permanent -IgnoreErrors
+                Remove-FmsFileDoItem -Path $item.File -Permanent -IgnoreErrors
             }
             # Keep ffmpeg's stderr only for a channel that produced no frame - that is the only case
             # worth diagnosing later; a successful capture leaves no litter behind.
             if ((Test-Path $errFile) -and (Test-Path $item.File)) {
-                Remove-FileDoItem -Path $errFile -Permanent -IgnoreErrors
+                Remove-FmsFileDoItem -Path $errFile -Permanent -IgnoreErrors
             }
         }
         $done += $batch.Count
@@ -718,7 +718,7 @@ function Build-ChannelPreviewAtlas {
     # Both halves of this condition are load-bearing: an over-size encode exits non-zero AND still leaves a
     # 0-byte file behind, so a Test-Path on its own reads the failure as a success (measured, S1831).
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $SheetPath)) {
-        if (Test-Path $SheetPath) { Remove-FileDoItem -Path $SheetPath -Permanent -IgnoreErrors }
+        if (Test-Path $SheetPath) { Remove-FmsFileDoItem -Path $SheetPath -Permanent -IgnoreErrors }
         throw "ffmpeg WebP encode failed (exit $LASTEXITCODE)"
     }
 
@@ -726,7 +726,7 @@ function Build-ChannelPreviewAtlas {
     # produced an unshippable sheet fails where the sheet was made, not an hour later next to a `gh` upload.
     $encodedBytes = (Get-Item $SheetPath).Length
     if ($encodedBytes -gt $MaxPreviewAtlasBytes) {
-        Remove-FileDoItem -Path $SheetPath -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $SheetPath -Permanent -IgnoreErrors
         $overMsg = 'Channel previews: encoded sheet is {0:N0} B ({1:N1} MiB) over the {2:N0} B ({3:N1} MiB) ' +
         'limit StreamsPlayer declared for the preview sheet. {4} tile(s) at {5}x{6}. Refusing - a sheet ' +
         'past that size is discarded by the consumer, which then applies this build''s indices to the ' +
@@ -744,7 +744,7 @@ function Build-ChannelPreviewAtlas {
     Write-Host ''
     Write-Host ("Channel-preview atlas: {0} tile(s), sheet {1}x{2}" -f $map.Count, $sheetW, $sheetH) -ForegroundColor Green
     foreach ($f in @($SheetPath, $CoordsFile)) {
-        $h = Get-FileDoSha256 -Path $f
+        $h = Get-FmsFileDoSha256 -Path $f
         Write-Host ("  {0}" -f (Resolve-Path $f).Path) -ForegroundColor Green
         Write-Host ("    sha256 = {0}" -f $h) -ForegroundColor DarkGray
         Write-Host ("    bytes  = {0:N0}" -f (Get-Item $f).Length) -ForegroundColor DarkGray
@@ -765,12 +765,12 @@ function Invoke-PublishChannelPreviewAtlas {
     # The remote asset name carries the element revision (-v1), matching DeliverableDescriptorCatalog's
     # withRev(); the on-device file name stays unversioned.
     $stageDir = 'temp/channel-preview-publish'
-    if (Test-Path $stageDir) { Remove-FileDoItem -Path $stageDir -Permanent }
+    if (Test-Path $stageDir) { Remove-FmsFileDoItem -Path $stageDir -Permanent }
     New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
     $sheetAsset = Join-Path $stageDir ("channel-preview-atlas-{0}.webp" -f $SheetRev)
     $coordsAsset = Join-Path $stageDir ("channel-preview-coords-{0}.json" -f $CoordsRev)
-    Copy-FileDoItem -Source $SheetPath -Destination $sheetAsset -Replace -Permanent
-    Copy-FileDoItem -Source $CoordsFile -Destination $coordsAsset -Replace -Permanent
+    Copy-FmsFileDoItem -Source $SheetPath -Destination $sheetAsset -Replace -Permanent
+    Copy-FmsFileDoItem -Source $CoordsFile -Destination $coordsAsset -Replace -Permanent
 
     Write-Host ("Publishing channel-preview atlas to release {0} (--clobber) .." -f $Tag) -ForegroundColor Cyan
     & $ghExe release upload $Tag $sheetAsset $coordsAsset --clobber
@@ -1033,7 +1033,7 @@ function Build-StreamLogoAtlas {
     Write-Host ($doneMsg -f $packable.Count, $map.Count, $sheetW, $sheetH,
         ($capacityTiles - $packable.Count), $script:LogoMaxSheetPx, $skipped) -ForegroundColor Green
     foreach ($f in @($SheetPath, $CoordsFile)) {
-        $h = Get-FileDoSha256 -Path $f
+        $h = Get-FmsFileDoSha256 -Path $f
         Write-Host ("  {0}" -f (Resolve-Path $f).Path) -ForegroundColor Green
         Write-Host ("    sha256 = {0}" -f $h) -ForegroundColor DarkGray
         Write-Host ("    bytes  = {0:N0}" -f (Get-Item $f).Length) -ForegroundColor DarkGray
@@ -1052,14 +1052,14 @@ function Invoke-PublishStreamLogoAtlas {
     }
     $ghExe = Get-GhExe
     $stageDir = 'temp/stream-logo-publish'
-    if (Test-Path $stageDir) { Remove-FileDoItem -Path $stageDir -Permanent }
+    if (Test-Path $stageDir) { Remove-FmsFileDoItem -Path $stageDir -Permanent }
     New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
     # The remote asset name carries the element revision (-v1), matching DeliverableDescriptorCatalog's
     # withRev(); the on-device file name stays unversioned.
     $sheetAsset = Join-Path $stageDir ("stream-logo-atlas-{0}.webp" -f $SheetRev)
     $coordsAsset = Join-Path $stageDir ("stream-logo-coords-{0}.json" -f $CoordsRev)
-    Copy-FileDoItem -Source $SheetPath -Destination $sheetAsset -Replace -Permanent
-    Copy-FileDoItem -Source $CoordsFile -Destination $coordsAsset -Replace -Permanent
+    Copy-FmsFileDoItem -Source $SheetPath -Destination $sheetAsset -Replace -Permanent
+    Copy-FmsFileDoItem -Source $CoordsFile -Destination $coordsAsset -Replace -Permanent
 
     Write-Host ("Publishing stream logo atlas to release {0} (--clobber) .." -f $Tag) -ForegroundColor Cyan
     & $ghExe release upload $Tag $sheetAsset $coordsAsset --clobber
@@ -1138,7 +1138,7 @@ function Build-TilePackFromSheet {
     foreach ($prop in $coords.PSObject.Properties) { $null = $wanted.Add([int]$prop.Value) }
 
     $stage = Join-Path 'temp' ('tile-pack-' + [System.IO.Path]::GetFileNameWithoutExtension($OutZip))
-    if (Test-Path $stage) { Remove-FileDoItem -Path $stage -Permanent }
+    if (Test-Path $stage) { Remove-FmsFileDoItem -Path $stage -Permanent }
     $cutDir = Join-Path $stage 'cut'
     $packDir = Join-Path $stage 'pack'
     New-Item -ItemType Directory -Path $cutDir -Force | Out-Null
@@ -1159,19 +1159,19 @@ function Build-TilePackFromSheet {
             Write-Warning ("Tile pack: slot {0} has no cut tile - skipped." -f $index)
             continue
         }
-        Move-FileDoItem -Source $cut -Destination (Join-Path $packDir ([string]$index)) -Replace -Permanent
+        Move-FmsFileDoItem -Source $cut -Destination (Join-Path $packDir ([string]$index)) -Replace -Permanent
         $kept++
     }
     if ($kept -eq 0) { throw 'Tile pack: no tiles survived the cut - refusing to write an empty pack.' }
 
     Backup-IfExists -Path $OutZip | Out-Null
-    if (Test-Path $OutZip) { Remove-FileDoItem -Path $OutZip -Permanent }
-    New-FileDoZip -Source $packDir -Destination $OutZip -Level 0
-    Remove-FileDoItem -Path $cutDir -Permanent
+    if (Test-Path $OutZip) { Remove-FmsFileDoItem -Path $OutZip -Permanent }
+    New-FmsFileDoZip -Source $packDir -Destination $OutZip -Level 0
+    Remove-FmsFileDoItem -Path $cutDir -Permanent
 
     $packBytes = (Get-Item $OutZip).Length
     $sheetBytes = (Get-Item $sheetFull).Length
-    $hash = Get-FileDoSha256 -Path $OutZip
+    $hash = Get-FmsFileDoSha256 -Path $OutZip
     Write-Host ''
     Write-Host ("Tile pack: {0} entr(ies) -> {1}" -f $kept, (Resolve-Path $OutZip).Path) -ForegroundColor Green
     Write-Host ("    sha256 = {0}" -f $hash) -ForegroundColor DarkGray
@@ -1203,11 +1203,11 @@ function Assert-PreviewTilePackBudget {
     if ($bytes -le $MaxBytes) { return }
 
     if ($RestoreFrom -and (Test-Path -LiteralPath $RestoreFrom)) {
-        Copy-FileDoItem -Source $RestoreFrom -Destination $Path -Replace -Permanent
+        Copy-FmsFileDoItem -Source $RestoreFrom -Destination $Path -Replace -Permanent
         Write-Warning ("Restored the previous preview tile pack from {0}; the over-cap pack was discarded." -f $RestoreFrom)
     }
     elseif (Test-Path -LiteralPath $Path) {
-        Remove-FileDoItem -Path $Path -Permanent
+        Remove-FmsFileDoItem -Path $Path -Permanent
     }
 
     throw ("Preview tile pack is {0:N0} B, over the {1:N0} B ceiling declared by ChannelPreviewArtworkService.MaximumTilePackBytes (48 MiB). About {2:N0} tile(s) fit at this density and {3:N0} were packed. Refusing to publish rather than truncating." -f `
@@ -1259,7 +1259,7 @@ function Build-ChannelPreviewTilePackFromFrames {
             $w = $_
             & $using:ffmpeg -hide_banner -loglevel error -y -i $w.SrcFile -c:v libwebp -preset picture -quality $using:Quality -compression_level 6 $w.DstWebp
             if ($LASTEXITCODE -ne 0 -and (Test-Path -LiteralPath $w.DstWebp)) {
-                Remove-FileDoItem -Path $w.DstWebp -Permanent -IgnoreErrors
+                Remove-FmsFileDoItem -Path $w.DstWebp -Permanent -IgnoreErrors
             }
         }
 
@@ -1281,7 +1281,7 @@ function Build-ChannelPreviewTilePackFromFrames {
         Add-Type -AssemblyName System.IO.Compression
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $tmpZip = $OutZip + '.tmp'
-        if (Test-Path -LiteralPath $tmpZip) { Remove-FileDoItem -Path $tmpZip -Permanent }
+        if (Test-Path -LiteralPath $tmpZip) { Remove-FmsFileDoItem -Path $tmpZip -Permanent }
         $fs = [System.IO.File]::Open($tmpZip, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
         try {
             $zip = [System.IO.Compression.ZipArchive]::new($fs, [System.IO.Compression.ZipArchiveMode]::Create, $false)
@@ -1299,7 +1299,7 @@ function Build-ChannelPreviewTilePackFromFrames {
             finally { $zip.Dispose() }
         }
         finally { $fs.Dispose() }
-        Move-FileDoItem -Source $tmpZip -Destination $OutZip -Replace -Permanent
+        Move-FmsFileDoItem -Source $tmpZip -Destination $OutZip -Replace -Permanent
 
         Assert-PreviewTilePackBudget -Path $OutZip -Tiles $nextIdx -RestoreFrom $zipBackup
 
@@ -1311,7 +1311,7 @@ function Build-ChannelPreviewTilePackFromFrames {
         ($map | ConvertTo-Json -Compress -Depth 2) | Set-Content -Path $CoordsFile -Encoding utf8NoBOM
 
         $packBytes = (Get-Item -LiteralPath $OutZip).Length
-        $hash = Get-FileDoSha256 -Path $OutZip
+        $hash = Get-FmsFileDoSha256 -Path $OutZip
         Write-Host ''
         Write-Host ("Preview tile pack (direct): {0} entr(ies) -> {1}" -f $nextIdx, (Resolve-Path $OutZip).Path) -ForegroundColor Green
         Write-Host ("    sha256 = {0}" -f $hash) -ForegroundColor DarkGray
@@ -1319,7 +1319,7 @@ function Build-ChannelPreviewTilePackFromFrames {
         return $nextIdx
     }
     finally {
-        if (Test-Path -LiteralPath $stageDir) { Remove-FileDoItem -Path $stageDir -Permanent -IgnoreErrors }
+        if (Test-Path -LiteralPath $stageDir) { Remove-FmsFileDoItem -Path $stageDir -Permanent -IgnoreErrors }
     }
 }
 
@@ -1369,7 +1369,7 @@ function Write-ArtworkManifest {
             $files.Add([ordered]@{
                     name   = (Split-Path -Leaf $file)
                     size   = (Get-Item $file).Length
-                    sha256 = Get-FileDoSha256 -Path $file
+                    sha256 = Get-FmsFileDoSha256 -Path $file
                 })
         }
         if ($files.Count -eq 0) { continue }
@@ -1393,7 +1393,7 @@ function Invoke-PublishTilePacks {
     }
     $ghExe = Get-GhExe
     $stageDir = 'temp/tile-pack-publish'
-    if (Test-Path $stageDir) { Remove-FileDoItem -Path $stageDir -Permanent }
+    if (Test-Path $stageDir) { Remove-FmsFileDoItem -Path $stageDir -Permanent }
     New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
     # The remote asset name carries the element revision, matching DeliverableDescriptorCatalog's
     # withRev(); the on-device file name stays unversioned.
@@ -1406,16 +1406,16 @@ function Invoke-PublishTilePacks {
     if ($ArtworkPayload -in 'both', 'preview') {
         $previewAsset = Join-Path $stageDir 'channel-preview-tiles.zip'
         $previewCoords = Join-Path $stageDir 'channel-preview-coords.json'
-        Copy-FileDoItem -Source $PreviewPack -Destination $previewAsset -Replace -Permanent
-        Copy-FileDoItem -Source $PreviewCoordsPath -Destination $previewCoords -Replace -Permanent
+        Copy-FmsFileDoItem -Source $PreviewPack -Destination $previewAsset -Replace -Permanent
+        Copy-FmsFileDoItem -Source $PreviewCoordsPath -Destination $previewCoords -Replace -Permanent
         $uploads.Add($previewAsset); $uploads.Add($previewCoords)
         $manifestSets['channelPreview'] = @($previewAsset, $previewCoords)
     }
     if ($ArtworkPayload -in 'both', 'logo') {
         $logoAsset = Join-Path $stageDir 'stream-logo-tiles.zip'
         $logoCoords = Join-Path $stageDir 'stream-logo-coords.json'
-        Copy-FileDoItem -Source $LogoPack -Destination $logoAsset -Replace -Permanent
-        Copy-FileDoItem -Source $LogoCoordsPath -Destination $logoCoords -Replace -Permanent
+        Copy-FmsFileDoItem -Source $LogoPack -Destination $logoAsset -Replace -Permanent
+        Copy-FmsFileDoItem -Source $LogoCoordsPath -Destination $logoCoords -Replace -Permanent
         $uploads.Add($logoAsset); $uploads.Add($logoCoords)
         $manifestSets['streamLogo'] = @($logoAsset, $logoCoords)
     }
@@ -1437,7 +1437,7 @@ function Invoke-PublishTilePacks {
     & $ghExe release upload $Tag @($uploads) --clobber
     if ($LASTEXITCODE -ne 0) { throw "gh release upload failed (exit $LASTEXITCODE)" }
     foreach ($f in $uploads) {
-        $h = Get-FileDoSha256 -Path $f
+        $h = Get-FmsFileDoSha256 -Path $f
         Write-Host ("Published {0} ({1:N0} bytes)" -f (Split-Path -Leaf $f), (Get-Item $f).Length) -ForegroundColor Green
         Write-Host ("    sha256 = {0}" -f $h) -ForegroundColor DarkGray
     }

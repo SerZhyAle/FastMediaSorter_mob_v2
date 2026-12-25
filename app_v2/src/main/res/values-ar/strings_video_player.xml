@@ -75,7 +75,7 @@
     <string name="playback_control_no_balance">صوت أحادي - لا توجد قنوات للتوازن</string>
     <string name="playback_control_balance_value">التوازن: %1$s</string>
     <string name="playback_control_balance_description">التوازن %1$d بالمائة يسار، %2$d بالمائة يمين</string>
-    <string name="player_file_grid">عرض شبكة المصغّرات</string>
+    <string name="player_file_grid">عرض الملفات كشبكة</string>
     <string name="player_file_list">عرض قائمة الملفات</string>
     <string name="player_file_jump">الانتقال إلى ملف</string>
     <string name="player_file_number_hint">رقم الملف (1..%1$d)</string>

@@ -11,9 +11,9 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.notification.RemoteScheduleConsentPrompt
-import com.sza.fastmediasorter.data.repository.settings.RemoteScheduleConsentPolicy
 import com.sza.fastmediasorter.databinding.ActivityScheduledOperationsBinding
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleAction
+import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleConsentPolicy
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleDiagnosisMapper
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleOperation
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleOutcome

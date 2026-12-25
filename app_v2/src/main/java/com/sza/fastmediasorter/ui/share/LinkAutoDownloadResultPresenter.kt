@@ -105,6 +105,8 @@ class LinkAutoDownloadResultPresenter @Inject constructor(
                 toast(R.string.link_autodownload_error_youtube_community_post)
             LinkAutoDownloadCoordinator.Result.Failed.DownloadCorrupted -> toast(R.string.link_autodownload_error_corrupted)
             LinkAutoDownloadCoordinator.Result.Failed.MimeBlocked -> toast(R.string.link_autodownload_error_mime_blocked)
+            is LinkAutoDownloadCoordinator.Result.Failed.HttpError ->
+                toast(R.string.link_autodownload_error_http, result.statusCode)
             LinkAutoDownloadCoordinator.Result.Failed.DrmBlocked -> toast(R.string.s0116_toast_drm_blocked)
             LinkAutoDownloadCoordinator.Result.Failed.StreamingDisabled -> toast(R.string.s0116_toast_streaming_disabled)
             is LinkAutoDownloadCoordinator.Result.Failed.MuxFailed -> toast(R.string.s0116_toast_mux_failed, result.codec)
@@ -276,6 +278,8 @@ class LinkAutoDownloadResultPresenter @Inject constructor(
                 appContext.getString(R.string.link_autodownload_error_corrupted)
             LinkAutoDownloadCoordinator.Result.Failed.MimeBlocked ->
                 appContext.getString(R.string.link_autodownload_error_mime_blocked)
+            is LinkAutoDownloadCoordinator.Result.Failed.HttpError ->
+                appContext.getString(R.string.link_autodownload_error_http, failure.statusCode)
             LinkAutoDownloadCoordinator.Result.Failed.DrmBlocked ->
                 appContext.getString(R.string.s0116_toast_drm_blocked)
             LinkAutoDownloadCoordinator.Result.Failed.StreamingDisabled ->

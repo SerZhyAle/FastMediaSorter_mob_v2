@@ -148,6 +148,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -369,7 +371,7 @@ function Get-ResourceValue {
     $resDir = Join-Path $repoRoot "app_v2/src/main/res/$Folder"
     if (-not (Test-Path -LiteralPath $resDir)) { $script:resCache[$cacheKey] = $null; return $null }
     $value = $null
-    foreach ($resFile in (Get-ChildItem -LiteralPath $resDir -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue | Sort-Object Name)) {
+    foreach ($resFile in (Get-FmsFileDoChildItem -LiteralPath $resDir -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue | Sort-Object Name)) {
         try {
             $xml = [xml](Get-Content -LiteralPath $resFile.FullName -Raw -Encoding UTF8)
             $node = $xml.SelectNodes("//string[@name='$Name']") | Select-Object -First 1
@@ -848,7 +850,7 @@ function Save-MainScreenRefusal {
     $treePath = $null
     if ($Dump -and $Dump.file -and (Test-Path -LiteralPath $Dump.file)) {
         $treePath = Join-Path $outPath "refusal-main-screen-$stamp.xml"
-        Copy-Item -LiteralPath $Dump.file -Destination $treePath -Force
+        Copy-FmsFileDoItem -Source $Dump.file -Destination $treePath -Replace -Permanent
     }
     $current = Invoke-AdbVerb -Arguments @('current')
     $focus = Get-ForeignWindowPackage
@@ -914,7 +916,7 @@ function Save-Shot {
     $shot = Invoke-AdbJson -Arguments @('shot', '-Json')
     if (-not $shot -or -not $shot.file) { return $null }
     $dest = Join-Path $outPath "$Name.png"
-    Move-Item -LiteralPath $shot.file -Destination $dest -Force
+    Move-FmsFileDoItem -Source $shot.file -Destination $dest -Replace -Permanent -NoUndo
     Write-Timeline -Kind 'shot' -Detail $Name -Extra @{ file = (Split-Path -Leaf $dest); device = $script:dev }
     $out = [ordered]@{ file = $dest; secure = [bool]$shot.secureWindow; treeFile = $null; rotationMismatch = $false }
     # The frame's own pixels decide, not the setting's read-back: a mislabelled frame is the one
@@ -934,7 +936,7 @@ function Save-Shot {
     }
     if ($shot.secureWindow -and $shot.treeFile -and (Test-Path -LiteralPath $shot.treeFile)) {
         $treeDest = Join-Path $outPath "$Name.flagsecure.xml"
-        Move-Item -LiteralPath $shot.treeFile -Destination $treeDest -Force
+        Move-FmsFileDoItem -Source $shot.treeFile -Destination $treeDest -Replace -Permanent -NoUndo
         $out.treeFile = $treeDest
     }
     return $out
@@ -944,7 +946,7 @@ function Save-Tree {
     param([Parameter(Mandatory)][string]$DumpFile, [Parameter(Mandatory)][string]$Name)
     if (-not (Test-Path -LiteralPath $DumpFile)) { return $null }
     $dest = Join-Path $outPath "$Name.xml"
-    Copy-Item -LiteralPath $DumpFile -Destination $dest -Force
+    Copy-FmsFileDoItem -Source $DumpFile -Destination $dest -Replace -Permanent
     return $dest
 }
 
@@ -1413,16 +1415,16 @@ function Invoke-ScrollPass {
     # re-assert is skipped too - no tree read runs inside the pass, so nothing can drift it.
     param($Screen, [string]$Key, [string]$BaseShotFile)
     $pages = [System.Collections.Generic.List[object]]::new()
-    $previousHash = if ($BaseShotFile -and (Test-Path -LiteralPath $BaseShotFile)) { (Get-FileHash -LiteralPath $BaseShotFile -Algorithm MD5).Hash } else { $null }
+    $previousHash = if ($BaseShotFile -and (Test-Path -LiteralPath $BaseShotFile)) { (Get-FmsFileDoHash -Path $BaseShotFile -Algorithm MD5 -Upper) } else { $null }
     for ($page = 1; $page -le $MaxScrollFrames; $page++) {
         Invoke-ScrollDown
         Start-Sleep -Milliseconds 400
         $name = "${Key}__$($Screen.id)__s$('{0:d2}' -f $page)"
         $frame = Save-Frame -Name $name -Dump $null -SkipRotationAssert
         if (-not $frame.shot) { break }
-        $hash = (Get-FileHash -LiteralPath $frame.shot -Algorithm MD5).Hash
+        $hash = (Get-FmsFileDoHash -Path $frame.shot -Algorithm MD5 -Upper)
         if ($hash -eq $previousHash) {
-            Remove-Item -LiteralPath $frame.shot -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $frame.shot -Permanent -IgnoreErrors
             break
         }
         $pages.Add($frame)
@@ -1800,9 +1802,10 @@ $runStarted = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 # pull and both read "the pull produced no file" (emulator-5560, 2026-09-24: an orphaned walk from a
 # dead session ran under a fresh one for twenty minutes and every symptom pointed at the device).
 # The parent is excluded: under -Detach it is this same walk, waiting for it.
-$parentPid = (Get-CimInstance Win32_Process -Filter "ProcessId=$PID" -ErrorAction SilentlyContinue).ParentProcessId
-$otherWalks = @(Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.ProcessId -ne $PID -and $_.ProcessId -ne $parentPid -and $_.CommandLine -match 'ui-sweep-walk\.ps1' })
+$shells = @(Get-FmsFileDoProcesses -Name 'pwsh.exe' -Details)
+$parentPid = @($shells | Where-Object ProcessId -EQ $PID | ForEach-Object ParentProcessId)
+$otherWalks = @($shells |
+    Where-Object { $_.ProcessId -ne $PID -and $_.ProcessId -notin $parentPid -and $_.CommandLine -match 'ui-sweep-walk\.ps1' })
 if ($otherWalks.Count -gt 0) {
     Stop-Run 2 ("another ui-sweep-walk is already running (PID $(@($otherWalks.ProcessId) -join ', ')) - two walks " +
         "on one bench corrupt each other's tree reads; wait for it to exit")

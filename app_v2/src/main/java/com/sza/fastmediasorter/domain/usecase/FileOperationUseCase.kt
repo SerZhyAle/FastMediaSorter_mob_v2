@@ -27,6 +27,7 @@ import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsMediaType
 import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.domain.transfer.TransferProgressReporter
+import com.sza.fastmediasorter.domain.transfer.WatchSourceCopyOperation
 import com.sza.fastmediasorter.domain.transfer.WearWatchFileOperation
 import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.CoroutineDispatcher
@@ -169,6 +170,7 @@ class FileOperationUseCase @Inject constructor(
     )
     private val renameOp = LocalRenameFileOperation(context) { path -> scanNewFile(path) }
     private val wearOp = WearWatchFileOperation(context, wearFileTransferRepository)
+    private val watchSourceCopyOp = WatchSourceCopyOperation(context, wearFileTransferRepository)
 
     /**
      * Soft-delete undo for Browse and the player: moves [originalPath] back from the trash snapshot of
@@ -314,7 +316,7 @@ class FileOperationUseCase @Inject constructor(
 
             // Execute operation in separate coroutine to allow progress updates
             val resultDeferred = launch(ioDispatcher) {
-                val result = executeInternal(operation, progressCallback)
+                val result = executeFetchingFromWatch(operation, progressCallback)
                 send(FileOperationProgress.Completed(result))
             }
 
@@ -322,6 +324,19 @@ class FileOperationUseCase @Inject constructor(
             resultDeferred.join()
             transferProgressReporter.clear(progressOperationId)
         }
+    }
+
+    /**
+     * Decided before [executeInternal] picks a transport: the scheme of a watch source would otherwise win
+     * or lose against the scheme of the destination, and no transport can read a file off the watch.
+     */
+    private suspend fun executeFetchingFromWatch(
+        operation: FileOperation,
+        progressCallback: ByteProgressCallback?
+    ): FileOperationResult = if (watchSourceCopyOp.handles(operation)) {
+        watchSourceCopyOp.execute(operation, progressCallback) { copy, progress -> executeInternal(copy, progress) }
+    } else {
+        executeInternal(operation, progressCallback)
     }
 
     /**
@@ -558,7 +573,7 @@ class FileOperationUseCase @Inject constructor(
         operation: FileOperation,
         progressCallback: ByteProgressCallback? = null
     ): FileOperationResult = withContext(ioDispatcher + CorrelationContext.asContextElement("file-operation-sync")) {
-        executeInternal(operation, progressCallback)
+        executeFetchingFromWatch(operation, progressCallback)
     }
 
     /**

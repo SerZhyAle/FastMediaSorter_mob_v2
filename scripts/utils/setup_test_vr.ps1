@@ -184,7 +184,7 @@ foreach ($name in ($playlistMediaNames + $intermediateSampleNames + $legacyClean
     $path = Join-Path $localMediaDir $name
     if (Test-Path $path) {
         Write-Host "Removing stale generated sample cache: $name" -ForegroundColor DarkYellow
-        Remove-FileDoItem -Path $path -Permanent
+        Remove-FmsFileDoItem -Path $path -Permanent
     }
 }
 
@@ -203,7 +203,7 @@ function Resolve-Ffmpeg {
     # Last resort: scan WinGet packages
     $wingetRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
     if (Test-Path $wingetRoot) {
-        $hit = Get-ChildItem -Path $wingetRoot -Recurse -Filter ffmpeg.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+        $hit = Get-FmsFileDoChildItem -Path $wingetRoot -Recurse -Filter ffmpeg.exe -ErrorAction SilentlyContinue -File | Select-Object -First 1
         if ($hit) { return @{ Source = $hit.FullName } }
     }
     return $null
@@ -613,7 +613,7 @@ foreach ($asset in $assets) {
 $builtinSrc = Join-Path $workspaceRoot "app_v2\src\vr\res\drawable-nodpi\vr_diagnostic_360_mono.jpg"
 $builtinMonoDst = Join-Path $localMediaDir "diagnostic_360_mono.jpg"
 if (Test-Path $builtinSrc) {
-    Copy-FileDoItem -Source $builtinSrc -Destination $builtinMonoDst -Replace -Permanent
+    Copy-FmsFileDoItem -Source $builtinSrc -Destination $builtinMonoDst -Replace -Permanent
     Write-Host "Copied built-in mono 360 diagnostic image (8K equirect)" -ForegroundColor Green
 } else {
     Write-Warning "Built-in diagnostic image not found at $builtinSrc"
@@ -685,7 +685,7 @@ if ((Test-Path $real360TbStillSource) -and (Test-Path $real360TbVideoSource)) {
         'video_360_stereo_tb.mp4',
         'video_360_stereo_sbs.mp4'
     )) {
-        Remove-FileDoItem -Path (Join-Path $localMediaDir $name) -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path (Join-Path $localMediaDir $name) -Permanent -IgnoreErrors
     }
 
     $still360Tb = Join-Path $localMediaDir "diagnostic_360_stereo_tb.jpg"
@@ -695,7 +695,7 @@ if ((Test-Path $real360TbStillSource) -and (Test-Path $real360TbVideoSource)) {
     $rawStill360Tb = Join-Path $localMediaDir "_tmp_360_stereo_tb_raw.jpg"
     $rawVideo360Tb = Join-Path $localMediaDir "_tmp_360_stereo_tb_raw.mp4"
 
-    Copy-FileDoItem -Source $real360TbStillSource -Destination $rawStill360Tb -Replace -Permanent
+    Copy-FmsFileDoItem -Source $real360TbStillSource -Destination $rawStill360Tb -Replace -Permanent
     Add-EyeLabelsStill -Source $rawStill360Tb -Target $still360Tb -Layout 'TB'
     Convert-TbStillToSbsStill -Source $still360Tb -Target $still360Sbs
 
@@ -710,13 +710,13 @@ if ((Test-Path $real360TbStillSource) -and (Test-Path $real360TbVideoSource)) {
 
 $real360MonoVideoSource = Join-Path $localMediaDir "_source_rolling_marbles_360_mono.mp4"
 if (Test-Path $real360MonoVideoSource) {
-    Remove-FileDoItem -Path (Join-Path $localMediaDir "video_360_mono.mp4") -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path (Join-Path $localMediaDir "video_360_mono.mp4") -Permanent -IgnoreErrors
     New-VideoClipWithTone -Source $real360MonoVideoSource -Target (Join-Path $localMediaDir "video_360_mono.mp4") -Timestamp '00:00:20.000' -Duration '8'
 }
 
 $real180MonoVideoSource = Join-Path $localMediaDir "_source_rolling_marbles_180_mono.mp4"
 if (Test-Path $real180MonoVideoSource) {
-    Remove-FileDoItem -Path (Join-Path $localMediaDir "video_180_mono.mp4") -Permanent -IgnoreErrors
+    Remove-FmsFileDoItem -Path (Join-Path $localMediaDir "video_180_mono.mp4") -Permanent -IgnoreErrors
     New-VideoClipWithTone -Source $real180MonoVideoSource -Target (Join-Path $localMediaDir "video_180_mono.mp4") -Timestamp '00:00:20.000' -Duration '8'
 }
 
@@ -729,7 +729,7 @@ if (Test-Path $realVr180SbsSource) {
         'video_180_stereo_sbs.mp4',
         'video_180_stereo_tb.mp4'
     )) {
-        Remove-FileDoItem -Path (Join-Path $localMediaDir $name) -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path (Join-Path $localMediaDir $name) -Permanent -IgnoreErrors
     }
 
     $still180Sbs = Join-Path $localMediaDir "diagnostic_180_stereo_sbs.jpg"
@@ -763,7 +763,7 @@ if (Test-Path $realFlatSbsSource) {
         'big_buck_bunny_flat_sbs.mp4',
         'big_buck_bunny_flat_tb.mp4'
     )) {
-        Remove-FileDoItem -Path (Join-Path $localMediaDir $name) -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path (Join-Path $localMediaDir $name) -Permanent -IgnoreErrors
     }
 
     $flatVideoSbs = Join-Path $localMediaDir "big_buck_bunny_flat_sbs.mp4"
@@ -776,10 +776,10 @@ if (Test-Path $realFlatSbsSource) {
 }
 
 # Clean up the intermediate pano180 helper to keep temp/ tidy.
-if (Test-Path $pano180) { Remove-FileDoItem -Path $pano180 -Permanent }
+if (Test-Path $pano180) { Remove-FmsFileDoItem -Path $pano180 -Permanent }
 foreach ($tmp in @("_tmp_360_stereo_tb_raw.jpg", "_tmp_360_stereo_tb_raw.mp4", "_tmp_180_stereo_sbs_raw.jpg", "_tmp_180_stereo_sbs_raw.mp4")) {
     $tmpPath = Join-Path $localMediaDir $tmp
-    if (Test-Path $tmpPath) { Remove-FileDoItem -Path $tmpPath -Permanent }
+    if (Test-Path $tmpPath) { Remove-FmsFileDoItem -Path $tmpPath -Permanent }
 }
 
 # ---------------------------------------------------------------------------

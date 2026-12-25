@@ -4,7 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
 import android.view.View
+import android.view.ViewGroup
+import android.widget.ScrollView
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import com.sza.fastmediasorter.databinding.FragmentSettingsDestinationsBinding
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionsManager
@@ -81,17 +85,50 @@ class OperationsSectionsManager(
         ensureExpanded(sectionId)
     }
 
-    /** Expands the named group and scrolls its header into view. */
+    /** Expands the named group and scrolls its header to the top of the settings scroll container. */
     fun ensureExpanded(sectionId: String) {
         val header = headerFor(sectionId) ?: return
         if (!header.isVisible) {
             return
         }
-        header.setExpanded(true, notify = true)
-        val target = scrollTargetFor(sectionId, header)
-        target.post {
-            target.requestRectangleOnScreen(Rect(0, 0, target.width, target.height), false)
+        if (!sectionsManager.expandImmediately(header)) {
+            header.setExpanded(true, notify = true)
         }
+        val target = scrollTargetFor(sectionId, header)
+        scheduleScrollToTop(target)
+    }
+
+    // Expanding a collapsed card triggers a layout pass on SettingsGroupsGridLayout; wait for the
+    // enclosing scroll container to finish laying out before reading the target's top offset, and
+    // retry once after layout settles if an async observer or layout transition clamped scrollY.
+    private fun scheduleScrollToTop(target: View) {
+        val scrollView = findEnclosingScrollContainer(target)
+        val layoutHost = scrollView ?: target
+        val contentChild = scrollView?.getChildAt(0)
+        val attemptScroll = {
+            if (target.isAttachedToWindow) {
+                scrollDescendantToTop(target)
+            }
+        }
+        val scrollAndFollow = {
+            target.post {
+                attemptScroll()
+                if (contentChild != null) followLayoutChanges(contentChild, attemptScroll)
+            }
+        }
+        if (layoutHost.isLaidOut && !layoutHost.isLayoutRequested) {
+            scrollAndFollow()
+        } else {
+            layoutHost.doOnLayout { scrollAndFollow() }
+        }
+    }
+
+    // Settings flows fill in the groups above the target after the first scroll, moving it off screen,
+    // so the scroll is repeated on each layout change until the settle window closes.
+    private fun followLayoutChanges(content: View, attemptScroll: () -> Unit) {
+        val listener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> content.post { attemptScroll() } }
+        content.addOnLayoutChangeListener(listener)
+        content.postDelayed({ content.removeOnLayoutChangeListener(listener) }, SCROLL_SETTLE_WINDOW_MS)
     }
 
     private fun isHandled(sectionId: String): Boolean = headerFor(sectionId) != null
@@ -112,5 +149,45 @@ class OperationsSectionsManager(
 
     private fun register(header: CollapsibleSectionHeader, container: View, key: String) {
         sectionsManager.register(header, container, key, defaultExpanded = false)
+    }
+
+    companion object {
+        private const val SCROLL_SETTLE_WINDOW_MS = 1000L
+
+        /**
+         * Scrolls the nearest enclosing [NestedScrollView] or [ScrollView] so [target] sits at the top
+         * of the viewport. `requestRectangleOnScreen` only scrolls the minimum distance to reveal the
+         * header at the bottom edge, hiding the expanded toggles below it.
+         */
+        internal fun scrollDescendantToTop(target: View): Boolean {
+            val scrollView = findEnclosingScrollContainer(target)
+            val contentChild = scrollView?.getChildAt(0) as? ViewGroup
+            return if (scrollView != null && contentChild != null) {
+                scrollView.scrollTo(0, computeTargetTop(contentChild, target))
+                true
+            } else {
+                if (scrollView == null) {
+                    target.requestRectangleOnScreen(Rect(0, 0, target.width, target.height), false)
+                }
+                false
+            }
+        }
+
+        private fun computeTargetTop(contentChild: ViewGroup, target: View): Int {
+            val rect = Rect(0, 0, target.width, target.height)
+            contentChild.offsetDescendantRectToMyCoords(target, rect)
+            return rect.top.coerceAtLeast(0)
+        }
+
+        private fun findEnclosingScrollContainer(view: View): ViewGroup? {
+            var current = view.parent
+            while (current is ViewGroup) {
+                if (current is NestedScrollView || current is ScrollView) {
+                    return current
+                }
+                current = current.parent
+            }
+            return null
+        }
     }
 }

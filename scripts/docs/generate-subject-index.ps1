@@ -38,6 +38,8 @@ param (
     [string]$OutputPath
 )
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if (-not $OutputPath) {
     if ($Lang -eq 'ru') {
         $OutputPath = "documentation/subject-index-ru.html"
@@ -92,7 +94,7 @@ if ($Lang -eq 'ru') {
     $ruPagesInfo = @{}
     $ruRecipesFolder = Join-Path $repoRoot "docs/content/recipes-ru"
     if (Test-Path $ruRecipesFolder) {
-        $ruMdFiles = Get-ChildItem -Path $ruRecipesFolder -Filter "*.md"
+        $ruMdFiles = Get-FmsFileDoChildItem -Path $ruRecipesFolder -Filter "*.md" -File
         foreach ($file in $ruMdFiles) {
             $content = Get-Content $file.FullName -Raw -Encoding utf8
             if ($content -match '(?s)^---\r?\n(.*?)\r?\n---') {

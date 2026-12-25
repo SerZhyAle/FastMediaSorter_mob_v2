@@ -239,9 +239,12 @@ android {
         // publisher, the phone and the watch must reduce one raw cell to the same id, and two copies of
         // the vocabulary tables would drift unnoticed. Like the FD-SEC package it imports nothing from
         // Android, Hilt or an app package, and must keep it that way.
+        // STREAM-MARKS-SYNC: one marks engine for both apps, mounted with its suites. It imports only java,
+        // kotlin, coroutines and Gson.
         getByName("main") {
             kotlin.srcDir("../app_v2/src/main/java/com/sza/fastmediasorter/data/security/fdsec")
             kotlin.srcDir("../app_v2/src/main/java/com/sza/fastmediasorter/domain/streams/facets")
+            kotlin.srcDir("../app_v2/src/main/java/com/sza/fastmediasorter/domain/streams/marks")
             // S4240: the DEVICE-EXCHANGE sealing layer - the phone and the watch must seal and open the
             // same bytes, and the package imports only Bouncy Castle and Gson, both on this classpath.
             kotlin.srcDir("../app_v2/src/main/java/com/sza/fastmediasorter/data/security/e2e")
@@ -255,6 +258,7 @@ android {
         getByName("test") {
             kotlin.srcDir("../app_v2/src/test/java/com/sza/fastmediasorter/data/security/fdsec")
             kotlin.srcDir("../app_v2/src/test/java/com/sza/fastmediasorter/domain/streams/facets")
+            kotlin.srcDir("../app_v2/src/test/java/com/sza/fastmediasorter/domain/streams/marks")
             kotlin.srcDir("../app_v2/src/test/java/com/sza/fastmediasorter/data/security/e2e")
             resources.srcDir("../app_v2/src/test/resources")
         }

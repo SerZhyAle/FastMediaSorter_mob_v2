@@ -35,7 +35,7 @@
     <string name="audio_replaygain_track_label">रिप्लेगेन (ट्रैक): %1$.2f dB</string>
     <string name="audio_sample_rate_label">नमूना दर: %1$d हर्ट्ज़</string>
     <string name="audio_size_limit">ऑडियो फ़ाइल आकार सीमा</string>
-    <string name="audio_size_limits">ऑडियो आकार सीमाएँ (केबी)</string>
+    <string name="audio_size_limits">ऑडियो के आकार की सीमाएँ (एमबी)</string>
     <string name="audio_title_label">शीर्षक: %1$s</string>
     <string name="audio_track">ऑडियो ट्रैक</string>
 </resources>

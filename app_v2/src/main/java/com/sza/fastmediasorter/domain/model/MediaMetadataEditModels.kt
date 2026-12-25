@@ -89,6 +89,13 @@ enum class MetadataEditTargetType {
     UNSUPPORTED,
 }
 
+enum class MetadataReadOnlyReason {
+    NONE,
+    PERMISSION_MISSING,
+    SCOPED_STORAGE_RESTRICTED,
+    READ_ONLY_SOURCE,
+}
+
 data class WritableMetadataDestination(
     val name: String,
     val path: String,
@@ -113,6 +120,7 @@ data class MetadataBatchInspection(
     val audioTitle: String? = null,
     val audioAlbum: String? = null,
     val isReadOnlySource: Boolean = false,
+    val readOnlyReason: MetadataReadOnlyReason = MetadataReadOnlyReason.NONE,
 )
 
 data class MetadataEditItemOutcome(

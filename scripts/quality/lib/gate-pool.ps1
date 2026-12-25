@@ -34,7 +34,7 @@
     2 when the join exceeded $script:GatePoolJoinTimeoutSeconds and the gate was stopped unjudged.
 #>
 
-if (-not (Get-Command Get-FileDoProcesses -ErrorAction SilentlyContinue)) {
+if (-not (Get-Command Get-FmsFileDoProcesses -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 }
 
@@ -263,7 +263,7 @@ function Invoke-ClosureJobCleanup {
     try { Stop-Job -Job $Job -ErrorAction SilentlyContinue | Out-Null } catch { }
     if ($ChildProcessMarker) {
         # Thread jobs run in-process, so the child each job spawned is a direct child of $PID.
-        $children = @(Get-FileDoProcesses -Details |
+        $children = @(Get-FmsFileDoProcesses -Details |
             Where-Object { $_.ParentProcessId -eq $PID -and $_.CommandLine -like "*$ChildProcessMarker*" })
         foreach ($child in $children) {
             try { taskkill.exe /PID $child.ProcessId /T /F 2>&1 | Out-Null } catch { }

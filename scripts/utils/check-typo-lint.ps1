@@ -16,6 +16,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 $scriptPath = Split-Path -Parent $MyInvocation.MyCommand.Path
 $utilsPath = $scriptPath
 $scriptsPath = Split-Path -Parent $utilsPath
@@ -146,7 +148,7 @@ try {
     if (-not $SkipActivityChecks) {
         Write-Section "ACTIVITY CHECKS"
 
-        $activityFiles = Get-ChildItem -Path "app_v2/src/main/java" -Recurse -Filter "*Activity.kt"
+        $activityFiles = Get-FmsFileDoChildItem -Path "app_v2/src/main/java" -Recurse -Filter "*Activity.kt" -File
 
         if (-not $activityFiles -or $activityFiles.Count -eq 0) {
             Write-Host "No Activity files found." -ForegroundColor DarkYellow
@@ -204,7 +206,7 @@ try {
         # Script scope, not local: a Where-Object scriptblock runs in a child scope, so a bare
         # $worktreeSkipped++ would increment a copy and always report zero.
         $script:worktreeSkipped = 0
-        $allCodeFiles = Get-ChildItem -Path "." -Recurse -Include "*.kt", "*.java" | Where-Object {
+        $allCodeFiles = Get-FmsFileDoChildItem -Path "." -Recurse -Include "*.kt", "*.java" -File | Where-Object {
             $path = $_.FullName.Replace($projectRoot, "")
             # Checked before $excludePaths because a nested worktree carries a full app_v2/src of
             # its own: without this every source file is counted twice and the forbidden-pattern

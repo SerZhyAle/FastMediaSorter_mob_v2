@@ -9,13 +9,14 @@ import com.bumptech.glide.load.model.ModelLoader
 import com.bumptech.glide.load.model.ModelLoaderFactory
 import com.bumptech.glide.load.model.MultiModelLoaderFactory
 import com.bumptech.glide.signature.ObjectKey
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
-import com.sza.fastmediasorter.domain.identity.GoogleScope
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import timber.log.Timber
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
@@ -23,7 +24,6 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import org.json.JSONObject
 
 /**
  * Glide ModelLoader for Google Drive thumbnail URLs.
@@ -237,15 +237,12 @@ class GoogleDriveThumbnailDataFetcher(
                 ThumbnailIdentityEntryPoint::class.java
             )
             val identityRepo: GoogleIdentityRepository = entryPoint.identityRepository()
-            runBlocking { identityRepo.getAccessToken(THUMBNAIL_SCOPES)?.token }
+            val thumbnailScopes = entryPoint.googleDriveScopePolicy().thumbnailScopes
+            runBlocking { identityRepo.getAccessToken(thumbnailScopes)?.token }
         } catch (e: Exception) {
             Timber.e(e, "Error getting Drive access token via identity-domain (cold-start race? primary unbound?)")
             null
         }
-    }
-
-    companion object {
-        private val THUMBNAIL_SCOPES: Set<GoogleScope> = setOf(GoogleScope.DRIVE_READONLY)
     }
 
     override fun cleanup() {
@@ -283,5 +280,6 @@ class GoogleDriveThumbnailDataFetcher(
     @InstallIn(SingletonComponent::class)
     interface ThumbnailIdentityEntryPoint {
         fun identityRepository(): GoogleIdentityRepository
+        fun googleDriveScopePolicy(): GoogleDriveScopePolicy
     }
 }

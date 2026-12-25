@@ -5,15 +5,15 @@
     <string name="exchange_devices_empty">Сервера обміну ще немає. Додайте його, щоб бачити ресурси й трансляції всіх своїх пристроїв.</string>
     <string name="exchange_devices_add_server">Додати сервер</string>
     <string name="exchange_devices_card_login">Логін: %1$s</string>
-    <string name="exchange_devices_outgoing">Вихідна</string>
+    <string name="exchange_devices_outgoing">Сервер публікацій</string>
     <string name="exchange_devices_status_checking">Перевіряємо звʼязок..</string>
     <string name="exchange_devices_status_online">Звʼязок є, пристроїв: %1$d</string>
     <string name="exchange_devices_card_menu">Ще дії з сервером</string>
     <string name="exchange_devices_menu_edit_address">Змінити адресу</string>
-    <string name="exchange_devices_menu_make_outgoing">Зробити вихідною</string>
+    <string name="exchange_devices_menu_make_outgoing">Використовувати для публікацій</string>
     <string name="exchange_devices_menu_connect_watch">Підключити годинник</string>
-    <string name="exchange_devices_menu_share">Передати сервер</string>
-    <string name="exchange_devices_menu_auto_attach">Підключати все автоматично</string>
+    <string name="exchange_devices_menu_share">Поділитися сервером</string>
+    <string name="exchange_devices_menu_auto_attach">Автопідключення</string>
     <string name="exchange_devices_signin_title">Вхід на сервер обміну</string>
     <string name="exchange_devices_signin_address">Адреса сервера</string>
     <string name="exchange_devices_signin_login">Логін</string>
@@ -65,9 +65,9 @@
     <string name="exchange_devices_removed_locally">Сервер видалено на цьому телефоні. Сервер не відповів, тому телефон залишиться в списку пристроїв облікового запису, доки інший пристрій його не відкличе.</string>
     <string name="exchange_devices_share_message">Відскануйте код або надішліть текст на інший пристрій. У ньому адреса сервера та дані для його перевірки, але ніколи не логін і пароль.</string>
     <string name="exchange_devices_share_send">Надіслати</string>
-    <string name="exchange_devices_share_unavailable">Цю адресу сервера не можна передати кодом</string>
+    <string name="exchange_devices_share_unavailable">Цю адресу сервера не можна передати у вигляді коду</string>
     <string name="exchange_devices_qr_description">Код підключення до сервера обміну</string>
-    <string name="exchange_devices_outgoing_done">%1$s тепер вихідний сервер</string>
+    <string name="exchange_devices_outgoing_done">%1$s тепер використовується для публікацій</string>
     <string name="exchange_devices_left_locally">Попередній сервер не відповів. Публікацію на цьому телефоні зупинено; там спільна папка може ще деякий час значитися.</string>
     <string name="exchange_devices_watch_progress">Підключаємо годинник..</string>
     <string name="exchange_devices_watch_enrolled">Годинник увійшов до облікового запису</string>
@@ -90,10 +90,10 @@
     <string name="exchange_signin_fingerprint_absent">Сервер буде перевірено автоматично засобами телефона.</string>
     <string name="exchange_signin_refused">Це не рядок сервера. Перевірте текст і повторіть.</string>
     <string name="add_resource_my_devices">З моїх пристроїв</string>
-    <string name="add_resource_my_devices_description">Ресурси, які ваші інші пристрої публікують через сервер обміну або Google Drive</string>
+    <string name="add_resource_my_devices_description">Папки з ваших інших комп\'ютерів, телефонів і планшетів</string>
     <string name="exchange_directory_attach">Підключити</string>
     <string name="exchange_directory_attach_all">Підключити всі</string>
-    <string name="exchange_directory_empty">Ваші інші пристрої поки нічого не публікують</string>
+    <string name="exchange_directory_empty">Інші пристрої поки не відкрили доступ до папок</string>
     <string name="exchange_directory_some_unreachable">Частина серверів зараз недоступна, тому список може бути неповним</string>
     <string name="exchange_directory_resource_attached">Підключено</string>
     <string name="exchange_directory_resource_offline">Пристрій не в мережі</string>
@@ -103,7 +103,7 @@
     <string name="exchange_directory_unavailable">Зараз недоступно</string>
     <string name="exchange_directory_attached_result">Підключено: %1$d</string>
     <string name="exchange_directory_attach_failed">Не вдалося підключити: %1$d</string>
-    <string name="exchange_directory_nothing_selected">Позначте ресурси для підключення</string>
+    <string name="exchange_directory_nothing_selected">Виберіть папки для підключення</string>
     <string name="streams_section_device_broadcasts">Трансляції моїх пристроїв</string>
     <string name="streams_device_broadcasts_loading">Шукаємо трансляції..</string>
     <string name="streams_device_broadcasts_empty">Ваші інші пристрої зараз нічого не транслюють</string>
@@ -136,7 +136,7 @@
     <string name="exchange_pin_empty">Введіть PIN-код</string>
     <string name="exchange_devices_menu_sign_in_again">Увійти знову</string>
     <string name="exchange_devices_menu_change_password">Змінити пароль</string>
-    <string name="exchange_devices_menu_sign_out">Вийти з акаунта на цьому пристрої</string>
+    <string name="exchange_devices_menu_sign_out">Вийти на цьому пристрої</string>
     <string name="exchange_devices_menu_delete_account">Видалити мій акаунт</string>
     <string name="exchange_signin_invitation_present">Це запрошення. Придумайте логін і пароль, щоб створити свій акаунт.</string>
     <string name="exchange_signin_use_invitation_password">Створити новий акаунт за запрошувальним паролем сервера</string>
@@ -378,7 +378,7 @@
     <string name="broadcast_exchange_line_failed">Сервер обміну %1$s: %2$s</string>
     <string name="broadcast_exchange_line_local_only">Доступно лише в цій мережі. Додайте сервер обміну в «Моїх пристроях»</string>
     <string name="broadcast_exchange_line_guest_only">Доступно лише в цій мережі: гостьовий обліковий запис не може транслювати через сервер обміну</string>
-    <string name="exchange_devices_menu_sync_notes">Синхронізувати нотатки через сервер обміну</string>
+    <string name="exchange_devices_menu_sync_notes">Синхронізація нотаток</string>
     <string name="exchange_sync_notes_consent_title">Синхронізувати нотатки через цей сервер?</string>
     <string name="exchange_sync_notes_consent_message">Нотатки шифруються лише для ваших власних пристроїв. Той, хто керує сервером, бачить лише їхню кількість, розміри й час. Якщо вимкнути синхронізацію, нічого не видалиться.</string>
     <string name="exchange_sync_notes_consent_confirm">Синхронізувати</string>
@@ -459,4 +459,8 @@
     <string name="exchange_failure_not_found_schedule">В іншого пристрою немає цього розкладу або цієї папки.</string>
     <string name="exchange_failure_pin_required_schedule">Папка з цього розкладу закрита PIN-кодом, якого немає в іншого пристрою. Відкрийте папку на тому пристрої один раз і введіть PIN-код там.</string>
     <string name="exchange_failure_timeout_schedule">Інший пристрій не відповів вчасно. Якщо він чекає підтвердження, підтвердіть на том пристрої.</string>
+    <string name="exchange_directory_waiting_keys">Чекаємо, поки ваші інші пристрої нададуть доступ цьому пристрою..</string>
+    <string name="exchange_directory_resource_waiting_keys">Очікуємо доступ від іншого пристрою..</string>
+    <string name="exchange_directory_include_subfolders">Включати підпапки</string>
+    <string name="exchange_directory_similar_folder_hint">Шлях до папки: %1$s</string>
 </resources>

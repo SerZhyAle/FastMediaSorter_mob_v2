@@ -120,7 +120,7 @@ function Write-WatchdogLine {
 # or more workers, and judging the wrapper alone reports "idle" for a tree that is compiling hard.
 function Get-DescendantIds {
     param([int] $RootId)
-    $all = @(Get-FileDoProcesses -Details)
+    $all = @(Get-FmsFileDoProcesses -Details)
     $byParent = @{}
     foreach ($p in $all) {
         $key = [int]$p.ParentProcessId
@@ -145,17 +145,11 @@ function Get-DescendantIds {
 function Measure-CpuDelta {
     param([int[]] $Ids, [int] $Seconds)
     $before = @{}
-    foreach ($id in $Ids) {
-        $p = Get-Process -Id $id -ErrorAction SilentlyContinue
-        if ($p) { $before[$id] = $p.CPU }
-    }
+    foreach ($p in @(Get-FmsFileDoProcesses -Details | Where-Object { $_.ProcessId -in $Ids })) { $before[$p.ProcessId] = $p.CpuSeconds }
     if ($before.Count -eq 0) { return 0.0 }
     Start-Sleep -Seconds $Seconds
     $delta = 0.0
-    foreach ($id in $before.Keys) {
-        $p = Get-Process -Id $id -ErrorAction SilentlyContinue
-        if ($p -and $null -ne $p.CPU) { $delta += ($p.CPU - $before[$id]) }
-    }
+    foreach ($p in @(Get-FmsFileDoProcesses -Details | Where-Object { $before.ContainsKey($_.ProcessId) })) { $delta += ($p.CpuSeconds - $before[$p.ProcessId]) }
     return [math]::Round($delta, 2)
 }
 
@@ -195,7 +189,7 @@ function Stop-Candidate {
 # build costs a ticket's work.
 function Test-AnyGradleDaemonBusy {
     param([int] $Seconds, [double] $BusyFloor)
-    $daemons = @(Get-FileDoProcesses -Name 'java.exe' -Details |
+    $daemons = @(Get-FmsFileDoProcesses -Name 'java.exe' -Details |
         Where-Object { $_.CommandLine -match 'GradleDaemon|gradle-launcher' -and $_.CommandLine -notmatch '-Xmx64m' })
     if ($daemons.Count -eq 0) { return $false }
     $delta = Measure-CpuDelta -Ids @($daemons.ProcessId) -Seconds $Seconds
@@ -209,10 +203,10 @@ function Invoke-StalledHolderReaper {
         if (-not (Test-Path -LiteralPath $lockPath)) { continue }
         try { $lock = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-Json } catch { continue }
         if (-not $lock.pid) { continue }
-        $holder = Get-Process -Id $lock.pid -ErrorAction SilentlyContinue
-        if (-not $holder) { continue }
+        $holder = Get-FmsFileDoProcesses -ProcessId ([int]$lock.pid) | Select-Object -First 1
+        if (-not $holder -or $null -eq $holder.CreationDate) { continue }
 
-        $ageMin = [int]((Get-Date) - $holder.StartTime).TotalMinutes
+        $ageMin = [int]((Get-Date) - $holder.CreationDate).TotalMinutes
         if ($ageMin -lt $StallMinutes) { continue }
 
         $tree = Get-DescendantIds -RootId ([int]$lock.pid)
@@ -226,7 +220,7 @@ function Invoke-StalledHolderReaper {
 
         Write-WatchdogLine "STALL $domain held $ageMin min by pid $($lock.pid), tree of $($tree.Count) burned ${delta}s CPU in ${SampleSeconds}s, no gradle daemon busy - reaping"
         foreach ($id in ($tree | Sort-Object -Descending)) {
-            $info = Get-FileDoProcesses -ProcessId $id -Details | Select-Object -First 1
+            $info = Get-FmsFileDoProcesses -ProcessId $id -Details | Select-Object -First 1
             if ($id -eq $lock.pid -or ($info -and (Test-IsBuildMachinery $info.CommandLine))) {
                 if (Stop-Candidate -Id $id -Why "stalled $domain tree, ${delta}s CPU in ${SampleSeconds}s over $ageMin min") { $reaped++ }
             }
@@ -237,13 +231,12 @@ function Invoke-StalledHolderReaper {
 
 function Invoke-OrphanAndRunawayReaper {
     $reaped = 0
-    $procs = @(Get-FileDoProcesses -Name 'java.exe' -Details)
+    $procs = @(Get-FmsFileDoProcesses -Name 'java.exe' -Details)
     foreach ($p in $procs) {
         if (-not (Test-IsBuildMachinery $p.CommandLine)) { continue }
-        $live = Get-Process -Id $p.ProcessId -ErrorAction SilentlyContinue
-        if (-not $live) { continue }
-        $parentAlive = [bool](Get-Process -Id $p.ParentProcessId -ErrorAction SilentlyContinue)
-        $ageMin = [int]((Get-Date) - $live.StartTime).TotalMinutes
+        if ($null -eq $p.CreationDate) { continue }
+        $parentAlive = Test-FmsFileDoProcessAlive -ProcessId $p.ParentProcessId
+        $ageMin = [int]((Get-Date) - $p.CreationDate).TotalMinutes
 
         # A gradle DAEMON is orphaned by design - it detaches and outlives its client on purpose, so
         # "no parent" says nothing about it. Only the launcher client and forked workers are judged.
@@ -277,14 +270,14 @@ function Invoke-OrphanAndRunawayReaper {
 
 function Invoke-DeadTicketReaper {
     $reaped = 0
-    $queueDirs = @(Get-ChildItem -LiteralPath $tempDir -Directory -Filter '*.QUEUE' -ErrorAction SilentlyContinue)
+    $queueDirs = @(Get-FmsFileDoChildItem -LiteralPath $tempDir -Directory -Filter '*.QUEUE' -ErrorAction SilentlyContinue)
     foreach ($dir in $queueDirs) {
-        foreach ($file in @(Get-ChildItem -LiteralPath $dir.FullName -File -ErrorAction SilentlyContinue)) {
+        foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $dir.FullName -File -ErrorAction SilentlyContinue)) {
             try { $ticket = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { continue }
             if (-not $ticket.pid) { continue }
-            if (Get-Process -Id $ticket.pid -ErrorAction SilentlyContinue) { continue }
+            if (Test-FmsFileDoProcessAlive -ProcessId ([int]$ticket.pid)) { continue }
             if ($WhatIf) { Write-WatchdogLine "WOULD DROP $($dir.Name)/$($file.Name) - pid $($ticket.pid) gone"; continue }
-            Remove-FileDoItem -Path $file.FullName -Permanent
+            Remove-FmsFileDoItem -Path $file.FullName -Permanent
             Write-WatchdogLine "DROPPED $($dir.Name)/$($file.Name) - enqueuing pid $($ticket.pid) no longer exists"
             $reaped++
         }
@@ -330,7 +323,7 @@ function Get-InstanceModelPolicy {
 function Invoke-RunnerSupervisor {
     $started = 0
     foreach ($instance in $Instances) {
-        $running = @(Get-FileDoProcesses -Name 'pwsh.exe' -Details |
+        $running = @(Get-FmsFileDoProcesses -Name 'pwsh.exe' -Details |
             Where-Object { $_.CommandLine -match 'run-spec-queue' -and $_.CommandLine -match "-Instance\s+$instance\b" })
         if ($running.Count -gt 0) { continue }
         $policy = Get-InstanceModelPolicy -Instance $instance

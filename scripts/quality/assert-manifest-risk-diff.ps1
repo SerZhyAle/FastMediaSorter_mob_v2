@@ -89,6 +89,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = if ($RepoRoot) { $RepoRoot } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $repoRootSlash = ($repoRoot -replace '\\', '/').TrimEnd('/')
 . (Join-Path $PSScriptRoot 'lib/changed-files.ps1')
@@ -192,7 +194,7 @@ else {
     foreach ($module in @('app_v2', 'wear')) {
         $root = Join-Path $repoRoot "$module/src"
         if (-not (Test-Path -LiteralPath $root)) { continue }
-        foreach ($file in (Get-ChildItem -LiteralPath $root -Recurse -File -Filter 'AndroidManifest*.xml' -ErrorAction SilentlyContinue)) {
+        foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter 'AndroidManifest*.xml' -ErrorAction SilentlyContinue)) {
             $selection.Add(($file.FullName.Substring($repoRoot.Length).TrimStart('\', '/') -replace '\\', '/'))
         }
     }

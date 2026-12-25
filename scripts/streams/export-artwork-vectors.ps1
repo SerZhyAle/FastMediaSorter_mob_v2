@@ -244,7 +244,7 @@ function Write-DeterministicZip {
         [Parameter(Mandatory = $true)][object[]]$Entries,
         [System.IO.Compression.CompressionLevel]$CompressionLevel = [System.IO.Compression.CompressionLevel]::NoCompression
     )
-    if (Test-Path -LiteralPath $Path) { Remove-FileDoItem -Path $Path -Permanent }
+    if (Test-Path -LiteralPath $Path) { Remove-FmsFileDoItem -Path $Path -Permanent }
     $fs = [System.IO.File]::Open($Path, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
     try {
         $zip = [System.IO.Compression.ZipArchive]::new($fs, [System.IO.Compression.ZipArchiveMode]::Create, $false)
@@ -399,8 +399,8 @@ try {
         -TileW $script:PreviewTileW -TileH $script:PreviewTileH -Cols $script:PreviewCols `
         -OutZip $PreviewTilePackRaw
 
-    Copy-FileDoItem -Source $LogoAtlasPath -Destination (Join-Path $stagingOut 'stream-logo-sheet-valid.webp') -Replace -Permanent
-    Copy-FileDoItem -Source $PreviewAtlasPath -Destination (Join-Path $stagingOut 'channel-preview-sheet-valid.webp') -Replace -Permanent
+    Copy-FmsFileDoItem -Source $LogoAtlasPath -Destination (Join-Path $stagingOut 'stream-logo-sheet-valid.webp') -Replace -Permanent
+    Copy-FmsFileDoItem -Source $PreviewAtlasPath -Destination (Join-Path $stagingOut 'channel-preview-sheet-valid.webp') -Replace -Permanent
     Write-Utf8LfFile -Path (Join-Path $stagingOut 'stream-logo-coords-valid.json') -Text (Get-Content -LiteralPath $LogoCoordsPath -Raw)
     Write-Utf8LfFile -Path (Join-Path $stagingOut 'channel-preview-coords-valid.json') -Text (Get-Content -LiteralPath $PreviewCoordsPath -Raw)
 
@@ -502,7 +502,7 @@ try {
 
     # Prove Assert-AtlasBudget rejects and deletes an over-cap favicon sheet.
     $probePngCopy = Join-Path $workDir 'favicon-atlas-probe.png'
-    Copy-FileDoItem -Source $overCapPng -Destination $probePngCopy -Replace -Permanent
+    Copy-FmsFileDoItem -Source $overCapPng -Destination $probePngCopy -Replace -Permanent
     $budgetThrew = $false
     try {
         Assert-AtlasBudget -Path $probePngCopy -Tiles 1
@@ -591,25 +591,25 @@ try {
         finally { $z.Dispose() }
     }
 
-    $zNonDecEntries = @(Get-FileDoZipEntries -Archive $nonDecimalOut)
+    $zNonDecEntries = @(Get-FmsFileDoZipEntries -Archive $nonDecimalOut)
     if (-not ($zNonDecEntries | Where-Object { $_.FullName -eq 'cover.webp' })) {
         $verifyFailures.Add('tile-pack-non-decimal-entry.zip missing cover.webp')
     }
 
     $truncFailed = $false
     try {
-        $null = Get-FileDoZipEntries -Archive $truncatedOut
+        $null = Get-FmsFileDoZipEntries -Archive $truncatedOut
     }
     catch { $truncFailed = $true }
     if (-not $truncFailed) { $verifyFailures.Add('tile-pack-truncated.zip opened without error') }
 
-    $zCatEntries = @(Get-FileDoZipEntries -Archive $catalogOverCapOut)
+    $zCatEntries = @(Get-FmsFileDoZipEntries -Archive $catalogOverCapOut)
     if ($zCatEntries.Count -ne 2 -or $zCatEntries[0].FullName -ne 'streams.csv' -or
         $zCatEntries[1].FullName -ne 'favicon-atlas.png' -or $zCatEntries[1].UncompressedSize -ne $targetPngBytes) {
         $verifyFailures.Add('catalog-sheet-over-cap.zip failed entry order or uncompressed size check')
     }
 
-    $zWebpEntries = @(Get-FileDoZipEntries -Archive $sheetOverCapOut)
+    $zWebpEntries = @(Get-FmsFileDoZipEntries -Archive $sheetOverCapOut)
     if ($zWebpEntries.Count -ne 1 -or $zWebpEntries[0].FullName -ne 'stream-logo-atlas-over-cap.webp' -or
         $zWebpEntries[0].UncompressedSize -ne $targetWebpBytes) {
         $verifyFailures.Add('sheet-over-cap-logo.webp.zip failed entry name or uncompressed size check')
@@ -639,11 +639,11 @@ try {
         [ordered]@{ file = 'sheet-over-cap-logo.webp.zip'; group = 'sheet-negative'; expected = 'decodable WebP (50331650 B > 48 MiB) refused/discarded for exceeding sheet byte ceiling' }
     )
 
-    $stagingHashes = Get-FileDoDirSha256Map -Path $stagingOut
+    $stagingHashes = Get-FmsFileDoDirSha256Map -Path $stagingOut
     $vectorIndexRows = foreach ($spec in $vectorSpecs) {
         $p = Join-Path $stagingOut $spec.file
         $h = $stagingHashes[$spec.file]
-        if (-not $h) { $h = Get-FileDoSha256 -Path $p }
+        if (-not $h) { $h = Get-FmsFileDoSha256 -Path $p }
         [ordered]@{
             file     = $spec.file
             group    = $spec.group
@@ -661,7 +661,7 @@ try {
     $vectorsJsonOut = Join-Path $stagingOut 'vectors.json'
     Write-Utf8LfFile -Path $vectorsJsonOut -Text ($vectorsJsonObj | ConvertTo-Json -Depth 5)
 
-    $provFiles = @(Get-ChildItem -LiteralPath $stagingOut -File)
+    $provFiles = @(Get-FmsFileDoChildItem -LiteralPath $stagingOut -File)
     [Array]::Sort($provFiles, [System.Comparison[System.IO.FileInfo]]{ param($a, $b) [System.StringComparer]::Ordinal.Compare($a.Name, $b.Name) })
     $provLines = [System.Collections.Generic.List[string]]::new()
     $provLines.Add('# Conformance vectors for STREAM-BANK rules 8, 9, and 12 (doc 04, doc 09, doc 12 item L).')
@@ -671,7 +671,7 @@ try {
     $provLines.Add('generator: pwsh -NoProfile -File scripts/streams/export-artwork-vectors.ps1')
     foreach ($pf in $provFiles) {
         $ph = $stagingHashes[$pf.Name]
-        if (-not $ph) { $ph = Get-FileDoSha256 -Path $pf.FullName }
+        if (-not $ph) { $ph = Get-FmsFileDoSha256 -Path $pf.FullName }
         $provLines.Add("sha256 $($pf.Name) $ph")
     }
     $provOut = Join-Path $stagingOut 'PROVENANCE.txt'
@@ -681,8 +681,8 @@ try {
         New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
     }
     $written = 0
-    foreach ($item in (Get-ChildItem -LiteralPath $stagingOut -File | Sort-Object Name)) {
-        Copy-FileDoItem -Source $item.FullName -Destination (Join-Path $targetDir $item.Name) -Replace -Permanent
+    foreach ($item in (Get-FmsFileDoChildItem -LiteralPath $stagingOut -File | Sort-Object Name)) {
+        Copy-FmsFileDoItem -Source $item.FullName -Destination (Join-Path $targetDir $item.Name) -Replace -Permanent
         $written++
     }
 
@@ -692,6 +692,6 @@ try {
 finally {
     Pop-Location
     if (Test-Path -LiteralPath $workDir) {
-        Remove-FileDoItem -Path $workDir -Permanent -IgnoreErrors
+        Remove-FmsFileDoItem -Path $workDir -Permanent -IgnoreErrors
     }
 }

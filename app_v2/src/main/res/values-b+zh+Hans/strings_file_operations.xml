@@ -158,4 +158,13 @@
     <string name="addresource_connection_auth_failed">服务器未接受登录。请检查用户名和密码或密钥。</string>
     <string name="addresource_connection_unreachable">无法连接服务器。请检查地址和端口，并确认服务器已开启。</string>
     <string name="addresource_connection_host_not_found">找不到服务器名称。请检查地址的拼写。</string>
+    <string name="file_info_type_image">图片</string>
+    <string name="file_info_type_video">视频</string>
+    <string name="file_info_type_audio">音频</string>
+    <string name="file_info_type_text">文本</string>
+    <string name="file_info_type_archive">压缩包</string>
+    <string name="file_info_type_disk_image">磁盘映像</string>
+    <string name="file_info_type_binary">其他文件</string>
+    <string name="file_info_type_office">办公文档</string>
+    <string name="file_info_type_program">程序</string>
 </resources>

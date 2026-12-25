@@ -291,7 +291,7 @@ class TouristTileValueFormatter(
 
     companion object {
         const val NO_VALUE = "--"
-        private const val NO_TIME = "--:--"
+        const val NO_TIME = "--:--"
         private const val NO_DECIMALS = "%.0f"
         private const val ONE_DECIMAL = "%.1f"
         private const val TWO_DECIMALS = "%.2f"

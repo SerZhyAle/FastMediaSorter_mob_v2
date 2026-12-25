@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/firstRunHintOverlay"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -25,4 +26,16 @@
         android:autoSizeMinTextSize="@dimen/player_first_run_hint_text_size_min"
         android:autoSizeMaxTextSize="@dimen/player_first_run_hint_text_size_max"
         android:autoSizeStepGranularity="@dimen/player_first_run_hint_text_size_step" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnDismissFirstRunHint"
+        style="@style/Widget.FastMediaSorter.Button.Icon"
+        android:layout_width="@dimen/token_touch_target_min"
+        android:layout_height="@dimen/token_touch_target_min"
+        android:layout_gravity="top|end"
+        android:layout_margin="@dimen/margin_medium"
+        android:contentDescription="@string/close"
+        android:focusable="true"
+        app:icon="@drawable/ic_clear"
+        app:iconTint="@color/white" />
 </FrameLayout>

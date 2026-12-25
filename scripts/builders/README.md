@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.08 21:50</sub>
+<sub class="doc-stamp">26.12.22 17:36</sub>
 
 # Build Scripts
 
@@ -17,7 +17,7 @@ Quick builds for development and testing:
 .\scripts\builders\build-standard-debug.ps1     # Standard flavor explicit
 .\scripts\builders\build-lite-debug.ps1         # Lite flavor (no cloud/audio)
 .\scripts\builders\build-photos-debug.ps1       # Photos only flavor
-.\scripts\builders\build-legacy-debug.ps1       # Legacy flavor (no cloud)
+.\scripts\builders\build-legacy-debug.ps1       # Legacy flavor (full features, Android 7.0-7.1)
 ```
 
 Fast validation helpers:

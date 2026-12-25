@@ -26,33 +26,23 @@ import com.bumptech.glide.signature.ObjectKey
 import com.github.chrisbanes.photoview.OnSingleFlingListener
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
 import com.sza.fastmediasorter.core.debug.StrictModeHelper
 import com.sza.fastmediasorter.core.util.HeifSupportUtils
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
-import com.sza.fastmediasorter.data.cloud.CloudFileOperationHandler
-import com.sza.fastmediasorter.data.cloud.DropboxClient
-import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
-import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
-import com.sza.fastmediasorter.data.network.FtpFileOperationHandler
-import com.sza.fastmediasorter.data.network.SftpFileOperationHandler
-import com.sza.fastmediasorter.data.network.SmbClient
-import com.sza.fastmediasorter.data.network.SmbFileOperationHandler
-import com.sza.fastmediasorter.data.remote.ftp.FtpClient
-import com.sza.fastmediasorter.data.remote.sftp.SftpClient
+import com.sza.fastmediasorter.domain.model.MediaExtensions
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.MidiPlaybackPolicy
-import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.PlaybackPositionRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.ui.player.PlaybackControlPreferences
 import com.sza.fastmediasorter.ui.player.VideoColorProcessor
 import com.sza.fastmediasorter.ui.player.buildEncodingPickerDialogBuilder
+import com.sza.fastmediasorter.ui.player.standalone.StandaloneFileOpHandlers
+import com.sza.fastmediasorter.ui.player.standalone.StandaloneNetworkClients
 import com.sza.fastmediasorter.util.showBoundToHost
-import dagger.Lazy
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -86,18 +76,8 @@ class StandaloneViewManager(
     private val activity: Activity,
     private val root: View,
     private val lifecycleScope: LifecycleCoroutineScope,
-    private val smbClient: Lazy<SmbClient>,
-    private val sftpClient: Lazy<SftpClient>,
-    private val ftpClient: Lazy<FtpClient>,
-    private val googleDriveClient: Lazy<GoogleDriveRestClient>,
-    private val dropboxClient: Lazy<DropboxClient>,
-    private val oneDriveClient: Lazy<OneDriveRestClient>,
-    private val credentialsRepository: Lazy<NetworkCredentialsRepository>,
-    private val smbFileOperationHandler: Lazy<SmbFileOperationHandler>,
-    private val sftpFileOperationHandler: Lazy<SftpFileOperationHandler>,
-    private val ftpFileOperationHandler: Lazy<FtpFileOperationHandler>,
-    private val cloudFileOperationHandler: Lazy<CloudFileOperationHandler>,
-    private val unifiedCache: Lazy<UnifiedFileCache>,
+    private val networkClients: StandaloneNetworkClients,
+    private val fileOpHandlers: StandaloneFileOpHandlers,
     private val settingsRepository: SettingsRepository,
     private val playbackPositionRepository: PlaybackPositionRepository
 ) {
@@ -153,6 +133,7 @@ class StandaloneViewManager(
             // S4682: the rotation lives on the view, so the discarded one lets go and the fresh one takes it.
             VideoSurfaceRotationApplier.release(oldPlayerView)
             VideoSurfaceRotationApplier.apply(safeViews.playerView, contentRotationDegrees)
+            applyVideoColorAdjustments()
         }
         if (playerSurfaceWasVisible) {
             safeViews.playerView.isVisible = true
@@ -182,18 +163,8 @@ class StandaloneViewManager(
     private val networkFileManager: NetworkFileManager by lazy {
         NetworkFileManager(
             context = activity,
-            smbClient = smbClient,
-            sftpClient = sftpClient,
-            ftpClient = ftpClient,
-            googleDriveClient = googleDriveClient,
-            dropboxClient = dropboxClient,
-            oneDriveClient = oneDriveClient,
-            credentialsRepository = credentialsRepository,
-            smbFileOperationHandler = smbFileOperationHandler,
-            sftpFileOperationHandler = sftpFileOperationHandler,
-            ftpFileOperationHandler = ftpFileOperationHandler,
-            cloudFileOperationHandler = cloudFileOperationHandler,
-            unifiedCache = unifiedCache,
+            clients = networkClients,
+            handlers = fileOpHandlers,
             callback = object : NetworkFileManager.NetworkFileCallback {
                 override fun getCurrentResource() = null
                 override fun showError(message: String) = showToastError(message)
@@ -242,7 +213,7 @@ class StandaloneViewManager(
     // S0908: kept so releaseVideoPlayer() can remove this exact instance before release().
     private var videoErrorListener: Player.Listener? = null
 
-    // The saved hue and brightness seed the effect chain before the first frame, so the first load of
+    // The saved hue and brightness paint the picture from the first frame, so the first load of
     // this file (and the directory lookup on a fresh Activity context) cannot be deferred off-main.
     private val playbackControlPrefs = StrictModeHelper.allowDiskReads {
         activity.getSharedPreferences(PlaybackControlPreferences.PREFS_NAME, Context.MODE_PRIVATE)
@@ -268,9 +239,6 @@ class StandaloneViewManager(
 
     // S3702: the photo/GIF on screen, so a re-inflated hierarchy can decode it into its fresh PhotoView.
     private var currentStillFile: MediaFile? = null
-    // Media3 1.2.1 deferral flags - mirrors VideoPlayerManager logic.
-    private var standaloneVideoSizeKnown = false
-    private var standalonePendingEffects = false
 
     // S0995: cumulative visual frame rotation (0/90/180/270), applied to photoView (image/gif) and, since
     // S4682, to the video frame container by VideoSurfaceRotationApplier. Carried across folder paging by
@@ -306,7 +274,7 @@ class StandaloneViewManager(
         playbackControlPrefs.edit()
             .putFloat(PlaybackControlPreferences.KEY_HUE_DEGREES, videoColorProcessor.getHueAdjustmentDegrees())
             .apply()
-        applyVideoColorEffects()
+        applyVideoColorAdjustments()
     }
 
     fun getHueAdjustmentDegrees(): Float = videoColorProcessor.getHueAdjustmentDegrees()
@@ -319,7 +287,7 @@ class StandaloneViewManager(
                 brightnessAdjustmentToProgress(videoColorProcessor.getBrightnessAdjustment())
             )
             .apply()
-        applyVideoColorEffects()
+        applyVideoColorAdjustments()
     }
 
     fun getBrightnessProgress(): Int =
@@ -395,12 +363,12 @@ class StandaloneViewManager(
         dynamicBackground.clear()
         when (mediaType) {
             MediaType.IMAGE -> showImage(mediaFile, onImageReady)
-            MediaType.GIF   -> showGif(mediaFile)
+            MediaType.GIF -> showGif(mediaFile)
             MediaType.VIDEO -> playVideo(mediaFile, onVideoReady)
             MediaType.AUDIO -> playAudio(mediaFile)
-            MediaType.PDF   -> showPdf(mediaFile)
-            MediaType.EPUB  -> showEpub(mediaFile)
-            MediaType.TEXT  -> showText(mediaFile)
+            MediaType.PDF -> showPdf(mediaFile)
+            MediaType.EPUB -> showEpub(mediaFile)
+            MediaType.TEXT -> showText(mediaFile)
             MediaType.OFFICE_DOCUMENT -> officeDocumentPresenter.display(mediaFile)
             else -> {
                 Timber.w("StandaloneViewManager: binary type $mediaType not supported standalone")
@@ -476,14 +444,10 @@ class StandaloneViewManager(
         resumeVideoOnResume = false
         audioFocusManager?.releaseFocus()
         audioFocusManager = null
-        // Media3 1.2.1: ExoPlayer.release() can block the main thread indefinitely when a
-        // setVideoEffects() GL pipeline is active - the DefaultVideoFrameProcessor GL thread join
-        // is not bounded by the release timeout (androidx/media #1139, #2098). Drain the effects and
-        // detach the output surface first so the GL pipeline terminates while EGL is still valid,
-        // then stop before release. Otherwise the next activity never gets a window -> input ANR.
+        // S0859: detach the output surface and stop before release(), so teardown cannot hold the main thread
+        // on a surface that is going away - the next activity would get no window -> input ANR.
         exoPlayer?.let { player ->
             listOfNotNull(videoErrorListener).forEach(player::removeListener)
-            player.setVideoEffects(emptyList())
             player.clearVideoSurface()
             player.stop()
             player.release()
@@ -624,17 +588,22 @@ class StandaloneViewManager(
     // ── Video ───────────────────────────────────────────────────────────────
 
     private fun playVideo(mediaFile: MediaFile, onVideoReady: ((PlayerView) -> Unit)? = null) {
+        if (MediaExtensions.isUnsupportedAudioPath(mediaFile.path) ||
+            MediaExtensions.isUnsupportedAudioPath(mediaFile.name)
+        ) {
+            Timber.w("StandaloneViewManager: unsupported WAV audio refused - path=%s", mediaFile.path)
+            showToastError(activity.getString(R.string.unsupported_format_use_external_player))
+            return
+        }
         val playerView = safeViews.playerView
         playerView.isVisible = true
         playerView.controllerShowTimeoutMs = 5000
-        standaloneVideoSizeKnown = false
-        standalonePendingEffects = false
         // S1267 ADR-4: standalone video was the one playback path bypassing the shared factory, so
         // the balance processor never reached it.
         val player = ExoPlayer.Builder(activity, createPlaybackRenderersFactory(activity)).build()
         exoPlayer = player
         playerView.player = player
-        applyVideoColorEffects()
+        applyVideoColorAdjustments()
         VideoSurfaceRotationApplier.apply(playerView, contentRotationDegrees)
         val errorListener = createPlayerErrorListener()
         videoErrorListener = errorListener
@@ -649,8 +618,7 @@ class StandaloneViewManager(
         player.playWhenReady = true
         onVideoReady?.invoke(playerView)
         // Fetch saved position before prepare() so seekTo() runs before the playback thread
-        // starts, preventing DefaultVideoFrameProcessor.flush() from firing on an uninitialised
-        // InputSwitcher (Media3 1.2.1: activeTextureManager is null before the first frame).
+        // starts, so the first frame shown is already the restored one.
         lifecycleScope.launch {
             val savedPos = try {
                 playbackPositionRepository.getPosition(mediaFile.path) ?: -1L
@@ -658,7 +626,7 @@ class StandaloneViewManager(
                 e.errorUnlessCancellation("StandaloneViewManager: Failed to restore position for ${mediaFile.path}")
                 -1L
             }
-            if (player != exoPlayer) return@launch  // player released while we were querying DB
+            if (player != exoPlayer) return@launch // player released while we were querying DB
             if (savedPos > 0L) {
                 player.seekTo(savedPos)
                 Timber.d("StandaloneViewManager: Restored position ${savedPos}ms for ${mediaFile.path}")
@@ -668,21 +636,8 @@ class StandaloneViewManager(
         }
     }
 
-    private fun applyVideoColorEffects() {
-        // Standalone mode owns a separate ExoPlayer instance, so the full color chain must be
-        // restored after every player recreation to keep Control dialog and gestures consistent.
-        val effects = listOfNotNull(
-            videoColorProcessor.buildHueEffect(),
-            videoColorProcessor.buildBrightnessEffect()
-        )
-        // Media3 1.2.1 deferral: Presentation.createForWidthAndHeight crashes with -1,-1 when
-        // setVideoEffects() is called before the decoder emits the first frame.
-        if (!standaloneVideoSizeKnown && effects.isNotEmpty()) {
-            standalonePendingEffects = true
-            Timber.d("StandaloneViewManager: applyVideoColorEffects deferred - video size not yet known")
-            return
-        }
-        exoPlayer?.setVideoEffects(effects)
+    private fun applyVideoColorAdjustments() {
+        VideoColorFilterApplier.apply(safeViews.playerView, videoColorProcessor.buildColorMatrix())
     }
 
     private fun brightnessProgressToAdjustment(progress: Int): Float =
@@ -694,6 +649,13 @@ class StandaloneViewManager(
     // ── Audio ───────────────────────────────────────────────────────────────
 
     private fun playAudio(mediaFile: MediaFile) {
+        if (MediaExtensions.isUnsupportedAudioPath(mediaFile.path) ||
+            MediaExtensions.isUnsupportedAudioPath(mediaFile.name)
+        ) {
+            Timber.w("StandaloneViewManager: unsupported WAV audio refused - path=%s", mediaFile.path)
+            showToastError(activity.getString(R.string.unsupported_format_use_external_player))
+            return
+        }
         val playerView = safeViews.playerView
         playerView.isVisible = true
         // For audio: controls must always be visible (no tap needed)
@@ -706,7 +668,11 @@ class StandaloneViewManager(
         // the Activity's manager would receive AUDIOFOCUS_LOSS as soon as the service's ExoPlayer
         // requests focus, triggering player.stop() and immediately killing playback.
         val mimeType = if (MidiPlaybackPolicy.isMidiPath(mediaFile.path)) MimeTypes.AUDIO_MIDI else null
-        controller.playAudioWithMetadata(mediaFile.path.toUri(), mediaFile.name.substringBeforeLast('.'), mimeType = mimeType) { player ->
+        controller.playAudioWithMetadata(
+            mediaFile.path.toUri(),
+            mediaFile.name.substringBeforeLast('.'),
+            mimeType = mimeType
+        ) { player ->
             playerView.player = player
             playerView.showController()
         }
@@ -742,8 +708,8 @@ class StandaloneViewManager(
     }
 
     fun showPdfPreviousPage() { _pdfViewerManager?.showPreviousPage() }
-    fun showPdfNextPage()     { _pdfViewerManager?.showNextPage() }
-    fun showPdfFirstPage()    { _pdfViewerManager?.showFirstPage() }
+    fun showPdfNextPage() { _pdfViewerManager?.showNextPage() }
+    fun showPdfFirstPage() { _pdfViewerManager?.showFirstPage() }
     fun showPdfLastPage() { _pdfViewerManager?.showLastPage() }
 
     // ── EPUB ─────────────────────────────────────────────────────────────────
@@ -753,23 +719,23 @@ class StandaloneViewManager(
     }
 
     fun showEpubPreviousChapter() { _epubViewerManager?.showPreviousChapter() }
-    fun showEpubNextChapter()     { _epubViewerManager?.showNextChapter() }
-    fun showEpubFirstChapter()    { _epubViewerManager?.showFirstChapter() }
+    fun showEpubNextChapter() { _epubViewerManager?.showNextChapter() }
+    fun showEpubFirstChapter() { _epubViewerManager?.showFirstChapter() }
     fun showEpubTableOfContents() { _epubViewerManager?.showTableOfContents() }
-    fun decreaseEpubFontSize()    { _epubViewerManager?.decreaseFontSizeStep() }
-    fun increaseEpubFontSize()    { _epubViewerManager?.increaseFontSizeStep() }
-    fun showEpubReaderSettings()  { _epubViewerManager?.showReaderSettingsDialog() }
-    fun showEpubCrossSearch()     { _epubViewerManager?.showCrossChapterSearch() }
-    fun toggleEpubTranslation()   { _epubViewerManager?.toggleTranslation() }
-    fun togglePdfTranslation()    { _pdfViewerManager?.toggleTranslation() }
+    fun decreaseEpubFontSize() { _epubViewerManager?.decreaseFontSizeStep() }
+    fun increaseEpubFontSize() { _epubViewerManager?.increaseFontSizeStep() }
+    fun showEpubReaderSettings() { _epubViewerManager?.showReaderSettingsDialog() }
+    fun showEpubCrossSearch() { _epubViewerManager?.showCrossChapterSearch() }
+    fun toggleEpubTranslation() { _epubViewerManager?.toggleTranslation() }
+    fun togglePdfTranslation() { _pdfViewerManager?.toggleTranslation() }
 
     // Viewer manager providers - for SearchControlsManager wiring in StandalonePlayerActivity
     fun epubViewerManagerProvider(): EpubViewerManager = epubViewerManager
-    fun pdfViewerManagerProvider(): PdfViewerManager   = pdfViewerManager
+    fun pdfViewerManagerProvider(): PdfViewerManager = pdfViewerManager
     fun textViewerManagerProvider(): TextViewerManager = textViewerManager
 
     /** Returns true when an EPUB file is currently loaded (used for orientation-aware button visibility). */
-    fun isEpubActive(): Boolean   = _epubViewerManager != null
+    fun isEpubActive(): Boolean = _epubViewerManager != null
 
     /** Returns the EPUB WebView selection ActionMode callback, or null if no EPUB is loaded. */
     fun getEpubSelectionActionModeCallback(): DocumentSelectionActionModeCallback? =
@@ -859,13 +825,17 @@ class StandaloneViewManager(
     private fun createPlayerErrorListener(): Player.Listener = object : Player.Listener {
         override fun onPlayerError(error: PlaybackException) {
             val msg = when (error.errorCode) {
-                PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND           -> activity.getString(R.string.error_file_not_found)
-                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> activity.getString(R.string.error_network_connection)
-                PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK        -> activity.getString(R.string.error_playback_failed)
-                PlaybackException.ERROR_CODE_TIMEOUT                     -> activity.getString(R.string.error_playback_timeout)
-                PlaybackException.ERROR_CODE_REMOTE_ERROR                -> activity.getString(R.string.error_network_playback)
-                PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW          -> activity.getString(R.string.error_behind_live_window)
-                PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED  -> activity.getString(R.string.error_invalid_format)
+                PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> activity.getString(R.string.error_file_not_found)
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> activity.getString(
+                    R.string.error_network_connection
+                )
+                PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK -> activity.getString(R.string.error_playback_failed)
+                PlaybackException.ERROR_CODE_TIMEOUT -> activity.getString(R.string.error_playback_timeout)
+                PlaybackException.ERROR_CODE_REMOTE_ERROR -> activity.getString(R.string.error_network_playback)
+                PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW -> activity.getString(R.string.error_behind_live_window)
+                PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED -> activity.getString(
+                    R.string.error_invalid_format
+                )
                 else -> activity.getString(R.string.error_playback_failed)
             }
             showToastError(msg)
@@ -876,14 +846,6 @@ class StandaloneViewManager(
             if (videoSize.width <= 0 || videoSize.height <= 0) return
             // The turned picture is fitted from the video size, which is unknown until this callback.
             VideoSurfaceRotationApplier.apply(safeViews.playerView, contentRotationDegrees)
-            if (!standaloneVideoSizeKnown) {
-                standaloneVideoSizeKnown = true
-                Timber.d("StandaloneViewManager: onVideoSizeChanged ${videoSize.width}x${videoSize.height}")
-                if (standalonePendingEffects) {
-                    standalonePendingEffects = false
-                    applyVideoColorEffects()
-                }
-            }
         }
     }
 

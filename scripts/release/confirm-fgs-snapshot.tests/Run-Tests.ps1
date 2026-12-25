@@ -19,6 +19,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'confirm-fgs-snapshot.ps1'
 $retain = Join-Path (Split-Path -Parent $PSScriptRoot) 'retain-deobfuscation.ps1'
 foreach ($required in @($script, $retain)) {
@@ -31,7 +33,7 @@ foreach ($required in @($script, $retain)) {
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "confirm-fgs-tests-$PID"
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Path $root -Force | Out-Null
 
 function New-Fixture {
@@ -146,6 +148,20 @@ try {
         if ($r.Code -ne 1) { return "expected 1, got $($r.Code): $($r.Out)" }
     }
 
+    Assert-Case 'R11 -Artifact legacy confirms the legacy snapshots under the legacy code; the phone ones stay pending' {
+        $dir = Join-Path $archive '26103110'
+        New-Fixture 'archive/26103110/required-features.legacy.pending.txt' 'legacy' | Out-Null
+        New-Fixture 'archive/26103110/fgs-types.legacy.pending.json' '{"versionCode":26103110,"variant":"legacy","types":["mediaPlayback"]}' | Out-Null
+        New-Fixture 'archive/26103110/fgs-types.pending.json' (Get-SnapshotJson 26103110) | Out-Null
+        $r = Invoke-Script $script @('-VersionCode', '26103110', '-Artifact', 'legacy', '-ArchiveRoot', $archive)
+        if ($r.Code -ne 0) { return "expected 0, got $($r.Code): $($r.Out)" }
+        foreach ($name in 'required-features.legacy.txt', 'fgs-types.legacy.json', 'fgs-types.pending.json') {
+            if (-not (Test-Path (Join-Path $dir $name))) { return "$name is missing after the legacy confirmation" }
+        }
+        $r = Invoke-Script $script @('-VersionCode', '26103210', '-Artifact', 'legacy', '-ArchiveRoot', $archive)
+        if ($r.Code -ne 1) { return "no legacy snapshot: expected 1, got $($r.Code): $($r.Out)" }
+    }
+
     Assert-Case 'R8 retention writes only a pending snapshot; confirm promotes it; a re-retain keeps the confirmed one' {
         $roundArchive = Join-Path $root 'round-archive'
         $mapping = New-Fixture 'round/mapping.txt' "com.example.A -> a:`n"
@@ -177,7 +193,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) {

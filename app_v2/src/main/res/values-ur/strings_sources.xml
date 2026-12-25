@@ -80,4 +80,8 @@
     <string name="media_exchange_portal_link">آلات کے درمیان میڈیا کا تبادلہ</string>
     <string name="media_exchange_portal_open">میڈیا تبادلہ پورٹل کھولیں</string>
     <string name="broadcast_portal_help">آلات کے درمیان نشریات کیسے کام کرتی ہیں</string>
+    <string name="drive_app_folder_info">Google Drive میں ایپ صرف وہی فولڈر اور فائلیں دیکھتی ہے جو اس نے خود بنائی ہیں۔ یہاں ایک فولڈر بنائیں، پھر ایپ سے اپنی فائلیں اس میں کاپی کریں۔</string>
+    <string name="drive_app_folder_create">ایپ فولڈر بنائیں</string>
+    <string name="drive_app_folder_default_name">FastMediaSorter میڈیا</string>
+    <string name="drive_app_folder_notice">ایپ اب صرف وہی Google Drive فولڈر کھول سکتی ہے جو اس نے خود بنائے ہیں، اس لیے یہ فولڈر خالی دکھائی دیتا ہے۔ ایپ نے آپ کی فائلیں حذف نہیں کیں۔ یہاں Google Drive کا استعمال جاری رکھنے کے لیے ایک ایپ فولڈر بنائیں اور اس میں فائلیں کاپی کریں۔</string>
 </resources>

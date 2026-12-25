@@ -32,7 +32,6 @@ class AutoSortPreviewAdapter(
             b.cbIncludeFile.setOnCheckedChangeListener { isChecked ->
                 onToggleItem(item.file.path, isChecked)
             }
-            b.tvSourceFileName.text = item.file.name
             val actionTag = ctx.getString(
                 if (item.action == AutoSortAction.MOVE) {
                     R.string.auto_sort_action_move
@@ -41,11 +40,15 @@ class AutoSortPreviewAdapter(
                 }
             )
             val baseLine = "$actionTag -> ${item.displayDestinationFolder}/${item.plannedFileName}"
-            b.tvPlannedDestination.text = if (item.isRenamedOnConflict) {
+            val destination = if (item.isRenamedOnConflict) {
                 "$baseLine\n${ctx.getString(R.string.auto_sort_conflict_renamed, item.plannedFileName)}"
             } else {
                 baseLine
             }
+            b.cbIncludeFile.setTitle(item.file.name)
+            b.cbIncludeFile.setSubtitle(destination)
+            // setTitle names the focus stop after the file only; the destination must be spoken too.
+            b.cbIncludeFile.contentDescription = "${item.file.name}, $destination"
         }
     }
 

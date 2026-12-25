@@ -1,11 +1,13 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
 import android.graphics.RectF
+import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.ui.common.widget.CropFrameView
 import com.sza.fastmediasorter.ui.player.contracts.PlayerActionHost
 import com.sza.fastmediasorter.util.image.ImageSaveBlock
@@ -13,6 +15,7 @@ import com.sza.fastmediasorter.util.image.ImageSavePlan
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * Handles the crop overlay lifecycle. S0393: consumes the binding-agnostic [PlayerActionHost] seam
@@ -38,7 +41,10 @@ class PlayerCropDelegate(
             return
         }
         host.hostScope.launch {
-            val block = withContext(Dispatchers.IO) { ImageSavePlan.blockFor(file.path.removePrefix("file://")) }
+            val block = withContext(Dispatchers.IO) {
+                ImageSavePlan.blockFor(host.hostActivity, file.path.removePrefix("file://"))
+                    ?: ImageSaveBlock.READ_ONLY.takeIf { host.actionCurrentResource?.isReadOnly == true }
+            }
             if (block != null) Toast.makeText(host.hostActivity, block.reason, Toast.LENGTH_LONG).show()
             when (block) {
                 null -> openCrop(mode, file)
@@ -237,5 +243,49 @@ class PlayerCropDelegate(
             hideCropOverlay()
             Toast.makeText(host.hostActivity, message, Toast.LENGTH_LONG).show()
         }
+
+        override fun onWriteConsentRequired(
+            consentUri: Uri,
+            stagedFile: File,
+            currentFile: MediaFile,
+            currentResource: MediaResource?,
+        ) {
+            val consentManager = host.imageWriteConsentManager
+            if (consentManager == null) {
+                stagedFile.delete()
+                imageCropManager.finishWriteConsentFlow()
+                onError(host.hostActivity.getString(R.string.crop_failed))
+                return
+            }
+            consentManager.requestWriteConsent(
+                WriteConsentRequest(
+                    kind = WriteConsentKind.CROP,
+                    sourcePath = currentFile.path.removePrefix("file://"),
+                    sourceName = currentFile.name,
+                    targetUri = consentUri,
+                    stagedSourceFile = stagedFile,
+                    options = WriteConsentOptions(
+                        isReadOnlyResource = currentResource?.isReadOnly == true,
+                        pendingShareAfterCrop = host.isPendingShareAfterCrop(),
+                    ),
+                ),
+            )
+        }
+    }
+
+    fun onWriteConsentOverwriteSucceeded() {
+        imageCropManager.finishWriteConsentFlow()
+        hideCropOverlay()
+        host.reloadCurrentImageInPlace()
+    }
+
+    fun onWriteConsentCopySaved(savedPath: String) {
+        imageCropManager.finishWriteConsentFlow()
+        hideCropOverlay()
+        host.onFileSavedInFolder(savedPath)
+    }
+
+    fun onWriteConsentCancelled() {
+        // Keep the overlay active when still mounted so the user can retry or cancel explicitly.
     }
 }

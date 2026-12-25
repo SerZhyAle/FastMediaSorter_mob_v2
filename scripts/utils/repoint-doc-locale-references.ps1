@@ -33,6 +33,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 . (Join-Path $PSScriptRoot 'code-lock-scope.ps1')
 if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot 'docs') -PathType Container)) {
@@ -80,7 +82,7 @@ foreach ($root in $roots) {
     $full = Join-Path $RepoRoot $root
     if (-not (Test-Path -LiteralPath $full)) { continue }
     if (Test-Path -LiteralPath $full -PathType Leaf) { $targets.Add($full); continue }
-    Get-ChildItem -LiteralPath $full -Recurse -File |
+    Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File |
         Where-Object { $textExtensions -contains $_.Extension.ToLowerInvariant() } |
         ForEach-Object { $targets.Add($_.FullName) }
 }

@@ -55,11 +55,12 @@ class PlayerNavigationManager(
                         return true
                     }
                     
-                    val isMediaPlaying = currentFile?.type == MediaType.VIDEO ||
-                                       currentFile?.type == MediaType.AUDIO
+                    val state = viewModel.state.value
+                    val isVideoEligible = currentFile?.type == MediaType.VIDEO && !state.skipVideosInSlideshow
+                    val isMediaPlaying = isVideoEligible || currentFile?.type == MediaType.AUDIO
 
                     // If playToEndInSlideshow is enabled and media is playing, don't auto-advance
-                    if (viewModel.state.value.playToEndInSlideshow && isMediaPlaying) {
+                    if (state.playToEndInSlideshow && isMediaPlaying) {
                         // Will be handled by exoPlayerListener.STATE_ENDED
                         // Don't restart timer - wait for playback to end
                         return false
@@ -108,8 +109,8 @@ class PlayerNavigationManager(
                 override fun shouldSuppressTimer(): Boolean {
                     val state = viewModel.state.value
                     val currentFile = state.currentFile
-                    val isMedia = currentFile?.type == MediaType.VIDEO ||
-                                  currentFile?.type == MediaType.AUDIO
+                    val isVideoEligible = currentFile?.type == MediaType.VIDEO && !state.skipVideosInSlideshow
+                    val isMedia = isVideoEligible || currentFile?.type == MediaType.AUDIO
                     return state.playToEndInSlideshow && isMedia
                 }
             }

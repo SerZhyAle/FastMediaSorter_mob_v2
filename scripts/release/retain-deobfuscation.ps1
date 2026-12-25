@@ -18,6 +18,8 @@
         <ArchiveRoot>\<versionCode>\manifest.json
         <ArchiveRoot>\<versionCode>\fgs-types.pending.json   (standard only)
         <ArchiveRoot>\<versionCode>\required-features.pending.txt   (standard from a bundle)
+        <ArchiveRoot>\<versionCode>\fgs-types.legacy.pending.json, required-features.legacy.pending.txt
+                                    (the same two for the legacy bundle, under its own versionCode)
 
     The payload zip holds mapping.txt at its root and symbols/<abi>/<lib>.so.dbg
     beneath it, whichever source produced them.
@@ -76,7 +78,7 @@
 .PARAMETER MergedManifest
     The merged standard-release manifest that fgs-types.pending.json is read from. Default:
     under the build directory the -Bundle (or -Mapping) path sits in, i.e.
-    <module>\build\intermediates\merged_manifests\standardRelease\, so a bundle built
+    <module>\build\intermediates\merged_manifests\<variant>Release\, so a bundle built
     in the release worktree is described by that worktree's manifest.
 
 .PARAMETER Force
@@ -166,7 +168,7 @@ function Initialize-ArchiveDir {
         # writes, so prove writability rather than inferring it from the mkdir.
         $probe = Join-Path $releaseDir '.write-probe'
         Set-Content -LiteralPath $probe -Value 'probe' -NoNewline
-        Remove-FileDoItem -Path $probe -Permanent
+        Remove-FmsFileDoItem -Path $probe -Permanent
     }
     catch {
         Exit-Retain -Message "archive root is not writable: $ArchiveRoot ($_)" -Code 2
@@ -228,9 +230,10 @@ function Get-StoredRecord {
 # accepted, and this runs before the Play commit. A failure here warns only: the payload is the
 # retention's job, and the check falls back to the registry.
 function Write-FgsTypeSnapshot {
-    if ($Variant -ne 'standard') { return }
-    if (Test-Path -LiteralPath (Join-Path $releaseDir 'fgs-types.json') -PathType Leaf) {
-        Write-Host "FGS types:    fgs-types.json already confirmed for versionCode $VersionCode, nothing written." -ForegroundColor Green
+    if ($Variant -notin 'standard', 'legacy') { return }
+    $stem = if ($Variant -eq 'legacy') { 'fgs-types.legacy' } else { 'fgs-types' }
+    if (Test-Path -LiteralPath (Join-Path $releaseDir "$stem.json") -PathType Leaf) {
+        Write-Host "FGS types:    $stem.json already confirmed for versionCode $VersionCode, nothing written." -ForegroundColor Green
         return
     }
     $manifestFile = $MergedManifest
@@ -247,15 +250,15 @@ function Write-FgsTypeSnapshot {
             }
         }
         if (-not $buildDir) { $buildDir = Join-Path $PSScriptRoot '..\..\app_v2\build' }
-        $mergedRoot = Join-Path $buildDir 'intermediates\merged_manifests\standardRelease'
+        $mergedRoot = Join-Path $buildDir "intermediates\merged_manifests\${Variant}Release"
         if (Test-Path -LiteralPath $mergedRoot) {
-            $found = Get-ChildItem -LiteralPath $mergedRoot -Recurse -File -Filter 'AndroidManifest.xml' -ErrorAction SilentlyContinue |
+            $found = Get-FmsFileDoChildItem -LiteralPath $mergedRoot -Recurse -File -Filter 'AndroidManifest.xml' -ErrorAction SilentlyContinue |
                 Sort-Object LastWriteTime -Descending | Select-Object -First 1
             if ($found) { $manifestFile = $found.FullName }
         }
     }
     if (-not $manifestFile -or -not (Test-Path -LiteralPath $manifestFile -PathType Leaf)) {
-        Write-Warning "retain-deobfuscation: merged standard-release manifest not found, fgs-types.pending.json not written (the FGS check falls back to the registry)."
+        Write-Warning "retain-deobfuscation: merged $Variant-release manifest not found, $stem.pending.json not written (the FGS check falls back to the registry)."
         return
     }
     try {
@@ -270,32 +273,34 @@ function Write-FgsTypeSnapshot {
             }
         }
         $snapshot = [ordered]@{ versionCode = $VersionCode; variant = $Variant; types = @($types) }
-        $snapshotPath = Join-Path $releaseDir 'fgs-types.pending.json'
+        $snapshotPath = Join-Path $releaseDir "$stem.pending.json"
         [System.IO.File]::WriteAllText($snapshotPath, ($snapshot | ConvertTo-Json -Depth 3))
         Write-Host "FGS types:    $(@($types) -join ', ') -> $snapshotPath (pending until Play production carries it)" -ForegroundColor Green
     }
     catch {
-        Write-Warning "retain-deobfuscation: fgs-types.pending.json not written from $manifestFile ($($_.Exception.Message)); the FGS check falls back to the registry."
+        Write-Warning "retain-deobfuscation: $stem.pending.json not written from $manifestFile ($($_.Exception.Message)); the FGS check falls back to the registry."
     }
 }
 
 # S4937: the badging of the shipped bundle is the next release's required-features baseline. Pending
 # until Play production carries the versionCode, like the FGS snapshot, and like it warn-only.
 function Write-RequiredFeaturesSnapshot {
-    if ($Variant -ne 'standard' -or -not $Bundle) { return }
-    if (Test-Path -LiteralPath (Join-Path $releaseDir 'required-features.txt') -PathType Leaf) { return }
+    if ($Variant -notin 'standard', 'legacy' -or -not $Bundle) { return }
+    $artifact = if ($Variant -eq 'legacy') { 'legacy' } else { 'phone' }
+    $stem = if ($Variant -eq 'legacy') { 'required-features.legacy' } else { 'required-features' }
+    if (Test-Path -LiteralPath (Join-Path $releaseDir "$stem.txt") -PathType Leaf) { return }
     $gate = Join-Path $PSScriptRoot 'assert-required-features-vs-previous.ps1'
-    $snapshotPath = Join-Path $releaseDir 'required-features.pending.txt'
+    $snapshotPath = Join-Path $releaseDir "$stem.pending.txt"
     $failure = ''
     try {
-        & $gate -Bundle $Bundle -SnapshotTo $snapshotPath
+        & $gate -Artifact $artifact -Bundle $Bundle -SnapshotTo $snapshotPath
         if ($LASTEXITCODE -ne 0) { $failure = "exit $LASTEXITCODE" }
     }
     catch {
         $failure = $_.Exception.Message
     }
     if ($failure) {
-        Write-Warning "retain-deobfuscation: required-features.pending.txt not written ($failure); write it with assert-required-features-vs-previous.ps1 -Bundle <aab> -SnapshotTo $snapshotPath"
+        Write-Warning "retain-deobfuscation: $stem.pending.txt not written ($failure); write it with assert-required-features-vs-previous.ps1 -Artifact $artifact -Bundle <aab> -SnapshotTo $snapshotPath"
     }
 }
 
@@ -315,7 +320,7 @@ function Complete-Retention {
     $payloadPresent = Test-Path -LiteralPath $payloadPath
 
     if ($stored -and $payloadPresent -and $stored.mappingSha256 -eq $MappingHash) {
-        Remove-FileDoItem -Path $StagingPath -Permanent
+        Remove-FmsFileDoItem -Path $StagingPath -Permanent
         Write-Host "Already retained: $Variant at versionCode $VersionCode is identical, nothing rewritten." -ForegroundColor Green
         Write-FgsTypeSnapshot
         Write-RequiredFeaturesSnapshot
@@ -323,13 +328,13 @@ function Complete-Retention {
     }
 
     if ($stored -and $payloadPresent -and -not $Force) {
-        Remove-FileDoItem -Path $StagingPath -Permanent
+        Remove-FmsFileDoItem -Path $StagingPath -Permanent
         Exit-Retain -Message ("$Variant at versionCode $VersionCode is already retained with a different mapping. " +
             "stored $($stored.mappingSha256), incoming $MappingHash. " +
             'Pass -Force only if the stored payload is known to be wrong.') -Code 1
     }
 
-    Move-FileDoItem -Source $StagingPath -Destination $payloadPath -Replace -Permanent
+    Move-FmsFileDoItem -Source $StagingPath -Destination $payloadPath -Replace -Permanent
 
     $record = [ordered]@{
         variant       = $Variant
@@ -492,7 +497,7 @@ if ($Bundle) {
     # Build beside the target and move into place, so an interrupted run cannot
     # leave a truncated payload that later reads as a retained release.
     $stagingPath = "$payloadPath.tmp"
-    if (Test-Path -LiteralPath $stagingPath) { Remove-FileDoItem -Path $stagingPath -Permanent }
+    if (Test-Path -LiteralPath $stagingPath) { Remove-FmsFileDoItem -Path $stagingPath -Permanent }
 
     $result = Copy-BundlePayload -BundlePath $Bundle -DestinationZip $stagingPath
 
@@ -502,7 +507,7 @@ if ($Bundle) {
 }
 
 # ----------------------------------------------------------------------
-# Loose-file source. Only 'standard' is built with bundleStandardRelease; every
+# Loose-file source. Only 'standard' and 'legacy' are retained from their bundle; every
 # other flavor and wear ships as an APK from assemble*Release, so no bundle
 # exists to extract from and the mapping has to come from build/outputs. The
 # correspondence guarantee is weaker here - it rests on the file having been
@@ -522,7 +527,7 @@ function Get-LooseSymbolSources {
     }
 
     if ((Test-Path -LiteralPath $Path -PathType Leaf) -and $Path.EndsWith('.zip')) {
-        $entries = @(Get-FileDoZipEntries -Archive $Path)
+        $entries = @(Get-FmsFileDoZipEntries -Archive $Path)
         return @(
             $entries |
                 Where-Object { $_.FullName.EndsWith('.so.dbg') -or $_.FullName.EndsWith('.so') } |
@@ -533,7 +538,7 @@ function Get-LooseSymbolSources {
 
     $root = (Resolve-Path -LiteralPath $Path).Path
     return @(
-        Get-ChildItem -LiteralPath $root -Recurse -File |
+        Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File |
             Where-Object { $_.Name.EndsWith('.so.dbg') -or $_.Name.EndsWith('.so') } |
             ForEach-Object {
                 [pscustomobject]@{
@@ -567,7 +572,7 @@ Initialize-ArchiveDir
 Assert-NoSizeConflict -IncomingBytes $mappingInfo.Length
 
 $stagingPath = "$payloadPath.tmp"
-if (Test-Path -LiteralPath $stagingPath) { Remove-FileDoItem -Path $stagingPath -Permanent }
+if (Test-Path -LiteralPath $stagingPath) { Remove-FmsFileDoItem -Path $stagingPath -Permanent }
 
 $dest = [System.IO.Compression.ZipFile]::Open($stagingPath, [System.IO.Compression.ZipArchiveMode]::Create)
 try {

@@ -40,6 +40,8 @@ internal class ImageLoadingGlideListeners(
     private val reapplyRotation: () -> Unit,
 ) {
 
+    internal var consumeCacheOnlyUnreachablePath: () -> String? = { null }
+
     fun createDrawableListener(): RequestListener<Drawable> = object : RequestListener<Drawable> {
         override fun onLoadFailed(
             e: GlideException?,
@@ -56,27 +58,32 @@ internal class ImageLoadingGlideListeners(
             callback.setAnimatedBadgeVisible(false)
             // S0704: load failed - drop IMAGE_GLIDE and cancel its pending show + safety.
             loadingIndicatorCoordinator.reset(LoadingSource.IMAGE_GLIDE)
-            if (ImageLoadingDiagnostics.isNonCriticalNetworkImageError(e)) return false
-            val isCancelledRequest = e?.rootCauses.orEmpty().any(::hasCancellationCause)
-            if (isCancelledRequest) {
-                Timber.w("ImageLoadingManager: Race condition error during fast scrolling")
-                if (!callback.isDestroyed()) {
-                    callback.showToast(binding.root.context.getString(R.string.image_scroll_too_fast))
-                }
-            } else {
-                Timber.e(e, "ImageLoadingManager: Failed to load image")
-                // LETTERBOX-BARS rule 9: a failed decode shows no bars, never the previous image's.
+            val cacheOnlyPath = consumeCacheOnlyUnreachablePath()
+            if (cacheOnlyPath != null) {
                 getDynamicBackgroundProcessor()?.clear()
-                if (!callback.isDestroyed()) {
-                    // S2151: Glide wraps the real failure, so the root causes are offered ahead of
-                    // the wrapper - classifying the bare GlideException would make every network
-                    // outage look like an unclassifiable defect.
-                    val causes = (e?.rootCauses?.toList() ?: emptyList()) + listOfNotNull(e)
-                    if (!callback.onNetworkMediaLoadFailed(causes)) {
-                        callback.showError(
-                            binding.root.context.getString(R.string.error_image_load_failed),
-                            e,
-                        )
+                notifyCacheOnlyUnreachable(cacheOnlyPath)
+            } else if (!ImageLoadingDiagnostics.isNonCriticalNetworkImageError(e)) {
+                val isCancelledRequest = e?.rootCauses.orEmpty().any(::hasCancellationCause)
+                if (isCancelledRequest) {
+                    Timber.w("ImageLoadingManager: Race condition error during fast scrolling")
+                    if (!callback.isDestroyed()) {
+                        callback.showToast(binding.root.context.getString(R.string.image_scroll_too_fast))
+                    }
+                } else {
+                    Timber.e(e, "ImageLoadingManager: Failed to load image")
+                    // LETTERBOX-BARS rule 9: a failed decode shows no bars, never the previous image's.
+                    getDynamicBackgroundProcessor()?.clear()
+                    if (!callback.isDestroyed()) {
+                        // S2151: Glide wraps the real failure, so the root causes are offered ahead of
+                        // the wrapper - classifying the bare GlideException would make every network
+                        // outage look like an unclassifiable defect.
+                        val causes = (e?.rootCauses?.toList() ?: emptyList()) + listOfNotNull(e)
+                        if (!callback.onNetworkMediaLoadFailed(causes)) {
+                            callback.showError(
+                                binding.root.context.getString(R.string.error_image_load_failed),
+                                e,
+                            )
+                        }
                     }
                 }
             }
@@ -98,6 +105,7 @@ internal class ImageLoadingGlideListeners(
             callback.setAnimatedBadgeVisible(isAnimatable)
             // S0704: image ready - drop IMAGE_GLIDE and cancel its pending show + safety so a fast
             // load can never resurrect the spinner over the displayed image.
+            consumeCacheOnlyUnreachablePath()
             loadingIndicatorCoordinator.reset(LoadingSource.IMAGE_GLIDE)
             setPhotoViewImageLoaded(true)
             if (!callback.isDestroyed()) {
@@ -113,8 +121,8 @@ internal class ImageLoadingGlideListeners(
                 // S0107: dynamic-background guard - drop late callbacks that arrive after the user moved to video.
                 if (getIsDynamicBackgroundEnabled() && getIsInImageDisplayMode()) {
                     val tv = getCurrentTargetView()
-                    val viewW = tv?.width?.takeIf { it > 0 } ?: getCurrentDeviceWidth()
-                    val viewH = tv?.height?.takeIf { it > 0 } ?: getCurrentDeviceHeight()
+                    val viewW = tv?.width?.takeIf { it > 0 } ?: 0
+                    val viewH = tv?.height?.takeIf { it > 0 } ?: 0
                     getDynamicBackgroundProcessor()?.process(
                         drawable = resource,
                         screenWidth = viewW,
@@ -144,8 +152,10 @@ internal class ImageLoadingGlideListeners(
             // S0704: GIF load failed - drop IMAGE_GLIDE and cancel its pending show + safety.
             loadingIndicatorCoordinator.reset(LoadingSource.IMAGE_GLIDE)
             getDynamicBackgroundProcessor()?.clear()
-            if (!callback.isDestroyed()) {
-                if (ImageLoadingDiagnostics.isNonCriticalNetworkImageError(e)) return false
+            val cacheOnlyPath = consumeCacheOnlyUnreachablePath()
+            if (cacheOnlyPath != null) {
+                notifyCacheOnlyUnreachable(cacheOnlyPath)
+            } else if (!callback.isDestroyed() && !ImageLoadingDiagnostics.isNonCriticalNetworkImageError(e)) {
                 val causes = e?.rootCauses.orEmpty() + listOfNotNull(e)
                 if (!callback.onNetworkMediaLoadFailed(causes)) {
                     callback.showError(binding.root.context.getString(R.string.error_gif_load_failed), e)
@@ -175,6 +185,7 @@ internal class ImageLoadingGlideListeners(
             setCurrentIsAnimatedContent(true)
             callback.setAnimatedBadgeVisible(true)
             // S0704: GIF ready - drop IMAGE_GLIDE and cancel its pending show + safety.
+            consumeCacheOnlyUnreachablePath()
             loadingIndicatorCoordinator.reset(LoadingSource.IMAGE_GLIDE)
             setPhotoViewImageLoaded(true)
             if (!callback.isDestroyed()) {
@@ -200,8 +211,8 @@ internal class ImageLoadingGlideListeners(
             ?.copy(Bitmap.Config.ARGB_8888, false)
             ?: return
         val tv = getCurrentTargetView()
-        val viewW = tv?.width?.takeIf { it > 0 } ?: getCurrentDeviceWidth()
-        val viewH = tv?.height?.takeIf { it > 0 } ?: getCurrentDeviceHeight()
+        val viewW = tv?.width?.takeIf { it > 0 } ?: 0
+        val viewH = tv?.height?.takeIf { it > 0 } ?: 0
         getDynamicBackgroundProcessor()?.processFromBitmap(frame, viewW, viewH)
     }
 
@@ -228,6 +239,14 @@ internal class ImageLoadingGlideListeners(
         val source = if (modelValue.contains("://")) modelValue.substringBefore("://") else "local"
         val fileName = modelValue.substringAfterLast('/').ifBlank { modelValue.substringAfterLast('\\') }
         return "file=${fileName.ifBlank { "<unknown>" }} source=$source"
+    }
+
+    private fun notifyCacheOnlyUnreachable(cacheOnlyPath: String) {
+        if (!callback.isDestroyed()) {
+            val fileName = callback.getCurrentFile()?.name
+                ?: cacheOnlyPath.substringAfterLast('/').ifBlank { cacheOnlyPath }
+            callback.onFolderKnownUnreachable(fileName)
+        }
     }
 
     private fun hasCancellationCause(throwable: Throwable): Boolean =

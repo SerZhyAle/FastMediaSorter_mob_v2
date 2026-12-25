@@ -25,6 +25,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $sut = Join-Path $repoRoot 'scripts/check_device_profile_presets.ps1'
 $sandbox = Join-Path $repoRoot 'temp/S1216/preset-gate-tests'
@@ -82,7 +84,7 @@ function New-Sandbox {
         [string[]]$ExtraAppSettingsFields
     )
 
-    if (Test-Path $sandbox) { Remove-Item -Recurse -Force $sandbox }
+    if (Test-Path $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
     $kt = Join-Path $sandbox 'app_v2/src/main/java/com/sza/fastmediasorter'
     foreach ($d in @(
             (Join-Path $sandbox 'scripts'),
@@ -119,7 +121,7 @@ function New-Sandbox {
     Set-Content -LiteralPath (Join-Path $sandbox 'docs/settings/device-profile-nonpresettable.json') -Value $json
 
     $copied = Join-Path $sandbox 'scripts/check_device_profile_presets.ps1'
-    Copy-Item -LiteralPath $sut -Destination $copied -Force
+    Copy-FmsFileDoItem -Source $sut -Destination $copied -Replace -Permanent
     return $copied
 }
 
@@ -270,7 +272,7 @@ $r = Invoke-Gate -CsvLines ($baselineCsv + '"powerSavingTrigger","BELOW_20",""')
     -ExtraAppSettingsFields @('val powerSavingTrigger: PowerSavingTrigger = PowerSavingTrigger.DEFAULT')
 Assert-Equal 'on-list powerSavingTrigger -> exit 0' 0 $r.Exit
 
-if (Test-Path $sandbox) { Remove-Item -Recurse -Force $sandbox }
+if (Test-Path $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 
 Write-Host "check-device-profile-presets.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -eq 0) { exit 0 } else { exit 1 }

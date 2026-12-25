@@ -112,7 +112,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnDeleteHike"
-                        style="@style/Widget.FastMediaSorter.Button.Command"
+                        style="@style/Widget.FastMediaSorter.Button.Destructive"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/token_spacing_8"

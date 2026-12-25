@@ -61,7 +61,7 @@
             android:id="@+id/streamControls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             android:gravity="center_vertical"
             android:paddingStart="12dp"
             android:paddingEnd="4dp"
@@ -70,9 +70,9 @@
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/tilSearch"
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
+                android:layout_marginEnd="@dimen/margin_small"
                 app:startIconDrawable="@drawable/ic_search"
                 app:startIconTint="?attr/colorControlNormal"
                 app:endIconMode="clear_text"
@@ -93,137 +93,147 @@
                     android:nextFocusDown="@id/rvStreams" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- S1473: one-tap media-kind facet. The lit icon is the active facet, all neutral
-                 means no filter; tapping the lit one clears it.
-                 S3249: every control of this bar is a MaterialButton on the icon-button token, so the
-                 six share one ripple shape and disabled tint. Insets and padding are zeroed because the
-                 fixed edge, not the style's 48dp floor, is the size here, and the glyph must stay centred. -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnMediaKindVideo"
-                style="@style/Widget.FastMediaSorter.Button.Icon"
-                android:layout_width="@dimen/streams_media_filter_button_size"
-                android:layout_height="@dimen/streams_media_filter_button_size"
-                android:layout_marginStart="4dp"
-                android:insetLeft="@dimen/dimension_zero"
-                android:insetTop="@dimen/dimension_zero"
-                android:insetRight="@dimen/dimension_zero"
-                android:insetBottom="@dimen/dimension_zero"
-                android:padding="@dimen/dimension_zero"
-                app:icon="@drawable/ic_video"
-                app:iconGravity="textStart"
-                app:iconPadding="@dimen/spacing_none"
-                app:iconTint="?attr/colorControlNormal"
-                android:focusable="true"
-                android:nextFocusUp="@id/toolbar"
-                android:nextFocusLeft="@id/etSearch"
-                android:nextFocusRight="@id/btnMediaKindAudio"
-                android:nextFocusDown="@id/rvStreams"
-                android:contentDescription="@string/streams_media_filter_video" />
+            <!-- One row beside the search field in landscape, a second row under it in portrait. -->
+            <LinearLayout
+                android:id="@+id/streamControlButtons"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnMediaKindAudio"
-                style="@style/Widget.FastMediaSorter.Button.Icon"
-                android:layout_width="@dimen/streams_media_filter_button_size"
-                android:layout_height="@dimen/streams_media_filter_button_size"
-                android:insetLeft="@dimen/dimension_zero"
-                android:insetTop="@dimen/dimension_zero"
-                android:insetRight="@dimen/dimension_zero"
-                android:insetBottom="@dimen/dimension_zero"
-                android:padding="@dimen/dimension_zero"
-                app:icon="@drawable/ic_audio"
-                app:iconGravity="textStart"
-                app:iconPadding="@dimen/spacing_none"
-                app:iconTint="?attr/colorControlNormal"
-                android:focusable="true"
-                android:nextFocusUp="@id/toolbar"
-                android:nextFocusLeft="@id/btnMediaKindVideo"
-                android:nextFocusRight="@id/btnMediaKindOwn"
-                android:nextFocusDown="@id/rvStreams"
-                android:contentDescription="@string/streams_media_filter_audio" />
+                <!-- S1473: one-tap media-kind facet. The lit icon is the active facet, all neutral
+                     means no filter; tapping the lit one clears it.
+                     S3249: every control of this bar is a MaterialButton on the icon-button token, so the
+                     six share one ripple shape and disabled tint. Insets and padding are zeroed because the
+                     fixed edge, not the style's 48dp floor, is the size here, and the glyph must stay centred. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnMediaKindVideo"
+                    style="@style/Widget.FastMediaSorter.Button.Icon"
+                    android:layout_width="@dimen/streams_media_filter_button_size"
+                    android:layout_height="@dimen/streams_media_filter_button_size"
+                    android:layout_marginStart="4dp"
+                    android:insetLeft="@dimen/dimension_zero"
+                    android:insetTop="@dimen/dimension_zero"
+                    android:insetRight="@dimen/dimension_zero"
+                    android:insetBottom="@dimen/dimension_zero"
+                    android:padding="@dimen/dimension_zero"
+                    app:icon="@drawable/ic_video"
+                    app:iconGravity="textStart"
+                    app:iconPadding="@dimen/spacing_none"
+                    app:iconTint="?attr/colorControlNormal"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/toolbar"
+                    android:nextFocusLeft="@id/etSearch"
+                    android:nextFocusRight="@id/btnMediaKindAudio"
+                    android:nextFocusDown="@id/rvStreams"
+                    android:contentDescription="@string/streams_media_filter_video" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnMediaKindOwn"
-                style="@style/Widget.FastMediaSorter.Button.Icon"
-                android:layout_width="@dimen/streams_media_filter_button_size"
-                android:layout_height="@dimen/streams_media_filter_button_size"
-                android:insetLeft="@dimen/dimension_zero"
-                android:insetTop="@dimen/dimension_zero"
-                android:insetRight="@dimen/dimension_zero"
-                android:insetBottom="@dimen/dimension_zero"
-                android:padding="@dimen/dimension_zero"
-                app:icon="@drawable/ic_contact"
-                app:iconGravity="textStart"
-                app:iconPadding="@dimen/spacing_none"
-                app:iconTint="?attr/colorControlNormal"
-                android:focusable="true"
-                android:nextFocusUp="@id/toolbar"
-                android:nextFocusLeft="@id/btnMediaKindAudio"
-                android:nextFocusRight="@id/btnMediaKindRecent"
-                android:nextFocusDown="@id/rvStreams"
-                android:contentDescription="@string/streams_media_filter_own" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnMediaKindAudio"
+                    style="@style/Widget.FastMediaSorter.Button.Icon"
+                    android:layout_width="@dimen/streams_media_filter_button_size"
+                    android:layout_height="@dimen/streams_media_filter_button_size"
+                    android:insetLeft="@dimen/dimension_zero"
+                    android:insetTop="@dimen/dimension_zero"
+                    android:insetRight="@dimen/dimension_zero"
+                    android:insetBottom="@dimen/dimension_zero"
+                    android:padding="@dimen/dimension_zero"
+                    app:icon="@drawable/ic_audio"
+                    app:iconGravity="textStart"
+                    app:iconPadding="@dimen/spacing_none"
+                    app:iconTint="?attr/colorControlNormal"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/toolbar"
+                    android:nextFocusLeft="@id/btnMediaKindVideo"
+                    android:nextFocusRight="@id/btnMediaKindOwn"
+                    android:nextFocusDown="@id/rvStreams"
+                    android:contentDescription="@string/streams_media_filter_audio" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnMediaKindRecent"
-                style="@style/Widget.FastMediaSorter.Button.Icon"
-                android:layout_width="@dimen/touch_target_min_height"
-                android:layout_height="@dimen/touch_target_min_height"
-                android:insetLeft="@dimen/dimension_zero"
-                android:insetTop="@dimen/dimension_zero"
-                android:insetRight="@dimen/dimension_zero"
-                android:insetBottom="@dimen/dimension_zero"
-                android:padding="@dimen/dimension_zero"
-                app:icon="@drawable/ic_history"
-                app:iconGravity="textStart"
-                app:iconPadding="@dimen/spacing_none"
-                app:iconTint="?attr/colorControlNormal"
-                android:focusable="true"
-                android:nextFocusUp="@id/toolbar"
-                android:nextFocusLeft="@id/btnMediaKindOwn"
-                android:nextFocusRight="@id/btnFilter"
-                android:nextFocusDown="@id/rvStreams"
-                android:contentDescription="@string/streams_media_filter_recent" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnMediaKindOwn"
+                    style="@style/Widget.FastMediaSorter.Button.Icon"
+                    android:layout_width="@dimen/streams_media_filter_button_size"
+                    android:layout_height="@dimen/streams_media_filter_button_size"
+                    android:insetLeft="@dimen/dimension_zero"
+                    android:insetTop="@dimen/dimension_zero"
+                    android:insetRight="@dimen/dimension_zero"
+                    android:insetBottom="@dimen/dimension_zero"
+                    android:padding="@dimen/dimension_zero"
+                    app:icon="@drawable/ic_contact"
+                    app:iconGravity="textStart"
+                    app:iconPadding="@dimen/spacing_none"
+                    app:iconTint="?attr/colorControlNormal"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/toolbar"
+                    android:nextFocusLeft="@id/btnMediaKindAudio"
+                    android:nextFocusRight="@id/btnMediaKindRecent"
+                    android:nextFocusDown="@id/rvStreams"
+                    android:contentDescription="@string/streams_media_filter_own" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnFilter"
-                style="@style/Widget.FastMediaSorter.Button.Icon"
-                android:layout_width="@dimen/touch_target_min_height"
-                android:layout_height="@dimen/touch_target_min_height"
-                android:layout_marginStart="4dp"
-                android:insetLeft="@dimen/dimension_zero"
-                android:insetTop="@dimen/dimension_zero"
-                android:insetRight="@dimen/dimension_zero"
-                android:insetBottom="@dimen/dimension_zero"
-                android:padding="@dimen/dimension_zero"
-                app:icon="@drawable/ic_filter"
-                app:iconGravity="textStart"
-                app:iconPadding="@dimen/spacing_none"
-                app:iconTint="?attr/colorControlNormal"
-                android:focusable="true"
-                android:nextFocusUp="@id/toolbar"
-                android:nextFocusLeft="@id/btnMediaKindRecent"
-                android:nextFocusRight="@id/btnSort"
-                android:nextFocusDown="@id/rvStreams"
-                android:contentDescription="@string/streams_filter" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnMediaKindRecent"
+                    style="@style/Widget.FastMediaSorter.Button.Icon"
+                    android:layout_width="@dimen/touch_target_min_height"
+                    android:layout_height="@dimen/touch_target_min_height"
+                    android:insetLeft="@dimen/dimension_zero"
+                    android:insetTop="@dimen/dimension_zero"
+                    android:insetRight="@dimen/dimension_zero"
+                    android:insetBottom="@dimen/dimension_zero"
+                    android:padding="@dimen/dimension_zero"
+                    app:icon="@drawable/ic_history"
+                    app:iconGravity="textStart"
+                    app:iconPadding="@dimen/spacing_none"
+                    app:iconTint="?attr/colorControlNormal"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/toolbar"
+                    android:nextFocusLeft="@id/btnMediaKindOwn"
+                    android:nextFocusRight="@id/btnFilter"
+                    android:nextFocusDown="@id/rvStreams"
+                    android:contentDescription="@string/streams_media_filter_recent" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSort"
-                style="@style/Widget.FastMediaSorter.Button.Icon"
-                android:layout_width="@dimen/touch_target_min_height"
-                android:layout_height="@dimen/touch_target_min_height"
-                android:insetLeft="@dimen/dimension_zero"
-                android:insetTop="@dimen/dimension_zero"
-                android:insetRight="@dimen/dimension_zero"
-                android:insetBottom="@dimen/dimension_zero"
-                android:padding="@dimen/dimension_zero"
-                app:icon="@drawable/ic_sort"
-                app:iconGravity="textStart"
-                app:iconPadding="@dimen/spacing_none"
-                app:iconTint="?attr/colorControlNormal"
-                android:focusable="true"
-                android:nextFocusUp="@id/toolbar"
-                android:nextFocusLeft="@id/btnFilter"
-                android:nextFocusDown="@id/rvStreams"
-                android:contentDescription="@string/streams_sort" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnFilter"
+                    style="@style/Widget.FastMediaSorter.Button.Icon"
+                    android:layout_width="@dimen/touch_target_min_height"
+                    android:layout_height="@dimen/touch_target_min_height"
+                    android:layout_marginStart="4dp"
+                    android:insetLeft="@dimen/dimension_zero"
+                    android:insetTop="@dimen/dimension_zero"
+                    android:insetRight="@dimen/dimension_zero"
+                    android:insetBottom="@dimen/dimension_zero"
+                    android:padding="@dimen/dimension_zero"
+                    app:icon="@drawable/ic_filter"
+                    app:iconGravity="textStart"
+                    app:iconPadding="@dimen/spacing_none"
+                    app:iconTint="?attr/colorControlNormal"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/toolbar"
+                    android:nextFocusLeft="@id/btnMediaKindRecent"
+                    android:nextFocusRight="@id/btnSort"
+                    android:nextFocusDown="@id/rvStreams"
+                    android:contentDescription="@string/streams_filter" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSort"
+                    style="@style/Widget.FastMediaSorter.Button.Icon"
+                    android:layout_width="@dimen/touch_target_min_height"
+                    android:layout_height="@dimen/touch_target_min_height"
+                    android:insetLeft="@dimen/dimension_zero"
+                    android:insetTop="@dimen/dimension_zero"
+                    android:insetRight="@dimen/dimension_zero"
+                    android:insetBottom="@dimen/dimension_zero"
+                    android:padding="@dimen/dimension_zero"
+                    app:icon="@drawable/ic_sort"
+                    app:iconGravity="textStart"
+                    app:iconPadding="@dimen/spacing_none"
+                    app:iconTint="?attr/colorControlNormal"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/toolbar"
+                    android:nextFocusLeft="@id/btnFilter"
+                    android:nextFocusDown="@id/rvStreams"
+                    android:contentDescription="@string/streams_sort" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- S4116: broadcasts of the user's other devices - shown only while an exchange server is held;
@@ -383,6 +393,14 @@
                     android:scrollbars="vertical" />
 
             </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/progressStreamsFilter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top"
+                android:indeterminate="true"
+                android:visibility="gone" />
 
             <!-- S0673: empty state pairs the message with an icon + primary "add" and secondary
                  "import" actions so the recovery path is one tap, not a hunt for unlabeled toolbar

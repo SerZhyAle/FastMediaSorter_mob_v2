@@ -141,9 +141,11 @@ object StreamUnavailableDialog {
                 val onHide = request.onHide ?: return
                 binding.btnHide.isVisible = true
                 binding.btnHide.setOnClickListener {
-                    markHandled()
-                    dialog.dismiss()
-                    onHide()
+                    confirmHide(activity, request.channelTitle) {
+                        markHandled()
+                        dialog.dismiss()
+                        onHide()
+                    }
                 }
             }
             OwnershipAction.DELETE -> {
@@ -159,6 +161,21 @@ object StreamUnavailableDialog {
             }
             OwnershipAction.NONE -> Unit
         }
+    }
+
+    // Cancelling returns to the failure dialog, which stays open underneath.
+    private fun confirmHide(activity: AppCompatActivity, channelTitle: String, onConfirm: () -> Unit) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        val confirm = MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.streams_hide_confirm_title)
+            .setMessage(activity.getString(R.string.streams_hide_confirm_message, channelTitle))
+            .setPositiveButton(R.string.streams_unavailable_hide) { _, _ -> onConfirm() }
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        DialogKeyboardDelegate.applyTo(confirm) {
+            confirm.getButton(AlertDialog.BUTTON_POSITIVE)?.performClick()
+        }
+        confirm.showBoundToHost(activity)
     }
 
     /**
@@ -233,6 +250,7 @@ object StreamUnavailableDialog {
     private fun messageFor(reason: StreamFailureReason?): Int = when (reason) {
         StreamFailureReason.REFUSED -> R.string.streams_unavailable_refused_message
         StreamFailureReason.UNTRUSTED_CERTIFICATE -> R.string.streams_unavailable_certificate_message
+        StreamFailureReason.DECODER -> R.string.streams_unavailable_decoder_message
         StreamFailureReason.UNREACHABLE, null -> R.string.streams_unavailable_message
     }
 }

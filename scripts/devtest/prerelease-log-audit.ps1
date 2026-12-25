@@ -77,6 +77,7 @@ if (-not (Test-Path $LogFile)) {
 # "Start proc" parsing rule for the whole repo (S1332) - the Select-String pre-filter is what
 # keeps a 137 MB sweep capture out of memory, since that function takes an array.
 . (Join-Path $PSScriptRoot 'lib/adb-log-filter.ps1')
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $startProcLines = @(
     Select-String -Path $LogFile -Pattern ('Start proc \d+:' + [regex]::Escape($Package)) -ErrorAction SilentlyContinue |
@@ -262,7 +263,7 @@ function Get-ErrorStringPatterns([string]$resRoot) {
     $patterns = [System.Collections.Generic.List[string]]::new()
     if (-not (Test-Path $resRoot)) { return @() }
     $seen = @{}
-    foreach ($file in (Get-ChildItem -Path $resRoot -Directory -Filter 'values*')) {
+    foreach ($file in (Get-FmsFileDoChildItem -Path $resRoot -Directory -Filter 'values*')) {
         $strings = Join-Path $file.FullName 'strings.xml'
         if (-not (Test-Path $strings)) { continue }
         $content = [System.IO.File]::ReadAllText($strings)

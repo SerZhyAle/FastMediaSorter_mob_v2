@@ -28,6 +28,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 function Get-NonEmptyLineCount {
     param([string[]] $Paths)
 
@@ -63,7 +65,7 @@ function Get-UniqueDependencyCount {
         }
     }
 
-    foreach ($buildFile in Get-ChildItem -LiteralPath $RepoRoot -Filter '*.gradle.kts' -Recurse -File) {
+    foreach ($buildFile in Get-FmsFileDoChildItem -LiteralPath $RepoRoot -Filter '*.gradle.kts' -Recurse -File) {
         foreach ($match in [regex]::Matches([IO.File]::ReadAllText($buildFile.FullName),
                 '(?m)\b(?:implementation|api|compileOnly|runtimeOnly|kapt|ksp|testImplementation|androidTestImplementation|debugImplementation|releaseImplementation)\s*\(\s*"([^":]+:[^":]+):[^"]+"')) {
             [void]$coordinates.Add($match.Groups[1].Value)

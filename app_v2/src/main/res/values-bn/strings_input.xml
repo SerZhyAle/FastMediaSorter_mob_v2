@@ -229,7 +229,6 @@
     <string name="touch_zone_previous">পূর্ববর্তী</string>
     <string name="touch_zone_rename">পুনঃনামকরণ</string>
     <string name="touch_zone_slideshow">স্লাইডশো</string>
-    <string name="touch_zones_help">সহায়তা: স্পর্শ অঞ্চল দেখান</string>
     <string name="touch_zones_legend_title">স্পর্শ অঞ্চলের কিংবদন্তি:</string>
     <string name="touch_zones_overlay_zoneBack_text">ফিরে যান</string>
     <string name="touch_zones_overlay_zoneCommandPanel_text">কমান্ড\nপ্যানেল</string>

@@ -167,7 +167,8 @@ internal class OneDriveAuthCoordinator(
             val ready = msalStore.ensureInitialized()
             if (!ready) {
                 withContext(Dispatchers.Main) {
-                    callback(AuthResult.Error("MSAL initialization failed"))
+                    // Blank on purpose: the sign-in dialog substitutes its localized default for a technical failure.
+                    callback(AuthResult.Error(""))
                 }
                 return@launch
             }

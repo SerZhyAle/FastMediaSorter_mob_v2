@@ -74,6 +74,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ($Help) {
     Get-Help -Full $MyInvocation.MyCommand.Path
     exit 0
@@ -176,7 +178,7 @@ if (-not (Test-Path -LiteralPath $ResultsDir)) {
     exit 2
 }
 
-$reportFiles = @(Get-ChildItem -LiteralPath $ResultsDir -Recurse -Filter '*.xml' -File)
+$reportFiles = @(Get-FmsFileDoChildItem -LiteralPath $ResultsDir -Recurse -Filter '*.xml' -File)
 if ($reportFiles.Count -eq 0) {
     [Console]::Error.WriteLine("triage-junit-flaky: COULD NOT VERIFY - no JUnit XML under '$ResultsDir'. A run that produced no report proves nothing about the suite.")
     exit 2

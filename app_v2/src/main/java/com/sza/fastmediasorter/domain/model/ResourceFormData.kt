@@ -48,6 +48,9 @@ data class ResourceFormData(
     /** User-chosen or auto-resolved icon id (S0034). null = not yet assigned. */
     val iconId: String? = null,
 
+    /** Friendly peer device name persisted for exchange-attached resources (FMSAND-5755). */
+    val exchangeDeviceName: String? = null,
+
     val metadata: Map<String, String> = emptyMap()
 )
 

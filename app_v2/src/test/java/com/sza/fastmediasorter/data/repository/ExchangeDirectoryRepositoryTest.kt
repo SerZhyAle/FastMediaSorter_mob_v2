@@ -1,8 +1,10 @@
 package com.sza.fastmediasorter.data.repository
 
 import com.sza.fastmediasorter.data.cloud.GoogleDriveSftpRendezvousDataSource
+import com.sza.fastmediasorter.data.cloud.helpers.DriveAppDataFailure
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectoryWatcher
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeNotEnrolledException
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeSealedContentOpener
 import com.sza.fastmediasorter.data.repository.settings.SftpRendezvousIdentityStore
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -132,6 +135,79 @@ class ExchangeDirectoryRepositoryTest {
             job1.cancel()
             job2.cancel()
         }
+
+    @Test
+    fun `zero configured servers with unauthenticated Drive emits no unreachable sources and clears pending`() =
+        runTest {
+            val accounts = mockk<DeviceExchangeAccountRepository> {
+                every { entries } returns MutableStateFlow(emptyList())
+            }
+            val watcher = mockk<DeviceExchangeDirectoryWatcher>()
+            val drive = mockk<GoogleDriveSftpRendezvousDataSource> {
+                coEvery { snapshot(any()) } returns Result.failure(
+                    IOException("sign-in required", DriveAppDataFailure.AuthRequired()),
+                )
+            }
+            val driveIds = mockk<SftpRendezvousIdentityStore> {
+                coEvery { deviceId() } returns "phone-drive"
+            }
+            val sealed = mockk<ExchangeSealedContentOpener>()
+            val repo = ExchangeDirectoryRepository(
+                accounts = accounts,
+                watcher = watcher,
+                drive = drive,
+                driveIds = driveIds,
+                sealed = sealed,
+                scope = backgroundScope,
+            )
+
+            val listings = mutableListOf<ExchangeDirectoryListing>()
+            val job = launch { repo.observe(MODES).collect(listings::add) }
+            testScheduler.runCurrent()
+
+            assertFalse(listings.last().pending)
+            assertTrue(listings.last().unreachableSources.isEmpty())
+            assertTrue(listings.last().listedSources.isEmpty())
+
+            job.cancel()
+        }
+
+    @Test
+    fun `unenrolled server entry emits no unreachable sources`() = runTest {
+        val entry = sampleEntry()
+        val accounts = mockk<DeviceExchangeAccountRepository> {
+            every { entries } returns MutableStateFlow(listOf(entry))
+        }
+        val watcher = mockk<DeviceExchangeDirectoryWatcher> {
+            every { watch(entry) } returns flow { throw DeviceExchangeNotEnrolledException() }
+        }
+        val drive = mockk<GoogleDriveSftpRendezvousDataSource> {
+            coEvery { snapshot(any()) } returns Result.failure(
+                IOException("sign-in required", DriveAppDataFailure.AuthRequired()),
+            )
+        }
+        val driveIds = mockk<SftpRendezvousIdentityStore> {
+            coEvery { deviceId() } returns "phone-drive"
+        }
+        val sealed = mockk<ExchangeSealedContentOpener>()
+        val repo = ExchangeDirectoryRepository(
+            accounts = accounts,
+            watcher = watcher,
+            drive = drive,
+            driveIds = driveIds,
+            sealed = sealed,
+            scope = backgroundScope,
+        )
+
+        val listings = mutableListOf<ExchangeDirectoryListing>()
+        val job = launch { repo.observe(MODES).collect(listings::add) }
+        testScheduler.runCurrent()
+
+        assertFalse(listings.last().pending)
+        assertTrue(listings.last().unreachableSources.isEmpty())
+
+        job.cancel()
+    }
 
     private fun sampleEntry() = DeviceExchangeAccountEntry(
         host = "home.local",

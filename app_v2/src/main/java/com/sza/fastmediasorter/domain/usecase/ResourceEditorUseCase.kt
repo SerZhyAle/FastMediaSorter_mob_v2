@@ -605,7 +605,8 @@ class ResourceEditorUseCase @Inject constructor(
             showSubfoldersAsItems = resource.showSubfoldersAsItems,
             rememberFileList = resource.rememberFileList,
             profile = resource.profile,
-            iconId = resource.iconId
+            iconId = resource.iconId,
+            exchangeDeviceName = resource.exchangeDeviceName
         )
 
         return if (mode == ResourceEditorMode.COPY) {

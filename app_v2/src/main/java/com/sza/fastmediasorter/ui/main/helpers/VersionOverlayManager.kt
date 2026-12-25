@@ -24,6 +24,7 @@ object VersionOverlayManager {
     private const val VERSION_TEXT_SIZE_SP = 10F
     private const val VERSION_TEXT_ALPHA = 0.75F
     private const val VERSION_END_MARGIN_DP = 6F
+    private const val VERSION_LINE_HEIGHT_FACTOR = 1.3F
 
     // Written by GenerateBuildStampTask into a stable debug build only: that build keeps the checked-in
     // BuildConfig version on purpose, so the packaging minute travels in this asset instead.
@@ -31,6 +32,16 @@ object VersionOverlayManager {
 
     fun resolveDisplayVersionName(context: Context): String =
         readBuildStamp(context) ?: BuildConfig.VERSION_NAME
+
+    /** Height a list must leave free at the bottom so the label never covers its last row. */
+    fun reservedBottomPx(context: Context): Int {
+        if (!context.resources.getBoolean(R.bool.debug_version_overlay_enabled)) return 0
+        return TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_SP,
+            VERSION_TEXT_SIZE_SP * VERSION_LINE_HEIGHT_FACTOR,
+            context.resources.displayMetrics,
+        ).toInt()
+    }
 
     fun attachIfEnabled(activity: Activity) {
         if (!activity.resources.getBoolean(R.bool.debug_version_overlay_enabled)) return

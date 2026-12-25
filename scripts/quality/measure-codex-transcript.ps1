@@ -81,6 +81,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 $script:TranscriptTicketRx = Get-TicketIdTokenRegex -RepoRoot $repoRoot
@@ -117,7 +119,7 @@ if (-not [string]::IsNullOrWhiteSpace($Path)) {
         # Fast prefilter: any file whose raw text names the id at all. Narrows before the
         # per-file JSON parse below, which confirms the id is a real user_message, not an
         # incidental mention elsewhere in the transcript.
-        $prefiltered = @(Get-ChildItem -Path $sessionsRoot -Filter '*.jsonl' -Recurse -File -ErrorAction SilentlyContinue |
+        $prefiltered = @(Get-FmsFileDoChildItem -Path $sessionsRoot -Filter '*.jsonl' -Recurse -File -ErrorAction SilentlyContinue |
             Where-Object { (Select-String -LiteralPath $_.FullName -Pattern $Id -SimpleMatch -List -ErrorAction SilentlyContinue) })
         # Only the EARLIEST user_message counts as "this session's ticket" - a later message
         # that merely discusses another ticket (as this very research pass's own authoring
@@ -212,7 +214,7 @@ if (-not [string]::IsNullOrWhiteSpace($Id)) {
     # PLAN/DONE/ (legacy PLAN/archive/) too: a transcript is usually measured after its ticket closed, and S3143 was
     # archived minutes after its session - the PLAN/-only lookup then saw no spec and no links.
     $activeSpec = @(foreach ($dir in @('PLAN', 'PLAN/DONE', 'PLAN/archive')) {
-        Get-ChildItem -Path (Join-Path $repoRoot $dir) -Filter "${Id}_*.md" -File -ErrorAction SilentlyContinue
+        Get-FmsFileDoChildItem -Path (Join-Path $repoRoot $dir) -Filter "${Id}_*.md" -File -ErrorAction SilentlyContinue
     })
     if ($activeSpec.Count -ge 1) { $linkedSpecText = Get-Content -LiteralPath $activeSpec[0].FullName -Raw }
 }

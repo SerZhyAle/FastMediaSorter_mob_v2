@@ -25,7 +25,7 @@
     <string name="translation_model_prewarm_ready">অনুবাদ মডেল প্রস্তুত।</string>
     <string name="translation_model_prewarm_retry">পুনরায় চেষ্টা করুন</string>
     <string name="translation_no_text_found">অনুবাদ করার জন্য কোনো লেখা পাওয়া যায়নি</string>
-    <string name="translation_settings">টেক্সট সেটিংস</string>
+    <string name="translation_settings">অনুবাদ সেটিংস</string>
     <string name="translation_source_language">মূল ভাষা</string>
     <string name="translation_source_language_and_ocr">মূল ভাষা এবং ওসিআর</string>
     <string name="translation_started">অনুবাদ শুরু হয়েছে।</string>

@@ -25,6 +25,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/builders/filtered-test-report.ps1')
 
@@ -95,7 +97,7 @@ try {
         -Since $mark -RunId 'case4'
     Assert-That 'exactly this run''s report is harvested' `
         ($mine.Outcome -eq 'Harvested' -and $mine.Files -eq 1) "got: $($mine.Outcome)/$($mine.Files)"
-    $copied = @(Get-ChildItem -LiteralPath $mine.Path -Filter 'TEST-*.xml' -File)
+    $copied = @(Get-FmsFileDoChildItem -LiteralPath $mine.Path -Filter 'TEST-*.xml' -File)
     Assert-That 'the copy holds the requested class' `
         ($copied.Count -eq 1 -and $copied[0].Name -like '*TranslationOverlayViewTest.xml') `
         "got: $($copied.Name -join ', ')"
@@ -104,8 +106,8 @@ try {
 
     Write-Host "`nCase 5 - the copy survives the source being overwritten" -ForegroundColor Cyan
     # The whole point of copying: after the harvest the shared directory may become anything at all.
-    Remove-Item -LiteralPath $filteredDir -Recurse -Force
-    $survivors = @(Get-ChildItem -LiteralPath $mine.Path -Filter 'TEST-*.xml' -File)
+    Remove-FmsFileDoItem -Path $filteredDir -Permanent
+    $survivors = @(Get-FmsFileDoChildItem -LiteralPath $mine.Path -Filter 'TEST-*.xml' -File)
     Assert-That 'the harvested report outlives the shared directory' `
         ($survivors.Count -eq 1) "got: $($survivors.Count) file(s)"
 
@@ -162,7 +164,7 @@ try {
         -Since $redMark -RunId 'case9'
     Assert-That 'the failing report is harvested' `
         ($red.Outcome -eq 'Harvested' -and $red.Files -eq 1) "got: $($red.Outcome)/$($red.Files)"
-    $redCopied = @(Get-ChildItem -LiteralPath $red.Path -Filter 'TEST-*.xml' -File)
+    $redCopied = @(Get-FmsFileDoChildItem -LiteralPath $red.Path -Filter 'TEST-*.xml' -File)
     Assert-That 'the passing report of the same run is left behind' `
         ($redCopied.Count -eq 1 -and $redCopied[0].Name -like '*RedTest.xml') `
         "got: $($redCopied.Name -join ', ')"
@@ -178,7 +180,7 @@ try {
         ($noRed.Message -match 'not a red test') "got: $($noRed.Message)"
 }
 finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 Write-Host "filtered-test-report.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

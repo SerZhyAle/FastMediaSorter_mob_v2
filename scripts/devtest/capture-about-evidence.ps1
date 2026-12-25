@@ -77,6 +77,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ($Help) {
     Get-Help $PSCommandPath
     exit 0
@@ -122,7 +124,7 @@ function Get-WearString([string]$Key, [string]$Locale) {
     foreach ($folder in $folders) {
         $dir = Join-Path $wearResRoot $folder
         if (-not (Test-Path -LiteralPath $dir -PathType Container)) { continue }
-        foreach ($file in @(Get-ChildItem -LiteralPath $dir -Filter 'strings*.xml' -File | Sort-Object Name)) {
+        foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'strings*.xml' -File | Sort-Object Name)) {
             $raw = [System.IO.File]::ReadAllText($file.FullName)
             $m = [regex]::Match($raw, "<string\s+name=`"$([regex]::Escape($Key))`"[^>]*>([^<]*)</string>")
             if ($m.Success) { return [System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value).Trim() }
@@ -221,8 +223,8 @@ function Save-Shot([string]$Serial, [string]$Pkg, [string]$DestPath) {
     $shot = Invoke-AdbVerb -Serial $Serial -Pkg $Pkg -Verb 'shot'
     $raw = if ($shot -and $shot.data -and $shot.data.file) { [string]$shot.data.file } else { '' }
     if (-not $raw -or -not (Test-Path -LiteralPath $raw -PathType Leaf)) { throw "screenshot not produced for $DestPath" }
-    Copy-Item -LiteralPath $raw -Destination $DestPath -Force
-    return (Get-FileHash -LiteralPath $DestPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    Copy-FmsFileDoItem -Source $raw -Destination $DestPath -Replace -Permanent
+    return (Get-FmsFileDoHash -Path $DestPath -Algorithm SHA256)
 }
 
 if ($PhoneDeviceId -and -not (Test-DeviceOnline -Serial $PhoneDeviceId -Pkg $PhonePackage)) {

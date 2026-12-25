@@ -34,4 +34,9 @@
     <string name="filler_estimate_calculating">%1$d %% erledigt, verbleibende Zeit: wird berechnet..</string>
     <string name="filler_reserve_slider_description">Für das System freigehaltener Speicherplatz</string>
     <string name="filler_confirm_reserve_lowered">Das ist weniger als die üblichen %1$s, daher haben das System und andere Apps während des Laufs weniger Platz.</string>
+    <string name="filler_volume_internal">Interner gemeinsamer Speicher</string>
+    <string name="filler_location_app">App-Ordner auf %1$s</string>
+    <string name="filler_confirm_message_app">Etwa %1$s temporäre Dateien werden in den App-Ordner auf %2$s geschrieben, und %3$s bleiben frei. Die Dateien werden gelöscht, sobald das Füllen beendet ist oder stoppt.</string>
+    <string name="filler_estimate_with_speed">%1$d%% fertig, %2$s/s, verbleibende Zeit: %3$s</string>
+    <string name="filler_keep_open_warning">Lass die App während des Füllens geöffnet. Wenn du den Bildschirm verlässt, wird der Vorgang gestoppt und die temporären Dateien werden gelöscht; wird die App abrupt geschlossen, kannst du übrig gebliebene Dateien beim nächsten Mal hier löschen.</string>
 </resources>

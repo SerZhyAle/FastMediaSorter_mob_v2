@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.core.capability.RemoteSourceAvailabilityGate
 import com.sza.fastmediasorter.core.capability.RemoteSourceId
 import com.sza.fastmediasorter.data.mutation.InMemoryMutationJournal
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.FileFilter
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -494,6 +495,118 @@ class BrowseSubfolderAndFilterBugfixTest {
             assertEquals(0, state.value.typeGatedOutCount)
         }
 
+    @Test
+    fun `loadMediaFiles clears stale totalFileCount instead of reseeding prior resource fileCount`() =
+        runTest(dispatcherRule.testDispatcher) {
+            val rootPath = "sftp://host:22/PHOTO"
+            val resource = createMediaResource(
+                name = "PHOTO",
+                path = rootPath,
+                type = ResourceType.SFTP,
+                fileCount = STALE_SUBFOLDER_COUNT,
+                lastBrowseDate = SAMPLE_TIME_MS,
+            )
+            val state = MutableStateFlow(
+                BrowseState(
+                    resource = resource,
+                    totalFileCount = STALE_SUBFOLDER_COUNT,
+                    loadingProgress = 0,
+                )
+            )
+            val loadManager = createLoadManager(
+                resource = resource,
+                rootPath = rootPath,
+                scannerFactory = mockk(relaxed = true),
+                state = state,
+                settings = AppSettings(),
+                resolveScanFilter = ResolveScanFilterUseCase(mockk<MediaCapabilities>(relaxed = true)),
+            )
+
+            loadManager.loadMediaFiles()
+            advanceUntilIdle()
+
+            assertNull(state.value.totalFileCount)
+            val header = BrowseUtilityManager(context).buildResourceInfo(state.value)
+            assertFalse(header.contains("$STALE_SUBFOLDER_COUNT"))
+        }
+
+    @Test
+    fun `loadResource does not fabricate media-type filter for allFiles resource`() =
+        runTest(dispatcherRule.testDispatcher) {
+            val downloadsPath = "/storage/emulated/0/Download"
+            val resource = createMediaResource(
+                id = 9L,
+                name = "Downloads",
+                path = downloadsPath,
+                type = ResourceType.LOCAL,
+                allFiles = true,
+                supportedMediaTypes = setOf(
+                    MediaType.AUDIO,
+                    MediaType.IMAGE,
+                    MediaType.PDF,
+                    MediaType.VIDEO,
+                ),
+            )
+            val state = MutableStateFlow(BrowseState())
+            val loadManager = createLoadManager(
+                resource = resource,
+                rootPath = downloadsPath,
+                scannerFactory = mockk(relaxed = true),
+                state = state,
+                settings = AppSettings(),
+                resolveScanFilter = ResolveScanFilterUseCase(mockk<MediaCapabilities>(relaxed = true)),
+            )
+
+            loadManager.loadResource()
+            advanceUntilIdle()
+
+            assertNull(state.value.filter)
+        }
+
+    @Test
+    fun `buildResourceInfo shows filtered count and omits All Files when media-type filter is active`() {
+        val utility = BrowseUtilityManager(context)
+        val resource = createMediaResource(
+            name = "Downloads",
+            path = "/storage/emulated/0/Download",
+            type = ResourceType.LOCAL,
+            allFiles = true,
+            supportedMediaTypes = setOf(
+                MediaType.AUDIO,
+                MediaType.IMAGE,
+                MediaType.PDF,
+                MediaType.VIDEO,
+            ),
+        )
+        val filteredState = BrowseState(
+            resource = resource,
+            totalFileCount = DOWNLOADS_TOTAL_COUNT,
+            mediaFiles = emptyList(),
+            filter = FileFilter(
+                mediaTypes = setOf(
+                    MediaType.AUDIO,
+                    MediaType.IMAGE,
+                    MediaType.PDF,
+                    MediaType.VIDEO,
+                ),
+            ),
+        )
+        val unfilteredState = BrowseState(
+            resource = resource,
+            totalFileCount = DOWNLOADS_TOTAL_COUNT,
+            mediaFiles = listOf(fileItem("a.apk", "/storage/emulated/0/Download/a.apk")),
+            filter = null,
+        )
+
+        val filteredInfo = utility.buildResourceInfo(filteredState)
+        val unfilteredInfo = utility.buildResourceInfo(unfilteredState)
+
+        assertTrue(filteredInfo.contains("(0/$DOWNLOADS_TOTAL_COUNT)"))
+        assertFalse(filteredInfo.contains("All Files"))
+        assertTrue(unfilteredInfo.contains("($DOWNLOADS_TOTAL_COUNT files)"))
+        assertTrue(unfilteredInfo.contains("All Files"))
+    }
+
     @Suppress("LongParameterList")
     private fun createLoadManager(
         resource: MediaResource,
@@ -575,6 +688,7 @@ class BrowseSubfolderAndFilterBugfixTest {
     private companion object {
         const val SUBFOLDER_ROOT_COUNT = 4
         const val SUBFOLDER_PHOTOS_COUNT = 12
+        const val STALE_SUBFOLDER_COUNT = 35
         const val STALE_FILTERED_COUNT = 51
         const val NESTED_FILE_COUNT = 51
         const val SIZE_REFUSED_COUNT = 3
@@ -582,5 +696,6 @@ class BrowseSubfolderAndFilterBugfixTest {
         const val DEFAULT_PAGINATION = 500
         const val SAMPLE_FILE_BYTES = 2048L
         const val SAMPLE_TIME_MS = 1_000L
+        const val DOWNLOADS_TOTAL_COUNT = 8
     }
 }

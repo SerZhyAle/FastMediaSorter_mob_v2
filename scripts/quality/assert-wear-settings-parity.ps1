@@ -136,6 +136,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 # S2642: the Kotlin declaration parsers are shared with assert-wear-wire-vocabulary-parity.ps1 - see
 # that file's header for why one copy rather than two.
 . (Join-Path $PSScriptRoot 'lib/wear-vocabulary-parsers.ps1')
@@ -259,7 +261,7 @@ foreach ($name in $paths.Keys) {
 # as unstored the day the sections were split out, while every key and every stampedEdit call was
 # still exactly where it had always been.
 $watchPrefsRoot = Join-Path $root 'wear/src/main/java/com/sza/fastmediasorter/wear/data/preferences'
-$text.WatchPrefs = (Get-ChildItem -LiteralPath $watchPrefsRoot -Recurse -File -Filter '*.kt' |
+$text.WatchPrefs = (Get-FmsFileDoChildItem -LiteralPath $watchPrefsRoot -Recurse -File -Filter '*.kt' |
     Sort-Object FullName |
     ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
 
@@ -768,7 +770,7 @@ foreach ($rel in $syncRoots) {
         Write-Error "assert-wear-settings-parity: COULD NOT VERIFY - missing source root $rel" -ErrorAction Continue
         exit 2
     }
-    foreach ($file in Get-ChildItem -LiteralPath $rootPath -Recurse -File -Filter '*.kt') {
+    foreach ($file in Get-FmsFileDoChildItem -LiteralPath $rootPath -Recurse -File -Filter '*.kt') {
         if ($file.Name -in $syncWriteAllowed) { continue }
         if ((Get-Content -LiteralPath $file.FullName -Raw) -match 'markSynced\s*\(') {
             $findings += "S2461: $($file.Name) calls markSynced - only MergeWearSettingsReportUseCase may write the sync time, because only a merged report proves a full exchange completed."

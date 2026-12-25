@@ -105,7 +105,8 @@ class DownloadCloudFileToCacheUseCaseTest {
         val path = "cloud://onedrive/item-42"
         val dest = File(tempFolder.root, "onedrive_dest.mp3")
         val payload = "onedrive-audio".toByteArray()
-        every { fileCache.getCacheFile(path, 0L) } returns dest
+        every { fileCache.createStagingFile(path, 0L) } returns dest
+        every { fileCache.commitStagingFile(path, 0L, dest) } returns dest
         stubDownload(CloudProvider.ONEDRIVE, "item-42") { out ->
             out.write(payload)
             CloudResult.Success(true)
@@ -185,7 +186,8 @@ class DownloadCloudFileToCacheUseCaseTest {
 
     private fun stubCacheMiss(path: String, size: Long, dest: File) {
         every { fileCache.getCachedFile(path, size) } returns null
-        every { fileCache.getCacheFile(path, size) } returns dest
+        every { fileCache.createStagingFile(path, size) } returns dest
+        every { fileCache.commitStagingFile(path, size, dest) } returns dest
     }
 
     private fun stubDownload(

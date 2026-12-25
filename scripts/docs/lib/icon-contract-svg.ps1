@@ -12,12 +12,14 @@
     Not a script: it has no exit codes of its own; Convert-Drawable throws on an unsupported element.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $ANDROID = 'http://schemas.android.com/apk/res/android'
 $AAPT = 'http://schemas.android.com/aapt'
 # ------------------------------------------------------------------ colour resources of this product
 function Import-Colours([string] $dir, [hashtable] $into) {
     if (-not (Test-Path -LiteralPath $dir)) { return }
-    foreach ($f in Get-ChildItem -LiteralPath $dir -Filter '*.xml') {
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $dir -Filter '*.xml' -File) {
         $doc = New-Object System.Xml.XmlDocument
         try { $doc.LoadXml([System.IO.File]::ReadAllText($f.FullName).TrimStart([char]0xFEFF)) } catch { continue }
         foreach ($c in @($doc.DocumentElement.SelectNodes('color'))) { $into[$c.GetAttribute('name')] = $c.InnerText.Trim() }

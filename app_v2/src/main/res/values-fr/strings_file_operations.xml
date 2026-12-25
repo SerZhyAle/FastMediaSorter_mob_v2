@@ -158,4 +158,13 @@
     <string name="addresource_connection_auth_failed">Le serveur n\'a pas accepté la connexion. Vérifiez l\'identifiant et le mot de passe ou la clé.</string>
     <string name="addresource_connection_unreachable">Serveur injoignable. Vérifiez l\'adresse et le port, et que le serveur est allumé.</string>
     <string name="addresource_connection_host_not_found">Nom du serveur introuvable. Vérifiez l\'orthographe de l\'adresse.</string>
+    <string name="file_info_type_image">Fichier image</string>
+    <string name="file_info_type_video">Vidéo</string>
+    <string name="file_info_type_audio">Fichier audio</string>
+    <string name="file_info_type_text">Texte</string>
+    <string name="file_info_type_archive">Fichier archive</string>
+    <string name="file_info_type_disk_image">Image disque</string>
+    <string name="file_info_type_binary">Autre fichier</string>
+    <string name="file_info_type_office">Document bureautique</string>
+    <string name="file_info_type_program">Programme</string>
 </resources>

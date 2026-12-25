@@ -11,4 +11,6 @@ class FlashlightToggleManager @Inject constructor(
     private val deviceActionHandler: DeviceActionHandler,
 ) {
     fun toggle() = deviceActionHandler.toggleFlashlight(context)
+
+    val isTorchOn: Boolean get() = deviceActionHandler.isTorchOn
 }

@@ -119,6 +119,7 @@ _Generated from the app. Do not edit by hand._
 | Enable Favorites | Enables the Favorites feature so you can mark and quickly access starred files. |
 | Statistics collection | Enables anonymous usage statistics collection to help improve the app. It is on by default; switching it off asks first and erases the detailed counters. |
 | Preload thumbnails | Preloads thumbnails for files ahead of scrolling so the grid loads faster. |
+| Allow answering questions from the lock screen | Lets you tap an answer to a question from another device without unlocking this one. Stays on this device only: not exported, not restored from a settings file and never changed remotely; account deletion and reset turn it off. |
 | Listen to commands from my other devices | Changes the same listening switch that appears under Exchange server. |
 | File operations in the three-dots menu | Moves file operations (copy, move, delete) into the overflow menu instead of showing them as buttons. |
 | Hide quick action buttons on thumbnails | Hides the quick action buttons overlaid on thumbnails in grid view. |
@@ -267,7 +268,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Always show touch zones overlay | Keeps the touch zone grid permanently visible over the player instead of showing it only on tap. |
 | Big Buttons Mode | Enlarges the player control buttons for easier tapping on large or touch-only screens. |
 | Confirm delete | Shows a confirmation dialog before deleting a file, in the file list and in the player. Works only while Safe Mode is on. |
-| Disable 9-zone tracking | Turns off the 9-zone touch grid; the fullscreen player switches to a simpler 3-zone layout (previous / zoom / next) with a left-edge command-panel area. |
+| Disable 9-zone tracking | Turns off the 9-zone touch grid (on by default); the fullscreen player uses a safe 3-zone layout (previous / controls / next for photos, previous / pause / next with a left-edge controls area for video). |
 | Background Playback | Keeps audio playing when you leave the app or lock the screen. |
 | Enable Picture-in-Picture | Enables Picture-in-Picture mode so the video continues in a floating window when you leave the player. |
 | Rotate player screen with OS auto-rotate | Rotates the player screen with the device auto-rotate setting, independently of the program-wide toggle. |
@@ -280,6 +281,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Show command panel by default | Keeps the player command panel visible by default instead of hiding it after a timeout. |
 | Show now-playing panel | Shows a persistent now-playing panel at the bottom of the file browser. |
 | Show touch zones hint on first run | Shows an overlay hint explaining the touch zones the first time the player opens. |
+| Skip videos during slideshow | Automatically skips video files when advancing during an active slideshow. |
 | Play music during slideshow | Plays music from the selected music source in the background during a slideshow. |
 | Compact player buttons | Uses smaller, more compact player control buttons to save screen space. |
 | Default sort mode | Sets the default order in which files are sorted when a folder opens. |
@@ -384,6 +386,7 @@ _Settings -> General -> System launcher settings_
 |---|---|
 | Import all installed apps | Adds a desktop cell for every application installed on the device, so a fresh launcher desktop can be filled without placing each one by hand. |
 | Grant notification access | Opens the system notification-access screen. Shown only while the launcher's foreign-notification row is on and the system has not granted the access. |
+| Change | Opens the device-type picker in the launcher reset dialog so the reset targets a different device layout. |
 | Reset launcher settings | Resets the launcher configuration and desktop cells back to defaults after confirmation. |
 | Choose | Opens the picker for the wallpaper source - the image file for My image, or the lens for the two camera modes. |
 | Appearance | Settings for launcher appearance: desktop wallpaper mode and gadget backdrop opacity. |

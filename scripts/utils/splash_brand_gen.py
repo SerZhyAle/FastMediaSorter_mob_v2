@@ -25,6 +25,8 @@ from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 
+from filedo_cli import list_folders
+
 VIEWPORT = 288.0
 CIRCLE_R = 96.0
 CENTRE = VIEWPORT / 2.0
@@ -236,11 +238,8 @@ def main():
               file=sys.stderr)
         return 1
     mark = read_mark(args.master, args.tokens)
-    values_dirs = sorted(
-        os.path.join(args.res_root, d)
-        for d in os.listdir(args.res_root)
-        if d == "values" or d.startswith("values-")
-    )
+    values_dirs = [folder for folder in list_folders(args.res_root)
+                   if os.path.basename(folder) == "values" or os.path.basename(folder).startswith("values-")]
 
     changed, failures = [], []
     for values_dir in values_dirs:

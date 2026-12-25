@@ -75,6 +75,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 # scripts/utils -> scripts -> repo root.
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot 'ticket-id-grammar.ps1')
@@ -117,7 +119,7 @@ if ($crossId -and -not $AllowCrossTicket) {
     # PLAN/DONE/ (legacy PLAN/archive/) too, matching measure-codex-transcript.ps1: an archived active ticket still
     # owns its links, and a PLAN/-only lookup refused every read of its own blocker.
     $activeSpecCandidates = @(foreach ($dir in @('PLAN', 'PLAN/DONE', 'PLAN/archive')) {
-        Get-ChildItem -Path (Join-Path $repoRoot $dir) -Filter "${Id}_*.md" -File -ErrorAction SilentlyContinue
+        Get-FmsFileDoChildItem -Path (Join-Path $repoRoot $dir) -Filter "${Id}_*.md" -File -ErrorAction SilentlyContinue
     })
     $linked = $false
     if ($activeSpecCandidates.Count -ge 1) {
@@ -197,7 +199,7 @@ $evidenceDirRelative = $evidenceDirTemplate -replace '\{Id\}', $Id
 $evidenceDir = Resolve-RepoPath $evidenceDirRelative
 New-Item -ItemType Directory -Path $evidenceDir -Force | Out-Null
 
-$existing = @(Get-ChildItem -Path $evidenceDir -Filter '*__*.txt' -File -ErrorAction SilentlyContinue)
+$existing = @(Get-FmsFileDoChildItem -Path $evidenceDir -Filter '*__*.txt' -File -ErrorAction SilentlyContinue)
 $nextNum = 1
 foreach ($f in $existing) {
     if ($f.Name -match '^(\d+)__') {

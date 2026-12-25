@@ -58,6 +58,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/fixed-input-scope.ps1')
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 
@@ -76,7 +78,7 @@ function Get-CheckFile {
     foreach ($spec in @(@('scripts/builders', 'check-*.ps1'), @('scripts/quality', 'assert-*.ps1'))) {
         $dir = Join-Path $Root $spec[0]
         if (-not (Test-Path -LiteralPath $dir)) { continue }
-        foreach ($f in (Get-ChildItem -LiteralPath $dir -File -Filter $spec[1])) {
+        foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $dir -File -Filter $spec[1])) {
             '{0}/{1}' -f $spec[0], $f.Name
         }
     }

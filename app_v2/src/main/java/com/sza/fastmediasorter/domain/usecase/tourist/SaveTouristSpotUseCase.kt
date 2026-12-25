@@ -7,7 +7,6 @@ import com.sza.fastmediasorter.domain.model.tourist.SpotAltitudeReference
 import com.sza.fastmediasorter.domain.model.tourist.SpotAltitudeSource
 import com.sza.fastmediasorter.domain.model.tourist.SpotOrigin
 import com.sza.fastmediasorter.domain.model.tourist.TouristDashboardState
-import com.sza.fastmediasorter.domain.model.tourist.TripMotionPolicy
 import com.sza.fastmediasorter.domain.repository.TouristSavedSpotsRepository
 import com.sza.fastmediasorter.domain.repository.TouristSpotSyncPublisher
 import java.util.UUID
@@ -35,10 +34,9 @@ class SaveTouristSpotUseCase @Inject constructor(
         val latitude = state.latitude
         val longitude = state.longitude
         val accuracy = state.navigation.gpsAccuracyMeters
-        val trusted = accuracy != null && accuracy <= TripMotionPolicy.TRUSTED_HORIZONTAL_ACCURACY_M
         val result = when {
             !state.hasLocationPermission || !preciseGranted -> SaveSpotResult.ApproximateOnly
-            latitude == null || longitude == null || !trusted -> SaveSpotResult.NoFix
+            latitude == null || longitude == null || !state.hasTrustedFix -> SaveSpotResult.NoFix
             repository.snapshot.value.isFull -> SaveSpotResult.Full
             else -> SaveSpotResult.Saved(buildSpot(state, latitude, longitude, accuracy, label, nowMillis))
         }

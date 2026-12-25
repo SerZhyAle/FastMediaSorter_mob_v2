@@ -9,6 +9,8 @@ param (
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Resolve-Path "$PSScriptRoot/../.."
 $docRoot = Join-Path $repoRoot $Path
 
@@ -17,7 +19,7 @@ if (-not (Test-Path $docRoot)) {
     exit 0
 }
 
-$docFiles = Get-ChildItem -Path $docRoot -Recurse -File -Include *.html, *.md | Where-Object { $_.FullName -notmatch '[\\/]temp[\\/]' }
+$docFiles = Get-FmsFileDoChildItem -Path $docRoot -Recurse -File -Include *.html, *.md | Where-Object { $_.FullName -notmatch '[\\/]temp[\\/]' }
 
 $validImages = 0
 $missingImages = [System.Collections.Generic.List[object]]::new()

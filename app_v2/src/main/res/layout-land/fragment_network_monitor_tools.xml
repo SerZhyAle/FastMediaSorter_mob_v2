@@ -249,9 +249,9 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/margin_small"
-                            android:background="@android:color/black"
+                            android:background="@drawable/bg_network_monitor_console"
                             android:fontFamily="monospace"
-                            android:padding="@dimen/margin_small"
+                            android:padding="@dimen/margin_medium"
                             android:textColor="@android:color/white"
                             android:textSize="@dimen/network_monitor_console_text_size"
                             tools:text="--- Ping 8.8.8.8 ---\nPinging 8.8.8.8...\n[1] Reached 8.8.8.8 (15 ms)" />

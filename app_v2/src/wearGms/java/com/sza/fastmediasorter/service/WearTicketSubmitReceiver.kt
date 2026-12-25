@@ -13,17 +13,16 @@ import com.sza.fastmediasorter.data.wear.WearTicketZipExtractor
 import com.sza.fastmediasorter.domain.model.WearTicketSubmitAck
 import com.sza.fastmediasorter.domain.model.WearTicketSubmitCodec
 import com.sza.fastmediasorter.domain.model.WearTicketSubmitMeta
-import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
 import com.sza.fastmediasorter.domain.model.ticket.TicketAttachmentRole
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketOrigin
-import com.sza.fastmediasorter.domain.repository.TicketDirectChannelStatus
 import com.sza.fastmediasorter.domain.repository.WearableDataLayerRepository
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketInboxRepository
 import com.sza.fastmediasorter.domain.usecase.feedback.ObserveFeedbackFoldersUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketDriveAccountUseCase
+import com.sza.fastmediasorter.domain.usecase.ticket.ResolveTicketDestinationUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +53,7 @@ class WearTicketSubmitReceiver @Inject constructor(
     private val ticketInboxRepository: TicketInboxRepository,
     private val observeFeedbackFolders: ObserveFeedbackFoldersUseCase,
     private val observeDriveAccount: ObserveTicketDriveAccountUseCase,
+    private val resolveTicketDestination: ResolveTicketDestinationUseCase,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
 
@@ -146,17 +146,16 @@ class WearTicketSubmitReceiver @Inject constructor(
     /**
      * The folder choice waits on the exchange directory probe, which on a cold or idle phone can
      * outlast the watch's ack window; past [DESTINATION_RESOLVE_TIMEOUT_MS] the saved destination is
-     * taken unvalidated (delivery reports a stale one), or Drive when nothing was saved.
+     * taken unvalidated (delivery reports a stale one), or this edition's default when nothing was saved.
      */
     private suspend fun resolveDestination(): TicketDestination {
         val startedAt = SystemClock.elapsedRealtime()
         val saved = ticketInboxRepository.lastDestination()
         val choice = withTimeoutOrNull(DESTINATION_RESOLVE_TIMEOUT_MS) { observeFeedbackFolders().first() }
         val destination = if (choice == null) {
-            saved ?: TicketDestination.Drive
+            resolveTicketDestination.offeredOrDefault(saved)
         } else {
-            val driveAccount = observeDriveAccount().first()
-            saved?.takeIf { isValidDestination(it, choice) } ?: defaultDestination(choice, driveAccount)
+            resolveTicketDestination(saved, choice, observeDriveAccount().first())
         }
         Timber.i(
             "Wear ticket destination %s in %d ms (folder choice %s)",
@@ -165,23 +164,6 @@ class WearTicketSubmitReceiver @Inject constructor(
             if (choice == null) "timed out" else "resolved"
         )
         return destination
-    }
-
-    private fun isValidDestination(destination: TicketDestination, choice: FeedbackFolderChoice): Boolean =
-        when (destination) {
-            TicketDestination.Drive -> true
-            TicketDestination.ExchangeDirect -> choice.directConfigured
-            is TicketDestination.Folder -> choice.folders.any { it.resourceId == destination.resourceId }
-        }
-
-    private fun defaultDestination(choice: FeedbackFolderChoice, driveAccount: String?): TicketDestination {
-        val directReadyOrSole =
-            choice.directStatus is TicketDirectChannelStatus.Ready || choice.folders.isEmpty()
-        return if (choice.directConfigured && driveAccount == null && directReadyOrSole) {
-            TicketDestination.ExchangeDirect
-        } else {
-            TicketDestination.Drive
-        }
     }
 
     private fun buildTicketText(meta: WearTicketSubmitMeta): String {

@@ -44,7 +44,7 @@
                 android:layout_marginStart="@dimen/margin_normal"
                 android:clickable="true"
                 android:focusable="true"
-                android:minHeight="48dp"
+                android:minHeight="@dimen/touch_target_min_height"
                 android:text="@string/launcher_reset_change_device_type" />
 
         </LinearLayout>

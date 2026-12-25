@@ -109,9 +109,14 @@ sealed class AddResourceEvent {
 
     /**
      * S1423: the one event neither cancel nor failure emits. [createdResourceIds] names the rows this
-     * path actually inserted, so a caller that opted into pinning knows what to pin.
+     * path actually inserted, so a caller that opted into pinning knows what to pin. [requestSystemPin]
+     * stays false for batch companion imports so S1423 does not spam system pin prompts while
+     * FMSAND-5746 still places tiles on our own launcher desktop.
      */
-    data class ResourcesAdded(val createdResourceIds: List<Long>) : AddResourceEvent()
+    data class ResourcesAdded(
+        val createdResourceIds: List<Long>,
+        val requestSystemPin: Boolean = true,
+    ) : AddResourceEvent()
 
     /** The companion config carries no password and none is stored - the UI asks, then re-imports. */
     data class CompanionPasswordRequired(

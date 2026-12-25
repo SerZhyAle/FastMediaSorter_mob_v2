@@ -33,6 +33,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $suiteDir  = $PSScriptRoot
@@ -62,16 +64,16 @@ function Assert-Equal {
 # Rule 10.1: scratch under temp/. One directory per run holding the stub copy.
 $runDir = Join-Path $repoRoot ("temp/S2709/pkg-guard-tests-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $runDir -Force | Out-Null
-Copy-Item -Path (Join-Path $suiteDir 'stub') -Destination (Join-Path $runDir 'stub') -Recurse -Force
+Copy-FmsFileDoItem -Source (Join-Path $suiteDir 'stub') -Destination (Join-Path $runDir 'stub') -Replace -Permanent -KeepEmptyDirs
 
 # The sandbox: a copy of the script under test beside a STUB prerelease-prepare.ps1, so its own
 # `Join-Path $PSScriptRoot 'prerelease-prepare.ps1'` resolves to something that installs nothing.
 $sandbox = Join-Path $runDir 'devtest'
 New-Item -ItemType Directory -Path (Join-Path $sandbox 'lib') -Force | Out-Null
-Copy-Item $configureScript                                          (Join-Path $sandbox 'prerelease-configure.ps1') -Force
-Copy-Item (Join-Path $repoRoot 'scripts/devtest/prerelease.config.psd1') $sandbox -Force
-Copy-Item $guardLib                                                 (Join-Path $sandbox 'lib') -Force
-Copy-Item (Join-Path $suiteDir 'stub/prepare-stub.ps1')             (Join-Path $sandbox 'prerelease-prepare.ps1') -Force
+Copy-FmsFileDoItem -Source $configureScript -Destination (Join-Path $sandbox 'prerelease-configure.ps1') -Replace -Permanent
+Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/devtest/prerelease.config.psd1') -Destination $sandbox -Replace -Permanent
+Copy-FmsFileDoItem -Source $guardLib -Destination (Join-Path $sandbox 'lib') -Replace -Permanent
+Copy-FmsFileDoItem -Source (Join-Path $suiteDir 'stub/prepare-stub.ps1') -Destination (Join-Path $sandbox 'prerelease-prepare.ps1') -Replace -Permanent
 $sandboxScript = Join-Path $sandbox 'prerelease-configure.ps1'
 
 # Get-Adb reads ANDROID_HOME and ANDROID_SDK_ROOT BEFORE PATH, so both must be blanked or the child
@@ -96,7 +98,7 @@ function Invoke-Configure {
     # The package list is a FILE, not an env var: the restore branch installs the app between two
     # `pm list packages` calls inside one child, which a once-read variable cannot express.
     Set-Content -LiteralPath $pkgFile -Value (@($Packages -split ',' | Where-Object { $_ }) -join "`n")
-    Remove-Item -LiteralPath $prepareLog -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $prepareLog -Permanent -IgnoreErrors
     $env:FMS_STUB_PKG_FILE      = $pkgFile
     $env:FMS_STUB_PREPARE       = $Prepare
     $env:FMS_STUB_PREPARE_EXIT  = "$PrepareExit"
@@ -154,7 +156,7 @@ try {
     $env:ANDROID_HOME     = $savedHome
     $env:ANDROID_SDK_ROOT = $savedRoot
     $env:PATH             = $savedPath
-    Remove-Item -Recurse -Force $runDir -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $runDir -Permanent -IgnoreErrors
 }
 
 Write-Host ""

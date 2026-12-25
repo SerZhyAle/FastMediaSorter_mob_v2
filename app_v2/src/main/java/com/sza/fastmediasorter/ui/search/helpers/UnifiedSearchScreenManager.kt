@@ -20,6 +20,8 @@ import com.sza.fastmediasorter.domain.model.search.SkippedSourceReason
 import com.sza.fastmediasorter.domain.model.search.UnifiedSearchFilter
 import com.sza.fastmediasorter.domain.model.search.UnifiedSearchQuickFilter
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintIds
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.ui.search.SavedSearchAdapter
 import com.sza.fastmediasorter.ui.search.UnifiedSearchActivity
@@ -43,6 +45,7 @@ class UnifiedSearchScreenManager(
 
     private lateinit var resultAdapter: UnifiedSearchResultAdapter
     private lateinit var savedSearchAdapter: SavedSearchAdapter
+    private val hintManager by lazy { OneTimeHintManager(activity) }
     private var suppressQueryWatcher = false
     private var lastRenderedRecentQueries: List<String> = emptyList()
     private val queryTextWatcher = object : TextWatcher {
@@ -67,6 +70,12 @@ class UnifiedSearchScreenManager(
         setupQuickFilterChips()
         setupAdapters()
         setupRefreshAndLandingButtons()
+        hintManager.bind(
+            hintId = OneTimeHintIds.UNIFIED_SEARCH_LANDING,
+            container = binding.layoutLandingHint,
+            closeButton = binding.btnDismissLandingHint,
+            focusFallback = { binding.etSearchQuery },
+        )
     }
 
     fun observeData() {

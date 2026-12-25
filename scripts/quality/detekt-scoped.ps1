@@ -261,7 +261,7 @@ function Invoke-DetektPass {
             $baseline = Join-Path $RepoRoot "config/detekt/baseline-$module.xml"
             if (-not (Test-Path -LiteralPath $baseline)) { Exit-CannotVerify "baseline for $module not found at $baseline." }
             $report = Join-Path $reportDir "$module.xml"
-            if (Test-Path -LiteralPath $report) { Remove-FileDoItem -Path $report -Permanent }
+            if (Test-Path -LiteralPath $report) { Remove-FmsFileDoItem -Path $report -Permanent }
 
             $argv = @(
                 '--input', ($inputs -join ',')

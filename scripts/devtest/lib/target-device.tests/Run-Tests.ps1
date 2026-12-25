@@ -26,6 +26,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
+
 $lib = Join-Path $PSScriptRoot '..\target-device.ps1'
 if (-not (Test-Path -LiteralPath $lib)) {
     Write-Error "declaration not found: $lib" -ErrorAction Continue
@@ -33,13 +35,16 @@ if (-not (Test-Path -LiteralPath $lib)) {
 }
 . $lib
 
+# The resolver leaves out devices another session holds; a real lease on a fixture serial must not decide a case.
+function Get-FmsDeviceLeaseRows { }
+
 # Four levels up: target-device.tests -> lib -> devtest -> scripts -> repo root.
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
 $fixture = Join-Path $repoRoot 'temp/S3169/adb-fixture'
 $fakeAdb = Join-Path $fixture 'fake-adb.ps1'
 $failures = 0
 
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
 New-Item -ItemType Directory -Path $fixture -Force | Out-Null
 
 # No param block: every argument, `-s` included, lands in $args untouched.
@@ -148,7 +153,7 @@ Assert-Case 'E7 two phones refuse and the message names both' {
 }
 
 $env:FMS_FAKE_ADB_DEVICES = $null
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
 
 if ($failures -gt 0) {
     Write-Host "target-device: $failures case(s) failed." -ForegroundColor Red

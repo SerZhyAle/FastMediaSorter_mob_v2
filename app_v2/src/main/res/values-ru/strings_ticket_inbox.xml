@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ticket_inbox_row_title">Создать тикет</string>
-    <string name="ticket_inbox_row_subtitle">Отправьте себе задачу с голосовой заметкой, скриншотами и логами - она придёт на ваш компьютер через аккаунт обмена, общую папку или Google Диск</string>
+    <string name="ticket_inbox_row_subtitle">Отправьте себе задачу с голосовой заметкой, скриншотами и логами - она придёт на ваш компьютер</string>
     <string name="ticket_inbox_text_hint">Что нужно сделать</string>
     <string name="ticket_inbox_project_label">Проект</string>
     <string name="ticket_inbox_project_none">Без проекта - разобрать на ПК</string>
-    <string name="ticket_inbox_projects_unavailable">Списка проектов на Диске пока нет, поэтому тикет уйдёт без проекта</string>
+    <string name="ticket_inbox_projects_unavailable">Списка проектов с компьютера здесь нет, поэтому тикет уйдёт без проекта</string>
     <string name="ticket_inbox_record_voice">Записать голосовую заметку через микрофон</string>
     <string name="ticket_inbox_stop_voice">Остановить запись</string>
     <string name="ticket_inbox_recording">Идёт запись..</string>
@@ -86,4 +86,6 @@
     <string name="ticket_inbox_duplicate_send_anyway">Отправить всё равно</string>
     <string name="ticket_inbox_state_sending">Отправляется..</string>
     <string name="ticket_inbox_state_sending_progress">Отправляется: %1$s из %2$s</string>
+    <string name="ticket_inbox_state_drive_unavailable">Эта версия приложения не отправляет тикеты через Google Диск. Нажмите на тикет, выберите, куда его доставить, и отправьте снова.</string>
+    <string name="ticket_inbox_state_drive_no_answer">Отправлен раньше через Google Диск. Эта версия приложения не может прочитать там ответ - ищите тикет на компьютере.</string>
 </resources>

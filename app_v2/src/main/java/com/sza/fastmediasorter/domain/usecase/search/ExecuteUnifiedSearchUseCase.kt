@@ -19,11 +19,14 @@ import com.sza.fastmediasorter.domain.repository.FavoritesRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.MediaScannerFactory
+import com.sza.fastmediasorter.util.VirtualPathUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -101,7 +104,7 @@ class ExecuteUnifiedSearchUseCase @Inject constructor(
             }
         }
 
-        val sorted = results.sortedWith(
+        val sorted = dedupeLocalHits(results).sortedWith(
             compareByDescending<UnifiedSearchResultItem> {
                 UnifiedSearchQueryMatcher.effectiveTimestamp(it.file)
             }.thenBy { it.file.name.lowercase() }
@@ -113,6 +116,53 @@ class ExecuteUnifiedSearchUseCase @Inject constructor(
             usedCachedRemote = usedCachedRemote,
             hasRefreshableRemoteSources = hasRefreshableRemote,
         )
+    }
+
+    /**
+     * Resources overlap (a folder, its parent, virtual collections), so one local file matches once per
+     * resource covering it. Keeps one hit per physical file, owned by the deepest real folder.
+     */
+    private fun dedupeLocalHits(hits: List<UnifiedSearchResultItem>): List<UnifiedSearchResultItem> {
+        // The sort is stable, so equally specific owners keep the user's resource order.
+        val byOwner = hits.sortedByDescending(::ownerSpecificity)
+        val keptIndexByKey = HashMap<String, Int>()
+        val kept = mutableListOf<UnifiedSearchResultItem>()
+        for (hit in byOwner) {
+            val keys = physicalFileKeys(hit)
+            val existing = keys.firstNotNullOfOrNull { keptIndexByKey[it] }
+            val index = existing ?: kept.size
+            keys.forEach { keptIndexByKey[it] = index }
+            if (existing == null) {
+                kept.add(hit)
+            } else if (hit.isFavorite) {
+                val owner = kept[index]
+                kept[index] = owner.copy(file = owner.file.copy(isFavorite = true), isFavorite = true)
+            }
+        }
+        return kept
+    }
+
+    private fun ownerSpecificity(hit: UnifiedSearchResultItem): Int =
+        if (VirtualPathUtils.isVirtualPath(hit.sourceRootPath)) 0 else hit.sourceRootPath.trimEnd('/').length
+
+    /** A local file is named by its path and, for MediaStore rows, its id; either one matching is the same file. */
+    private fun physicalFileKeys(hit: UnifiedSearchResultItem): List<String> {
+        if (hit.resourceType != ResourceType.LOCAL) return listOf("${hit.resourceId}:${hit.file.path}")
+        val mediaStoreId = hit.file.contentUri
+            ?.takeIf { it.startsWith(MEDIA_STORE_URI_PREFIX) }
+            ?.substringAfterLast('/')
+            ?.toLongOrNull()
+        return listOfNotNull(canonicalLocalPath(hit.file.path), mediaStoreId?.let { "media:$it" })
+    }
+
+    private fun canonicalLocalPath(path: String): String {
+        if (!path.startsWith('/')) return path
+        return try {
+            File(path).canonicalPath
+        } catch (exception: IOException) {
+            Timber.w(exception, "UnifiedSearch: cannot canonicalize a result path")
+            path
+        }
     }
 
     private fun isSearchableType(type: ResourceType): Boolean =
@@ -216,5 +266,9 @@ class ExecuteUnifiedSearchUseCase @Inject constructor(
                 -> true
             }
         }
+    }
+
+    private companion object {
+        const val MEDIA_STORE_URI_PREFIX = "content://media/"
     }
 }

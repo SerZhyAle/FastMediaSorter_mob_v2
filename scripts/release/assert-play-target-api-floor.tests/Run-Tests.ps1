@@ -23,6 +23,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-play-target-api-floor.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Host "assert-play-target-api-floor.tests: FAIL (run=0 skipped=0) - not found: $script" -ForegroundColor Red
@@ -32,7 +34,7 @@ if (-not (Test-Path -LiteralPath $script)) {
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "play-target-api-tests-$PID"
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Path $root -Force | Out-Null
 
 function New-Fixture {
@@ -239,12 +241,13 @@ try {
     }
 
     Assert-Case 'C14 the live tree meets the recorded floors a day after they were read' {
-        $r = Invoke-Check @('-Today', '2026-09-22')
+        $readOn = [datetime](Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'play-target-api-floors.json') -Raw | ConvertFrom-Json).readOn
+        $r = Invoke-Check @('-Today', $readOn.AddDays(1).ToString('yyyy-MM-dd'))
         if ($r.Code -ne 0) { return "expected 0, got $($r.Code): $($r.Out)" }
     }
 }
 finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) {

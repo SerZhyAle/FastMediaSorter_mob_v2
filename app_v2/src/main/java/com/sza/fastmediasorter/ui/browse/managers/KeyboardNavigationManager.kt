@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
 import android.view.KeyEvent
+import android.view.View
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -69,6 +70,17 @@ class KeyboardNavigationManager(
     fun handleKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (event != null && shortcutHandler.handleKeyEvent(keyCode, event)) return true
         return false
+    }
+
+    /**
+     * Space is a platform confirm key: a focused row clicks itself open with it, so the activity's
+     * onKeyDown fallback never sees it. It has to be claimed before the row does, on both edges.
+     */
+    fun handleSelectionKey(event: KeyEvent, focused: View?): Boolean {
+        val onRow = focused != null && recyclerView.findContainingItemView(focused) === focused
+        if (!onRow || event.keyCode != KeyEvent.KEYCODE_SPACE || !event.hasNoModifiers()) return false
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) handleKeyDown(event.keyCode, event)
+        return true
     }
 
     private fun dispatchAction(
@@ -257,3 +269,6 @@ class KeyboardNavigationManager(
         }
     }
 }
+
+internal fun BrowseManagerInitializer.handleSelectionKey(event: KeyEvent, focused: View?): Boolean =
+    keyboardNavigationManager.handleSelectionKey(event, focused)

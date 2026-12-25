@@ -23,6 +23,7 @@ from play_publishing import (
     API_NUM_RETRIES, PlayStop, commit_edit, connect_publisher, file_sha256, json_sha256,
     go_line_template, package_id, publishing_edit, validate_edit,
 )
+from filedo_cli import list_folders
 
 socket.setdefaulttimeout(120)
 
@@ -250,8 +251,7 @@ def resolve_locales(listing_root):
         return dict(LOCALES), None
     if not os.path.isdir(listing_root):
         return None, f"listing root not found: {listing_root}"
-    folders = sorted(d for d in os.listdir(listing_root)
-                     if os.path.isdir(os.path.join(listing_root, d)))
+    folders = [os.path.basename(folder) for folder in list_folders(listing_root)]
     unknown = [d for d in folders if d not in LOCALES]
     if unknown:
         return None, f"no Play language mapped for folder(s) {', '.join(unknown)} in {listing_root}"

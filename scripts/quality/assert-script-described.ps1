@@ -54,6 +54,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot '..\utils\script-help-text.ps1')
 
 $scriptRoots = @('scripts', 'dev/CATALOG/scripts', 'dev/ACTIVITY_CATALOG/scripts')
@@ -68,7 +70,7 @@ foreach ($root in $scriptRoots) {
         Write-Host "assert-script-described: COULD NOT VERIFY - script root missing: $root" -ForegroundColor Yellow
         exit 2
     }
-    foreach ($f in Get-ChildItem -LiteralPath $full -Recurse -File -Filter *.ps1) {
+    foreach ($f in Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File -Filter *.ps1) {
         if ($f.FullName -match '(^|[\\/])node_modules([\\/]|$)') { continue }
         $files.Add($f)
     }

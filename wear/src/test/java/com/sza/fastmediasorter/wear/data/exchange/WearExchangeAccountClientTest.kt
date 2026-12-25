@@ -59,7 +59,7 @@ class WearExchangeAccountClientTest {
         assertEquals(DEVICE_ID, enroll.string("deviceId"))
         assertEquals("fms-wear", enroll.string("product"))
         assertEquals(
-            "[\"broadcaster\",\"receiver\",\"clipboard\",\"resource-consumer\"]",
+            "[\"broadcaster\",\"receiver\",\"clipboard\",\"resource-consumer\",\"stream-marks\"]",
             enroll.members.get("roles").toString()
         )
         assertEquals("[\"AUDIO_ONLY\"]", enroll.members.getAsJsonObject("receiver").get("modes").toString())

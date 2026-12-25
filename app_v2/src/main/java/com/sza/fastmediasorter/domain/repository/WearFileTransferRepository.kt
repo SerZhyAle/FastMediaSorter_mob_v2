@@ -4,6 +4,7 @@ import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.WearFileTransferOutcome
 import com.sza.fastmediasorter.domain.model.WearFileTransferState
 import kotlinx.coroutines.flow.StateFlow
+import java.io.File
 import java.util.UUID
 
 /**
@@ -48,4 +49,20 @@ interface WearFileTransferRepository {
 
     /** Drops finished entries from the queue snapshot once the user has seen their outcome. */
     fun clearFinished()
+
+    /**
+     * The opposite direction: writes the watch file addressed by [watchPath] (see
+     * [com.sza.fastmediasorter.domain.transfer.WatchFilePath]) into [destination].
+     *
+     * Not queued like a send: the caller waits for the bytes, and cancelling it cancels the transfer.
+     * [onBytes] reports the received and the total byte count, the total being 0 while unknown.
+     *
+     * @throws com.sza.fastmediasorter.domain.model.WatchFilesException naming why the file did not
+     *   arrive; nothing is left at [destination] then.
+     */
+    suspend fun fetchFromWatch(
+        watchPath: String,
+        destination: File,
+        onBytes: suspend (Long, Long) -> Unit = { _, _ -> }
+    )
 }

@@ -5,7 +5,6 @@ import com.google.gson.JsonParser
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeSealing
-import com.sza.fastmediasorter.data.repository.settings.RemoteScheduleConsentPolicy
 import com.sza.fastmediasorter.data.security.e2e.E2eOpenResult
 import com.sza.fastmediasorter.data.security.e2e.E2eRandom
 import com.sza.fastmediasorter.data.security.e2e.E2eRecipient
@@ -23,6 +22,7 @@ import com.sza.fastmediasorter.domain.model.SftpRendezvousResource
 import com.sza.fastmediasorter.domain.model.TimeFilter
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleConsentDetails
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleConsentOutcome
+import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleConsentPolicy
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleConsentPrompter
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteSchedulePlace
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleRequestRing

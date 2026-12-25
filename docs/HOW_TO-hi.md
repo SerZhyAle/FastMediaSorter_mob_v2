@@ -23,7 +23,7 @@ permalink: /docs/HOW_TO-hi.html
 
 ## नोट: फ्लेवर के अनुसार सुविधा उपलब्धता
 
-कुछ सुविधाएँ केवल विशिष्ट फ्लेवर में ही उपलब्ध हैं. नीचे दी गई तालिका [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) से ली गई है, जो बिल्ड से ही स्वतः जनरेट होती है; XR / noLegal सतह को जानबूझकर एक ही कॉलम में रखा गया है क्योंकि यह हेडसेट हार्डवेयर और साइडलोड बिल्ड नियमों पर निर्भर करता है.
+कुछ सुविधाएँ केवल विशिष्ट फ्लेवर में ही उपलब्ध हैं. नीचे दी गई तालिका [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) से ली गई है, जो बिल्ड से ही स्वतः जनरेट होती है; XR / noLegal सतह को जानबूझकर एक ही कॉलम में रखा गया है क्योंकि यह हेडसेट हार्डवेयर और साइडलोड बिल्ड नियमों पर निर्भर करता है.
 
 | सुविधा | Standard | Lite | Photos | Legacy | XR / noLegal | FOSS |
 |---------|----------|------|--------|--------|--------------|------|
@@ -1214,7 +1214,7 @@ Fast Media Sorter & Organizer किसी भी Android TV box या से�
 
 **आपको क्या चाहिए:**
 
-- Android 8.0+ (Standard/Lite/Photos) या Android 6.0+ (Legacy फ्लेवर) चलाने वाला Android TV box
+- Android 8.0+ (Standard/Lite/Photos) या Android 7.0+ (Legacy फ्लेवर) चलाने वाला Android TV box
 - D-pad वाला TV रिमोट, या एक ब्लूटूथ कीबोर्ड
 - वैकल्पिक: होम NAS (SMB), USB ड्राइव, या मीडिया वाला SD कार्ड
 

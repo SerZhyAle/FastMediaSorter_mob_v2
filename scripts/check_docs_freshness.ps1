@@ -6,8 +6,10 @@
     (or similar localization), and compares it against the Git last modified date if possible.
 #>
 
+. (Join-Path $PSScriptRoot 'utils\filedo-cli.ps1')
+
 $docsDir = "docs"
-$mdFiles = Get-ChildItem -Path $docsDir -Filter *.md -Recurse
+$mdFiles = Get-FmsFileDoChildItem -Path $docsDir -Filter *.md -Recurse -File
 
 $report = @()
 

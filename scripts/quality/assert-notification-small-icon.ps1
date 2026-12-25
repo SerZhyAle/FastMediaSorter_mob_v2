@@ -43,6 +43,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $srcRoots = @("$root/app_v2/src", "$root/wear/src") | Where-Object { Test-Path $_ }
 
@@ -56,7 +58,7 @@ $owner = 'NotificationIcons.STATUS_BAR'
 $violations = [System.Collections.Generic.List[string]]::new()
 $scanned = 0
 
-foreach ($file in Get-ChildItem -Path $srcRoots -Recurse -Filter *.kt -File -ErrorAction SilentlyContinue) {
+foreach ($file in Get-FmsFileDoChildItem -Path $srcRoots -Recurse -Filter *.kt -File -ErrorAction SilentlyContinue) {
     $scanned++
     # Trailing `//` and `/* */` comment bodies are the one place a drawable name may still be
     # written without being a call - the S1399 rationale comments do exactly that.

@@ -125,6 +125,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = if ($RepoRoot) { (Resolve-Path -LiteralPath $RepoRoot).Path } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
@@ -230,7 +232,7 @@ $ruleFailures = [System.Collections.Generic.List[string]]::new()
 $rulesDir = Join-Path $repoRoot '.claude/rules'
 if (-not $Path -and (Test-Path -LiteralPath $rulesDir -PathType Container)) {
     $listed = @($entries | ForEach-Object { $_.RelPath.ToLowerInvariant() })
-    foreach ($rule in Get-ChildItem -LiteralPath $rulesDir -Recurse -File -Filter '*.md') {
+    foreach ($rule in Get-FmsFileDoChildItem -LiteralPath $rulesDir -Recurse -File -Filter '*.md') {
         $rel = [System.IO.Path]::GetRelativePath($repoRoot, $rule.FullName) -replace '\\', '/'
         $text = [System.IO.File]::ReadAllText($rule.FullName)
         $fm = [regex]::Match($text, '(?s)\A---\r?\n(?<body>.*?)\r?\n---')

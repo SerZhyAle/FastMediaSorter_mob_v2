@@ -62,6 +62,7 @@ class ExchangeFileInboxCoordinator internal constructor(
 
     private val started = AtomicBoolean(false)
     private val queuedIdentities = ConcurrentHashMap.newKeySet<String>()
+    private val suppressedIdentities = ConcurrentHashMap<String, String>()
     private val pending = Channel<DeviceExchangeAccountEntry>(Channel.UNLIMITED)
 
     /** Idempotent: a second call adds no extra collectors or periodic loop. */
@@ -69,6 +70,7 @@ class ExchangeFileInboxCoordinator internal constructor(
         if (!started.compareAndSet(false, true)) return
         scope.launch(ioDispatcher) { tunnel.controlEvents.collect { onControl(null, it) } }
         scope.launch(ioDispatcher) { receivers.events.collect { onControl(it.entry, it.envelope) } }
+        scope.launch(ioDispatcher) { accounts.entries.collect(::syncSuppressedWithAccounts) }
         scope.launch(ioDispatcher) { pending.receiveAsFlow().collect(::drainEntry) }
         scope.launch(ioDispatcher) { periodicLoop() }
     }
@@ -76,8 +78,12 @@ class ExchangeFileInboxCoordinator internal constructor(
     private fun onControl(origin: DeviceExchangeAccountEntry?, envelope: DeviceExchangeEnvelope) {
         if (envelope.type !in TRIGGERS) return
         val entry = origin ?: tunnel.liveEntry ?: return
-        val eligible = envelope.type == DeviceExchangeEnvelope.TYPE_FILE_ARRIVED || isEligibleOnConnect(entry)
-        if (eligible) enqueue(entry)
+        if (envelope.type == DeviceExchangeEnvelope.TYPE_FILE_ARRIVED) {
+            suppressedIdentities.remove(entry.identity)
+            enqueue(entry)
+        } else if (isEligibleOnConnect(entry) && !isSuppressed(entry)) {
+            enqueue(entry)
+        }
     }
 
     private suspend fun periodicLoop() {
@@ -86,7 +92,7 @@ class ExchangeFileInboxCoordinator internal constructor(
             runCatching { accounts.entries.first() }
                 .onFailure { it.rethrowIfCancellation() }
                 .getOrNull()
-                ?.filter(::isEligibleOnConnect)
+                ?.filter { isEligibleOnConnect(it) && !isSuppressed(it) }
                 ?.forEach(::enqueue)
         }
     }
@@ -94,6 +100,29 @@ class ExchangeFileInboxCoordinator internal constructor(
     private fun isEligibleOnConnect(entry: DeviceExchangeAccountEntry): Boolean =
         entry.accountKind != DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST &&
             (entry.features == null || entry.takesPartInFiles)
+
+    private fun isSuppressed(entry: DeviceExchangeAccountEntry): Boolean {
+        val suppressedSignature = suppressedIdentities[entry.identity] ?: return false
+        val stillMatches = suppressedSignature == capabilitySignature(entry)
+        if (!stillMatches) {
+            suppressedIdentities.remove(entry.identity, suppressedSignature)
+        }
+        return stillMatches
+    }
+
+    private fun syncSuppressedWithAccounts(entries: List<DeviceExchangeAccountEntry>) {
+        val currentByIdentity = entries.associateBy { it.identity }
+        suppressedIdentities.forEach { (identity, signature) ->
+            val entry = currentByIdentity[identity]
+            if (entry == null || capabilitySignature(entry) != signature) {
+                suppressedIdentities.remove(identity, signature)
+            }
+        }
+    }
+
+    // Tracks enrollment and server capabilities so re-enrollment or capability updates lift suppression.
+    private fun capabilitySignature(entry: DeviceExchangeAccountEntry): String =
+        "${entry.deviceId}|${entry.accountKind}|${entry.features?.joinToString(",")}|${entry.serverVersion}"
 
     private fun enqueue(entry: DeviceExchangeAccountEntry) {
         if (queuedIdentities.add(entry.identity)) {
@@ -103,8 +132,15 @@ class ExchangeFileInboxCoordinator internal constructor(
 
     private suspend fun drainEntry(entry: DeviceExchangeAccountEntry) {
         queuedIdentities.remove(entry.identity)
+        if (isSuppressed(entry)) return
         try {
-            receiveFiles(entry)
+            val result = receiveFiles(entry)
+            if (result == ReceiveExchangeFilesUseCase.RESULT_NOT_PERMITTED) {
+                suppressedIdentities[entry.identity] = capabilitySignature(entry)
+                Timber.i("ExchangeFileInboxCoordinator: suppressing file-list polls after not-permitted")
+            } else {
+                suppressedIdentities.remove(entry.identity)
+            }
         } catch (e: IOException) {
             Timber.w(e, "ExchangeFileInboxCoordinator: file inbox sync failed")
         }

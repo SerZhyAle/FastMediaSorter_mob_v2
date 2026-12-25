@@ -7,6 +7,8 @@
 #>
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 function Find-SharedDeviceLease {
     $tool = 'devices/device-lease.ps1'
     if ($env:SZA_HARNESS_ROOT) {
@@ -17,7 +19,7 @@ function Find-SharedDeviceLease {
     $userDir = if ($env:USERPROFILE) { $env:USERPROFILE } else { $env:HOME }
     if (-not $userDir) { return }
     $cache = Join-Path $userDir '.claude/plugins/cache/sza-unified-rules/sza'
-    $versions = Get-ChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue | Sort-Object -Descending {
+    $versions = Get-FmsFileDoChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue | Sort-Object -Descending {
         $version = $null
         if ([version]::TryParse($_.Name, [ref]$version)) { $version } else { [version]'0.0' }
     }

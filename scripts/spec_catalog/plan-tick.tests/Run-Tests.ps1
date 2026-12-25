@@ -29,6 +29,7 @@ param()
 $ErrorActionPreference = 'Stop'
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+. (Join-Path $root 'scripts\utils\filedo-cli.ps1')
 $tick = Join-Path $root 'scripts\spec_catalog\plan-tick.ps1'
 if (-not (Test-Path -LiteralPath $tick)) {
     Write-Error "plan-tick.tests: script under test not found at $tick" -ErrorAction Continue
@@ -71,7 +72,7 @@ function Assert-That {
 
 function Reset-Fixture {
     param([string]$IndexSteps = '1/3')
-    if ([IO.Directory]::Exists($fixture)) { [IO.Directory]::Delete($fixture, $true) }
+    Remove-FmsFileDoItem -Path $fixture -Permanent
     [IO.Directory]::CreateDirectory($fixture) | Out-Null
     $phaseBody = @(
         '# Phase 01 - Probe', '',
@@ -387,8 +388,8 @@ try {
         $cases++
     }
 } finally {
-    if ([IO.File]::Exists($compactFile)) { [IO.File]::Delete($compactFile) }
-    if ([IO.Directory]::Exists($fixture)) { [IO.Directory]::Delete($fixture, $true) }
+    Remove-FmsFileDoItem -Path $compactFile -Permanent
+    Remove-FmsFileDoItem -Path $fixture -Permanent
     if ([IO.Directory]::Exists($fixture)) {
         $failures.Add('teardown - the probe plan folder survived deletion')
     }

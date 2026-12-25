@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.main.helpers
 
 import android.view.View
 import android.widget.TextView
+import androidx.annotation.DrawableRes
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.button.MaterialButton
@@ -57,6 +58,8 @@ class RecordingIndicatorOverlayManager(private val activity: FragmentActivity) {
     ) {
         val rootView = root ?: return
         rootView.contentDescription = accessibleLabel
+        // Reset on every show: the hosts share one view, so a previous session's icon would stick.
+        setSourceIcon(R.drawable.ic_microphone)
         if (onPauseResume != null) {
             pauseResumeButton?.setOnClickListener { onPauseResume() }
             pauseResumeButton?.isVisible = true
@@ -78,6 +81,11 @@ class RecordingIndicatorOverlayManager(private val activity: FragmentActivity) {
             rootView.setOnClickListener(null)
         }
         rootView.isVisible = true
+    }
+
+    /** Call after [show] by any host whose source is not the microphone. */
+    fun setSourceIcon(@DrawableRes iconRes: Int) {
+        timerView?.setCompoundDrawablesRelativeWithIntrinsicBounds(iconRes, 0, 0, 0)
     }
 
     fun updateTimer(text: String) {

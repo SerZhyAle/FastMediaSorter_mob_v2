@@ -13,6 +13,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $realRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $script:pass = 0
@@ -25,13 +27,13 @@ function Assert-Equal {
 }
 
 $repo = Join-Path $realRoot 'temp/FMSAND-5704/newkeys-repo'
-if (Test-Path -LiteralPath $repo) { Remove-Item -Recurse -Force -LiteralPath $repo }
+if (Test-Path -LiteralPath $repo) { Remove-FmsFileDoItem -Path $repo -Permanent }
 foreach ($dir in 'scripts/quality/lib', 'app_v2/src/main/res/values', 'app_v2/src/main/java') {
     New-Item -ItemType Directory -Force (Join-Path $repo $dir) | Out-Null
 }
-Copy-Item (Join-Path $realRoot 'scripts/quality/assert-new-string-keys.ps1') (Join-Path $repo 'scripts/quality')
+Copy-FmsFileDoItem -Source (Join-Path $realRoot 'scripts/quality/assert-new-string-keys.ps1') -Destination (Join-Path $repo 'scripts/quality') -Replace -Permanent
 foreach ($lib in 'changed-files.ps1', 'changed-files-delta.ps1', 'check-subject.ps1') {
-    Copy-Item (Join-Path $realRoot "scripts/quality/lib/$lib") (Join-Path $repo 'scripts/quality/lib')
+    Copy-FmsFileDoItem -Source (Join-Path $realRoot "scripts/quality/lib/$lib") -Destination (Join-Path $repo 'scripts/quality/lib') -Replace -Permanent
 }
 
 $stringsRel = 'app_v2/src/main/res/values/strings.xml'
@@ -72,10 +74,10 @@ Assert-Equal 'added key referenced from layout xml -> 0' 0 (Invoke-Gate @($strin
 
 # A key already in HEAD is never judged, even though nothing references it.
 Set-Content -LiteralPath (Join-Path $repo 'app_v2/src/main/java/Ui.kt') -Value 'val a = 1'
-Remove-Item -LiteralPath (Join-Path $repo 'app_v2/src/main/res/layout/a.xml')
+Remove-FmsFileDoItem -Path (Join-Path $repo 'app_v2/src/main/res/layout/a.xml') -Permanent
 Set-Content -LiteralPath $strings -Value "<resources>`n<string name=`"old_key`">x</string>`n</resources>"
 Assert-Equal 'pre-existing unreferenced key is not judged -> 0' 0 (Invoke-Gate @($stringsRel)).Exit
 
-Remove-Item -Recurse -Force -LiteralPath $repo
+Remove-FmsFileDoItem -Path $repo -Permanent
 Write-Host "new-string-keys.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -eq 0) { exit 0 } else { exit 1 }

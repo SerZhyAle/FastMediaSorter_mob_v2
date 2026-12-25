@@ -21,6 +21,7 @@ import com.sza.fastmediasorter.domain.model.MetadataEditBatchOutcome
 import com.sza.fastmediasorter.domain.model.MetadataEditFailureReason
 import com.sza.fastmediasorter.domain.model.MetadataEditItemOutcome
 import com.sza.fastmediasorter.domain.model.MetadataEditTargetType
+import com.sza.fastmediasorter.domain.model.MetadataReadOnlyReason
 import com.sza.fastmediasorter.domain.model.MetadataSaveMode
 import com.sza.fastmediasorter.domain.model.MetadataSaveOptions
 import com.sza.fastmediasorter.domain.model.PhotoMetadataEditSpec
@@ -88,6 +89,11 @@ internal class MediaMetadataRepositoryImpl @Inject constructor(
                 descriptionCount = 0,
                 anyRemovableCount = 0,
                 isReadOnlySource = isResourceReadOnly,
+                readOnlyReason = if (isResourceReadOnly) {
+                    MetadataReadOnlyReason.READ_ONLY_SOURCE
+                } else {
+                    MetadataReadOnlyReason.NONE
+                },
             )
         }
     }
@@ -107,10 +113,13 @@ internal class MediaMetadataRepositoryImpl @Inject constructor(
         var descCount = 0
         var removableCount = 0
         var singleSummary: PhotoMetadataSummary? = null
+        val itemReasons = mutableListOf<MetadataReadOnlyReason>()
 
         try {
             for (mediaFile in photos) {
-                val readOnly = isItemReadOnly(mediaFile, isResourceReadOnly)
+                val reason = itemReadOnlyReason(mediaFile, isResourceReadOnly)
+                itemReasons.add(reason)
+                val readOnly = reason != MetadataReadOnlyReason.NONE
                 if (readOnly) readOnlyCount++
                 val writableFmt = PhotoMetadataEditor.isWritableFormat(mediaFile.name)
                 if (!writableFmt) {
@@ -146,6 +155,11 @@ internal class MediaMetadataRepositoryImpl @Inject constructor(
             singlePhotoDateTimeMillis = singleSummary?.dateTimeOriginalMillis,
             singlePhotoDescription = singleSummary?.description,
             isReadOnlySource = isResourceReadOnly || readOnlyCount == photos.size,
+            readOnlyReason = MediaMetadataReadOnlyClassifier.summarizeBatch(
+                isResourceReadOnly,
+                photos.size,
+                itemReasons,
+            ),
         )
     }
 
@@ -159,10 +173,13 @@ internal class MediaMetadataRepositoryImpl @Inject constructor(
         var readOnlyCount = 0
         var unsupportedCount = 0
         var firstValues: AudioTagValues? = null
+        val itemReasons = mutableListOf<MetadataReadOnlyReason>()
 
         try {
             for (mediaFile in audios) {
-                val readOnly = isItemReadOnly(mediaFile, isResourceReadOnly)
+                val reason = itemReadOnlyReason(mediaFile, isResourceReadOnly)
+                itemReasons.add(reason)
+                val readOnly = reason != MetadataReadOnlyReason.NONE
                 if (readOnly) readOnlyCount++
                 val writableFmt = AudioTagEditor.isWritableFormat(mediaFile.name)
                 if (!writableFmt) {
@@ -195,6 +212,11 @@ internal class MediaMetadataRepositoryImpl @Inject constructor(
             audioTitle = if (audios.size == 1) (firstValues?.title ?: fallback.title) else null,
             audioAlbum = firstValues?.album ?: fallback.album,
             isReadOnlySource = isResourceReadOnly || readOnlyCount == audios.size,
+            readOnlyReason = MediaMetadataReadOnlyClassifier.summarizeBatch(
+                isResourceReadOnly,
+                audios.size,
+                itemReasons,
+            ),
         )
     }
 
@@ -627,18 +649,11 @@ internal class MediaMetadataRepositoryImpl @Inject constructor(
         }
     }
 
-    private fun isItemReadOnly(file: MediaFile, isResourceReadOnly: Boolean): Boolean {
-        val path = file.path
-        return when {
-            isResourceReadOnly || file.attributes?.readOnly == true -> true
-            remoteTransport.isCloudPath(path) -> true
-            remoteTransport.isNetworkPath(path) || remoteTransport.isContentUri(path) -> false
-            else -> {
-                val local = File(path)
-                !local.exists() || !local.canWrite()
-            }
-        }
-    }
+    private fun isItemReadOnly(file: MediaFile, isResourceReadOnly: Boolean): Boolean =
+        itemReadOnlyReason(file, isResourceReadOnly) != MetadataReadOnlyReason.NONE
+
+    private fun itemReadOnlyReason(file: MediaFile, isResourceReadOnly: Boolean): MetadataReadOnlyReason =
+        MediaMetadataReadOnlyClassifier.classifyItem(context, remoteTransport, file, isResourceReadOnly)
 
     private fun classifyFailure(error: Throwable?): MetadataEditFailureReason = when (error) {
         is UnsupportedPhotoMetadataFormatException, is UnsupportedAudioTagFormatException ->

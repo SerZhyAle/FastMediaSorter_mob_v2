@@ -73,13 +73,18 @@ class RecognitionBackend(
         callback.showError(message)
     }
 
+    private fun explainExtensionsFailure(message: String) {
+        lastFailureExplained = true
+        callback.showExtensionsRequiredError(message)
+    }
+
     private fun explainUnsupported(mlKitLang: String) {
         Timber.i("OCR language %s has no recognition pack", mlKitLang)
         explainFailure(context.getString(R.string.ocr_language_unsupported))
     }
 
     private fun explainEngineMissing() {
-        explainFailure(context.getString(R.string.ocr_engine_missing))
+        explainExtensionsFailure(context.getString(R.string.ocr_engine_missing))
     }
 
     // Same constructor the engine uses; validation stamps live in shared preferences, so both see one state.
@@ -90,7 +95,7 @@ class RecognitionBackend(
         val ready = withContext(Dispatchers.IO) { modelManager.isAnyTierInstalled(tessLang) }
         if (ready) return false
         val name = OcrLanguageCatalog.displayName(mlKitLang, context.resources.configuration.locales[0])
-        explainFailure(context.getString(R.string.ocr_language_pack_missing, name))
+        explainExtensionsFailure(context.getString(R.string.ocr_language_pack_missing, name))
         return true
     }
 
@@ -152,7 +157,7 @@ class RecognitionBackend(
             true
         } else {
             Timber.e(e, "Failed to load OCR engines native libraries")
-            explainFailure(context.getString(R.string.ocr_engines_damaged))
+            explainExtensionsFailure(context.getString(R.string.ocr_engines_damaged))
             false
         }
     } catch (e: DeliveredNativeLibraryIncompatibleException) {

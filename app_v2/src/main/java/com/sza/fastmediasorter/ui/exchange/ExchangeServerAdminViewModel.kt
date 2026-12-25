@@ -125,12 +125,14 @@ class ExchangeServerAdminViewModel @Inject constructor(
                             return@launch
                         }
                         session = reply
+                        mutableState.value = ExchangeAdminScreenState.SignedIn(null)
                         reply.session.setOnEnded {
                             viewModelScope.launch {
                                 if (session === reply) lapse()
                             }
                         }
-                        mutableState.value = ExchangeAdminScreenState.SignedIn(null)
+                        // An already-ended session can invoke the listener inline on Main.immediate.
+                        if (session !== reply) return@launch
                         val statusReply = admin.status(reply.session, selected.host, selected.serverVersion)
                         if (handleOutcome(statusReply) && statusReply is ExchangeAdminOutcome.Done) {
                             updateSignedIn { it.copy(status = statusReply.value) }

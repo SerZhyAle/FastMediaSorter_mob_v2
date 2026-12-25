@@ -57,6 +57,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 $tempDir = Join-Path $RepoRoot 'temp'
 $pattern = 'SPEC-DO.ACTIVE-*.json'
 
@@ -71,7 +73,7 @@ catch {
 }
 
 function Get-Markers {
-    @(Get-ChildItem -LiteralPath $tempDir -Filter $pattern -File -ErrorAction SilentlyContinue |
+    @(Get-FmsFileDoChildItem -LiteralPath $tempDir -Filter $pattern -File -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime)
 }
 
@@ -116,7 +118,7 @@ switch ($Action) {
             exit 4
         }
         $targets = if ($All) { Get-Markers } else {
-            @(Get-ChildItem -LiteralPath $tempDir -Filter "SPEC-DO.ACTIVE-$Token.json" -File -ErrorAction SilentlyContinue)
+            @(Get-FmsFileDoChildItem -LiteralPath $tempDir -Filter "SPEC-DO.ACTIVE-$Token.json" -File -ErrorAction SilentlyContinue)
         }
         if ($targets.Count -eq 0) {
             Write-Output 'spec-do-marker: DISARMED (nothing was armed)'
@@ -124,7 +126,7 @@ switch ($Action) {
         }
         $removed = 0
         foreach ($f in $targets) {
-            try { Remove-Item -LiteralPath $f.FullName -Force; $removed++ }
+            try { Remove-FmsFileDoItem -Path $f.FullName -Permanent; $removed++ }
             catch {
                 Write-Error "spec-do-marker: could not remove $($f.Name) - $($_.Exception.Message)" -ErrorAction Continue
                 exit 2

@@ -18,6 +18,8 @@ import com.sza.fastmediasorter.ui.scheduledops.ScheduledOperationsActivity
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 
+private const val TOOLBAR_TITLE_MAX_LINES = 2
+
 /** Owns view binding, adapter wiring, dialogs, and user feedback for [AutoSortRulesActivity]. */
 class AutoSortRulesScreenManager(
     private val activity: AutoSortRulesActivity,
@@ -31,6 +33,7 @@ class AutoSortRulesScreenManager(
         activity.setSupportActionBar(binding.toolbar)
         activity.supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setUpNavigation(activity)
+        binding.toolbar.wrapTitle(TOOLBAR_TITLE_MAX_LINES)
 
         rulesAdapter = AutoSortRulesAdapter(
             onToggle = viewModel::toggleRule,
@@ -68,6 +71,8 @@ class AutoSortRulesScreenManager(
     fun observeData() {
         activity.collectOnLifecycle(viewModel.resources) { resources ->
             bindSourceDropdown(resources)
+            // Rule cards resolve resource names at bind time and the rules may have arrived first.
+            rulesAdapter.notifyItemRangeChanged(0, rulesAdapter.itemCount)
         }
         activity.collectOnLifecycle(viewModel.rules) { rules ->
             rulesAdapter.submitList(rules)
@@ -155,7 +160,7 @@ class AutoSortRulesScreenManager(
     }
 
     private fun applyTemplate(template: AutoSortStarterTemplate) {
-        viewModel.applyStarterTemplate(
+        val applied = viewModel.applyStarterTemplate(
             template,
             ApplyAutoSortStarterTemplateUseCase.TemplateRuleLabels(
                 photosRuleName = activity.getString(R.string.auto_sort_rule_photos),
@@ -166,12 +171,16 @@ class AutoSortRulesScreenManager(
                 screenshotsRuleName = activity.getString(R.string.auto_sort_rule_screenshots),
             ),
         )
+        if (!applied) showNoWritableFolder()
     }
 
     private fun openRuleEditor(existing: AutoSortRule?) {
         val allResources = viewModel.resources.value
-        val writable = viewModel.writableResources.value
-        if (allResources.isEmpty() || writable.isEmpty()) return
+        val writable = viewModel.writableResources
+        if (writable.isEmpty()) {
+            showNoWritableFolder()
+            return
+        }
         AutoSortRuleEditorDialog(
             context = activity,
             sources = allResources,
@@ -180,6 +189,14 @@ class AutoSortRulesScreenManager(
             prefilledSourceId = viewModel.selectedSourceId.value,
             onSave = viewModel::saveRule,
         ).showBoundToHost(activity)
+    }
+
+    private fun showNoWritableFolder() {
+        MaterialAlertDialogBuilder(activity)
+            .setTitle(R.string.auto_sort_rules_title)
+            .setMessage(R.string.auto_sort_no_writable_folder)
+            .setPositiveButton(R.string.ok, null)
+            .showBoundToHost(activity)
     }
 
     private fun confirmDeleteRule(rule: AutoSortRule) {

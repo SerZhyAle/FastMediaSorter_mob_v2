@@ -7,12 +7,12 @@
     <string name="exchange_devices_empty">Nessun server di scambio ancora. Aggiungine uno per vedere le risorse e le trasmissioni di tutti i tuoi dispositivi.</string>
     <string name="exchange_devices_add_server">Aggiungi server</string>
     <string name="exchange_devices_card_login">Nome utente: %1$s</string>
-    <string name="exchange_devices_outgoing">In uscita</string>
+    <string name="exchange_devices_outgoing">Server di pubblicazione</string>
     <string name="exchange_devices_status_checking">Verifica della connessione..</string>
     <string name="exchange_devices_status_online">Connesso, dispositivi: %1$d</string>
     <string name="exchange_devices_card_menu">Altre azioni per il server</string>
     <string name="exchange_devices_menu_edit_address">Cambia indirizzo</string>
-    <string name="exchange_devices_menu_make_outgoing">Imposta come in uscita</string>
+    <string name="exchange_devices_menu_make_outgoing">Usa per la pubblicazione</string>
     <string name="exchange_devices_menu_connect_watch">Collega orologio</string>
     <string name="exchange_devices_menu_share">Inoltra il server</string>
     <string name="exchange_devices_menu_auto_attach">Collega tutto automaticamente</string>
@@ -61,9 +61,9 @@
     <string name="exchange_devices_removed_locally">Server rimosso su questo telefono. Il server non è stato raggiunto, quindi questo telefono resta nell\'elenco dei dispositivi dell\'account finché un altro dispositivo non lo revoca.</string>
     <string name="exchange_devices_share_message">Scansiona questo codice o invia il testo a un altro dispositivo. Contiene l\'indirizzo del server e i suoi dati di verifica, mai il tuo nome utente o la tua password.</string>
     <string name="exchange_devices_share_send">Invia</string>
-    <string name="exchange_devices_share_unavailable">Questo indirizzo del server non può essere inoltrato come codice</string>
+    <string name="exchange_devices_share_unavailable">L\'indirizzo di questo server non può essere condiviso come codice</string>
     <string name="exchange_devices_qr_description">Codice di connessione del server di scambio</string>
-    <string name="exchange_devices_outgoing_done">%1$s è ora il server in uscita</string>
+    <string name="exchange_devices_outgoing_done">%1$s è ora usato per la pubblicazione</string>
     <string name="exchange_devices_left_locally">Il server precedente non è stato raggiunto. La pubblicazione è stata interrotta su questo telefono; la condivisione potrebbe restare elencata lì ancora per un po\'.</string>
     <string name="exchange_devices_watch_progress">Collegamento dell\'orologio..</string>
     <string name="exchange_devices_watch_enrolled">L\'orologio è entrato nell\'account</string>
@@ -85,10 +85,10 @@
     <string name="exchange_signin_fingerprint_absent">Il tuo telefono controllerà il server automaticamente.</string>
     <string name="exchange_signin_refused">Questa non è una stringa del server. Controlla il testo e riprova.</string>
     <string name="add_resource_my_devices">Dai miei dispositivi</string>
-    <string name="add_resource_my_devices_description">Risorse che i tuoi altri dispositivi pubblicano tramite il tuo server di scambio o Google Drive</string>
+    <string name="add_resource_my_devices_description">Cartelle condivise dai tuoi altri computer, telefoni e tablet</string>
     <string name="exchange_directory_attach">Collega</string>
-    <string name="exchange_directory_attach_all">Collega tutti gli elencati</string>
-    <string name="exchange_directory_empty">I tuoi altri dispositivi non pubblicano ancora risorse</string>
+    <string name="exchange_directory_attach_all">Collega tutto</string>
+    <string name="exchange_directory_empty">I tuoi altri dispositivi non hanno ancora condiviso alcuna cartella</string>
     <string name="exchange_directory_some_unreachable">Alcuni dei tuoi server al momento non sono raggiungibili, quindi l\'elenco potrebbe essere incompleto</string>
     <string name="exchange_directory_resource_attached">Collegato</string>
     <string name="exchange_directory_resource_offline">Il dispositivo è offline</string>
@@ -98,7 +98,7 @@
     <string name="exchange_directory_unavailable">Non disponibile al momento</string>
     <string name="exchange_directory_attached_result">Collegati: %1$d</string>
     <string name="exchange_directory_attach_failed">Impossibile collegare: %1$d</string>
-    <string name="exchange_directory_nothing_selected">Seleziona le risorse da collegare</string>
+    <string name="exchange_directory_nothing_selected">Seleziona le cartelle da collegare</string>
     <string name="streams_section_device_broadcasts">Trasmissioni dei miei dispositivi</string>
     <string name="streams_device_broadcasts_loading">Ricerca delle trasmissioni..</string>
     <string name="streams_device_broadcasts_empty">I tuoi altri dispositivi non stanno trasmettendo ora</string>
@@ -444,4 +444,8 @@
     <string name="exchange_failure_not_found_schedule">L\'altro dispositivo non ha questa pianificazione o questa cartella.</string>
     <string name="exchange_failure_pin_required_schedule">Una cartella di questa pianificazione è bloccata con un PIN che l\'altro dispositivo non conserva. Apri la cartella una volta su quel dispositivo e inserisci lì il PIN.</string>
     <string name="exchange_failure_timeout_schedule">L\'altro dispositivo non ha risposto in tempo. Se è in attesa di una conferma, confermala su quel dispositivo.</string>
+    <string name="exchange_directory_waiting_keys">In attesa che i tuoi altri dispositivi condividano l\'accesso con questo dispositivo..</string>
+    <string name="exchange_directory_resource_waiting_keys">In attesa dell\'accesso dall\'altro dispositivo..</string>
+    <string name="exchange_directory_include_subfolders">Includi sottocartelle</string>
+    <string name="exchange_directory_similar_folder_hint">Percorso della cartella: %1$s</string>
 </resources>

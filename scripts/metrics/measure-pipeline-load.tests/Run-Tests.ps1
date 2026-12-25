@@ -19,13 +19,15 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $subject = Join-Path $repoRoot 'scripts/metrics/measure-pipeline-load.ps1'
 if (-not (Test-Path -LiteralPath $subject)) { Write-Host "cannot verify: $subject is missing."; exit 2 }
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixture = Join-Path $repoRoot "temp/scratch/pipeline-load-tests-$PID"
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
 $root = Join-Path $fixture 'transcripts'
 $empty = Join-Path $fixture 'empty'
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'session-a/subagents'), $empty | Out-Null
@@ -101,7 +103,7 @@ try {
     Assert-That 'empty root exits 2' ([int]$LASTEXITCODE -eq 2) "exit $LASTEXITCODE : $out"
 }
 finally {
-    Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
 }
 
 if ($failures) { Write-Host "measure-pipeline-load suite: $failures failure(s)"; exit 1 }

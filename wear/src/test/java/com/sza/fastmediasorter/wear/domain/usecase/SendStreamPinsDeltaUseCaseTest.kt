@@ -34,6 +34,7 @@ class SendStreamPinsDeltaUseCaseTest {
     private val messageClient: MessageClient = mockk(relaxed = true)
     private val streamPinsRepo: WearStreamPinsRepository = mockk(relaxed = true)
     private val gson: Gson = Gson()
+    private val way: WearStreamMarksWayUseCase = mockk { coEvery { isOwnEntryOn() } returns false }
 
     @Before
     fun setUp() {
@@ -49,7 +50,7 @@ class SendStreamPinsDeltaUseCaseTest {
 
     @Test
     fun `sendStreamPinsDeltaUseCase sends pending deltas and clears on success`() = runBlocking {
-        val useCase = SendStreamPinsDeltaUseCase(streamPinsRepo, context, gson)
+        val useCase = SendStreamPinsDeltaUseCase(streamPinsRepo, way, context, gson)
 
         val pending = listOf(
             WearStreamPinDeltaItem(urlOrIdentity = "https://example.com/s1", isPinned = true, changedAt = 1000L)
@@ -72,7 +73,7 @@ class SendStreamPinsDeltaUseCaseTest {
 
     @Test
     fun `sendStreamPinsDeltaUseCase does not clear pending deltas if send fails`() = runBlocking {
-        val useCase = SendStreamPinsDeltaUseCase(streamPinsRepo, context, gson)
+        val useCase = SendStreamPinsDeltaUseCase(streamPinsRepo, way, context, gson)
 
         val pending = listOf(
             WearStreamPinDeltaItem(urlOrIdentity = "https://example.com/s1", isPinned = true, changedAt = 1000L)
@@ -94,7 +95,7 @@ class SendStreamPinsDeltaUseCaseTest {
 
     @Test
     fun `sendStreamPinsDeltaUseCase does nothing when pending is empty`() = runBlocking {
-        val useCase = SendStreamPinsDeltaUseCase(streamPinsRepo, context, gson)
+        val useCase = SendStreamPinsDeltaUseCase(streamPinsRepo, way, context, gson)
 
         coEvery { streamPinsRepo.getPendingDelta() } returns emptyList()
 

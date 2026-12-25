@@ -20,14 +20,14 @@ permalink: /docs/QUICK_START-pt.html
 
 ## Escolha Sua Versão 📱
 
-O Fast Media Sorter & Organizer é lançado em **cinco versões para celulares e tablets do dia a dia** - Standard, Lite, Photos, Legacy, FOSS - mais **duas versões para headset e sideload**, VR e noLegal. Sete no total; a grade exata de recursos é gerada a partir do build em [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md). Escolha a que melhor atende às suas necessidades:
+O Fast Media Sorter & Organizer é lançado em **cinco versões para celulares e tablets do dia a dia** - Standard, Lite, Photos, Legacy, FOSS - mais **duas versões para headset e sideload**, VR e noLegal. Sete no total; a grade exata de recursos é gerada a partir do build em [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md). Escolha a que melhor atende às suas necessidades:
 
 | Versão | Ideal Para | Principais Funcionalidades |
 |--------|----------|--------------|
 | **Standard** ⭐ | Todos | Recursos completos: vídeos, fotos, áudio, documentos, armazenamento na nuvem, tradução + rádio pela internet / Streams |
 | **Lite** | Downloads menores | Fotos, vídeos e arquivos de áudio locais; sem nuvem, sem pastas de rede, sem Streams de internet, sem documentos ou tradução, e o áudio para quando o app sai do primeiro plano |
 | **Photos** | Entusiastas de fotos | Somente imagens, com armazenamento na nuvem e pastas de rede; sem vídeo, sem áudio, sem Streams |
-| **Legacy** | Android mais antigo (API 23+) | Mídia completa + SMB/FTP/SFTP e nuvem; feita para Android mais antigo (API 23+) |
+| **Legacy** | Android mais antigo (API 24+) | Mídia completa + SMB/FTP/SFTP e nuvem; feita para Android mais antigo (API 24+) |
 | **FOSS** | Usuários do F-Droid | Vídeos, fotos, áudio, documentos e EPUB do dispositivo e de SMB/FTP/SFTP; sem SDKs proprietários, portanto sem nuvem, sem Streams, sem OCR e sem tradução |
 | **VR / noLegal** | Headset XR / sideload | VR é a versão para headset limpa para lojas; noLegal é a versão para sideload que adiciona o player imersivo e extras exclusivos de sideload |
 

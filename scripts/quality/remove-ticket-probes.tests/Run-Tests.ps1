@@ -1,6 +1,8 @@
 #requires -Version 7.0
 # Exit codes: 0 all cases passed; 1 a case failed.
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $script = Join-Path $repoRoot 'scripts\quality\remove-ticket-probes.ps1'
 $output = (& pwsh -NoProfile -File $script -Id S1060 -WhatIf) -join "`n"
@@ -15,8 +17,9 @@ try {
     $utilsDir = Join-Path $sandbox 'scripts/utils'
     $source = Join-Path $sandbox 'app_v2/src/main/java/p'
     New-Item -ItemType Directory -Force -Path $quality, $utilsDir, $source | Out-Null
-    Copy-Item -LiteralPath $script -Destination $quality
-    Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1') -Destination $utilsDir
+    Copy-FmsFileDoItem -Source $script -Destination $quality -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1') -Destination $utilsDir -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination $utilsDir -Replace -Permanent
     $lf = "package p`n`nimport q.Work`nimport timber.log.Timber`n`nclass A {`n    fun a(x: Int): Int {`n        val y = x + 1`n" +
         "        Timber.d(`"S9999: middle y=`$y`")`n        return y`n    }`n`n    fun b() {`n        work()`n" +
         "        Timber.d(`"S9999: last`")`n    }`n}`n"
@@ -72,6 +75,6 @@ try {
     $expectedBoth = "package p`n`nfun d() {`n}`n"
     if ($afterBoth -ne $expectedBoth) { throw "Legacy S9999 probe was not removed cleanly under migrated grammar. Got:`n$afterBoth" }
 } finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 Write-Output 'remove-ticket-probes tests: PASS'

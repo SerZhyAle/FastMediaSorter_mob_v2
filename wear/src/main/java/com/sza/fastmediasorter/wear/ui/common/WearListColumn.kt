@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.wear.ui.common
 
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -49,6 +50,9 @@ const val WEAR_LIST_NO_ANCHOR = 0
  * rows, and large tiles may not be measured on the frame they are added. Measured 2026-09-11.
  */
 private const val ANCHOR_SETTLE_DELAY_MS = 100L
+
+/** A backward delta longer than any list; the scroll clamps at the content start. */
+private const val SCROLL_TO_START_PX = -100_000f
 
 /**
  * Creates and remembers a [ScalingLazyListState] for use with [WearListColumn].
@@ -135,6 +139,9 @@ private fun WearListOpeningAnchor(state: ScalingLazyListState, index: Int, resto
  * snaps only when item 0 is still composed: a position restored by [WearListPositionMemory] has moved the
  * list past it, and that wins.
  *
+ * The snap scrolls backward to the content start, never `scrollToItem(0)`: that call centres the item in
+ * the viewport, and on a 192 dp watch the centre lies under the pinned toolbar (FMSAND-5950).
+ *
  * @param active whether real content is on the glass; the snap re-runs each time this turns true.
  */
 @Composable
@@ -146,7 +153,7 @@ fun WearListSnapToTop(state: ScalingLazyListState, active: Boolean) {
         snapshotFlow { state.layoutInfo.totalItemsCount }.first { it > 1 }
         delay(ANCHOR_SETTLE_DELAY_MS)
         if (state.layoutInfo.visibleItemsInfo.firstOrNull()?.index == 0) {
-            state.scrollToItem(0)
+            state.scrollBy(SCROLL_TO_START_PX)
         }
     }
 }

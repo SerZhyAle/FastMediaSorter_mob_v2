@@ -56,8 +56,10 @@ import com.sza.fastmediasorter.wear.ui.common.ReceiverListDialog
 import com.sza.fastmediasorter.wear.ui.common.SERVER_CLIPBOARD_DETAILS_RES
 import com.sza.fastmediasorter.wear.ui.common.ScreenTitle
 import com.sza.fastmediasorter.wear.ui.common.StandardWearAlertDialog
+import com.sza.fastmediasorter.wear.ui.common.WEAR_LIST_NO_ANCHOR
 import com.sza.fastmediasorter.wear.ui.common.WEAR_SEARCH_INPUT_KEY
 import com.sza.fastmediasorter.wear.ui.common.WearListColumn
+import com.sza.fastmediasorter.wear.ui.common.WearListSnapToTop
 import com.sza.fastmediasorter.wear.ui.common.WearRefineControlHeader
 import com.sza.fastmediasorter.wear.ui.common.WearRefineHeaderActions
 import com.sza.fastmediasorter.wear.ui.common.WearRefineHeaderHeight
@@ -142,7 +144,8 @@ fun BrowseScreen(
         viewModel.fileOperations.clearFileSelection()
     }
 
-    val listState = rememberWearListState(positionKey = "browse/$mediaTypeArg/$sourceId")
+    // FMSAND-5951: no opening anchor - centring a later row pushes the first file under the overlaid header.
+    val listState = rememberWearListState(WEAR_LIST_NO_ANCHOR, "browse/$mediaTypeArg/$sourceId")
     val scrolls = WearScreenScrolls(list = listState, stateBlock = rememberScrollState())
 
     val refineState by viewModel.refineState.collectAsStateWithLifecycle()
@@ -626,6 +629,7 @@ private fun MediaListContent(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val columns = GridColumnFit.columnsFor(viewMode, wearListRowWidth(maxWidth).value.toInt())
         val screenInsets = wearScreenInsets()
+        WearListSnapToTop(state = listState, active = true)
         WearListColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,

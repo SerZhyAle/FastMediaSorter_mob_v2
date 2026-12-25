@@ -17,10 +17,13 @@ import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.model.WatchFilesException
+import com.sza.fastmediasorter.domain.model.WatchFilesFailure
 import com.sza.fastmediasorter.domain.usecase.GetDeadCompanionRecoveryChannelsUseCase
 import com.sza.fastmediasorter.domain.usecase.UpdateResourceUseCase
 import com.sza.fastmediasorter.ui.browse.BrowseEvent
 import com.sza.fastmediasorter.ui.browse.BrowseState
+import com.sza.fastmediasorter.ui.browse.BrowseUnreachableState
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -136,15 +139,99 @@ class BrowseLoadingAuxManager(
             return
         }
 
+        reportLoadingFailure(resource, e)
+        onHandleError(e)
+    }
+
+    /** Picks the one surface that tells the user about a failed scan. */
+    private fun reportLoadingFailure(resource: MediaResource, e: Throwable) {
         // Mark resource unavailable when the source itself cannot be reached
         val sourceUnreachable = isSourceUnreachable(resource, e)
+        val guidance = companionConnectGuidance(resource, e)
+        val message = guidance?.primaryMessage ?: getFriendlyBrowseErrorMessage(e)
+        val details = buildErrorDetails(resource)
+        val exchangeResourceId = resource.exchangeResourceId
+        val offerDriveChannel = exchangeResourceId != null && !BrowseFriendlyErrorResolver.isHostKeyChanged(e)
+        val remainingFiles = filesLeftAfter(e)
+        val shownByErrorState = remainingFiles.isEmpty() && isShownByErrorState(e, guidance)
+
         if (sourceUnreachable) {
-            // Screen state too: a later full-entity write built from it would restore the old flag.
-            updateState { st -> st.copy(resource = st.resource?.copy(isAvailable = false)) }
+            recordUnreachableState(
+                resource,
+                message,
+                guidance?.driveRecoveryAdvice,
+                offerDriveChannel,
+                remainingFiles,
+            )
+        } else if (shownByErrorState) {
+            // The error state prefers this message to the current one, so an older failure must not stay in it.
+            updateState { it.copy(unreachableState = null) }
         }
+
+        // S4231: a resource of another own device gets the last channel offered once every live path failed,
+        // except when another computer answered with a mismatched host key (security refusal, not unreachable).
+        when {
+            exchangeResourceId != null && offerDriveChannel -> {
+                sendEvent(BrowseEvent.OfferDriveChannel(message, exchangeResourceId, resource.path, resource.name))
+            }
+            sourceUnreachable || shownByErrorState -> {
+                dispatchPersistentError(message, details, e)
+            }
+            else -> {
+                sendEvent(BrowseEvent.ShowError(message = message, details = details, exception = e))
+            }
+        }
+    }
+
+    /** A lost folder takes its rows with it (`BrowseViewModel.handleError`); any other failure keeps them. */
+    private fun filesLeftAfter(e: Throwable): List<MediaFile> =
+        if (e is FolderUnavailableException) emptyList() else stateFlow.value.mediaFiles
+
+    /**
+     * An empty list shows the friendly text in the centre until the next load, so a Snackbar would repeat it.
+     * Companion guidance is a different text, and a changed host key needs its event for the re-pin dialog.
+     */
+    private fun isShownByErrorState(e: Throwable, guidance: CompanionGuidance?): Boolean =
+        guidance == null && !BrowseFriendlyErrorResolver.isHostKeyChanged(e)
+
+    private fun buildErrorDetails(resource: MediaResource): String = buildString {
+        append("${context.getString(R.string.error_details_resource)}: ${resource.name}\n")
+        append("${context.getString(R.string.error_details_path)}: ${resource.path}\n")
+        append("${context.getString(R.string.error_details_resource_type)}: ${resource.type}")
+    }
+
+    private fun recordUnreachableState(
+        resource: MediaResource,
+        message: String,
+        driveAdvice: String?,
+        offerDriveChannel: Boolean,
+        preservedFiles: List<MediaFile>,
+    ) {
+        // Restore the RAM cache from the preserved visible list so tapping a cached photo opens
+        // without triggering a redundant 10 s network scan in PlayerMediaFilesLoader.
+        if (preservedFiles.isNotEmpty()) {
+            MediaFilesCacheManager.setCachedList(resourceId, preservedFiles)
+        }
+        val startCollapsed = offerDriveChannel || preservedFiles.isEmpty()
+        // Screen state too: a later full-entity write built from it would restore the old flag.
+        updateState { st ->
+            st.copy(
+                resource = st.resource?.copy(isAvailable = false),
+                unreachableState = BrowseUnreachableState(
+                    message = message,
+                    driveRecoveryAdvice = if (offerDriveChannel) null else driveAdvice,
+                    isPcCompanion = resource.isPcCompanionOrigin,
+                    alertDismissed = startCollapsed,
+                ),
+            )
+        }
+        persistResourceUnavailable(resource)
+    }
+
+    private fun persistResourceUnavailable(resource: MediaResource) {
         scope.launch(ioDispatcher) {
             try {
-                if (sourceUnreachable && resource.isAvailable) {
+                if (resource.isAvailable) {
                     updateResourceUseCase(resource.copy(isAvailable = false))
                     Timber.d("BrowseLoadingAuxManager: marked resource unavailable")
                 }
@@ -152,35 +239,38 @@ class BrowseLoadingAuxManager(
                 ex.errorUnlessCancellation("BrowseLoadingAuxManager: failed to update resource availability")
             }
         }
+    }
 
-        val details = buildString {
-            append("${context.getString(R.string.error_details_resource)}: ${resource.name}\n")
-            append("${context.getString(R.string.error_details_path)}: ${resource.path}\n")
-            append("${context.getString(R.string.error_details_resource_type)}: ${resource.type}")
+    /**
+     * When showDetailedErrors is off (default), the persistent in-screen banner or empty error view
+     * owns the message instead of a short-lived Snackbar. Detailed mode still opens
+     * ScrollableTextDialog and collapses the banner to the quiet stale-list strip behind it.
+     */
+    private fun dispatchPersistentError(message: String, details: String, e: Throwable) {
+        scope.launch(ioDispatcher + exceptionHandler) {
+            val detailed = try {
+                getSettings().showDetailedErrors
+            } catch (ex: Exception) {
+                ex.errorUnlessCancellation("BrowseLoadingAuxManager: failed to read showDetailedErrors")
+                false
+            }
+            if (detailed) {
+                updateState { st ->
+                    st.copy(unreachableState = st.unreachableState?.copy(alertDismissed = true))
+                }
+                sendEvent(BrowseEvent.ShowError(message = message, details = details, exception = e))
+            } else {
+                Timber.e("BrowseLoadingAuxManager: persistent error surface shown: %s", message)
+            }
         }
-
-        // S1014: on a browse-scan connectivity failure of a companion/SFTP resource, show localized
-        // unreachable guidance instead of a bare timeout - this is the surface the user sees when opening
-        // a shared folder that cannot be reached on any address. S4698: the stored access note is never
-        // shown here - it is a positive reachability snapshot written at share time, so on a connect
-        // failure it states the opposite of what just happened and ignores the app locale.
-        val message = companionConnectGuidance(resource, e) ?: getFriendlyBrowseErrorMessage(e)
-        val exchangeResourceId = resource.exchangeResourceId
-        // S4231: a resource of another own device gets the last channel offered once every live path failed,
-        // except when another computer answered with a mismatched host key (security refusal, not unreachable).
-        val event = if (exchangeResourceId != null && !BrowseFriendlyErrorResolver.isHostKeyChanged(e)) {
-            BrowseEvent.OfferDriveChannel(message, exchangeResourceId, resource.path, resource.name)
-        } else {
-            BrowseEvent.ShowError(message = message, details = details, exception = e)
-        }
-        sendEvent(event)
-        onHandleError(e)
     }
 
     /** A lost sub-folder is an ordinary deleted folder; only a lost root takes the whole resource down. */
     private fun isSourceUnreachable(resource: MediaResource, e: Throwable): Boolean = when {
         BrowseFriendlyErrorResolver.isHostKeyChanged(e) -> false
         e is FolderUnavailableException -> e.path.trimEnd('/') == resource.path.trimEnd('/')
+        BrowseFriendlyErrorResolver.isConnectivityFailure(e) -> true
+        companionShareMissing(resource, e) != null -> true
         else -> {
             val message = e.message.orEmpty()
             listOf("Connection", "Network", "Authentication", "timed out", "unreachable")
@@ -188,18 +278,26 @@ class BrowseLoadingAuxManager(
         }
     }
 
+    private data class CompanionGuidance(
+        val primaryMessage: String,
+        val driveRecoveryAdvice: String? = null,
+    )
+
     /**
      * S1014: actionable access guidance for a browse-scan connectivity failure of a companion-style
-     * (SFTP/FTP) resource - the localized unreachable guidance, then one sentence per dead recovery
-     * channel. Returns null (fall back to the generic friendly error) for other resource types or
+     * (SFTP/FTP) resource - the localized unreachable guidance, plus any separate Google Drive
+     * recovery advice only when Drive can help. Returns null for other resource types or
      * non-connectivity failures.
      */
-    private fun companionConnectGuidance(resource: MediaResource, e: Throwable): String? {
+    private fun companionConnectGuidance(resource: MediaResource, e: Throwable): CompanionGuidance? {
         if (resource.type == ResourceType.WEAR_WATCH) {
-            return context.getString(R.string.paired_watch_not_connected)
+            val reason = generateSequence(e) { it.cause }.filterIsInstance<WatchFilesException>().firstOrNull()?.reason
+            return CompanionGuidance(
+                context.getString((reason ?: WatchFilesFailure.NOT_CONNECTED).messageRes)
+            )
         }
-        return BrowseFriendlyErrorResolver.peerUnreachableMessage(context, e)
-            ?: companionShareMissing(resource, e)
+        return BrowseFriendlyErrorResolver.peerUnreachableMessage(context, e)?.let { CompanionGuidance(it) }
+            ?: companionShareMissing(resource, e)?.let { CompanionGuidance(it) }
             ?: companionUnreachableGuidance(resource, e)
     }
 
@@ -224,7 +322,7 @@ class BrowseLoadingAuxManager(
      * a positive reachability snapshot written at share time, so on a connect failure it states the
      * opposite of what just happened, and it is bilingual regardless of the app locale.
      */
-    private fun companionUnreachableGuidance(resource: MediaResource, e: Throwable): String? {
+    private fun companionUnreachableGuidance(resource: MediaResource, e: Throwable): CompanionGuidance? {
         val isConnectivity = BrowseFriendlyErrorResolver.isConnectivityFailure(e)
         val companion = resource.isCompanionOrigin &&
             (resource.type == ResourceType.SFTP || resource.type == ResourceType.FTP)
@@ -233,26 +331,32 @@ class BrowseLoadingAuxManager(
     }
 
     /**
-     * S4513: the default unreachable guidance, then one sentence per recovery channel that cannot
-     * find the PC's new address - the generic text alone once kept an owner waiting a month for a reconnect.
+     * S4513: the default unreachable guidance, with local-network permission guidance inline when
+     * denied and Google Drive sign-in advice separated so it can be offered only when it can help.
      */
-    private fun companionGuidance(resource: MediaResource): String {
+    private fun companionGuidance(resource: MediaResource): CompanionGuidance {
         val headlineRes = if (resource.isPcCompanionOrigin) {
             R.string.error_companion_unreachable
         } else {
             R.string.error_shared_device_unreachable
         }
         val dead = getDeadCompanionRecoveryChannels(resource)
-        val lines = listOf(context.getString(headlineRes)) +
-            dead.map { channel ->
-                when (channel) {
-                    CompanionRecoveryChannel.LOCAL_NETWORK ->
-                        context.getString(R.string.error_companion_channel_local_network)
-                    CompanionRecoveryChannel.GOOGLE_DRIVE -> context.getString(R.string.error_companion_channel_drive)
-                }
+        val primaryLines = buildList {
+            add(context.getString(headlineRes))
+            if (CompanionRecoveryChannel.LOCAL_NETWORK in dead) {
+                add(context.getString(R.string.error_companion_channel_local_network))
             }
+        }
+        val driveAdvice = if (CompanionRecoveryChannel.GOOGLE_DRIVE in dead) {
+            context.getString(R.string.error_companion_channel_drive)
+        } else {
+            null
+        }
         Timber.i("BrowseLoadingAuxManager: companion unreachable, dead recovery channels=%s", dead)
-        return lines.joinToString("\n\n")
+        return CompanionGuidance(
+            primaryMessage = primaryLines.joinToString("\n\n"),
+            driveRecoveryAdvice = driveAdvice,
+        )
     }
 
     /**

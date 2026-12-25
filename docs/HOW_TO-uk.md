@@ -23,7 +23,7 @@ permalink: /docs/HOW_TO-uk.html
 
 ## Примітка: Доступність функцій за версіями
 
-Деякі функції доступні лише в певних версіях програми. Таблиця нижче виведена з [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md), який генерується з самої збірки.
+Деякі функції доступні лише в певних версіях програми. Таблиця нижче виведена з [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md), який генерується з самої збірки.
 
 | Функція | Standard | Lite | Photos | Legacy | VR / XR | noLegal | FOSS |
 |---------|----------|------|--------|--------|---------|---------|------|
@@ -1185,7 +1185,7 @@ Fast Media Sorter & Organizer працює на будь-якій Android TV-п�
 
 **Що вам потрібно:**
 
-- Android TV-приставка на Android 8.0+ (версії Standard/Lite/Photos) або Android 6.0+ (версія Legacy)
+- Android TV-приставка на Android 8.0+ (версії Standard/Lite/Photos) або Android 7.0+ (версія Legacy)
 - Пульт ДК з D-pad або Bluetooth-клавіатура
 - Опціонально: домашній NAS (SMB), USB-накопичувач або SD-карта з медіа
 

@@ -46,6 +46,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $resRoot = Join-Path $repoRoot 'app_v2/src/main/res'
 
@@ -86,7 +88,7 @@ foreach ($bucket in $shadowableBuckets) {
     $bucketDir = Join-Path $resRoot $bucket
     if (-not (Test-Path $bucketDir)) { continue }
 
-    foreach ($file in Get-ChildItem $bucketDir -Filter *.xml) {
+    foreach ($file in Get-FmsFileDoChildItem $bucketDir -Filter *.xml -File) {
         foreach ($key in (Get-ResourceNames $file.FullName)) {
             $checked++
             $shadowedBy = @($universalBuckets | Where-Object {

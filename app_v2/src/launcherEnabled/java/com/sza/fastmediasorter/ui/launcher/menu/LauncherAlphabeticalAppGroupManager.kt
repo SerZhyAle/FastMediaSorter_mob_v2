@@ -17,6 +17,8 @@ data class LauncherAppGroupSection(
     val color: AppCategoryColor? = null,
     // S5150: drawn as a full-width header, which is what keeps it on its own row under "Unknown".
     val isAllApps: Boolean = false,
+    // Draws the apps with no header above them: a search result is one flat list.
+    val isHeaderless: Boolean = false,
 )
 
 /** Keeps the launcher-specific alphabetical presentation beside the All Apps screen. */
@@ -54,6 +56,23 @@ class LauncherAlphabeticalAppGroupManager {
         ) + letterGroups
     }
 
+    /**
+     * Search results as one headerless list in the incoming order. The browse layout would show a match
+     * twice (preview block and letter group), and category groups once per assigned category.
+     */
+    fun searchResults(apps: List<InstalledApp>): List<LauncherAppGroupSection> {
+        if (apps.isEmpty()) return emptyList()
+        return listOf(
+            LauncherAppGroupSection(
+                key = KEY_SEARCH,
+                title = "",
+                apps = apps.map(::toItem),
+                isExpanded = true,
+                isHeaderless = true,
+            ),
+        )
+    }
+
     private fun toItem(app: InstalledApp) = LauncherAppGridAdapter.AppItem(
         id = app.packageName,
         label = app.label,
@@ -80,6 +99,7 @@ class LauncherAlphabeticalAppGroupManager {
         /** S2304: read by the panel, which binds an expand route to a swipe. */
         const val KEY_PREVIEW = "preview"
         private const val SYMBOL_GROUP = "#"
+        private const val KEY_SEARCH = "search"
 
         /**
          * S3752: the Russian and Ukrainian alphabets merged in dictionary order. A code-point range cannot
@@ -87,7 +107,7 @@ class LauncherAlphabeticalAppGroupManager {
          */
         private const val CYRILLIC_ALPHABET = "АБВГҐДЕЁЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ"
 
-        /** Also read by the grid adapter, so a tile's colour and its group can never disagree. */
+        /** Decides which alphabet a label's first letter groups and sorts under. */
         fun isCyrillicLetter(char: Char): Boolean = char in CYRILLIC_ALPHABET
     }
 }

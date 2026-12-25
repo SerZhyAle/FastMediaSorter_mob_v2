@@ -21,6 +21,7 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.broadcast.BroadcastSourceController
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.playback.resilience.StreamChannelOwnership
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureDetail
 import com.sza.fastmediasorter.core.playback.resilience.StreamPlaybackSurface
@@ -68,8 +69,10 @@ import com.sza.fastmediasorter.ui.streams.helpers.StreamInfoDialogManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamInlineAudioCallbacks
 import com.sza.fastmediasorter.ui.streams.helpers.StreamInlineAudioManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamInlineAudioViews
+import com.sza.fastmediasorter.ui.streams.helpers.StreamPlaylistFileImportManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamScrollButtonManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamShortcutPinManager
+import com.sza.fastmediasorter.ui.streams.helpers.StreamSyncManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamsCommandLabelManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamsControlsPlacementManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamsEmptyStateManager
@@ -80,6 +83,7 @@ import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -103,6 +107,10 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
     // S4116: the broadcasts of the user's other devices, a section of its own beside the catalog.
     private val deviceBroadcastsViewModel: StreamsDeviceBroadcastsViewModel by viewModels()
     private lateinit var deviceBroadcasts: StreamDeviceBroadcastsManager
+
+    @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
 
     // S0668: favicon sprite-atlas sidecar (atlas PNG + url->index map) persisted by the catalog import.
     @Inject
@@ -163,6 +171,11 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
     // FMSAND-5692: gates the toolbar Start Broadcast action on build-level broadcast source capability (Rule 14).
     @Inject
     lateinit var broadcastSourceController: BroadcastSourceController
+
+    // FMSAND-5743: Streams menu Drive sync delegates dialogs and gating to StreamSyncManager.
+    private val syncManager by lazy {
+        StreamSyncManager(this, viewModel, capabilityAvailability)
+    }
 
     private val broadcastEndHost = object : com.sza.fastmediasorter.ui.streams.helpers.StreamBroadcastEndManager.Host {
         override fun stopAudio() = inlineAudio.stop()
@@ -277,6 +290,10 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                 viewModel.onImportBroadcastDescriptor(payload)
             }
         }
+    }
+
+    private val playlistFileImport = StreamPlaylistFileImportManager(this) { name, openFile ->
+        viewModel.onImport(name, openFile)
     }
 
     private val broadcastImportManager: StreamBroadcastImportManager by lazy {
@@ -584,6 +601,10 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                     adapter.setPlayingSignal(signal)
                     pinnedAdapter.setPlayingSignal(signal)
                 },
+                onConnectingChanged = { connecting ->
+                    adapter.setPlayingConnecting(connecting)
+                    pinnedAdapter.setPlayingConnecting(connecting)
+                },
                 onPlaybackStateChanged = { source, isPlaying ->
                     if (isPlaying) source?.let(::persistStreamResume) else clearStreamResume()
                 },
@@ -719,6 +740,11 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                     broadcastImportManager.showImportChoice()
                     true
                 }
+                R.id.action_streams_sync -> {
+                    cancelHealthProbe()
+                    syncManager.onSyncRequested()
+                    true
+                }
                 R.id.action_stream_start_broadcast -> {
                     cancelHealthProbe()
                     BroadcastEntryActivity.launch(this)
@@ -749,6 +775,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             }
         }
         tintToolbarMenuIcons()
+        syncManager.updateMenuItem(binding.toolbar.menu)
     }
 
     private fun setupSearchAndFilters() {
@@ -806,6 +833,10 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             toolbar = binding.toolbar,
             menuRes = R.menu.menu_streams,
             labelledItemIds = listOf(R.id.action_stream_display_toggle, R.id.action_stream_import_catalog),
+            portraitOverflowItemIds = listOf(
+                R.id.action_stream_import_catalog,
+                R.id.action_stream_start_broadcast,
+            ),
             reapplyFixups = {
                 // Before the first state emission the display mode is unknown, so only the tint
                 // applies; the state collector sets the toggle icon on that first emission.
@@ -813,6 +844,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                 if (mode != null) updateDisplayToggleIcon(mode) else tintToolbarMenuIcons()
                 updateHiddenChannelsMenuItem(viewModel.hiddenSources.value)
                 updateStartBroadcastMenuItem(viewModel.settings.value.enableBroadcasting)
+                syncManager.updateMenuItem(binding.toolbar.menu)
             },
         )
         val launchLandscape =
@@ -999,6 +1031,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             }
         }
         tintToolbarMenuIcons()
+        syncManager.updateMenuItem(binding.toolbar.menu)
     }
 
     override fun observeData() {
@@ -1006,6 +1039,12 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             // S1141: the sections manager drives both section grid managers; a mode change swaps adapter
             // + layout once, otherwise it keeps both lists current. The pinned section auto-hides when
             // nothing is pinned. S1502: the halves arrive already split from the ViewModel.
+            binding.progressStreamsFilter.isVisible = state.isFiltering
+            // Diffing two differently filtered catalog-sized lists takes over a second with the old rows
+            // still on screen; an emptied adapter takes the new list at once. Typing keeps the diff.
+            if (state.filter.copy(query = latestState.filter.query) != latestState.filter) {
+                sectionsManager.submitList(emptyList(), emptyList())
+            }
             if (state.displayMode != appliedDisplayMode) {
                 appliedDisplayMode = state.displayMode
                 sectionsManager.applyMode(state.displayMode, state.pinned, state.unpinned)
@@ -1047,6 +1086,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         collectOnLifecycle(viewModel.settings) { settings ->
             updateStartBroadcastMenuItem(settings.enableBroadcasting)
         }
+        syncManager.bind()
         observeStreamEvents()
     }
 
@@ -1069,6 +1109,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                         Toast.LENGTH_LONG,
                     ).show()
                 }
+                is StreamsViewModel.StreamsEvent.ImportFailed -> playlistFileImport.showFailure(event.messageResId)
                 is StreamsViewModel.StreamsEvent.CatalogUpdated -> {
                     // S2896: dismiss the refresh suggestion banner if it was showing.
                     hideCatalogBanner()
@@ -1161,8 +1202,20 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         binding.btnMediaKindVideo.nextFocusUpId = upTargetId
         binding.btnMediaKindAudio.nextFocusUpId = upTargetId
         binding.btnMediaKindOwn.nextFocusUpId = upTargetId
+        binding.btnMediaKindRecent.nextFocusUpId = upTargetId
         binding.btnFilter.nextFocusUpId = upTargetId
         binding.btnSort.nextFocusUpId = sortUpTargetId
+        // In portrait the buttons form a second row under the search field.
+        if (!isLandscapeNow()) {
+            listOf(
+                binding.btnMediaKindVideo,
+                binding.btnMediaKindAudio,
+                binding.btnMediaKindOwn,
+                binding.btnMediaKindRecent,
+                binding.btnFilter,
+                binding.btnSort,
+            ).forEach { it.nextFocusUpId = R.id.etSearch }
+        }
 
         val banner = catalogBanner
         if (bannerVisible && banner != null) {
@@ -1210,7 +1263,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
 
         val controlsDownId = if (bannerBelowControls) R.id.btnCatalogBannerAction else firstContentFocusId()
         val sortDownId = if (bannerBelowControls) R.id.btnCatalogBannerDismiss else firstContentFocusId()
-        binding.etSearch.nextFocusDownId = controlsDownId
+        binding.etSearch.nextFocusDownId = if (isLandscapeNow()) controlsDownId else R.id.btnMediaKindVideo
         binding.btnMediaKindVideo.nextFocusDownId = controlsDownId
         binding.btnMediaKindAudio.nextFocusDownId = controlsDownId
         binding.btnMediaKindOwn.nextFocusDownId = controlsDownId
@@ -1308,6 +1361,8 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             // S3167: the descriptor may sit behind a slow SAF provider, so the read never runs on
             // the main thread that onCreate/onNewIntent hand us.
             lifecycleScope.launch {
+                // A channel list opened this way is not a broadcast descriptor and has its own import.
+                if (playlistFileImport.importIfPlaylist(uri, intent.type, ioDispatcher)) return@launch
                 val payload = broadcastImportManager.readDescriptorFile(uri)
                 if (payload == null) {
                     Toast.makeText(
@@ -1536,8 +1591,8 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         // bullet and the buttons can never disagree about what just happened.
         val hasNetwork = viewModel.hasNetworkForStream
         // S0593/S1509: the inline audio attempt failed -> red when the channel is to blame, amber when
-        // the network was down.
-        viewModel.recordStreamPlayFailure(source.id, hasNetwork)
+        // the network was down. A decoder error is this device's, so it leaves no mark.
+        if (detail?.reason?.isChannelFault != false) viewModel.recordStreamPlayFailure(source.id, hasNetwork)
         StreamUnavailableDialog.show(
             activity = this,
             request = StreamUnavailableDialog.Request(
@@ -1660,6 +1715,12 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             dialog.dismiss()
             cancelHealthProbe()
             scanBroadcastQr()
+        }
+        dialogBinding.btnImportFile.isVisible = isImport
+        dialogBinding.btnImportFile.setOnClickListener {
+            dialog.dismiss()
+            cancelHealthProbe()
+            playlistFileImport.pick()
         }
         DialogKeyboardDelegate.applyTo(dialog, onHelp = null, helpSurfaceId = "dialog_add_stream") {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.performClick()
@@ -1820,6 +1881,8 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         listOf(binding.rvStreams, binding.rvStreamsPinned).forEach { list ->
             list.setPaddingRelative(sidePadding, list.paddingTop, sidePadding, list.paddingBottom)
         }
+        // The padding reset above drops the scroll-button column, so it is reserved again.
+        if (::scrollButtons.isInitialized) binding.rvStreams.post { scrollButtons.updateVisibility() }
         binding.streamMiniControl.minimumHeight =
             resources.getDimensionPixelSize(R.dimen.streams_mini_control_min_height)
         binding.tvMiniTitle.maxLines = resources.getInteger(R.integer.streams_mini_title_max_lines)
@@ -1873,6 +1936,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         // S1474: before the engines below are released, so a measurement never outlives its window.
         streamInfoDialogManager.dismiss()
         broadcastWait.dismiss()
+        syncManager.dismiss()
         // S1152: read the playback state BEFORE inlineAudio is released below.
         if (isFinishing) clearStreamResumeOnExit()
         // setupViews() is deferred to a post{}; guard against destroy before it ran.

@@ -49,6 +49,7 @@ class MainLayoutChromeManager(
 ) {
 
     private var gridSpacingDecoration: RecyclerView.ItemDecoration? = null
+    private var appliedGridSpacingPx: Int? = null
     private var compactElementsEnabled = false
 
     // S5331: kept apart from the effective value so a rotation back to portrait restores what the user chose.
@@ -128,8 +129,13 @@ class MainLayoutChromeManager(
             minWidthRes = R.dimen.main_cmd_menu_min_width,
             paddingStartRes = R.dimen.main_cmd_menu_padding_start,
             paddingEndRes = R.dimen.main_cmd_menu_padding_end,
-            iconPaddingRes = R.dimen.main_cmd_icon_padding
+            iconPaddingRes = R.dimen.main_cmd_icon_padding,
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
         )
+        // Use the apps grid icon in all widths so Programs matches sibling command icons;
+        // applyLabels() toggles its text together with the other toolbar commands.
+        binding.btnMainDropdownMenu.setIconResource(R.drawable.ic_apps)
+        binding.btnMainDropdownMenu.contentDescription = activity.getString(R.string.programs)
         listOf(
             binding.btnAddResource,
             binding.btnFilter,
@@ -276,23 +282,47 @@ class MainLayoutChromeManager(
         }
         val labelsPreferred = activity.resources.configuration.isWideLayout()
         val candidates = measureCandidates(bar, cells, labelsPreferred)
-        // The anchor is measured even while GONE: an eviction can summon it at any moment, and a
-        // reserved slot that goes unused only leaves the row wider than it had to be.
-        val reservedPx = measuredWidthOf(binding.layoutMainDropdownMenu, bar) + tableSearchReservePx()
+        // Measure btnMainDropdownMenu directly so its width is reserved even when GONE inside its
+        // LinearLayout wrapper; otherwise an eviction summons the button onto an already-full bar.
+        val tableReservePx = tableSearchReservePx()
+        val labelledReservePx = measureMenuAnchorWidthPx(bar, labelsPreferred) + tableReservePx
+        val iconOnlyReservePx = if (labelsPreferred) {
+            measureMenuAnchorWidthPx(bar, labelled = false) + tableReservePx
+        } else {
+            labelledReservePx
+        }
         val plan = MainCommandBarPlanner.plan(
             availableWidthPx = availableWidthPx,
-            reservedWidthPx = reservedPx,
+            reservedWidthPx = labelledReservePx,
             labelsPreferred = labelsPreferred,
-            candidates = candidates
+            candidates = candidates,
+            reservedIconOnlyWidthPx = iconOnlyReservePx
         )
         applyLabels(plan.labelsVisible)
         cells.forEach { (button, _) ->
             button.visibility = if (button.id in plan.visibleIds) View.VISIBLE else View.GONE
         }
-        reportFreeWidth(availableWidthPx - reservedPx, candidates, plan)
+        val appliedReservePx = if (plan.labelsVisible) labelledReservePx else iconOnlyReservePx
+        reportFreeWidth(availableWidthPx - appliedReservePx, candidates, plan)
         publishOverflow(plan)
         healProbeMeasurements(bar)
         restitchControlBarFocusChain()
+    }
+
+    private fun measureMenuAnchorWidthPx(bar: ViewGroup, labelled: Boolean): Int {
+        val button = binding.btnMainDropdownMenu
+        val wrapper = binding.layoutMainDropdownMenu
+        button.text = if (labelled) activity.getString(R.string.programs) else ""
+        var childrenWidth = measuredWidthOf(button, bar)
+        for (i in 0 until wrapper.childCount) {
+            val child = wrapper.getChildAt(i)
+            if (child !== button && child.visibility != View.GONE) {
+                childrenWidth += measuredWidthOf(child, bar)
+            }
+        }
+        val wrapperLp = wrapper.layoutParams as? ViewGroup.MarginLayoutParams
+        return childrenWidth + wrapper.paddingStart + wrapper.paddingEnd +
+            (wrapperLp?.marginStart ?: 0) + (wrapperLp?.marginEnd ?: 0)
     }
 
     /**
@@ -327,6 +357,7 @@ class MainLayoutChromeManager(
         commandCells.forEach { (button, labelRes) ->
             button.text = if (visible) activity.getString(labelRes) else null
         }
+        binding.btnMainDropdownMenu.text = if (visible) activity.getString(R.string.programs) else ""
     }
 
     /**
@@ -420,10 +451,15 @@ class MainLayoutChromeManager(
                 binding.rvResources.layoutManager = GridLayoutManager(activity, spanCount)
             }
         } else if (isWideScreen) {
-            // Wide screen (tablet or rotated phone): grid with resource-driven column count
-            val columnCount = inlineActionColumnCap(res.getInteger(R.integer.resource_grid_column_count))
+            // Wide screen (tablet or rotated phone): cap columns by available width so split-screen
+            // windows with landscape aspect ratio fall back to a 1-column list instead of crushing cards.
+            val columnCount = resourceListColumnCap(res.getInteger(R.integer.resource_grid_column_count))
             val current = binding.rvResources.layoutManager
-            if (current !is GridLayoutManager || current.spanCount != columnCount) {
+            if (columnCount <= 1) {
+                if (current !is LinearLayoutManager || current is GridLayoutManager) {
+                    binding.rvResources.layoutManager = LinearLayoutManager(activity)
+                }
+            } else if (current !is GridLayoutManager || current.spanCount != columnCount) {
                 binding.rvResources.layoutManager = GridLayoutManager(activity, columnCount)
             }
         } else {
@@ -448,17 +484,21 @@ class MainLayoutChromeManager(
     }
 
     /**
-     * S4792: caps the configured column count so each cell can hold the inline action strip. The window
-     * width in dp is read from the configuration, not from the RecyclerView, because this runs before the
-     * first layout pass and on a rotation the view still reports the old width.
+     * Caps the configured column count so each resource card keeps a readable width, both with
+     * inline action buttons (S4792) and in overflow mode (narrow split-screen windows). The window
+     * width in dp is read from the configuration, not from the RecyclerView, because this runs
+     * before the first layout pass and on a rotation the view still reports the old width.
      */
-    private fun inlineActionColumnCap(configured: Int): Int {
+    private fun resourceListColumnCap(configured: Int): Int {
         val res = activity.resources
-        if (resourceOpsInOverflow || !res.getBoolean(R.bool.is_resource_actions_inline)) return configured
+        val minCellWidthRes = if (!resourceOpsInOverflow && res.getBoolean(R.bool.is_resource_actions_inline)) {
+            R.dimen.resource_row_inline_min_cell_width
+        } else {
+            R.dimen.resource_row_min_cell_width
+        }
         val windowWidthPx = res.configuration.screenWidthDp * res.displayMetrics.density
-        val fittingColumns = (windowWidthPx / res.getDimension(R.dimen.resource_row_inline_min_cell_width)).toInt()
-        val capped = fittingColumns.coerceIn(1, configured)
-        return capped
+        val fittingColumns = (windowWidthPx / res.getDimension(minCellWidthRes)).toInt()
+        return fittingColumns.coerceIn(1, configured)
     }
 
     /** Stores the user's compact preference; a short landscape window is compact whatever it says (S5331). */
@@ -503,10 +543,22 @@ class MainLayoutChromeManager(
 
     /** Apply or remove inter-item spacing decoration for the resource grid. */
     fun refreshGridSpacing() {
+        // RecyclerView refuses decoration changes during a layout or scroll pass.
+        if (binding.rvResources.isComputingLayout) {
+            binding.rvResources.post { refreshGridSpacing() }
+            return
+        }
+        val spacingPx = if (binding.rvResources.layoutManager is GridLayoutManager) {
+            ((if (compactElementsEnabled) 2 else 4) * activity.resources.displayMetrics.density).toInt()
+        } else {
+            null
+        }
+        // Runs on every state emission, so an unchanged spacing must not invalidate the list again.
+        if (spacingPx == appliedGridSpacingPx) return
+        appliedGridSpacingPx = spacingPx
         gridSpacingDecoration?.let { binding.rvResources.removeItemDecoration(it) }
         gridSpacingDecoration = null
-        if (binding.rvResources.layoutManager is GridLayoutManager) {
-            val spacingPx = ((if (compactElementsEnabled) 2 else 4) * activity.resources.displayMetrics.density).toInt()
+        if (spacingPx != null) {
             val dec = object : RecyclerView.ItemDecoration() {
                 override fun getItemOffsets(
                     outRect: android.graphics.Rect,
@@ -614,15 +666,17 @@ class MainLayoutChromeManager(
 
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.rvResources) { view, insets ->
             val navBar = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
-            val bottom = if (binding.tvMediaTypeLegend.isVisible) 0 else navBar.bottom
+            // In landscape the bottom inset is 0, so the debug version label needs its own strip.
+            val strip = maxOf(navBar.bottom, VersionOverlayManager.reservedBottomPx(view.context))
+            val bottom = if (binding.layoutMediaTypeLegend.isVisible) 0 else strip
             view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, bottom)
             (view as? android.view.ViewGroup)?.clipToPadding = true
             insets
         }
         androidx.core.view.ViewCompat.requestApplyInsets(binding.rvResources)
 
-        val legendBaseBottom = binding.tvMediaTypeLegend.paddingBottom
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.tvMediaTypeLegend) { view, insets ->
+        val legendBaseBottom = binding.layoutMediaTypeLegend.paddingBottom
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.layoutMediaTypeLegend) { view, insets ->
             val navBar = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
             view.setPadding(
                 view.paddingLeft,
@@ -632,28 +686,38 @@ class MainLayoutChromeManager(
             )
             insets
         }
-        androidx.core.view.ViewCompat.requestApplyInsets(binding.tvMediaTypeLegend)
+        androidx.core.view.ViewCompat.requestApplyInsets(binding.layoutMediaTypeLegend)
     }
 
-    /** Shows colored media-type letter meanings below the list when any of [resources] uses letter badges. */
-    fun updateMediaTypeLegend(resources: List<MediaResource>) {
+    /**
+     * Populates colored media-type letter meanings below the list for [resources].
+     *
+     * Returns true when [resources] produced a non-empty legend; an empty list hides the container.
+     * Caller owns one-time display and manual dismissal gating via [OneTimeHintManager].
+     */
+    fun updateMediaTypeLegend(resources: List<MediaResource>): Boolean {
         val usedTypes = LinkedHashSet<MediaType>()
         resources.forEach { resource ->
             if (resource.id != FAVORITES_ENTRY_ID) {
                 usedTypes.addAll(ResourceAdapter.letterBadgeTypes(activity, resource))
             }
         }
-        val wasVisible = binding.tvMediaTypeLegend.isVisible
+        val wasVisible = binding.layoutMediaTypeLegend.isVisible
         if (usedTypes.isEmpty()) {
             binding.tvMediaTypeLegend.text = ""
-            binding.tvMediaTypeLegend.isVisible = false
-        } else {
-            binding.tvMediaTypeLegend.text = MediaTypeColorCatalog.formatColoredLegend(activity, usedTypes)
-            binding.tvMediaTypeLegend.isVisible = true
+            binding.layoutMediaTypeLegend.isVisible = false
+            if (wasVisible) {
+                androidx.core.view.ViewCompat.requestApplyInsets(binding.rvResources)
+            }
+            return false
         }
-        if (wasVisible != binding.tvMediaTypeLegend.isVisible) {
-            androidx.core.view.ViewCompat.requestApplyInsets(binding.rvResources)
-        }
+        binding.tvMediaTypeLegend.text = MediaTypeColorCatalog.formatColoredLegend(activity, usedTypes)
+        return true
+    }
+
+    /** Refreshes RecyclerView bottom inset after the media-type legend visibility changes. */
+    fun refreshMediaTypeLegendInsets() {
+        androidx.core.view.ViewCompat.requestApplyInsets(binding.rvResources)
     }
 
     /**

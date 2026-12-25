@@ -207,6 +207,17 @@ interface CloudStorageClient {
     )
     
     /**
+     * Replace the content of the existing file [fileId] in place, keeping its id, name and folder.
+     * [fileId] is the provider's own address of the file, as [CloudFile.id] carries it.
+     */
+    suspend fun updateFileContent(
+        fileId: String,
+        inputStream: InputStream,
+        mimeType: String,
+        fileSize: Long
+    ): CloudResult<CloudFile> = CloudResult.Error("Content update is not supported by $provider")
+
+    /**
      * Create folder in cloud storage
      * 
      * @param folderName Name of new folder

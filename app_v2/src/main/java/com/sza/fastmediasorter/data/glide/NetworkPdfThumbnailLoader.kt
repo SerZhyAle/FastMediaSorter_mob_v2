@@ -165,9 +165,7 @@ private class NetworkPdfDataFetcher(
                     tempFile = legacyFile
                     usedCache = true
                 } else if (downloadFullPdf || data.size <= PDF_THUMBNAIL_MAX_DOWNLOAD) {
-                    tempFile = unifiedCache.getCacheFile(data.path, data.size)
-                    Timber.d("NetworkPdfDataFetcher: Downloading PDF to UnifiedFileCache: $fileName (${data.size} bytes)")
-                    downloadPdfToFile(tempFile!!)
+                    tempFile = downloadFullPdfToUnifiedCache(fileName)
                 } else {
                     // A head-only download must never sit at the unified path: that path means "the
                     // full file" to the player and metadata readers, the next lookup deletes the short
@@ -212,6 +210,22 @@ private class NetworkPdfDataFetcher(
         }
     }
     
+    private fun downloadFullPdfToUnifiedCache(fileName: String): File {
+        val stagingFile = unifiedCache.createStagingFile(data.path, data.size)
+        var committed = false
+        Timber.d("NetworkPdfDataFetcher: Downloading PDF to UnifiedFileCache: $fileName (${data.size} bytes)")
+        return try {
+            downloadPdfToFile(stagingFile)
+            val cached = unifiedCache.commitStagingFile(data.path, data.size, stagingFile)
+            committed = true
+            cached
+        } finally {
+            if (!committed) {
+                stagingFile.delete()
+            }
+        }
+    }
+
     private fun downloadPdfToFile(file: File) {
         runBlocking {
             when {

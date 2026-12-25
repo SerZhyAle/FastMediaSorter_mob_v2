@@ -12,6 +12,7 @@
     sites retain their full address.
 #>
 Set-StrictMode -Version Latest
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $script:HeldGitHubOrigin = 'https://serzhyale.github.io'
 $script:HeldSiteBases = @($script:SiteBaseUrl, $script:LegacySiteBaseUrl)
@@ -43,8 +44,7 @@ function Resolve-HolderFiles {
         if (-not (Test-Path -LiteralPath $startDir -PathType Container)) { continue }
         $regex = [regex]::new((ConvertTo-GlobRegex -Glob $normalized))
         $deep = $normalized.Contains('**') -or ($segments.Count - 1 - $prefix.Count) -gt 0
-        $option = if ($deep) { [IO.SearchOption]::AllDirectories } else { [IO.SearchOption]::TopDirectoryOnly }
-        foreach ($path in [IO.Directory]::EnumerateFiles($startDir, '*', $option)) {
+        foreach ($path in (Get-FmsFileDoFilePath -Path $startDir -TopOnly:(-not $deep))) {
             $rel = $path.Substring($root.Length + 1).Replace('\', '/')
             if ($regex.IsMatch($rel)) { [void]$found.Add($rel) }
         }

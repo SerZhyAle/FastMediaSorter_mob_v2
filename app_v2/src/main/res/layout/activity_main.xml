@@ -176,16 +176,16 @@
                 <!-- Main window dropdown menu -->
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnMainDropdownMenu"
-                    style="@style/Widget.FastMediaSorter.Button.Text"
+                    style="@style/Widget.FastMediaSorter.Button.Outlined.Compact"
                     android:layout_width="wrap_content"
                     android:layout_height="@dimen/control_button_size"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:layout_marginEnd="@dimen/margin_tiny"
                     android:foreground="@drawable/focus_button_background"
                     android:focusable="true"
                     android:clickable="true"
                     android:nextFocusLeft="@id/btnRefresh"
                     android:nextFocusRight="@id/btnSettings"
-                    android:contentDescription="@string/more_actions"
+                    android:contentDescription="@string/programs"
                     android:insetLeft="0dp"
                     android:insetTop="0dp"
                     android:insetRight="0dp"
@@ -195,7 +195,7 @@
                     android:paddingHorizontal="2dp"
                     android:text=""
                     android:visibility="gone"
-                    app:icon="@drawable/ic_more_vert"
+                    app:icon="@drawable/ic_apps"
                     app:iconGravity="textStart"
                     app:iconPadding="@dimen/activity_main_btnFilter_iconPadding"
                     app:iconSize="@dimen/icon_size_normal"
@@ -514,13 +514,16 @@
             android:id="@+id/rvResources"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_margin="@dimen/main_recycler_margin"
+            android:layout_marginStart="@dimen/main_recycler_margin"
+            android:layout_marginEnd="@dimen/main_recycler_margin"
+            android:layout_marginTop="@dimen/token_spacing_4"
+            android:layout_marginBottom="@dimen/token_spacing_4"
             android:scrollbars="vertical"
             android:scrollbarThumbVertical="@color/scrollbar_thumb"
             android:fadeScrollbars="false"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             app:layout_constraintTop_toBottomOf="@id/mainFirstRunHints"
-            app:layout_constraintBottom_toTopOf="@id/tvMediaTypeLegend"
+            app:layout_constraintBottom_toTopOf="@id/layoutMediaTypeLegend"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             tools:listitem="@layout/item_resource" />
@@ -602,22 +605,42 @@
                 style="@style/Widget.FastMediaSorter.Button.Text" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvMediaTypeLegend"
+        <LinearLayout
+            android:id="@+id/layoutMediaTypeLegend"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="@dimen/margin_small"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingHorizontal="@dimen/margin_small"
-            android:paddingVertical="@dimen/margin_tiny"
-            android:gravity="center"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail"
+            android:paddingTop="@dimen/token_spacing_4"
+            android:paddingBottom="@dimen/token_spacing_4"
             android:visibility="gone"
             app:layout_constraintBottom_toTopOf="@id/tvFilterWarning"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            tools:text="I Images · V Videos · A Audio · G GIFs · T Text · P PDF · E EPUB · O Office documents"
-            tools:visibility="visible" />
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/tvMediaTypeLegend"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail"
+                tools:text="I Images · V Videos · A Audio · G GIFs · T Text · P PDF · E EPUB · O Office documents" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDismissMediaTypeLegend"
+                style="@style/Widget.FastMediaSorter.Button.Icon"
+                android:layout_width="@dimen/token_touch_target_min"
+                android:layout_height="@dimen/token_touch_target_min"
+                android:contentDescription="@string/close"
+                android:focusable="true"
+                app:icon="@drawable/ic_clear"
+                app:iconTint="?attr/colorOnSurfaceVariant" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvFilterWarning"
@@ -658,10 +681,12 @@
         android:elevation="@dimen/elevation_dialog"
         android:visibility="gone">
 
+        <!-- The frame is the fixed dark holo drawable, so its text stays light whatever the system theme is. -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/connecting"
+            android:textColor="@android:color/white"
             android:textSize="@dimen/empty_state_text_size"
             android:textStyle="bold"
             android:layout_marginBottom="@dimen/margin_small" />
@@ -671,6 +696,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text=""
+            android:textColor="@android:color/white"
             android:textSize="@dimen/text_size_normal"
             android:layout_marginBottom="@dimen/margin_large" />
 

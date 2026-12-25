@@ -24,6 +24,8 @@
     ICON-SET's decision, held for every referenced icon by scripts/quality/assert-icon-contract.ps1.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 function Read-ViewGlyphIndex {
     # Builds a per-layout index of viewId -> drawables (recording '' when a view has no icon attribute)
     # and <include> targets, plus a strict global fallback table where every occurrence of a viewId
@@ -36,8 +38,9 @@ function Read-ViewGlyphIndex {
     $byLayout = @{}
     $globalSeen = @{}
     $resRoot = Join-Path $RepoRoot 'app_v2/src/main/res'
-    foreach ($dir in Get-ChildItem -LiteralPath $resRoot -Directory -Filter 'layout*') {
-        foreach ($file in Get-ChildItem -LiteralPath $dir.FullName -File -Filter '*.xml') {
+    $layoutDirs = @(Get-FmsFileDoChildItem -LiteralPath $resRoot -Directory -Filter 'layout*' | ForEach-Object FullName)
+    if ($layoutDirs.Count) {
+        foreach ($file in Get-FmsFileDoChildItem -LiteralPath $layoutDirs -File -Filter '*.xml') {
             try { $doc = [xml][System.IO.File]::ReadAllText($file.FullName) }
             catch { [Console]::Error.WriteLine("ERROR: layout $($file.Name) is not XML: $($_.Exception.Message)"); continue }
             $layoutName = [System.IO.Path]::GetFileNameWithoutExtension($file.Name)
@@ -193,7 +196,7 @@ function Get-HelpGlyphDrawables {
 
     $viewGlyphIndex = Read-ViewGlyphIndex -RepoRoot $RepoRoot
     $names = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
-    foreach ($file in Get-ChildItem -LiteralPath $sourceRoot -File -Filter '*.json') {
+    foreach ($file in Get-FmsFileDoChildItem -LiteralPath $sourceRoot -File -Filter '*.json') {
         $source = [System.IO.File]::ReadAllText($file.FullName) | ConvertFrom-Json
         if (-not $source.PSObject.Properties['elements']) { continue }
         foreach ($element in @($source.elements)) {

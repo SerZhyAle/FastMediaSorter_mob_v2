@@ -17,61 +17,6 @@
         app:stbTitleIcon="@drawable/ic_tourist"
         app:title="@string/tourist_info_title" />
 
-    <!-- S4069: explains a missing grant and offers the request; gone while every needed grant is present. -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardPermission"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/margin_normal"
-        android:layout_marginEnd="@dimen/margin_normal"
-        android:layout_marginTop="@dimen/margin_small"
-        android:visibility="gone"
-        app:cardCornerRadius="@dimen/tourist_card_corner_radius"
-        app:cardElevation="@dimen/tourist_card_elevation"
-        app:strokeWidth="@dimen/tourist_card_stroke_width"
-        app:strokeColor="?attr/colorError"
-        tools:visibility="visible">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="@dimen/padding_normal">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/tourist_status_permission_required"
-                    android:textAppearance="?attr/textAppearanceTitleSmall"
-                    android:textColor="?attr/colorError" />
-
-                <TextView
-                    android:id="@+id/tvPermissionMessage"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textAppearance="?attr/textAppearanceBodyMedium"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    tools:text="@string/tourist_permission_location_message" />
-            </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPermissionAction"
-                style="@style/Widget.FastMediaSorter.Button.Tonal.Compact"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/margin_small"
-                android:focusable="true"
-                tools:text="@string/tourist_permission_grant" />
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -79,15 +24,14 @@
         android:baselineAligned="false"
         android:orientation="horizontal">
 
-        <!-- Left Side: Hero Focus Tile Card + Action Buttons -->
+        <!-- Left Side: Hero Focus Tile Card -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:orientation="vertical"
             android:paddingStart="@dimen/padding_normal"
-            android:paddingEnd="@dimen/padding_small"
-            android:paddingBottom="@dimen/margin_normal">
+            android:paddingEnd="@dimen/padding_small">
 
             <!-- S4145: a card with an arrow or level gauge can outgrow a short landscape column. -->
             <androidx.core.widget.NestedScrollView
@@ -97,10 +41,72 @@
                 android:layout_weight="1"
                 android:fillViewport="true">
 
-            <com.google.android.material.card.MaterialCardView
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- S4069: explains a missing grant and offers the request; gone while every needed grant is present. -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardPermission"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:visibility="gone"
+                    app:cardCornerRadius="@dimen/tourist_card_corner_radius"
+                    app:cardElevation="@dimen/tourist_card_elevation"
+                    app:strokeWidth="@dimen/tourist_card_stroke_width"
+                    app:strokeColor="?attr/colorError"
+                    tools:visibility="visible">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="@dimen/padding_normal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvPermissionTitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/tourist_status_permission_required"
+                                android:textAppearance="?attr/textAppearanceTitleSmall"
+                                android:textColor="?attr/colorError" />
+
+                            <TextView
+                                android:id="@+id/tvPermissionMessage"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="?attr/textAppearanceBodyMedium"
+                                android:textColor="?attr/colorOnSurfaceVariant"
+                                tools:text="@string/tourist_permission_location_message" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnPermissionAction"
+                            style="@style/Widget.FastMediaSorter.Button.Tonal.Compact"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/margin_small"
+                            android:focusable="true"
+                            tools:text="@string/tourist_permission_grant" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+            <com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView
                 android:id="@+id/cardHeroTile"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
                 app:cardCornerRadius="@dimen/tourist_card_corner_radius"
                 app:cardElevation="@dimen/tourist_card_elevation"
                 app:strokeWidth="@dimen/tourist_card_stroke_width"
@@ -136,6 +142,18 @@
                             android:textAppearance="?attr/textAppearanceTitleMedium"
                             android:textStyle="bold"
                             tools:text="Speed" />
+
+                        <ImageButton
+                            android:id="@+id/btnHeroCopy"
+                            android:layout_width="@dimen/token_touch_target_min"
+                            android:layout_height="@dimen/token_touch_target_min"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:contentDescription="@string/tourist_action_copy_value"
+                            android:focusable="true"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_copy"
+                            app:tint="?attr/colorPrimary" />
 
                         <ImageButton
                             android:id="@+id/btnHeroReset"
@@ -358,7 +376,7 @@
                             android:text="@string/tourist_stopwatch_action_open_full"
                             tools:text="Open stopwatch" />
                     </LinearLayout>
-                    <!-- FMSAND-5665: save and list buttons of the Saved spot tile; hidden for every other tile. -->
+                    <!-- FMSAND-5665: list button of the Saved spot tile; hidden for every other tile. -->
                     <LinearLayout
                         
 android:id="@+id/layoutHeroWaypoints"
@@ -376,24 +394,6 @@ android:orientation="horizontal"
 android:visibility="gone"
                         
 tools:visibility="gone">
-
-                        <com.google.android.material.button.MaterialButton
-                            
-android:id="@+id/btnWaypointSave"
-                            
-style="@style/Widget.FastMediaSorter.Button.Tonal.Compact"
-                            
-android:layout_width="wrap_content"
-                            
-android:layout_height="wrap_content"
-                            
-android:layout_marginEnd="@dimen/margin_small"
-                            
-android:focusable="true"
-                            
-app:icon="@drawable/ic_pin"
-                            
-android:text="@string/tourist_action_save_spot" />
 
                         <com.google.android.material.button.MaterialButton
                             
@@ -441,86 +441,9 @@ android:text="@string/tourist_action_saved_spots" />
                         android:textColor="?attr/colorOnSurfaceVariant"
                         tools:text="Max: 0.0 km/h • Trip: 0.00 km" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+            </com.sza.fastmediasorter.ui.common.widget.FocusMaterialCardView>
+            </LinearLayout>
             </androidx.core.widget.NestedScrollView>
-
-            <!-- Action Bar -->
-            <androidx.constraintlayout.widget.ConstraintLayout
-                android:id="@+id/layoutActionButtons"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="@dimen/padding_small">
-
-                <androidx.constraintlayout.helper.widget.Flow
-                    android:id="@+id/flowActionButtons"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    app:constraint_referenced_ids="btnOpenMap,btnShareLocation,btnSaveSpot,btnResetTrip,btnHikeLog,btnSos"
-                    app:flow_wrapMode="chain"
-                    app:flow_horizontalStyle="packed"
-                    app:flow_horizontalBias="0.5"
-                    app:flow_horizontalGap="@dimen/margin_small"
-                    app:flow_verticalGap="@dimen/margin_small"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="parent"
-                    app:layout_constraintBottom_toBottomOf="parent" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnOpenMap"
-                    style="@style/Widget.FastMediaSorter.Button.Tonal.Compact"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:icon="@drawable/ic_map"
-                    android:text="@string/tourist_action_open_map" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnShareLocation"
-                    style="@style/Widget.FastMediaSorter.Button.Tonal.Compact"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:icon="@drawable/ic_share"
-                    android:text="@string/tourist_action_share_location" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnSaveSpot"
-                    style="@style/Widget.FastMediaSorter.Button.Tonal.Compact"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:focusable="true"
-                    app:icon="@drawable/ic_pin"
-                    android:text="@string/tourist_action_save_spot" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnResetTrip"
-                    style="@style/Widget.FastMediaSorter.Button.Outlined.Compact"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    app:icon="@drawable/ic_restore_defaults"
-                    android:text="@string/tourist_action_reset_trip" />
-
-                <!-- FMSAND-5666: the Hike Log sits beside the reset that fills it. -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnHikeLog"
-                    style="@style/Widget.FastMediaSorter.Button.Outlined.Compact"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:focusable="true"
-                    app:icon="@drawable/ic_history"
-                    android:text="@string/tourist_hike_action_log" />
-
-                <!-- S3216: last in the row and the only filled button among the four - the other three
-                     act on a location and this one calls for help, so it must not read as one more of
-                     them. Its accent is the red the programs list already gives the program. -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnSos"
-                    style="@style/Widget.FastMediaSorter.Button.Filled.Compact"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:backgroundTint="@color/color_program_accent_red"
-                    android:text="@string/tourist_action_sos"
-                    app:icon="@drawable/ic_sos" />
-            </androidx.constraintlayout.widget.ConstraintLayout>
         </LinearLayout>
 
         <!-- Right Side: Secondary Tiles Grid + Hidden Tiles Footer -->
@@ -556,4 +479,85 @@ android:text="@string/tourist_action_saved_spots" />
                 tools:visibility="visible" />
         </LinearLayout>
     </LinearLayout>
+
+    <!-- FMSAND-5916: full width under both columns - inside the left one the wrapped buttons left the hero card a sliver. -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/layoutActionButtons"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="@dimen/margin_normal"
+        android:paddingEnd="@dimen/margin_normal"
+        android:paddingTop="@dimen/padding_small"
+        android:paddingBottom="@dimen/padding_small">
+
+        <androidx.constraintlayout.helper.widget.Flow
+            android:id="@+id/flowActionButtons"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            app:constraint_referenced_ids="btnOpenMap,btnShareLocation,btnSaveSpot,btnResetTrip,btnHikeLog,btnSos"
+            app:flow_wrapMode="chain"
+            app:flow_horizontalStyle="packed"
+            app:flow_horizontalBias="0.5"
+            app:flow_horizontalGap="@dimen/margin_small"
+            app:flow_verticalGap="@dimen/margin_small"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnOpenMap"
+            style="@style/Widget.FastMediaSorter.Button.Tonal.Compact.TouristAction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:icon="@drawable/ic_map"
+            android:text="@string/tourist_action_open_map" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnShareLocation"
+            style="@style/Widget.FastMediaSorter.Button.Tonal.Compact.TouristAction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:icon="@drawable/ic_share"
+            android:text="@string/tourist_action_share_location" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSaveSpot"
+            style="@style/Widget.FastMediaSorter.Button.Tonal.Compact.TouristAction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            app:icon="@drawable/ic_pin"
+            android:text="@string/tourist_action_save_spot" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnResetTrip"
+            style="@style/Widget.FastMediaSorter.Button.Outlined.Compact"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:icon="@drawable/ic_restore_defaults"
+            android:text="@string/tourist_action_reset_trip" />
+
+        <!-- FMSAND-5666: the Hike Log sits beside the reset that fills it. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHikeLog"
+            style="@style/Widget.FastMediaSorter.Button.Outlined.Compact"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            app:icon="@drawable/ic_history"
+            android:text="@string/tourist_hike_action_log" />
+
+        <!-- S3216: last in the row and the only filled button among the four - the other three
+             act on a location and this one calls for help, so it must not read as one more of
+             them. Its accent is the red the programs list already gives the program. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSos"
+            style="@style/Widget.FastMediaSorter.Button.Filled.Compact"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:backgroundTint="@color/color_program_accent_red"
+            android:text="@string/tourist_action_sos"
+            app:icon="@drawable/ic_sos" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </LinearLayout>

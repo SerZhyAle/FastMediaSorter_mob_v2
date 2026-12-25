@@ -45,6 +45,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $scanRoots = @(
     (Join-Path $repoRoot 'app_v2/src'),
@@ -88,7 +90,7 @@ function Get-DominantBinding {
 }
 
 $files = foreach ($root in $scanRoots) {
-    Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue
+    Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue
 }
 
 foreach ($file in $files) {

@@ -23,6 +23,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/builders/gradle-progress-watch.ps1')
 
@@ -190,7 +192,7 @@ try {
     (@($silentResult.Heartbeats)[0] -match 'pid 30536 \+40s cpu') "line='$(@($silentResult.Heartbeats)[0])'"
 }
 finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 # --- the caller ---------------------------------------------------------------------------------

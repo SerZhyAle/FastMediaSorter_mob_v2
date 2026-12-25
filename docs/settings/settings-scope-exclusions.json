@@ -47,6 +47,10 @@
     "category": "entity-editor",
     "reason": "Configures one remote scheduled operation, not a standing app-wide preference."
   },
+  "item_remote_scheduled_operation": {
+    "category": "entity-editor",
+    "reason": "RecyclerView item for one remote scheduled operation, not a standing app-wide preference."
+  },
   "item_auto_sort_rule": {
     "category": "entity-editor",
     "reason": "RecyclerView item for one auto-sort rule, not a standing app-wide preference."

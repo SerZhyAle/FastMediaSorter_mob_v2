@@ -71,6 +71,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (-not $Telemetry) { $Telemetry = Join-Path $root 'temp/metrics/gate-executions.jsonl' }
 if (-not $Out) { $Out = Join-Path $root 'scripts/quality/gate-tiers.json' }
@@ -185,7 +187,7 @@ $scriptTable = ConvertTo-TierTable $samples['assert-fast-gates']
 # also measured keeps the stricter of the two answers.
 $argvScript = @{}
 $argvLabels = @{}
-$facadeFiles = @(Join-Path $root 'scripts/post-change.ps1') + @(Get-ChildItem -LiteralPath (Join-Path $root 'scripts/quality/lib') -Filter 'post-change-*.ps1' | ForEach-Object { $_.FullName })
+$facadeFiles = @(Join-Path $root 'scripts/post-change.ps1') + @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $root 'scripts/quality/lib') -Filter 'post-change-*.ps1' -File | ForEach-Object { $_.FullName })
 foreach ($facadeFile in $facadeFiles) {
     foreach ($facadeLine in [System.IO.File]::ReadLines($facadeFile)) {
         $defMatch = [regex]::Match($facadeLine, '^\$(argv\w+)\s*=\s*@\(.*?["'']scripts/(?:[\w.-]+/)*([\w.-]+\.ps1)["'']')

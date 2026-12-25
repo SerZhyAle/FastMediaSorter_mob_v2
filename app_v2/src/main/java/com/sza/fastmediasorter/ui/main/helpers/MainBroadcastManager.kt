@@ -112,6 +112,7 @@ class MainBroadcastManager(
                 BroadcastControlActivity.launch(activity)
             }
         )
+        indicator.setSourceIcon(R.drawable.ic_live_broadcast)
     }
 
     private fun showFailure(state: BroadcastState.Failed) {

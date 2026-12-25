@@ -88,7 +88,7 @@ $renderer = Join-Path $RepoRoot 'scripts/docs/render-icon-legend.ps1'
 $legendFiles = [ordered]@{ en = 'ICON_LEGEND.md'; ru = 'ICON_LEGEND-ru.md'; uk = 'ICON_LEGEND-uk.md' }
 $resBase = Join-Path $RepoRoot 'app_v2/src/main/res'
 $layoutDir = Join-Path $resBase 'layout'
-$drawableDirs = @(Get-ChildItem -Path $resBase -Directory | Where-Object { $_.Name -like 'drawable*' })
+$drawableDirs = @(Get-FmsFileDoChildItem -Path $resBase -Directory | Where-Object { $_.Name -like 'drawable*' })
 $androidNs = 'http://schemas.android.com/apk/res/android'
 $appNs = 'http://schemas.android.com/apk/res-auto'
 $settingsSurfaces = @('settings-header', 'settings-row')
@@ -154,7 +154,7 @@ function Get-SettingsSourceEntries() {
     $entries = New-Object System.Collections.Generic.List[object]
     if (-not (Test-Path $layoutDir)) { return @() }
 
-    $layoutFiles = @(Get-ChildItem -Path $layoutDir -Filter 'fragment_settings_*.xml' -File | Sort-Object Name)
+    $layoutFiles = @(Get-FmsFileDoChildItem -Path $layoutDir -Filter 'fragment_settings_*.xml' -File | Sort-Object Name)
     foreach ($layoutFile in $layoutFiles) {
         $doc = New-Object System.Xml.XmlDocument
         $doc.Load($layoutFile.FullName)
@@ -232,7 +232,7 @@ foreach ($d in $frameworkSet) {
 }
 
 # --- Check 3: orphan svg assets ----------------------------------------------
-$onDiskSvg = @(Get-ChildItem -LiteralPath $svgDir -Filter '*.svg' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.BaseName })
+$onDiskSvg = @(Get-FmsFileDoChildItem -LiteralPath $svgDir -Filter '*.svg' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.BaseName })
 foreach ($s in $onDiskSvg) {
     if ($s -notin $expectedSvg) {
         Add-Fail 'orphan-asset' "docs/icons/svg/$s.svg has no vector&&public inventory drawable and no help page draws it (stale) - re-run: pwsh -NoProfile -File scripts/docs/export-icon-svgs.ps1"
@@ -241,7 +241,7 @@ foreach ($s in $onDiskSvg) {
 
 # --- Check 4: legend freshness (re-render to temp + byte-diff) -----------------
 $tmp = Join-Path $RepoRoot 'temp/_icon_legend_gate'
-if (Test-Path $tmp) { Remove-FileDoItem -Path $tmp -Permanent }
+if (Test-Path $tmp) { Remove-FmsFileDoItem -Path $tmp -Permanent }
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 try {
     $renderExit = 1
@@ -274,7 +274,7 @@ try {
     }
 }
 finally {
-    if (Test-Path $tmp) { Remove-FileDoItem -Path $tmp -Permanent }
+    if (Test-Path $tmp) { Remove-FmsFileDoItem -Path $tmp -Permanent }
 }
 
 # --- Check 5: cross-locale parity (positional signature compare) --------------
@@ -329,7 +329,7 @@ if ($parityReadable) {
 # $Since wrote. The filtered run's report directory is not fixed (S1946), so both are looked at.
 function Get-ExportTestCount([datetime] $Since) {
     $reports = @(foreach ($dir in 'testStandardDebugUnitTest-filtered', 'testStandardDebugUnitTest') {
-            Get-ChildItem -Path (Join-Path $RepoRoot "app_v2/build/test-results/$dir") -Filter '*IconInventoryExportTest.xml' -File -ErrorAction SilentlyContinue |
+            Get-FmsFileDoChildItem -Path (Join-Path $RepoRoot "app_v2/build/test-results/$dir") -Filter '*IconInventoryExportTest.xml' -File -ErrorAction SilentlyContinue |
                 Where-Object { $_.LastWriteTime -ge $Since }
         })
     return Get-JUnitRunCount -ReportPath @($reports | ForEach-Object { $_.FullName })

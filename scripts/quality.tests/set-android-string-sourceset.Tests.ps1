@@ -21,6 +21,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $sandbox = Join-Path $repoRoot 'temp/S3315/sourceset-tests'
 $pwshExe = (Get-Process -Id $PID).Path
@@ -52,12 +54,13 @@ function New-SandboxFile {
 # of the invariants under test here. The whole lib directory is copied rather than a hand-listed subset
 # (S2126).
 function New-Sandbox {
-    if (Test-Path $sandbox) { Remove-Item -Recurse -Force $sandbox }
+    if (Test-Path $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 
     New-Item -ItemType Directory -Force (Join-Path $sandbox 'scripts/utils') | Out-Null
     New-Item -ItemType Directory -Force (Join-Path $sandbox 'scripts/quality/lib') | Out-Null
-    Copy-Item (Join-Path $repoRoot 'scripts/utils/set-android-string.ps1') (Join-Path $sandbox 'scripts/utils/')
-    Copy-Item (Join-Path $repoRoot 'scripts/utils/locale-set.ps1') (Join-Path $sandbox 'scripts/utils/')
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/set-android-string.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/locale-set.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
     Copy-Item (Join-Path $repoRoot 'scripts/quality/lib/*.ps1') (Join-Path $sandbox 'scripts/quality/lib/')
 
     $main = Join-Path $sandbox 'app_v2/src/main/res'
@@ -205,7 +208,7 @@ $badSet = Invoke-Tool @('-SourceSet', 'nosuchflavor', '-Action', 'get', '-Key', 
 Assert-Equal 'an unknown source set is refused'             $true ($badSet.ExitCode -ne 0)
 Assert-Equal 'and the refusal names it'                     $true ($badSet.Flat -match "sourceset'nosuchflavor'")
 
-Remove-Item -Recurse -Force $sandbox
+Remove-FmsFileDoItem -Path $sandbox -Permanent
 
 Write-Host "set-android-string-sourceset.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -eq 0) { exit 0 } else { exit 1 }

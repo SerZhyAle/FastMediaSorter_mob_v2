@@ -80,6 +80,27 @@ class CollapsibleSectionsManagerTest {
         assertFalse(container.isVisible)
     }
 
+    @Test
+    fun `expandSectionContaining expands collapsed section immediately and keeps expanded untouched`() {
+        val store = FakeStore()
+        val manager = CollapsibleSectionsManager(store)
+        val header = CollapsibleSectionHeader(context)
+        val containerId = View.generateViewId()
+        val container = View(context).apply { id = containerId }
+
+        manager.register(header, container, KEY, defaultExpanded = false)
+        assertFalse(container.isVisible)
+
+        assertTrue(manager.expandSectionContaining(listOf(containerId)))
+        assertTrue(header.isExpanded())
+        assertTrue(container.isVisible)
+        assertTrue(store.isExpanded(KEY, false))
+
+        // Already expanded: returns true as a no-op.
+        assertTrue(manager.expandSectionContaining(listOf(containerId)))
+        assertTrue(header.isExpanded())
+    }
+
     private class FakeStore : CollapsibleSectionStore {
         private val map = mutableMapOf<String, Boolean>()
         override fun isExpanded(key: String, default: Boolean): Boolean = map[key] ?: default

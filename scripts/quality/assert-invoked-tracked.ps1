@@ -52,6 +52,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
     Get-Help $PSCommandPath
@@ -108,7 +109,7 @@ function Get-CandidateScript {
 
     while ($pending.Count -gt 0) {
         $directory = $pending.Pop()
-        foreach ($entry in @(Get-ChildItem -LiteralPath $directory -Force -ErrorAction SilentlyContinue)) {
+        foreach ($entry in @(Get-FmsFileDoChildItem -LiteralPath $directory -Force -ErrorAction SilentlyContinue)) {
             $relative = $entry.FullName.Substring($RootPath.Length).TrimStart('\', '/') -replace '\\', '/'
             if ($entry.PSIsContainer) {
                 if (-not (Test-PathExcluded "$relative/")) { $pending.Push($entry.FullName) }

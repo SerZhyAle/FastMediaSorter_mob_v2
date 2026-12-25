@@ -5,12 +5,15 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
-import androidx.media3.exoplayer.ExoPlayer
+import com.sza.fastmediasorter.core.security.SourcePinProofs
 import com.sza.fastmediasorter.core.xr.VrLaunchDeliveryMode
 import com.sza.fastmediasorter.core.xr.VrLaunchInput
 import com.sza.fastmediasorter.core.xr.VrLaunchPayloadHolder
 import com.sza.fastmediasorter.core.xr.VrLaunchResult
 import com.sza.fastmediasorter.core.xr.VrPanelReturnTarget
+import com.sza.fastmediasorter.core.xr.VrReachedPlayback
+import com.sza.fastmediasorter.core.xr.XrEnvironment
+import com.sza.fastmediasorter.core.xr.continuedAt
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.ui.main.MainActivity
 import com.sza.fastmediasorter.ui.player.PlayerActivity
@@ -26,13 +29,15 @@ import java.util.concurrent.atomic.AtomicBoolean
  * @param launchInputProvider nullable so the onCreate preflight-failure path (which runs before the
  * host assigns `launchInput`) falls back to [VrLaunchDeliveryMode.LEGACY_PANEL_RETURN], matching the
  * original `runCatching { launchInput.deliveryMode }` behaviour.
+ * @param reachedProvider where the viewer got to; the player itself may be released by then.
  */
 class VrPanelReturnDispatcher(
     private val activity: ComponentActivity,
     private val payloadHolder: VrLaunchPayloadHolder,
     private val returnTargetProvider: () -> VrPanelReturnTarget,
     private val launchInputProvider: () -> VrLaunchInput?,
-    private val playerProvider: () -> ExoPlayer?,
+    private val reachedProvider: () -> VrReachedPlayback?,
+    private val environmentProvider: () -> XrEnvironment,
 ) {
 
     // Quest Home may redispatch the panel PendingIntent during immersive teardown. Keep the
@@ -65,7 +70,11 @@ class VrPanelReturnDispatcher(
             Timber.d("DiagnosticXrActivity: panel return already dispatched")
             return
         }
-        val returnedToFlatTask = launchPanelHostInHome(result) || launchPanelHostFallback(result)
+        // Only the HorizonOS Home opens the PendingIntent it is handed; any other home screen ignores
+        // the extra and would leave the viewer there.
+        val opensThroughHome = environmentProvider() == XrEnvironment.VR_QUEST
+        val returnedToFlatTask =
+            (opensThroughHome && launchPanelHostInHome(result)) || launchPanelHostFallback(result)
         Timber.d("DiagnosticXrActivity: returnToSettingsTaskOrFinish -> $returnedToFlatTask result=$result")
         if (!returnedToFlatTask) {
             panelReturnDispatched.set(false)
@@ -81,7 +90,7 @@ class VrPanelReturnDispatcher(
             val panelIntent = buildReturnIntent(context, result)
             val pendingPanelIntent = PendingIntent.getActivity(
                 context,
-                0,
+                PANEL_RETURN_REQUEST_CODE,
                 panelIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
@@ -108,25 +117,11 @@ class VrPanelReturnDispatcher(
         }
     }
 
-    private fun buildPlayerReturnTarget(target: VrPanelReturnTarget.Player): VrPanelReturnTarget.Player {
-        val player = playerProvider()
-        val returnSnapshot = if (player != null) {
-            target.snapshot.copy(
-                videoPositionMs = player.currentPosition,
-                videoPlaybackSpeed = player.playbackParameters.speed,
-                videoIsPlaying = player.isPlaying,
-                videoVolume = player.volume
-            )
-        } else {
-            target.snapshot
-        }
-        return target.copy(snapshot = returnSnapshot)
-    }
-
     private fun buildReturnIntent(context: Context, result: VrLaunchResult): Intent {
         return when (val target = returnTargetProvider()) {
             is VrPanelReturnTarget.Player -> {
-                val updatedTarget = buildPlayerReturnTarget(target)
+                val updatedTarget = target.continuedAt(reachedProvider())
+                Timber.d("FMSAND-5930: flat player returns at %d ms", updatedTarget.snapshot.videoPositionMs)
                 val detectedStereoMode = updatedTarget.detectedStereoModeName
                     ?.let { modeName -> runCatching { StereoMode.valueOf(modeName) }.getOrNull() }
                 PlayerActivity.createPanelIntent(
@@ -135,13 +130,15 @@ class VrPanelReturnDispatcher(
                     initialIndex = updatedTarget.playlistIndex,
                     skipAvailabilityCheck = false,
                     initialFilePath = updatedTarget.sourceFilePath,
-                    isPlaying = updatedTarget.snapshot.videoIsPlaying,
+                    isPlaying = updatedTarget.resumeIsPlaying,
                     isSlideshowEnabled = updatedTarget.resumeSlideshowEnabled,
                     detectedStereoMode = detectedStereoMode,
                     windowId = updatedTarget.windowId,
                 ).apply {
                     putExtra(VrLaunchInput.EXTRA_LAUNCH_RESULT_TOKEN, payloadHolder.put(result))
                     putExtra(VrLaunchInput.EXTRA_RETURN_TARGET_TOKEN, payloadHolder.put(updatedTarget))
+                    updatedTarget.sourcePinProof?.let { putExtra(SourcePinProofs.EXTRA_PROOF, it) }
+                    PlayerActivity.putFileFilterExtras(this, updatedTarget.fileFilter)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 }
             }
@@ -167,5 +164,8 @@ class VrPanelReturnDispatcher(
 
     companion object {
         private const val EXTRA_LAUNCH_IN_HOME_PENDING_INTENT = "extra_launch_in_home_pending_intent"
+
+        // Not 0: another PendingIntent for the same screen under the same code would share its extras.
+        private const val PANEL_RETURN_REQUEST_CODE = 5930
     }
 }

@@ -74,6 +74,22 @@ data class RemoteControllerVerbUpdate(
     val key: RemoteControllerKey get() = RemoteControllerKey(deviceId, transport)
 }
 
+/** Pending per-command updates for one carrier's local new-device default template (REMOTE-CONTROL 0.26 rule 9). */
+data class RemoteNewDeviceTemplateUpdate(
+    val transport: RemoteTransport,
+    val changes: Map<String, RemoteAccessLevel>,
+)
+
+/** A trusted controller carrying `e2e-v1` and a pinned `e2eKey` inside one carrier scope. */
+data class RemoteTrustedController(
+    val deviceId: String,
+    val deviceName: String,
+    val e2eKey: String,
+    val transport: RemoteTransport,
+) {
+    val key: RemoteControllerKey get() = RemoteControllerKey(deviceId, transport)
+}
+
 /** `remote.confirm` of a manifest verb: `device` asks on the target whatever the class mode says. */
 enum class RemoteConfirm(val wire: String) {
     GRANT("grant"),
@@ -211,5 +227,9 @@ data class RemoteCommandLogEntry(
     companion object {
         const val STATUS_SEALED_FAILED = "sealed-failed"
         const val REASON_PROMPT_NOT_SHOWN = "prompt-not-shown"
+        const val VERB_NEW_DEVICE_INHERITED = "new-devices"
+        const val REASON_INHERITED_SAFE = "new-device-inherited-safe"
+        const val REASON_INHERITED_ALL = "new-device-inherited-all"
+        const val REASON_INHERITED_CUSTOM = "new-device-inherited-custom"
     }
 }

@@ -2,8 +2,11 @@
 <!--
     S0192 Phase 02 - Draw editor settings dialog content view.
     Hosted by DrawSettingsDialog as the body of an AlertDialog.
+    Radio indicators sit above their labels: beside them, five options leave too
+    little width and the labels broke mid-word.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -59,6 +62,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:button="@null"
+            android:gravity="center"
+            app:drawableTopCompat="?android:attr/listChoiceIndicatorSingle"
             android:text="@string/draw_settings_text_small" />
 
         <RadioButton
@@ -66,6 +73,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:button="@null"
+            android:gravity="center"
+            app:drawableTopCompat="?android:attr/listChoiceIndicatorSingle"
             android:text="@string/draw_settings_text_medium" />
 
         <RadioButton
@@ -73,6 +84,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:button="@null"
+            android:gravity="center"
+            app:drawableTopCompat="?android:attr/listChoiceIndicatorSingle"
             android:text="@string/draw_settings_text_large" />
     </RadioGroup>
 
@@ -96,6 +111,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:button="@null"
+            android:gravity="center"
+            app:drawableTopCompat="?android:attr/listChoiceIndicatorSingle"
             android:text="0%" />
 
         <RadioButton
@@ -103,6 +122,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:button="@null"
+            android:gravity="center"
+            app:drawableTopCompat="?android:attr/listChoiceIndicatorSingle"
             android:text="25%" />
 
         <RadioButton
@@ -110,6 +133,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:button="@null"
+            android:gravity="center"
+            app:drawableTopCompat="?android:attr/listChoiceIndicatorSingle"
             android:text="50%" />
 
         <RadioButton
@@ -117,6 +144,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:button="@null"
+            android:gravity="center"
+            app:drawableTopCompat="?android:attr/listChoiceIndicatorSingle"
             android:text="75%" />
 
         <RadioButton
@@ -124,6 +155,10 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:button="@null"
+            android:gravity="center"
+            app:drawableTopCompat="?android:attr/listChoiceIndicatorSingle"
             android:text="100%" />
     </RadioGroup>
 

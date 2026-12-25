@@ -44,6 +44,9 @@ object E2eSealedBox {
 
     fun noteContext(noteId: String): String = "note:$noteId"
 
+    /** STREAM-MARKS-SYNC rule 33; [deviceId] is the sender's. */
+    fun streamMarksContext(deviceId: String, part: Int): String = "stream-marks:$deviceId:$part"
+
     fun broadcastContext(broadcastId: String): String = "broadcast:$broadcastId"
 
     fun commandContext(requestId: String): String = "command:$requestId"

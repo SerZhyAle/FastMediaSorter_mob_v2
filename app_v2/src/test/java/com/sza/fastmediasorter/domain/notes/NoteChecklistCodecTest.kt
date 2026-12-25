@@ -73,4 +73,26 @@ class NoteChecklistCodecTest {
         assertEquals(NoteChecklistItemState.PLAIN, doc.items[0].state)
         assertEquals("", NoteChecklistCodec.serialize(doc))
     }
+
+    @Test
+    fun `leaving list mode without edits returns the markdown source verbatim`() {
+        val source = "- milk\n\n- bread\n"
+
+        assertEquals(source, NoteChecklistCodec.restoreText(source, NoteChecklistCodec.fromText(source)))
+    }
+
+    @Test
+    fun `leaving list mode with edits keeps the prefixes of a checklist source`() {
+        val source = "- milk\n- bread"
+        val edited = NoteChecklistCodec.fromText("- milk\n[x] bread")
+
+        assertEquals("- milk\n[x] bread", NoteChecklistCodec.restoreText(source, edited))
+    }
+
+    @Test
+    fun `leaving list mode with edits keeps a plain source plain`() {
+        val edited = NoteChecklistCodec.fromText("milk\neggs")
+
+        assertEquals("milk\neggs", NoteChecklistCodec.restoreText("milk", edited))
+    }
 }

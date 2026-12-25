@@ -17,15 +17,14 @@ import com.sza.fastmediasorter.ui.common.DeviceProfileUi
  * primary-colored stroke. Tapping a tile reports it through [onClick]; the dialog updates the
  * selection via [setSelected].
  *
- * The selected tile shows its description in full while the others stay clamped, so the picker grid
- * stays compact yet the chosen profile can be read end to end (S1383).
+ * Every tile shows its description in full, because the description is what tells profiles apart.
  *
  * [onReselect] is optional: when set, a tap on the tile that is already selected reports there
  * instead of through [onClick], which lets a host treat the second tap as "confirm". Left null the
  * adapter behaves exactly as before - every tap goes to [onClick].
  *
- * [showFullDescriptions] lifts the clamp from every tile. A host that applies the picked profile
- * right away needs the whole text on screen, because the description is what tells profiles apart.
+ * [current] marks the profile already in effect with a "Current" badge; a host with nothing applied
+ * yet leaves it null.
  */
 class DeviceProfileTileAdapter(
     private val profiles: List<DeviceProfileType>,
@@ -33,7 +32,7 @@ class DeviceProfileTileAdapter(
     private var selected: DeviceProfileType,
     private val onClick: (DeviceProfileType) -> Unit,
     private val onReselect: ((DeviceProfileType) -> Unit)? = null,
-    private val showFullDescriptions: Boolean = false,
+    private val current: DeviceProfileType? = null,
 ) : RecyclerView.Adapter<DeviceProfileTileAdapter.TileViewHolder>() {
 
     /** Move the selection highlight to [type], refreshing only the affected tiles. */
@@ -80,6 +79,9 @@ class DeviceProfileTileAdapter(
                 binding.tvProfileTileRecommended.text = context.getString(R.string.launcher_primary_window_recommended)
             }
 
+            val isCurrent = type == current
+            binding.tvProfileTileCurrent.visibility = if (isCurrent) View.VISIBLE else View.GONE
+
             val isSelected = type == selected
             // Use a soft tonal tint + muted 1dp border for selection so it stays visually distinct
             // from FocusMaterialCardView's bright 3dp D-pad focus ring.
@@ -99,12 +101,8 @@ class DeviceProfileTileAdapter(
                 binding.cardProfileTile.strokeWidth = 0
             }
             binding.cardProfileTile.isSelected = isSelected
-            binding.cardProfileTile.contentDescription = "$title. $description"
-
-            // Both branches are assigned: RecyclerView hands this holder an already-expanded TextView
-            // when the previously-bound tile was the selected one.
-            binding.tvProfileTileDescription.maxLines =
-                if (isSelected || showFullDescriptions) Int.MAX_VALUE else COLLAPSED_DESCRIPTION_LINES
+            val currentMark = if (isCurrent) "${context.getString(R.string.profile_current_badge)}. " else ""
+            binding.cardProfileTile.contentDescription = "$title. $currentMark$description"
 
             binding.cardProfileTile.setOnClickListener {
                 // Compare against the live selection, not the bind-time copy - the host may have
@@ -116,9 +114,6 @@ class DeviceProfileTileAdapter(
     }
 
     private companion object {
-        /** Matches android:maxLines on tvProfileTileDescription in item_device_profile_tile.xml. */
-        const val COLLAPSED_DESCRIPTION_LINES = 2
-
         /** Stroke width, in dp, of the muted frame drawn around the selected tile. */
         const val SELECTED_STROKE_DP = 1
         const val SELECTED_STROKE_ALPHA = 115

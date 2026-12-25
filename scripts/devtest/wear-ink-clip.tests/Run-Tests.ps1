@@ -29,6 +29,8 @@ param([switch]$KeepArtifacts)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 Add-Type -AssemblyName System.Drawing
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -39,7 +41,7 @@ if (-not (Test-Path $target)) {
     Write-Error "target script not found: $target" -ErrorAction Continue
     exit 1
 }
-if (Test-Path $workDir) { Remove-Item $workDir -Recurse -Force }
+if (Test-Path $workDir) { Remove-FmsFileDoItem -Path $workDir -Permanent }
 New-Item -ItemType Directory -Path $workDir -Force | Out-Null
 
 $script:passed = 0
@@ -149,7 +151,7 @@ Assert-Case -Name 'missing image -> could not verify' -Expected 2 `
 
 Assert-Case -Name '-Help exits clean' -Expected 0 -Arguments @('-Help')
 
-if (-not $KeepArtifacts) { Remove-Item $workDir -Recurse -Force -ErrorAction SilentlyContinue }
+if (-not $KeepArtifacts) { Remove-FmsFileDoItem -Path $workDir -Permanent -IgnoreErrors }
 
 Write-Host ''
 Write-Host "wear-ink-clip contract: $(if ($script:failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:passed + $script:failed) skipped=0)"

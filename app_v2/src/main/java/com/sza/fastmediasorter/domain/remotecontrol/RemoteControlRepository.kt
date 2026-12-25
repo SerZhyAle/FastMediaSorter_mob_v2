@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.flowOf
 interface RemoteControlRepository {
     val listening: Flow<Boolean>
     val grants: Flow<List<RemoteControllerGrant>>
+    val newDeviceTemplates: Flow<Map<RemoteTransport, Map<String, RemoteAccessLevel>>> get() = flowOf(emptyMap())
     val recentLog: Flow<List<RemoteCommandLogEntry>>
     val firstSignInPrompted: Flow<Boolean> get() = flowOf(false)
     val refusalReofferDismissed: Flow<Boolean> get() = flowOf(false)
@@ -42,8 +43,34 @@ interface RemoteControlRepository {
     /** Atomically applies per-command level updates across one or more controllers. */
     suspend fun applyCommandLevels(updates: List<RemoteControllerVerbUpdate>)
 
+    /** Atomically applies per-command controller updates and local new-device template updates together. */
+    suspend fun applyGrantChanges(
+        updates: List<RemoteControllerVerbUpdate>,
+        templateUpdates: List<RemoteNewDeviceTemplateUpdate>,
+    ) = applyCommandLevels(updates)
+
     /** Restores exact prior grants (or revokes when snapshot is null) for undo. */
     suspend fun restoreGrants(snapshots: Map<RemoteControllerKey, RemoteControllerGrant?>)
+
+    /** Atomically restores prior controller grants and local new-device templates together for undo. */
+    suspend fun restoreGrantSnapshots(
+        grantSnapshots: Map<RemoteControllerKey, RemoteControllerGrant?>,
+        templateSnapshots: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+    ) = restoreGrants(grantSnapshots)
+
+    /** Resets all local new-device default templates back to `no-access` (REMOTE-CONTROL 0.26 rule 8). */
+    suspend fun clearNewDeviceTemplates() = Unit
+
+    /**
+     * Reconciles one carrier's trusted controller list against grants and auto-inherit rules, returning
+     * newly created grants that inherited the carrier's local `new-devices` template.
+     */
+    suspend fun reconcileControllers(
+        transport: RemoteTransport,
+        trusted: List<RemoteTrustedController>,
+        changedKeyDeviceIds: Set<String>,
+        complete: Boolean,
+    ): List<RemoteControllerGrant> = emptyList()
 
     suspend fun findAnswered(controllerId: String, requestId: String): RemoteCommandAnswer?
 

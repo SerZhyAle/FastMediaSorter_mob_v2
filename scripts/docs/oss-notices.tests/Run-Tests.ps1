@@ -30,6 +30,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $parser = Join-Path $RepoRoot 'scripts/docs/OssDependencyParser.ps1'
 $fixtures = Join-Path $PSScriptRoot 'fixtures'
 
@@ -119,7 +121,7 @@ try {
     $null = & pwsh -NoProfile -Command ". '$parser'; Get-OssDependencies -GradleFile '$broken' -Module 'app_v2' -Flavors @('standard')" 2>&1
     Assert-That -Name 'missing dependencies block exits 2' -Condition ($LASTEXITCODE -eq 2) -Detail "got $LASTEXITCODE"
 } finally {
-    Remove-Item -LiteralPath $broken -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $broken -Permanent -IgnoreErrors
 }
 
 Write-Host 'Generator - idempotence, drift and refusal'

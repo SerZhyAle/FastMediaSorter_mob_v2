@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/bg_copy_dialog"
     android:padding="@dimen/activity_player_audioInfoOverlay_padding"
     android:minWidth="@dimen/dialog_slideshow_settings_unknown_minWidth">
 
@@ -33,7 +34,9 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/margin_normal"
+            android:gravity="end"
             android:text="@string/dialog_slideshow_settings_tvIntervalValue_text"
+            android:textAlignment="viewEnd"
             android:textSize="@dimen/dialog_slideshow_settings_tvIntervalLabel_textSize"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
@@ -48,6 +51,7 @@
             android:valueFrom="1"
             android:valueTo="60"
             android:stepSize="1"
+            app:tickVisible="false"
             app:layout_constraintTop_toBottomOf="@id/tvIntervalLabel" />
 
         <!-- Play to End -->
@@ -56,9 +60,21 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/dialog_slideshow_settings_tvMusicLabel_layout_marginTop"
+            app:str_switchEnd="true"
             app:str_title="@string/play_video_audio_to_end"
             app:str_subtitle="@string/play_to_end_hint"
             app:layout_constraintTop_toBottomOf="@id/sliderInterval" />
+
+        <!-- Skip videos during slideshow: hidden where the build has no video support -->
+        <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+            android:id="@+id/rowDialogSkipVideos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_small"
+            app:str_switchEnd="true"
+            app:str_title="@string/skip_videos_in_slideshow"
+            app:str_subtitle="@string/setting_skip_videos_in_slideshow_desc"
+            app:layout_constraintTop_toBottomOf="@id/cbPlayToEnd" />
 
         <!-- Background music: hidden where the build has no audio support -->
         <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
@@ -66,9 +82,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/margin_small"
+            app:str_switchEnd="true"
             app:str_title="@string/enable_slideshow_background_music"
             app:str_subtitle="@string/setting_slideshow_background_music_desc"
-            app:layout_constraintTop_toBottomOf="@id/cbPlayToEnd" />
+            app:layout_constraintTop_toBottomOf="@id/rowDialogSkipVideos" />
 
         <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
             android:id="@+id/rowDialogMusicSource"
@@ -76,6 +93,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/settings_nested_margin_start"
             android:visibility="gone"
+            app:ssr_pinChevronEnd="true"
             app:ssr_title="@string/music_resource_label"
             app:ssr_value="@string/no_music_source_selected"
             app:layout_constraintTop_toBottomOf="@id/rowDialogSlideshowMusic" />
@@ -86,21 +104,22 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             app:layout_constraintBottom_toBottomOf="@id/tvTitle"
-            app:layout_constraintEnd_toStartOf="@id/btnClose"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@id/tvTitle"
             app:layout_constraintTop_toTopOf="@id/tvTitle" />
 
-        <!-- Header Action -->
+        <!-- Footer Action: matches ResourcePickerDialog (DialogCancel centered at bottom) -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnClose"
-            style="@style/Widget.Material3.Button"
+            style="@style/Widget.FastMediaSorter.Button.DialogCancel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_large"
             android:text="@string/close"
-            app:layout_constraintBottom_toBottomOf="@id/tvTitle"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@id/btnDialogHelp"
-            app:layout_constraintTop_toTopOf="@id/tvTitle" />
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/rowDialogMusicSource" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
 

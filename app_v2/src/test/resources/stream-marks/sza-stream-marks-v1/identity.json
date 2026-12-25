@@ -1,0 +1,155 @@
+{
+  "summary": "Rules 7 and 8: \"ok\" with the identity and the id, or why the address never goes into a document (judged by the address alone; an address the published bank lists is public).",
+  "cases": [
+    {
+      "address": "https://radio.example.org/jazz.mp3",
+      "verdict": "ok",
+      "identity": "web://radio.example.org/jazz.mp3",
+      "id": "9maq1tM-dRYF0dto1nC01Q"
+    },
+    {
+      "address": "HTTP://Radio.Example.ORG:80/jazz.mp3",
+      "verdict": "ok",
+      "identity": "web://radio.example.org/jazz.mp3",
+      "id": "9maq1tM-dRYF0dto1nC01Q"
+    },
+    {
+      "address": " https://radio.example.org:443/live/ ",
+      "verdict": "ok",
+      "identity": "web://radio.example.org/live",
+      "id": "s9RMURJfdhMLZaNgF1IiiA"
+    },
+    {
+      "address": "https://radio.example.org",
+      "verdict": "ok",
+      "identity": "web://radio.example.org",
+      "id": "ed3aWM2ntx1Rr91rekb4uQ"
+    },
+    {
+      "address": "https://radio.example.org/",
+      "verdict": "ok",
+      "identity": "web://radio.example.org",
+      "id": "ed3aWM2ntx1Rr91rekb4uQ"
+    },
+    {
+      "address": "http://radio.example.org:8000/;",
+      "verdict": "ok",
+      "identity": "web://radio.example.org:8000/;",
+      "id": "g5lbHbmuwdPLQ8m5ci9CNA"
+    },
+    {
+      "address": "http://radio.example.org/a//",
+      "verdict": "ok",
+      "identity": "web://radio.example.org/a/",
+      "id": "RvGhr1Cc77KSvHVtKI4bMw"
+    },
+    {
+      "address": "https://tv.example.org/Path/Case.m3u8?B=2&a=1#Part",
+      "verdict": "ok",
+      "identity": "web://tv.example.org/Path/Case.m3u8?B=2&a=1#Part",
+      "id": "bazMpP0hWof7D1ENmb_gzw"
+    },
+    {
+      "address": "https://tv.example.org/live/?id=7",
+      "verdict": "ok",
+      "identity": "web://tv.example.org/live?id=7",
+      "id": "QECCrWoS97_wWPb14_AKTw"
+    },
+    {
+      "address": "https://tv.example.org/a%2Fb|c d",
+      "verdict": "ok",
+      "identity": "web://tv.example.org/a%2Fb|c d",
+      "id": "kifO9xGQ_PPGeKUOngIXpA"
+    },
+    {
+      "address": "http://[2001:DB8::1]:80/a",
+      "verdict": "ok",
+      "identity": "web://[2001:db8::1]/a",
+      "id": "o6b2oqg50zS-LoDZIJLubg"
+    },
+    {
+      "address": "rtsp://cam.example.org:554/yard",
+      "verdict": "ok",
+      "identity": "rtsp://cam.example.org/yard",
+      "id": "4niAjZitHs3iYLs_nfMDLw"
+    },
+    {
+      "address": "http://radio.example.org:443/a",
+      "verdict": "ok",
+      "identity": "web://radio.example.org:443/a",
+      "id": "xTqLVOObHatND6x3x5rbiA"
+    },
+    {
+      "address": "https://tv.example.org/a?token=",
+      "verdict": "ok",
+      "identity": "web://tv.example.org/a?token=",
+      "id": "Et-Yq1kWiWOtFYjDc7zWAw"
+    },
+    {
+      "address": "https://name:word@tv.example.org/a",
+      "verdict": "private",
+      "identity": null,
+      "id": null
+    },
+    {
+      "address": "rtsp://name@cam.example.org/yard",
+      "verdict": "private",
+      "identity": null,
+      "id": null
+    },
+    {
+      "address": "https://tv.example.org/a.m3u8?x=1&Token=abc",
+      "verdict": "private",
+      "identity": null,
+      "id": null
+    },
+    {
+      "address": "https://tv.example.org/a?x=1&amp;sig=abc",
+      "verdict": "private",
+      "identity": null,
+      "id": null
+    },
+    {
+      "address": "http://tv.example.org/live/name/word/12.ts",
+      "verdict": "private",
+      "identity": null,
+      "id": null
+    },
+    {
+      "address": "https://media.example.org/v2/b/abc/stream",
+      "verdict": "private",
+      "identity": null,
+      "id": null
+    },
+    {
+      "address": "ftp://files.example.org/a.mp3",
+      "verdict": "foreign",
+      "identity": null,
+      "id": null
+    },
+    {
+      "address": "content://media/external/audio/7",
+      "verdict": "foreign",
+      "identity": null,
+      "id": null
+    },
+    {
+      "address": "https:///a.mp3",
+      "verdict": "foreign",
+      "identity": null,
+      "id": null
+    },
+    {
+      "address": "radio.example.org/jazz.mp3",
+      "verdict": "foreign",
+      "identity": null,
+      "id": null
+    },
+    {
+      "address": "",
+      "verdict": "foreign",
+      "identity": null,
+      "id": null
+    }
+  ]
+}

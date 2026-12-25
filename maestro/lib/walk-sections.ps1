@@ -15,6 +15,8 @@
   Exit codes: none - a library defines functions and returns to its caller.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\scripts\utils\filedo-cli.ps1')
+
 function ConvertTo-WalkRelativePath {
     param(
         [Parameter(Mandatory)][string]$RepoRoot,
@@ -158,7 +160,7 @@ function Expand-WalkSectionFiles {
         $candidate = Join-Path $RepoRoot $nativePattern
 
         if ($norm.IndexOfAny([char[]]@('*', '?')) -ge 0) {
-            $matches = @(Get-ChildItem -Path $candidate -File -ErrorAction SilentlyContinue)
+            $matches = @(Get-FmsFileDoChildItem -Path $candidate -File -ErrorAction SilentlyContinue)
             foreach ($item in $matches) {
                 $rel = ConvertTo-WalkRelativePath -RepoRoot $RepoRoot -Path $item.FullName
                 if (-not $byRel.ContainsKey($rel)) {
@@ -166,7 +168,7 @@ function Expand-WalkSectionFiles {
                 }
             }
         } elseif (Test-Path -LiteralPath $candidate -PathType Container) {
-            $files = @(Get-ChildItem -LiteralPath $candidate -Recurse -File -ErrorAction SilentlyContinue)
+            $files = @(Get-FmsFileDoChildItem -LiteralPath $candidate -Recurse -File -ErrorAction SilentlyContinue)
             foreach ($item in $files) {
                 $rel = ConvertTo-WalkRelativePath -RepoRoot $RepoRoot -Path $item.FullName
                 if (-not $byRel.ContainsKey($rel)) {
@@ -194,17 +196,11 @@ function Get-WalkFileHashes {
     $expanded = Expand-WalkSectionFiles -RepoRoot $RepoRoot -Patterns $Patterns
     $filesMap = [ordered]@{}
     $builder = [System.Text.StringBuilder]::new()
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    try {
-        foreach ($entry in $expanded) {
-            $bytes = [System.IO.File]::ReadAllBytes($entry.FullPath)
-            $digest = $sha.ComputeHash($bytes)
-            $hex16 = ([System.BitConverter]::ToString($digest)).Replace('-', '').ToLowerInvariant().Substring(0, 16)
-            $filesMap[$entry.RelPath] = $hex16
-            [void]$builder.Append($entry.RelPath).Append('|').Append($hex16).Append("`n")
-        }
-    } finally {
-        $sha.Dispose()
+    $hashes = Get-FmsFileDoHashMap -Path @($expanded | ForEach-Object { $_.FullPath })
+    foreach ($entry in $expanded) {
+        $hex16 = $hashes[[System.IO.Path]::GetFullPath($entry.FullPath)].Substring(0, 16)
+        $filesMap[$entry.RelPath] = $hex16
+        [void]$builder.Append($entry.RelPath).Append('|').Append($hex16).Append("`n")
     }
     $fp = Get-WalkTextSha256Hex16 -Text $builder.ToString()
     return [ordered]@{
@@ -638,6 +634,6 @@ function Update-WalkLastValidPass {
     $tmpPath = "$StatePath.tmp.$([guid]::NewGuid().ToString('N'))"
     $json = ($stateObj | ConvertTo-Json -Depth 8).Replace("`r`n", "`n") + "`n"
     [System.IO.File]::WriteAllText($tmpPath, $json, [System.Text.UTF8Encoding]::new($false))
-    Move-Item -LiteralPath $tmpPath -Destination $StatePath -Force
+    Move-FmsFileDoItem -Source $tmpPath -Destination $StatePath -Replace -Permanent -NoUndo
     return $StatePath
 }

@@ -35,8 +35,8 @@
     <string name="scheduled_ops_enabled">操作已启用</string>
     <string name="scheduled_ops_error_source_required">选择来源</string>
     <string name="scheduled_ops_error_target_required">选择目的地</string>
-    <string name="scheduled_ops_every_hours">每隔 N 小时</string>
-    <string name="scheduled_ops_every_minutes">每隔 N 分钟</string>
+    <string name="scheduled_ops_hours_hint">小时</string>
+    <string name="scheduled_ops_minutes_hint">分钟</string>
     <string name="scheduled_ops_filter_all_files">所有文件（包括非媒体文件）</string>
     <string name="scheduled_ops_filter_audio">声音的</string>
     <string name="scheduled_ops_filter_documents">文档（PDF、EPUB、文本、Office）</string>
@@ -57,9 +57,8 @@
     <string name="scheduled_ops_operation">操作</string>
     <string name="scheduled_ops_overwrite">覆盖现有文件</string>
     <string name="scheduled_ops_readonly_source">源代码为只读</string>
-    <string name="scheduled_ops_save">保存操作</string>
     <string name="scheduled_ops_schedule_accuracy_hint">准确度取决于设备的节能设置</string>
-    <string name="scheduled_ops_section_title">按计划进行运营</string>
+    <string name="scheduled_ops_section_title">计划操作</string>
     <string name="scheduled_ops_silent_mode">抑制通知</string>
     <string name="scheduled_ops_source">来源</string>
     <string name="scheduled_ops_starting_from">从</string>
@@ -75,7 +74,7 @@
     <string name="scheduled_ops_toggle_hint">在后台复制、移动、删除</string>
     <string name="scheduled_ops_notif_permission_title">计划操作需要获得许可</string>
     <string name="scheduled_ops_notif_permission_text">授予所有文件访问权限，以便后台移动/删除操作可以删除原始文件。</string>
-    <string name="scheduled_ops_screen_title">计划文件操作</string>
+    <string name="scheduled_ops_screen_title">计划运行</string>
     <string name="scheduled_ops_action_run_all">立即全部运行</string>
     <string name="scheduled_ops_action_pause_all">全部暂停</string>
     <string name="scheduled_ops_action_resume_all">全部恢复</string>

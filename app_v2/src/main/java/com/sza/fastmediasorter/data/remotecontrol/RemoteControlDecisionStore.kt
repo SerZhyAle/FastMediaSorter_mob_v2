@@ -16,10 +16,15 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteCarrierReconcileInput
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandGrantTable
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentMode
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerGrant
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerKey
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerVerbUpdate
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteNewDeviceTemplateUpdate
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteTrustedController
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
 import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
@@ -53,6 +58,11 @@ class RemoteControlDecisionStore @Inject constructor(
 
     val grants: Flow<List<RemoteControllerGrant>> =
         context.remoteControlDataStore.data.map { readGrants(it, currentSpecs()) }
+
+    val newDeviceTemplates: Flow<Map<RemoteTransport, Map<String, RemoteAccessLevel>>> =
+        context.remoteControlDataStore.data.map { prefs ->
+            RemoteNewDeviceTemplateCodec.decodeTemplates(prefs[KEY_NEW_DEVICE_TEMPLATES])
+        }
 
     val firstSignInPrompted: Flow<Boolean> =
         context.remoteControlDataStore.data.map { it[KEY_FIRST_SIGN_IN_PROMPTED] ?: false }
@@ -142,6 +152,185 @@ class RemoteControlDecisionStore @Inject constructor(
         }
     }
 
+    suspend fun grantController(deviceId: String, deviceName: String, transport: RemoteTransport) {
+        context.remoteControlDataStore.edit { prefs ->
+            val specs = currentSpecs()
+            val current = readGrants(prefs, specs)
+            val key = RemoteControllerKey(deviceId, transport)
+            val updated = if (current.any { it.key == key }) {
+                current
+            } else {
+                current + RemoteControllerGrant.defaultFor(deviceId, deviceName, specs, transport)
+            }
+            writeGrants(prefs, updated, specs)
+            val blocked = RemoteNewDeviceTemplateCodec.decodeKeySet(prefs[KEY_BLOCKED_AUTO_INHERIT])
+            if (key in blocked) {
+                prefs[KEY_BLOCKED_AUTO_INHERIT] = RemoteNewDeviceTemplateCodec.encodeKeySet(blocked - key)
+            }
+        }
+    }
+
+    suspend fun revokeController(deviceId: String, transport: RemoteTransport) {
+        context.remoteControlDataStore.edit { prefs ->
+            val specs = currentSpecs()
+            val key = RemoteControllerKey(deviceId, transport)
+            val updated = readGrants(prefs, specs).filterNot { it.key == key }
+            writeGrants(prefs, updated, specs)
+            val seen = RemoteNewDeviceTemplateCodec.decodeSeen(prefs[KEY_SEEN_CONTROLLERS])
+            if (key in seen) {
+                prefs[KEY_SEEN_CONTROLLERS] = RemoteNewDeviceTemplateCodec.encodeSeen(seen - key)
+            }
+            val blocked = RemoteNewDeviceTemplateCodec.decodeKeySet(prefs[KEY_BLOCKED_AUTO_INHERIT])
+            prefs[KEY_BLOCKED_AUTO_INHERIT] = RemoteNewDeviceTemplateCodec.encodeKeySet(blocked + key)
+        }
+    }
+
+    suspend fun revokeCarrierScope(transport: RemoteTransport) {
+        context.remoteControlDataStore.edit { prefs ->
+            val specs = currentSpecs()
+            val updated = readGrants(prefs, specs).filterNot { it.transport == transport }
+            writeGrants(prefs, updated, specs)
+            val templates = RemoteNewDeviceTemplateCodec.decodeTemplates(prefs[KEY_NEW_DEVICE_TEMPLATES])
+            if (transport in templates) {
+                val nextTemplates = templates - transport
+                prefs[KEY_NEW_DEVICE_TEMPLATES] = RemoteNewDeviceTemplateCodec.encodeTemplates(nextTemplates)
+            }
+            val seen = RemoteNewDeviceTemplateCodec.decodeSeen(prefs[KEY_SEEN_CONTROLLERS])
+                .filterKeys { it.transport != transport }
+            prefs[KEY_SEEN_CONTROLLERS] = RemoteNewDeviceTemplateCodec.encodeSeen(seen)
+            val blocked = RemoteNewDeviceTemplateCodec.decodeKeySet(prefs[KEY_BLOCKED_AUTO_INHERIT])
+                .filterNot { it.transport == transport }.toSet()
+            prefs[KEY_BLOCKED_AUTO_INHERIT] = RemoteNewDeviceTemplateCodec.encodeKeySet(blocked)
+        }
+    }
+
+    suspend fun applyGrantChanges(
+        updates: List<RemoteControllerVerbUpdate>,
+        templateUpdates: List<RemoteNewDeviceTemplateUpdate>,
+    ) {
+        if (updates.isEmpty() && templateUpdates.isEmpty()) return
+        context.remoteControlDataStore.edit { prefs ->
+            val specs = currentSpecs()
+            if (updates.isNotEmpty()) {
+                val byKey = readGrants(prefs, specs).associateBy(RemoteControllerGrant::key).toMutableMap()
+                val blocked = RemoteNewDeviceTemplateCodec.decodeKeySet(prefs[KEY_BLOCKED_AUTO_INHERIT]).toMutableSet()
+                for (update in updates) {
+                    val updated = RemoteCommandGrantTable.applyVerbUpdates(
+                        current = byKey[update.key],
+                        deviceId = update.deviceId,
+                        deviceName = update.deviceName,
+                        changes = update.changes,
+                        allSpecs = specs,
+                        transport = update.transport,
+                    )
+                    if (updated == null) {
+                        byKey.remove(update.key)
+                    } else {
+                        byKey[update.key] = updated
+                        blocked.remove(update.key)
+                    }
+                }
+                writeGrants(prefs, byKey.values.toList(), specs)
+                prefs[KEY_BLOCKED_AUTO_INHERIT] = RemoteNewDeviceTemplateCodec.encodeKeySet(blocked)
+            }
+            if (templateUpdates.isNotEmpty()) {
+                val templates = RemoteNewDeviceTemplateCodec
+                    .decodeTemplates(prefs[KEY_NEW_DEVICE_TEMPLATES])
+                    .toMutableMap()
+                for (update in templateUpdates) {
+                    val next = RemoteCommandGrantTable.applyTemplateUpdates(
+                        currentVerbs = templates[update.transport].orEmpty(),
+                        changes = update.changes,
+                        allSpecs = specs,
+                    )
+                    if (next.isEmpty()) {
+                        templates.remove(update.transport)
+                    } else {
+                        templates[update.transport] = next
+                    }
+                }
+                prefs[KEY_NEW_DEVICE_TEMPLATES] = RemoteNewDeviceTemplateCodec.encodeTemplates(templates)
+            }
+        }
+    }
+
+    suspend fun restoreGrantSnapshots(
+        grantSnapshots: Map<RemoteControllerKey, RemoteControllerGrant?>,
+        templateSnapshots: Map<RemoteTransport, Map<String, RemoteAccessLevel>>,
+    ) {
+        if (grantSnapshots.isEmpty() && templateSnapshots.isEmpty()) return
+        context.remoteControlDataStore.edit { prefs ->
+            val specs = currentSpecs()
+            if (grantSnapshots.isNotEmpty()) {
+                val byKey = readGrants(prefs, specs).associateBy(RemoteControllerGrant::key).toMutableMap()
+                for ((key, snapshot) in grantSnapshots) {
+                    if (snapshot == null) {
+                        byKey.remove(key)
+                    } else {
+                        byKey[key] = snapshot
+                    }
+                }
+                writeGrants(prefs, byKey.values.toList(), specs)
+            }
+            if (templateSnapshots.isNotEmpty()) {
+                val templates = RemoteNewDeviceTemplateCodec
+                    .decodeTemplates(prefs[KEY_NEW_DEVICE_TEMPLATES])
+                    .toMutableMap()
+                for ((transport, snapshot) in templateSnapshots) {
+                    if (snapshot.isEmpty()) {
+                        templates.remove(transport)
+                    } else {
+                        templates[transport] = snapshot
+                    }
+                }
+                prefs[KEY_NEW_DEVICE_TEMPLATES] = RemoteNewDeviceTemplateCodec.encodeTemplates(templates)
+            }
+        }
+    }
+
+    suspend fun clearNewDeviceTemplates() {
+        context.remoteControlDataStore.edit { prefs ->
+            prefs.remove(KEY_NEW_DEVICE_TEMPLATES)
+        }
+    }
+
+    suspend fun reconcileControllers(
+        transport: RemoteTransport,
+        trusted: List<RemoteTrustedController>,
+        changedKeyDeviceIds: Set<String>,
+        complete: Boolean,
+    ): List<RemoteControllerGrant> {
+        var inherited = emptyList<RemoteControllerGrant>()
+        context.remoteControlDataStore.edit { prefs ->
+            val specs = currentSpecs()
+            val result = RemoteCommandGrantTable.reconcileCarrierState(
+                RemoteCarrierReconcileInput(
+                    transport = transport,
+                    listening = prefs[KEY_LISTENING] ?: false,
+                    trustedControllers = trusted,
+                    changedKeyDeviceIds = changedKeyDeviceIds,
+                    complete = complete,
+                    currentGrants = readGrants(prefs, specs),
+                    templatesByTransport = RemoteNewDeviceTemplateCodec.decodeTemplates(
+                        prefs[KEY_NEW_DEVICE_TEMPLATES],
+                    ),
+                    seenControllers = RemoteNewDeviceTemplateCodec.decodeSeen(prefs[KEY_SEEN_CONTROLLERS]),
+                    blockedAutoInherit = RemoteNewDeviceTemplateCodec.decodeKeySet(prefs[KEY_BLOCKED_AUTO_INHERIT]),
+                    offeredDeviceIds = prefs[KEY_OFFERED_DEVICES].orEmpty(),
+                    allSpecs = specs,
+                ),
+            )
+            if (result.changed) {
+                writeGrants(prefs, result.grants, specs)
+                prefs[KEY_SEEN_CONTROLLERS] = RemoteNewDeviceTemplateCodec.encodeSeen(result.seen)
+                prefs[KEY_BLOCKED_AUTO_INHERIT] = RemoteNewDeviceTemplateCodec.encodeKeySet(result.blocked)
+                prefs[KEY_OFFERED_DEVICES] = result.offered
+                inherited = result.inheritedGrants
+            }
+        }
+        return inherited
+    }
+
     private fun readGrants(prefs: Preferences, specs: List<RemoteVerbSpec>): List<RemoteControllerGrant> {
         val v3Raw = prefs[KEY_GRANTS_V3]
         val v2Raw = prefs[KEY_GRANTS_V2]
@@ -177,6 +366,9 @@ class RemoteControlDecisionStore @Inject constructor(
         private val KEY_GRANTS = stringPreferencesKey("grants_v1")
         private val KEY_GRANTS_V2 = stringPreferencesKey("grants_v2")
         private val KEY_GRANTS_V3 = stringPreferencesKey("grants_v3")
+        private val KEY_NEW_DEVICE_TEMPLATES = stringPreferencesKey("new_devices_templates_v1")
+        private val KEY_SEEN_CONTROLLERS = stringPreferencesKey("seen_controllers_v1")
+        private val KEY_BLOCKED_AUTO_INHERIT = stringSetPreferencesKey("blocked_auto_inherit_v1")
         private val KEY_FIRST_SIGN_IN_PROMPTED = booleanPreferencesKey("first_sign_in_prompted")
         private val KEY_REFUSAL_REOFFER_DISMISSED = booleanPreferencesKey("refusal_reoffer_dismissed")
         private val KEY_OPTED_IN_VIA_PROMPT = booleanPreferencesKey("opted_in_via_prompt")
@@ -329,6 +521,99 @@ internal object RemoteControllerGrantCodec {
             RemoteRiskClass.fromWire(key)?.let { it to RemoteConsentMode.fromWire(value.stringOrNull()) }
         }.toMap()
         return RemoteControllerGrant(deviceId, name, classes, verbs, transport)
+    }
+
+    private fun JsonElement.stringOrNull(): String? =
+        if (isJsonPrimitive && !asJsonPrimitive.isBoolean) asString else null
+}
+
+/** Local per-carrier template and first-seen trust codecs; unreadable entries fail closed (rule 9). */
+internal object RemoteNewDeviceTemplateCodec {
+    private const val VERSION = 1
+    private const val KEY_VERSION = "v"
+    private const val KEY_TEMPLATES = "templates"
+    private const val KEY_SEEN = "seen"
+    private const val SEP = ":"
+
+    fun encodeTemplates(templates: Map<RemoteTransport, Map<String, RemoteAccessLevel>>): String {
+        val map = JsonObject()
+        templates.forEach { (transport, verbs) ->
+            if (verbs.isEmpty()) return@forEach
+            val verbObj = JsonObject()
+            verbs.forEach { (verb, level) -> verbObj.addProperty(verb, level.wire) }
+            map.add(transport.wire, verbObj)
+        }
+        return JsonObject().apply {
+            addProperty(KEY_VERSION, VERSION)
+            add(KEY_TEMPLATES, map)
+        }.toString()
+    }
+
+    fun decodeTemplates(raw: String?): Map<RemoteTransport, Map<String, RemoteAccessLevel>> {
+        val root = parseObject(raw)
+        val version = root?.get(KEY_VERSION)?.stringOrNull()?.toIntOrNull()
+        val obj = (root?.get(KEY_TEMPLATES) as? JsonObject)?.takeIf { version == VERSION } ?: return emptyMap()
+        val result = LinkedHashMap<RemoteTransport, Map<String, RemoteAccessLevel>>()
+        obj.entrySet().forEach { (transportWire, value) ->
+            val transport = RemoteTransport.fromWire(transportWire) ?: return@forEach
+            val verbObj = value as? JsonObject ?: return@forEach
+            val verbs = verbObj.entrySet().associate { (verb, levelEl) ->
+                verb to RemoteAccessLevel.fromWire(levelEl.stringOrNull())
+            }
+            if (verbs.values.any { it != RemoteAccessLevel.NO_ACCESS }) {
+                result[transport] = verbs
+            }
+        }
+        return result
+    }
+
+    fun encodeSeen(seen: Map<RemoteControllerKey, String>): String {
+        val map = JsonObject()
+        seen.forEach { (key, e2eKey) ->
+            if (e2eKey.isNotBlank()) map.addProperty(encodeKey(key), e2eKey)
+        }
+        return JsonObject().apply {
+            addProperty(KEY_VERSION, VERSION)
+            add(KEY_SEEN, map)
+        }.toString()
+    }
+
+    fun decodeSeen(raw: String?): Map<RemoteControllerKey, String> {
+        val root = parseObject(raw)
+        val version = root?.get(KEY_VERSION)?.stringOrNull()?.toIntOrNull()
+        val obj = (root?.get(KEY_SEEN) as? JsonObject)?.takeIf { version == VERSION } ?: return emptyMap()
+        val result = LinkedHashMap<RemoteControllerKey, String>()
+        obj.entrySet().forEach { (token, value) ->
+            val key = decodeKey(token) ?: return@forEach
+            val e2eKey = value.stringOrNull()?.takeIf(String::isNotBlank) ?: return@forEach
+            result[key] = e2eKey
+        }
+        return result
+    }
+
+    fun encodeKeySet(keys: Set<RemoteControllerKey>): Set<String> = keys.mapTo(LinkedHashSet(), ::encodeKey)
+
+    fun decodeKeySet(raw: Set<String>?): Set<RemoteControllerKey> =
+        raw.orEmpty().mapNotNullTo(LinkedHashSet(), ::decodeKey)
+
+    private fun encodeKey(key: RemoteControllerKey): String = "${key.transport.wire}$SEP${key.deviceId}"
+
+    private fun decodeKey(token: String): RemoteControllerKey? {
+        val sepIndex = token.indexOf(SEP)
+        if (sepIndex <= 0 || sepIndex >= token.lastIndex) return null
+        val transport = RemoteTransport.fromWire(token.substring(0, sepIndex))
+        val deviceId = token.substring(sepIndex + 1)
+        return transport?.let { RemoteControllerKey(deviceId, it) }
+    }
+
+    private fun parseObject(raw: String?): JsonObject? {
+        if (raw.isNullOrBlank()) return null
+        return try {
+            JsonParser.parseString(raw) as? JsonObject
+        } catch (e: JsonParseException) {
+            Timber.w(e, "Remote-control new-devices template unreadable; treating as no-access")
+            null
+        }
     }
 
     private fun JsonElement.stringOrNull(): String? =

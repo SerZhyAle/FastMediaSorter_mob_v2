@@ -53,8 +53,33 @@ class ExecuteUnifiedSearchUseCaseTest {
         coVerify(exactly = 0) { cachedRepo.getCachedFiles(3L) }
     }
 
-    private fun buildUseCase(cachedRepo: CachedFileListRepository): ExecuteUnifiedSearchUseCase {
-        val resources = sampleResources()
+    @Test
+    fun `shows one hit per local file, owned by the deepest real folder`() = runTest {
+        val useCase = buildUseCase(mockk(), overlappingResources())
+
+        val outcome = useCase(UnifiedSearchFilter(query = "vacation"))
+
+        assertEquals(listOf("Trips"), outcome.results.map { it.resourceName })
+    }
+
+    private fun overlappingResources(): List<MediaResource> = listOf(
+        "virtual://all_images" to "All images",
+        "/storage/emulated/0/DCIM" to "Camera",
+        "/storage/emulated/0/DCIM/Trips" to "Trips",
+    ).mapIndexed { index, (path, name) ->
+        MediaResource(
+            id = index + 1L,
+            name = name,
+            path = path,
+            type = ResourceType.LOCAL,
+            supportedMediaTypes = setOf(MediaType.IMAGE),
+        )
+    }
+
+    private fun buildUseCase(
+        cachedRepo: CachedFileListRepository,
+        resources: List<MediaResource> = sampleResources(),
+    ): ExecuteUnifiedSearchUseCase {
         val resourceRepo = mockk<ResourceRepository>()
         coEvery { resourceRepo.getAllResourcesSync() } returns resources
         val favoritesRepo = mockk<FavoritesRepository>()
@@ -64,7 +89,7 @@ class ExecuteUnifiedSearchUseCaseTest {
         val localScanner = mockk<MediaScanner>()
         coEvery {
             localScanner.scanFolder(
-                path = resources[0].path,
+                path = any(),
                 supportedTypes = any(),
                 sizeFilter = null,
                 credentialsId = null,

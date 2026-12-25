@@ -4,6 +4,7 @@ import android.view.View
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.utils.UserActionLogger
 
 /**
@@ -77,6 +78,7 @@ class StreamScrollButtonManager(
             fabPageUp.isVisible = false
             fabPageDown.isVisible = false
             fabScrollToBottom.isVisible = false
+            reserveButtonColumn(false)
             return
         }
 
@@ -86,5 +88,28 @@ class StreamScrollButtonManager(
         fabPageUp.isVisible = !atTop
         fabScrollToBottom.isVisible = !atBottom
         fabPageDown.isVisible = !atBottom
+        reserveButtonColumn(true)
+    }
+
+    /**
+     * The buttons float over the list's end edge, where each row keeps its pin and overflow actions, so a
+     * scrollable list reserves their column. Reserved for the whole scrollable state, not per visible
+     * button, so rows do not change width while scrolling. Posted: this runs from inside a layout pass.
+     */
+    private fun reserveButtonColumn(reserve: Boolean) {
+        val resources = recyclerView.resources
+        val sidePadding = resources.getDimensionPixelSize(R.dimen.streams_list_side_padding)
+        val column = resources.getDimensionPixelSize(R.dimen.browse_scroll_button_size) +
+            resources.getDimensionPixelSize(R.dimen.browse_scroll_button_margin)
+        val end = if (reserve) maxOf(sidePadding, column) else sidePadding
+        if (recyclerView.paddingEnd == end) return
+        recyclerView.post {
+            recyclerView.setPaddingRelative(
+                recyclerView.paddingStart,
+                recyclerView.paddingTop,
+                end,
+                recyclerView.paddingBottom,
+            )
+        }
     }
 }

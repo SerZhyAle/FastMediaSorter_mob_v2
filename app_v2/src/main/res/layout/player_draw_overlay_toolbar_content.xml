@@ -2,16 +2,16 @@
 <!--
     S0191/S0192 - Draw overlay toolbar (portrait).
 
-    Single horizontal strip: tool + colour controls on the left, then
-    Save / Save & close / overflow / Cancel on the right. "Save & send" and
-    "Share" live in the overflow menu (alongside "Save as.." and "Send to
-    Google Keep") to keep the strip narrow.
+    Two rows: tool + colour controls, then Save / Save & close / overflow /
+    Cancel. "Save & send" and "Share" live in the overflow menu (alongside
+    "Save as.." and "Send to Google Keep") to keep the rows narrow.
 
-    The tool + colour group is wrapped in a HorizontalScrollView (S0389/S0390
-    pattern, mirrors topCommandPanel): on narrow phones the full strip exceeds
-    the screen width, which previously collapsed the spacer and clipped the
-    trailing Cancel button off the right edge. The right-hand action group is
-    pinned outside the scroll so Save / Cancel stay fully visible at any width.
+    One row needs about 420dp, so on a phone the last swatch was sliced by the
+    scroll edge. The HorizontalScrollView remains for screens narrower than the
+    tool + colour row.
+
+    The root stays horizontal around a single column: ImageDrawOverlayManager
+    reads a vertical root as the landscape side rail.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -25,104 +25,119 @@
     android:padding="8dp"
     android:visibility="gone">
 
-    <HorizontalScrollView
-        android:layout_width="0dp"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:fillViewport="true"
-        android:scrollbars="none">
+        android:orientation="vertical">
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fillViewport="true"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btn_draw_tool_selector"
+                    android:layout_width="@dimen/player_cmd_button_size"
+                    android:layout_height="@dimen/player_cmd_button_size"
+                    android:contentDescription="@string/draw_tool_selector_cd"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_send_note_brush" />
+
+                <View
+                    android:id="@+id/color_black"
+                    android:foreground="@drawable/focus_button_background"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/draw_color_swatch_selected"
+                    android:clickable="true"
+                    android:contentDescription="@string/draw_color_black_cd"
+                    android:focusable="true" />
+
+                <View
+                    android:id="@+id/color_white"
+                    android:foreground="@drawable/focus_button_background"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/draw_color_swatch_selected"
+                    android:clickable="true"
+                    android:contentDescription="@string/draw_color_white_cd"
+                    android:focusable="true" />
+
+                <View
+                    android:id="@+id/color_red"
+                    android:foreground="@drawable/focus_button_background"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/draw_color_swatch_selected"
+                    android:clickable="true"
+                    android:contentDescription="@string/draw_color_red_cd"
+                    android:focusable="true" />
+
+                <View
+                    android:id="@+id/color_custom"
+                    android:foreground="@drawable/focus_button_background"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/draw_color_swatch_selected"
+                    android:clickable="true"
+                    android:contentDescription="@string/draw_color_custom_cd"
+                    android:focusable="true" />
+
+            </LinearLayout>
+
+        </HorizontalScrollView>
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
+            android:layout_marginTop="@dimen/layout_spacing_normal"
+            android:gravity="end"
             android:orientation="horizontal">
 
-            <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btn_draw_tool_selector"
+            <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btn_draw_save"
                 android:layout_width="@dimen/player_cmd_button_size"
                 android:layout_height="@dimen/player_cmd_button_size"
-                android:contentDescription="@string/draw_tool_selector_cd"
+                android:layout_marginStart="8dp"
+                android:contentDescription="@string/text_editor_action_save"
                 android:padding="8dp"
-                android:src="@drawable/ic_send_note_brush" />
+                android:src="@drawable/ic_save" />
 
-            <View
-                android:id="@+id/color_black"
-                android:foreground="@drawable/focus_button_background"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/draw_color_swatch_selected"
-                android:clickable="true"
-                android:contentDescription="@string/draw_color_black_cd"
-                android:focusable="true" />
+            <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btn_draw_save_close"
+                android:layout_width="@dimen/player_cmd_button_size"
+                android:layout_height="@dimen/player_cmd_button_size"
+                android:layout_marginStart="4dp"
+                android:contentDescription="@string/text_editor_action_save_close"
+                android:padding="8dp"
+                android:src="@drawable/ic_save_close" />
 
-            <View
-                android:id="@+id/color_white"
-                android:foreground="@drawable/focus_button_background"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/draw_color_swatch_selected"
-                android:clickable="true"
-                android:contentDescription="@string/draw_color_white_cd"
-                android:focusable="true" />
+            <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btn_draw_overflow"
+                android:layout_width="@dimen/player_cmd_button_size"
+                android:layout_height="@dimen/player_cmd_button_size"
+                android:layout_marginStart="4dp"
+                android:contentDescription="@string/draw_overflow_settings"
+                android:padding="8dp"
+                android:src="@android:drawable/ic_menu_more" />
 
-            <View
-                android:id="@+id/color_red"
-                android:foreground="@drawable/focus_button_background"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/draw_color_swatch_selected"
-                android:clickable="true"
-                android:contentDescription="@string/draw_color_red_cd"
-                android:focusable="true" />
-
-            <View
-                android:id="@+id/color_custom"
-                android:foreground="@drawable/focus_button_background"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/draw_color_swatch_selected"
-                android:clickable="true"
-                android:contentDescription="@string/draw_color_custom_cd"
-                android:focusable="true" />
+            <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btn_draw_close"
+                android:layout_width="@dimen/player_cmd_button_size"
+                android:layout_height="@dimen/player_cmd_button_size"
+                android:layout_marginStart="4dp"
+                android:contentDescription="@string/text_editor_action_cancel"
+                android:padding="8dp"
+                android:src="@android:drawable/ic_menu_close_clear_cancel" />
 
         </LinearLayout>
 
-    </HorizontalScrollView>
-
-    <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btn_draw_save"
-        android:layout_width="@dimen/player_cmd_button_size"
-        android:layout_height="@dimen/player_cmd_button_size"
-        android:layout_marginStart="8dp"
-        android:contentDescription="@string/text_editor_action_save"
-        android:padding="8dp"
-        android:src="@drawable/ic_save" />
-
-    <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btn_draw_save_close"
-        android:layout_width="@dimen/player_cmd_button_size"
-        android:layout_height="@dimen/player_cmd_button_size"
-        android:layout_marginStart="4dp"
-        android:contentDescription="@string/text_editor_action_save_close"
-        android:padding="8dp"
-        android:src="@drawable/ic_save_close" />
-
-    <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btn_draw_overflow"
-        android:layout_width="@dimen/player_cmd_button_size"
-        android:layout_height="@dimen/player_cmd_button_size"
-        android:layout_marginStart="4dp"
-        android:contentDescription="@string/draw_overflow_settings"
-        android:padding="8dp"
-        android:src="@android:drawable/ic_menu_more" />
-
-    <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btn_draw_close"
-        android:layout_width="@dimen/player_cmd_button_size"
-        android:layout_height="@dimen/player_cmd_button_size"
-        android:layout_marginStart="4dp"
-        android:contentDescription="@string/text_editor_action_cancel"
-        android:padding="8dp"
-        android:src="@android:drawable/ic_menu_close_clear_cancel" />
+    </LinearLayout>
 
 </LinearLayout>

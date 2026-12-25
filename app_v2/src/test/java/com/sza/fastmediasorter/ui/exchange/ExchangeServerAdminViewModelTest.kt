@@ -24,6 +24,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -31,6 +32,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -252,6 +254,24 @@ class ExchangeServerAdminViewModelTest {
         advanceUntilIdle()
         assertEquals(ExchangeAdminScreenState.Lapsed, model.state.value)
         verify(exactly = 1) { session.close() }
+    }
+
+    @Test
+    fun `already ended session during sign in lands on lapsed instead of signed in`() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        try {
+            every { session.setOnEnded(any()) } answers {
+                firstArg<(() -> Unit)?>()?.invoke()
+            }
+            coEvery { admin.signIn(entry, any()) } returns ExchangeAdminSignIn.SignedIn(session)
+            val model = createModel(StandardTestDispatcher(testScheduler))
+            model.signIn(charArrayOf('p'))
+            assertEquals(ExchangeAdminScreenState.Lapsed, model.state.value)
+            coVerify(exactly = 0) { admin.status(session, entry.host) }
+            verify(exactly = 1) { session.close() }
+        } finally {
+            Dispatchers.setMain(mainDispatcherRule.testDispatcher)
+        }
     }
 
     private fun createModel(dispatcher: kotlinx.coroutines.CoroutineDispatcher) = ExchangeServerAdminViewModel(

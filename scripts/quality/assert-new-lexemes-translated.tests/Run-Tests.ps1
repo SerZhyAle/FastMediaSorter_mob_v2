@@ -14,10 +14,12 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $sandbox = Join-Path $repoRoot 'temp/S2362/assert-new-lexemes-translated-tests'
 if (Test-Path -LiteralPath $sandbox) {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force
+    Remove-FmsFileDoItem -Path $sandbox -Permanent
 }
 
 $qualityDir = Join-Path $sandbox 'scripts/quality'
@@ -25,10 +27,9 @@ $libDir = Join-Path $qualityDir 'lib'
 $utilsDir = Join-Path $sandbox 'scripts/utils'
 New-Item -ItemType Directory -Path $libDir, $utilsDir -Force | Out-Null
 
-Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-new-lexemes-translated.ps1') `
-    -Destination $qualityDir
-Copy-Item -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/locale-fingerprints.ps1') `
-    -Destination $libDir
+Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/assert-new-lexemes-translated.ps1') -Destination $qualityDir -Replace -Permanent
+Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination $utilsDir -Replace -Permanent
+Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/lib/locale-fingerprints.ps1') -Destination $libDir -Replace -Permanent
 
 $fakeProducer = @'
 [CmdletBinding()]

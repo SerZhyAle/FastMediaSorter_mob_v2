@@ -85,7 +85,10 @@ class ExchangeClipboardDialogManager(
         if (state == shown) return
         dismiss()
         shown = state
-        dialog = MaterialAlertDialogBuilder(activity)
+        dialog = MaterialAlertDialogBuilder(
+            activity,
+            R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_NeutralAction,
+        )
             .setTitle(title())
             .setMessage(text)
             .setPositiveButton(R.string.ok) { _, _ ->

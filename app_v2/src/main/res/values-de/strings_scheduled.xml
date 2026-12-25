@@ -35,8 +35,8 @@
     <string name="scheduled_ops_enabled">Betrieb aktiviert</string>
     <string name="scheduled_ops_error_source_required">Wählen Sie eine Quelle aus</string>
     <string name="scheduled_ops_error_target_required">Wählen Sie ein Reiseziel</string>
-    <string name="scheduled_ops_every_hours">Alle N Stunden</string>
-    <string name="scheduled_ops_every_minutes">Alle N Minuten</string>
+    <string name="scheduled_ops_hours_hint">Stunden</string>
+    <string name="scheduled_ops_minutes_hint">Minuten</string>
     <string name="scheduled_ops_filter_all_files">Alle Dateien (einschließlich Nicht-Mediendateien)</string>
     <string name="scheduled_ops_filter_audio">Audio</string>
     <string name="scheduled_ops_filter_documents">Dokumente (PDF, EPUB, Text, Office)</string>
@@ -57,9 +57,8 @@
     <string name="scheduled_ops_operation">Vorgang</string>
     <string name="scheduled_ops_overwrite">Vorhandene Dateien überschreiben</string>
     <string name="scheduled_ops_readonly_source">Die Quelle ist schreibgeschützt.</string>
-    <string name="scheduled_ops_save">Speichervorgang</string>
     <string name="scheduled_ops_schedule_accuracy_hint">Die Genauigkeit hängt von den Energiespareinstellungen des Geräts ab.</string>
-    <string name="scheduled_ops_section_title">Geplante Operationen gemäß Zeitplan</string>
+    <string name="scheduled_ops_section_title">Geplante Vorgänge</string>
     <string name="scheduled_ops_silent_mode">Benachrichtigungen unterdrücken</string>
     <string name="scheduled_ops_source">Quelle</string>
     <string name="scheduled_ops_starting_from">Ab</string>
@@ -75,7 +74,7 @@
     <string name="scheduled_ops_toggle_hint">Kopieren, Verschieben, Löschen im Hintergrund</string>
     <string name="scheduled_ops_notif_permission_title">Für den geplanten Vorgang ist eine Genehmigung erforderlich.</string>
     <string name="scheduled_ops_notif_permission_text">Gewähren Sie Zugriff auf alle Dateien, damit der Hintergrundprozess „Verschieben/Löschen“ die Originaldateien entfernen kann.</string>
-    <string name="scheduled_ops_screen_title">Geplante Dateioperationen</string>
+    <string name="scheduled_ops_screen_title">Geplanter Betrieb</string>
     <string name="scheduled_ops_action_run_all">Alle jetzt ausführen</string>
     <string name="scheduled_ops_action_pause_all">Alle pausieren</string>
     <string name="scheduled_ops_action_resume_all">Alle fortsetzen</string>

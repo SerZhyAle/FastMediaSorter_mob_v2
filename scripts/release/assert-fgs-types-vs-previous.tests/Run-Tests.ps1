@@ -18,6 +18,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-fgs-types-vs-previous.ps1'
 if (-not (Test-Path -LiteralPath $script)) {
     Write-Host "assert-fgs-types-vs-previous.tests: FAIL (run=0 skipped=0) - not found: $script" -ForegroundColor Red
@@ -27,7 +29,7 @@ if (-not (Test-Path -LiteralPath $script)) {
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "fgs-types-tests-$PID"
-Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 New-Item -ItemType Directory -Path $root -Force | Out-Null
 
 function New-Fixture {
@@ -179,9 +181,26 @@ try {
         $r = Invoke-Check @('-Manifest', $m, '-ArchiveRoot', $emptyArchive, '-RegistryPath', (Join-Path $root 'absent.jsonl'))
         if ($r.Code -ne 2) { return "expected 2, got $($r.Code): $($r.Out)" }
     }
+
+    Assert-Case 'C12 the first legacy release is held to the newest standard release, then to its own' {
+        $legacyArchive = Join-Path $root 'archive-legacy'
+        New-Fixture 'archive-legacy/261000200/fgs-types.json' '{"versionCode":261000200,"variant":"standard","types":["mediaPlayback"]}' | Out-Null
+        $m = New-Fixture 'c12/AndroidManifest.xml' (New-ManifestText @('mediaPlayback') -VersionCode '26110030')
+        $r = Invoke-Check @('-Artifact', 'legacy', '-Manifest', $m, '-ArchiveRoot', $legacyArchive, '-RegistryPath', $registry)
+        if ($r.Code -ne 0 -or $r.Out -notmatch 'snapshot of versionCode 261000200') { return "expected 0 against the standard release, got $($r.Code): $($r.Out)" }
+        $n = New-Fixture 'c12/new/AndroidManifest.xml' (New-ManifestText @('mediaPlayback', 'dataSync') -VersionCode '26110030')
+        $r = Invoke-Check @('-Artifact', 'legacy', '-Manifest', $n, '-ArchiveRoot', $legacyArchive, '-RegistryPath', $registry)
+        if ($r.Code -ne 1 -or $r.Out -notmatch "'dataSync' is new in the legacy store build") { return "expected 1 naming dataSync, got $($r.Code): $($r.Out)" }
+        New-Fixture 'archive-legacy/26100020/fgs-types.legacy.json' '{"versionCode":26100020,"variant":"legacy","types":["dataSync","mediaPlayback"]}' | Out-Null
+        $r = Invoke-Check @('-Artifact', 'legacy', '-Manifest', $n, '-ArchiveRoot', $legacyArchive, '-RegistryPath', $registry)
+        if ($r.Code -ne 0 -or $r.Out -notmatch 'snapshot of versionCode 26100020') { return "expected 0 against its own release, got $($r.Code): $($r.Out)" }
+        $p = New-Fixture 'c12/phone/AndroidManifest.xml' (New-ManifestText @('dataSync') -VersionCode '261100300')
+        $r = Invoke-Check @('-Manifest', $p, '-ArchiveRoot', $legacyArchive, '-RegistryPath', $registry)
+        if ($r.Code -ne 1) { return "the phone bundle was excused by the legacy snapshot: $($r.Out)" }
+    }
 }
 finally {
-    Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
 }
 
 if ($script:failures -gt 0) {

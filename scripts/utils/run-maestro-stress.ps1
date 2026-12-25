@@ -133,7 +133,7 @@ function Start-CrashMonitor {
     param([string]$AdbPath)
     
     # Clear previous crash log
-    if (Test-Path $CrashLog) { Remove-FileDoItem -Path $CrashLog -Permanent }
+    if (Test-Path $CrashLog) { Remove-FmsFileDoItem -Path $CrashLog -Permanent }
     
     # Clear logcat buffer
     & $AdbPath logcat -c 2>$null
@@ -462,7 +462,7 @@ if (-not $appInstalled) {
         finally {
             Exit-AgentLock -Name 'Build' -Domains @('Build.Phone')
         }
-        $apk = Get-ChildItem -Path "$ProjectRoot\app_v2\build\outputs\apk\standard\debug" -Filter "*.apk" | Select-Object -First 1
+        $apk = Get-FmsFileDoChildItem -Path "$ProjectRoot\app_v2\build\outputs\apk\standard\debug" -Filter "*.apk" -File | Select-Object -First 1
         if ($apk) {
             & $adbPath install -r $apk.FullName
             Write-Host "✓ App installed" -ForegroundColor Green

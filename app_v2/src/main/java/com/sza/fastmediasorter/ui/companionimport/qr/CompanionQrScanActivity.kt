@@ -14,7 +14,10 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.databinding.ActivityCompanionQrScanBinding
 import com.sza.fastmediasorter.domain.model.PermissionTask
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintIds
+import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintManager
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationaleShort
+import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import timber.log.Timber
 
 /**
@@ -32,6 +35,7 @@ class CompanionQrScanActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityCompanionQrScanBinding
     private val session by lazy { QrScanSessionManager(this) }
+    private val hintManager by lazy { OneTimeHintManager(this) }
     private var torchOn = false
     private var finishedWithResult = false
 
@@ -44,12 +48,21 @@ class CompanionQrScanActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityCompanionQrScanBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Preserve horizontal layout padding while respecting status/navigation bars and display cutouts.
+        binding.layoutQrHint.applySystemBarInsetPadding(applyBottom = false)
+        binding.layoutQrControls.applySystemBarInsetPadding(applyTop = false)
 
         binding.btnQrCancel.setOnClickListener {
             setResult(RESULT_CANCELED)
             finish()
         }
         binding.btnQrTorch.setOnClickListener { toggleTorch() }
+        hintManager.bind(
+            hintId = OneTimeHintIds.COMPANION_QR_SCAN,
+            container = binding.layoutQrHint,
+            closeButton = binding.btnDismissQrHint,
+            focusFallback = { binding.btnQrCancel },
+        )
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED

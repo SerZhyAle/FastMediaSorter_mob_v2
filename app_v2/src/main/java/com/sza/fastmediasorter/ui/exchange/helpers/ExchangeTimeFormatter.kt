@@ -178,9 +178,9 @@ object ExchangeTimeFormatter {
     }
 
     /**
-     * Computes distinguishing hints for each device row. Offline devices carry `lastSeen` when known;
-     * duplicate-named devices always carry `lastSeen` when known and add a short `#id` tag whenever
-     * two rows with the same name would otherwise render identically.
+     * Computes distinguishing hints for each device row. Only offline devices carry `lastSeen`;
+     * duplicate-named devices add a short `#id` tag whenever two rows with the same name would
+     * otherwise render identically.
      */
     fun disambiguateDevices(
         devices: List<SftpRendezvousDevice>,
@@ -197,7 +197,8 @@ object ExchangeTimeFormatter {
                 (nameCounts[normalizeName(device.deviceName)] ?: 0) > 1
             // DEVICE-EXCHANGE 1.34 item HN: offline presence text reads lastSeen and never updatedAt.
             val seenMs = device.lastSeenMs?.takeIf { it > 0L }
-            val label = if (seenMs != null && (!device.isOnline || isDuplicate)) {
+            // An online device says so in its presence word; "last seen" beside it would contradict that.
+            val label = if (seenMs != null && !device.isOnline) {
                 formatSeen(seenMs)
             } else {
                 null

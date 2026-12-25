@@ -141,6 +141,19 @@ object NoteChecklistCodec {
     }
 
     /**
+     * Text for leaving list mode, where [source] is the buffer the list mode was opened from. A file that
+     * already carried the prefixes keeps them: stripping would rewrite the user's Markdown bullets.
+     */
+    fun restoreText(source: String, edited: NoteChecklistDocument): String {
+        val original = fromText(source)
+        // Untouched items return the source verbatim, with its blank lines and prefix spelling.
+        if (edited.title == original.title && edited.contentKeys() == original.contentKeys()) return source
+        return if (isChecklistDocument(source)) serialize(edited) else toPlainText(edited)
+    }
+
+    private fun NoteChecklistDocument.contentKeys() = items.map { it.state to it.text }
+
+    /**
      * Converts [text] into list format ([toListMode] = true) or strips checklist prefixes back to
      * plain text ([toListMode] = false) without dropping title or line contents.
      */

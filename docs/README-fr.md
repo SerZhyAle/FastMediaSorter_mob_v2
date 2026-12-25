@@ -28,7 +28,7 @@ Vous installez l'APK directement ? Android affiche un avertissement pour un paqu
 
 Il repose sur huit piliers : shell d'appareil, lecteur multimédia, flux en direct, lancement d'applications, remplacement des applications système, compagnon sur la montre, surveillance de l'appareil et gestionnaire de fichiers complet. Le tri des fichiers entre toutes ces sources est le point de départ de l'application, et reste le socle sur lequel tout le reste est construit - mais ce n'en est plus la totalité.
 
-Ce manuel suit désormais le même vocabulaire public que l'inventaire canonique des fonctionnalités dans [FEATURES.md](FEATURES.md) et le plan des documents dans [DOCS_MAP.md](DOCS_MAP.md). Utilisez ces deux pages comme source de vérité actuelle pour l'histoire de l'application, les éditions disponibles et le périmètre actuel des fonctionnalités.
+Ce manuel suit désormais le même vocabulaire public que l'inventaire canonique des fonctionnalités dans [FEATURES.md](FEATURES.md) et le plan des documents dans [DOCS_MAP.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md). Utilisez ces deux pages comme source de vérité actuelle pour l'histoire de l'application, les éditions disponibles et le périmètre actuel des fonctionnalités.
 
 ## Version Windows 🖥️
 
@@ -66,14 +66,14 @@ Fonctionnalités incluses :
 
 ## Éditions 🎯 {#editions-}
 
-Fast Media Sorter & Organizer est proposé en **sept éditions** - cinq pour les téléphones et tablettes du quotidien (Standard, Lite, Photos, Legacy, FOSS) plus deux versions pour casque et installation manuelle, VR et noLegal. La grille de capacités canonique est générée depuis le build dans [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) :
+Fast Media Sorter & Organizer est proposé en **sept éditions** - cinq pour les téléphones et tablettes du quotidien (Standard, Lite, Photos, Legacy, FOSS) plus deux versions pour casque et installation manuelle, VR et noLegal. La grille de capacités canonique est générée depuis le build dans [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md) :
 
 | Édition | Description | Remarques |
 |--------|-------------|-------|
 | **Standard** | Version complète | Le plus large éventail de fonctionnalités pour les médias, documents, OCR, traduction et accès cloud |
 | **Lite** | Version légère | Fichiers locaux uniquement - vidéo, audio et images ; pas de sources réseau, de cloud, de documents ni de Flux |
 | **Photos** | Version axée photo | Images uniquement, avec SMB/FTP/SFTP et le cloud ; pas de vidéo ni d'audio |
-| **Legacy** | Version orientée compatibilité | Mêmes fonctionnalités que Standard, y compris SMB/FTP/SFTP et le cloud (Google Drive, Dropbox, OneDrive) ; conçue pour Android 6/7 (API 23+) |
+| **Legacy** | Version orientée compatibilité | Mêmes fonctionnalités que Standard, y compris SMB/FTP/SFTP et le cloud (Google Drive, Dropbox, OneDrive) ; conçue pour Android 7 (API 24+) |
 | **FOSS** | Version pour le catalogue F-Droid | Aucun SDK propriétaire : médias locaux, documents, EPUB et SMB/FTP/SFTP ; pas de cloud, pas de Flux, pas d'OCR, pas de traduction, pas de Cast et pas de compagnon Wear OS |
 | **VR** | Version casque sans dépendance store | Ensemble multimédia complet pour casques ; pas de Google Cast ni de compagnon Wear OS |
 | **noLegal** | Version à installation manuelle | Tout ce que contient Standard, plus le lecteur immersif OpenXR et des extras réservés à l'installation manuelle |
@@ -83,7 +83,7 @@ Fast Media Sorter & Organizer est proposé en **sept éditions** - cinq pour les
 - **Standard** ⭐ **(Recommandée)** : le meilleur choix par défaut pour la plupart des utilisateurs
 - **Lite** : à privilégier si vous voulez un paquet plus léger et une configuration plus simple
 - **Photos** : à privilégier pour les usages centrés sur la photo
-- **Legacy** : à choisir pour les appareils Android 6/7 (API 23+) - inclut le réseau et le cloud
+- **Legacy** : à choisir pour les appareils Android 7 (API 24+) - inclut le réseau et le cloud
 - **FOSS** : à choisir dans le catalogue F-Droid si vous voulez un build sans SDK propriétaire
 - **VR** : à choisir pour un casque XR - le build store sans Cast ni prise en charge Wear
 - **noLegal** : installation manuelle uniquement - à choisir si vous avez besoin du lecteur immersif OpenXR
@@ -110,7 +110,7 @@ Pour la disponibilité exacte des fonctionnalités par édition, utilisez la doc
 | **Standard** | `FastMediaSorter_standard_release.zip` | Fonctionnalités complètes (Cloud, OCR, EPUB, Traduction) |
 | **Lite** | `FastMediaSorter_lite_release.zip` | Médias locaux uniquement (vidéos, audio, images ; pas de réseau, de cloud, de documents ni de Flux) |
 | **Photos** | `FastMediaSorter_photos_release.zip` | Images uniquement, avec réseau (SMB/FTP/SFTP) et cloud |
-| **Legacy** | `FastMediaSorter_legacy_release.zip` | Mêmes fonctionnalités que Standard, y compris réseau (SMB/FTP/SFTP) et cloud ; Android 6/7 (API 23+) |
+| **Legacy** | Google Play | Mêmes fonctionnalités que Standard, y compris réseau (SMB/FTP/SFTP) et cloud ; Android 7 (API 24+) |
 
 > **Remarque** : tous les builds sont automatiquement téléversés sur Google Drive après une compilation réussie.
 >
@@ -244,7 +244,7 @@ Installez Fast Media Sorter & Organizer sur n'importe quel boîtier Android TV (
 
 ## Documentation 📚 {#documentation-}
 
-**🗺️ Documentation Map / Карта документации :** [View all docs / Все документы](DOCS_MAP.md)
+**🗺️ Documentation Map / Карта документации :** [View all docs / Все документы](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 
 **🌐 Site officiel :** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
@@ -253,7 +253,7 @@ Installez Fast Media Sorter & Organizer sur n'importe quel boîtier Android TV (
 Les fichiers suivants doivent être considérés comme les sources faisant autorité pour les détails destinés aux utilisateurs :
 
 - [Liste complète des fonctionnalités](FEATURES.md)
-- [Plan de la documentation](DOCS_MAP.md)
+- [Plan de la documentation](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 - [Historique du produit](PRODUCT_HISTORY.md)
 - [Téléchargements (EN)](DOWNLOADS.md)
 - [Guides How-To](HOW_TO-fr.md)
@@ -298,10 +298,10 @@ Des guides détaillés sont disponibles en plusieurs langues :
 
 **Documentation technique / développeur :**
 
-- [Vue d'ensemble de l'architecture](ARCHITECTURE.md)
-- [DevOps et scripts de build](DEV_OPS.md)
+- [Vue d'ensemble de l'architecture](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/ARCHITECTURE.md)
+- [DevOps et scripts de build](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DEV_OPS.md)
 - [Stack technologique](TECH_STACK.md)
-- [Documentation Wear OS](WEAR_OS_QUICK_START.md)
+- [Documentation Wear OS](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md)
 - [Composants open source](OPEN_SOURCE.md)
 
 ## Compagnon Wear OS ⌚ {#wear-os-companion-}
@@ -321,8 +321,8 @@ Il existe aussi un cadran de montre séparé et gratuit pour Wear OS 6 et versio
 Documentation Wear OS :
 
 - 🌟 **[Portail web Wear OS](wear/index.md)** - présentation complète des fonctionnalités, captures d'écran et téléchargements sur les stores
-- [Démarrage rapide Wear OS](WEAR_OS_QUICK_START.md) - guide de jumelage et de configuration pas à pas
-- [Configuration Wear OS](WEAR_OS_SETUP.md) - architecture du module et configuration du pont companion
+- [Démarrage rapide Wear OS](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md) - guide de jumelage et de configuration pas à pas
+- [Configuration Wear OS](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_SETUP.md) - architecture du module et configuration du pont companion
 - [Section Wear OS dans Fonctionnalités](FEATURES.md#6-a-companion-on-the-watch)
 
 ## Instructions de compilation {#build-instructions}
@@ -333,7 +333,7 @@ Documentation Wear OS :
 
 - JDK 17+
 - Android SDK 35
-- Version Android minimale : 8.0 (API 26) pour Standard/Lite/Photos/VR/noLegal ; 6.0 (API 23) pour Legacy
+- Version Android minimale : 8.0 (API 26) pour Standard/Lite/Photos/VR/noLegal ; 7.0 (API 24) pour Legacy
 
 ### Compilation
 
@@ -404,11 +404,11 @@ Remove-Item install.ps1  # External: Maestro installer
 
 ### Documentation
 
-- 📚 [Guide de démarrage rapide](../maestro/INDEX.md)
-- 📝 [Écriture de tests](../maestro/WRITING_TESTS.md)
-- 🔍 [Exemples de tests](../maestro/EXAMPLES.md)
-- 🔧 [Dépannage](../maestro/TROUBLESHOOTING.md)
-- 📖 [Documentation complète](../maestro/README.md)
+- 📚 [Guide de démarrage rapide](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/INDEX.md)
+- 📝 [Écriture de tests](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/WRITING_TESTS.md)
+- 🔍 [Exemples de tests](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/EXAMPLES.md)
+- 🔧 [Dépannage](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/TROUBLESHOOTING.md)
+- 📖 [Documentation complète](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/README.md)
 
 ### Intégration CI/CD
 
@@ -461,7 +461,7 @@ Les tests s'exécutent automatiquement à chaque push via GitHub Actions. Voir [
 
 Format de version : `Y.YM.MDDH.Hmm` (par ex. `2.60.1102.207` pour le 10/01/2026 20:07)
 
-Voir [dev/CHANGELOG.md](../dev/CHANGELOG.md) pour les notes de version détaillées.
+Voir [GitHub Releases](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases) pour les notes de version détaillées.
 
 ---
 

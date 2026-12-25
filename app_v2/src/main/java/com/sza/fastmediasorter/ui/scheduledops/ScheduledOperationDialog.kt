@@ -110,6 +110,7 @@ class ScheduledOperationDialog(
             ViewGroup.LayoutParams.WRAP_CONTENT
         }
         DialogWindowSizer.applyTo(this, height, wide = wideLayout)
+        window?.setBackgroundDrawableResource(R.drawable.bg_rename_dialog)
         setupDropdowns()
         watchForm.bind(::updateSaveButtonState)
         setupNextRunPreview()

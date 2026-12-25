@@ -15,6 +15,7 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,7 +79,26 @@ class ExchangeSealedContentOpenerTest {
             val opened = opener.openAccess(sealing, case)
             assertNull(opened.descriptor)
             assertEquals(ExchangeSealIssue.SEALED_FAILED, opened.sealIssue)
+            assertFalse(opened.sealNotAddressed)
         }
+    }
+
+    @Test
+    fun `a box not addressed to this device is sealed-failed with sealNotAddressed`() {
+        val other = E2eSelf("other-device", E2eDeviceKey.generate())
+        val access = JsonObject().apply { addProperty("descriptor", CODE) }
+        val unaddressed = E2eSealedBox.seal(
+            access,
+            E2eSealedBox.accessContext(RESOURCE),
+            phone,
+            listOf(E2eRecipient("other-device", other.key.publicKey)),
+        ).toString()
+
+        val opened = opener.openAccess(sealing, record(sealedAccess = unaddressed))
+
+        assertNull(opened.descriptor)
+        assertEquals(ExchangeSealIssue.SEALED_FAILED, opened.sealIssue)
+        assertTrue(opened.sealNotAddressed)
     }
 
     @Test

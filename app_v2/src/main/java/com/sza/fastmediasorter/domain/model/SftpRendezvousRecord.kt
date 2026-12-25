@@ -117,6 +117,8 @@ data class SftpRendezvousResource(
     val grantId: String? = null,
     /** Set by the consumer only: why a record from the server carries no usable access (27 item DR). */
     val sealIssue: ExchangeSealIssue? = null,
+    /** Set when [sealIssue] is [ExchangeSealIssue.SEALED_FAILED] because the box does not address this device yet. */
+    val sealNotAddressed: Boolean = false,
 ) : SftpRendezvousRecord {
 
     /**

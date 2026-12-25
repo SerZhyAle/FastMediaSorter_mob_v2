@@ -35,8 +35,8 @@
     <string name="scheduled_ops_enabled">Opération activée</string>
     <string name="scheduled_ops_error_source_required">Sélectionnez une source</string>
     <string name="scheduled_ops_error_target_required">Sélectionnez une destination</string>
-    <string name="scheduled_ops_every_hours">Toutes les N heures</string>
-    <string name="scheduled_ops_every_minutes">Toutes les N minutes</string>
+    <string name="scheduled_ops_hours_hint">Heures</string>
+    <string name="scheduled_ops_minutes_hint">Minutes</string>
     <string name="scheduled_ops_filter_all_files">Tous les fichiers (y compris les fichiers non multimédias)</string>
     <string name="scheduled_ops_filter_audio">Audio</string>
     <string name="scheduled_ops_filter_documents">Documents (PDF, EPUB, texte, Office)</string>
@@ -57,9 +57,8 @@
     <string name="scheduled_ops_operation">Opération</string>
     <string name="scheduled_ops_overwrite">Écraser les fichiers existants</string>
     <string name="scheduled_ops_readonly_source">La source est en lecture seule</string>
-    <string name="scheduled_ops_save">Opération d\'enregistrement</string>
     <string name="scheduled_ops_schedule_accuracy_hint">La précision dépend des paramètres d\'économie d\'énergie de l\'appareil</string>
-    <string name="scheduled_ops_section_title">Opérations planifiées selon le calendrier</string>
+    <string name="scheduled_ops_section_title">Opérations planifiées</string>
     <string name="scheduled_ops_silent_mode">Supprimer les notifications</string>
     <string name="scheduled_ops_source">Source</string>
     <string name="scheduled_ops_starting_from">À partir de</string>
@@ -75,7 +74,7 @@
     <string name="scheduled_ops_toggle_hint">Copier, déplacer, supprimer en arrière-plan</string>
     <string name="scheduled_ops_notif_permission_title">L\'opération programmée nécessite une autorisation.</string>
     <string name="scheduled_ops_notif_permission_text">Autoriser l\'accès à tous les fichiers afin que les opérations de déplacement/suppression en arrière-plan puissent supprimer les fichiers d\'origine.</string>
-    <string name="scheduled_ops_screen_title">Opérations de fichiers planifiées</string>
+    <string name="scheduled_ops_screen_title">Opérations programmées</string>
     <string name="scheduled_ops_action_run_all">Tout exécuter maintenant</string>
     <string name="scheduled_ops_action_pause_all">Tout mettre en pause</string>
     <string name="scheduled_ops_action_resume_all">Tout reprendre</string>

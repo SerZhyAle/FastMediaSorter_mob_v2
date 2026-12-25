@@ -23,6 +23,8 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -263,9 +265,31 @@ try {
     $planWarmJson = ($planWarmRaw | Where-Object { $_ -match '^\s*\{' } | Select-Object -First 1) | ConvertFrom-Json
     Assert-Equal -Label 'CLI prerelease-device-half -PlanOnly (warm) reports 0 fresh, 26 carried' -Expected 'changed-only/0/26' `
         -Actual ("{0}/{1}/{2}" -f $planWarmJson.walkMode, $planWarmJson.flowsToRun, $planWarmJson.flowsCarried)
+
+    # Sibling last-failed.json beside -LastValidPassPath and explicit -LastFailedPath override
+    $null = Write-TextFile -Root $scratch -RelPath 'last-failed.json' -Content '["stream_playback.yaml"]'
+    $sibListOut = & pwsh -NoProfile -File $runnerPath -Suite all -ChangedOnly -ListFlows -LastValidPassPath $seededState 2>&1
+    Assert-Equal -Label 'CLI run-tests reads sibling last-failed.json beside -LastValidPassPath' -Expected '0/True' `
+        -Actual ("{0}/{1}" -f $LASTEXITCODE, (($sibListOut -join "`n") -match '1 to run, 25 carried'))
+
+    $sibHalfRaw = & pwsh -NoProfile -File $halfPath -DeviceIds 'emulator-5554,emulator-5556' -SelfTestDeviceId 'emulator-5558' -PlanOnly -OutDir $halfOutDir -LastValidPassPath $seededState -Json 2>&1
+    $sibHalfJson = ($sibHalfRaw | Where-Object { $_ -match '^\s*\{' } | Select-Object -First 1) | ConvertFrom-Json
+    Assert-Equal -Label 'CLI prerelease-device-half reads sibling last-failed.json beside -LastValidPassPath' -Expected '0/changed-only/1/25' `
+        -Actual ("{0}/{1}/{2}/{3}" -f $LASTEXITCODE, $sibHalfJson.walkMode, $sibHalfJson.flowsToRun, $sibHalfJson.flowsCarried)
+
+    $cleanLastFailed = Join-Path $scratch 'clean-last-failed.json'
+    $overrideJsonRaw = & pwsh -NoProfile -File $runnerPath -Suite all -ChangedOnly -Json -LastValidPassPath $seededState -LastFailedPath $cleanLastFailed 2>&1
+    $overrideJson = ($overrideJsonRaw | Where-Object { $_ -match '^\s*\{' } | Select-Object -First 1) | ConvertFrom-Json
+    Assert-Equal -Label 'CLI run-tests -LastFailedPath override ignores sibling last-failed.json' -Expected '0/True/26/26/0/26' `
+        -Actual ("{0}/{1}/{2}/{3}/{4}/{5}" -f $LASTEXITCODE, $overrideJson.pass, $overrideJson.total, $overrideJson.carried, $overrideJson.walkSelection.ranCount, $overrideJson.walkSelection.carriedCount)
+
+    $overrideHalfRaw = & pwsh -NoProfile -File $halfPath -DeviceIds 'emulator-5554,emulator-5556' -SelfTestDeviceId 'emulator-5558' -PlanOnly -OutDir $halfOutDir -LastValidPassPath $seededState -LastFailedPath $cleanLastFailed -Json 2>&1
+    $overrideHalfJson = ($overrideHalfRaw | Where-Object { $_ -match '^\s*\{' } | Select-Object -First 1) | ConvertFrom-Json
+    Assert-Equal -Label 'CLI prerelease-device-half -LastFailedPath override ignores sibling last-failed.json' -Expected '0/changed-only/0/26' `
+        -Actual ("{0}/{1}/{2}/{3}" -f $LASTEXITCODE, $overrideHalfJson.walkMode, $overrideHalfJson.flowsToRun, $overrideHalfJson.flowsCarried)
 }
 finally {
-    Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $scratch -Permanent -IgnoreErrors
 }
 
 Write-Host ""

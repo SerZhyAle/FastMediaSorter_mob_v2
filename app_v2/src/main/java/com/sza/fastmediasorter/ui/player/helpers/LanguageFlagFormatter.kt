@@ -45,6 +45,18 @@ object LanguageFlagFormatter {
         return "${item.glyph} $upperCode"
     }
 
+    /**
+     * Localized short label for crop-bar language buttons: shows a localized language name
+     * (e.g. "Русский", "English") or the short localized auto-detect string ("Авто" / "Auto")
+     * instead of raw English/ISO codes.
+     */
+    fun localizedCompactLabel(context: Context, item: LanguageItem?, code: String): CharSequence {
+        if (code.equals(TranslationLanguageCatalog.AUTO_DETECT_CODE, ignoreCase = true)) {
+            return context.getString(R.string.language_auto_short)
+        }
+        return item?.localizedName ?: code.uppercase(Locale.ROOT)
+    }
+
     /** Compact country-chip label: custom image flag when configured, else emoji plus the ISO code. */
     fun compactCountryCodeLabel(view: TextView, countryCode: String): CharSequence {
         val normalized = normalizeCountry(countryCode)

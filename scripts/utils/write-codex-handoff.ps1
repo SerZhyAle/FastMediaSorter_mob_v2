@@ -65,6 +65,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $FactsList = @($Facts -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $ChangedPathsList = @($ChangedPaths -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -90,7 +92,7 @@ $status = [string]$catalogRecord.status
 $leaseHandoffDir = Join-Path $repoRoot 'temp/LEASE-HANDOFF'
 $leaseCandidates = @()
 if (Test-Path -LiteralPath $leaseHandoffDir) {
-    $leaseCandidates = @(Get-ChildItem -Path $leaseHandoffDir -Filter "LEASE-HANDOFF-$Id-*.json" -File -ErrorAction SilentlyContinue)
+    $leaseCandidates = @(Get-FmsFileDoChildItem -Path $leaseHandoffDir -Filter "LEASE-HANDOFF-$Id-*.json" -File -ErrorAction SilentlyContinue)
 }
 $leaseRelative = 'none (MONO or -NoLease run)'
 if ($leaseCandidates.Count -gt 0) {

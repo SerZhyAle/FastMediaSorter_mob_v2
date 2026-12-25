@@ -5,9 +5,15 @@ import com.sza.fastmediasorter.domain.usecase.SaveTextNoteUseCase
 import com.sza.fastmediasorter.ui.editor.actions.EditorActionCallbacks
 import java.io.File
 
+/** The dirty check and the question it raises before unsaved edits are thrown away. */
+internal class UnsavedEditsGate(
+    val isDirty: () -> Boolean,
+    val confirm: (onSave: () -> Unit, onDiscard: () -> Unit) -> Unit,
+)
+
 internal class FallbackEditorActions(
     val rebaselineDirtyTracker: (String) -> Unit,
-    val isDirty: () -> Boolean,
+    val unsaved: UnsavedEditsGate,
     val saveEditedText: (() -> Unit) -> Unit,
     val saveContentDocument: (() -> Unit) -> Boolean,
     val sendTo: (String) -> Unit,
@@ -15,7 +21,7 @@ internal class FallbackEditorActions(
     val beforeCaptureText: () -> Unit = {},
     val onDraftCommitted: (oldPath: String, outcome: SaveTextNoteUseCase.SaveOutcome, content: String) -> Unit =
         { _, _, _ -> },
-    val onDraftDiscarded: () -> Unit = {},
+    val onDraftDiscarded: (unsavedFileToDelete: File?) -> Unit = {},
 )
 
 /** Editor-panel callbacks for [TextViewerManager]. Extracted to keep the host class under the 1000-LOC budget. */
@@ -73,7 +79,7 @@ internal class TextEditorActionPanelCallbacks(
         val localFile = getCurrentLocalFile()
         val capturedContent = safeViews.etTextContent.text.toString()
         // S0189: clean buffer (user did Save then Save&Close) - skip duplicate save and just return to Browse.
-        if (!fallbackActions.isDirty()) {
+        if (!fallbackActions.unsaved.isDirty()) {
             fallbackActions.finishActivity()
             return
         }
@@ -108,7 +114,7 @@ internal class TextEditorActionPanelCallbacks(
         val localFile = getCurrentLocalFile()
         val capturedContent = safeViews.etTextContent.text.toString()
         // A staged new note has no real name yet: it must still pass through the save dialog on a clean buffer.
-        if (!fallbackActions.isDirty() && !(localFile != null && isUnsavedNewNote(localFile))) {
+        if (!fallbackActions.unsaved.isDirty() && !(localFile != null && isUnsavedNewNote(localFile))) {
             fallbackActions.sendTo(capturedContent)
             return
         }
@@ -166,14 +172,28 @@ internal class TextEditorActionPanelCallbacks(
     }
 
     private fun onCancel() {
+        // An open checklist row is not in the buffer yet, so the dirty check would miss it.
+        fallbackActions.beforeCaptureText()
+        if (fallbackActions.unsaved.isDirty()) {
+            fallbackActions.unsaved.confirm(::onSaveAndClose, ::discardAndExit)
+        } else {
+            discardAndExit()
+        }
+    }
+
+    private fun discardAndExit() {
         // S0189: deferred new-note that auto-save flushed to disk - delete the file and drop the registry entry so Cancel leaves no trace.
         // An uploaded note keeps its entry: the viewer stays on it and a later Save must still upload.
         val localFile = getCurrentLocalFile()
-        if (localFile != null && isUnsavedNewNote(localFile)) {
-            if (localFile.exists()) localFile.delete()
+        val unsavedFileToDelete = if (localFile != null && isUnsavedNewNote(localFile)) {
             getTextNoteStagingRegistry()?.unregister(localFile)
+            localFile
+        } else {
+            null
         }
-        fallbackActions.onDraftDiscarded()
+        fallbackActions.onDraftDiscarded(unsavedFileToDelete)
         exitEditMode()
+        // A discarded new note has no file behind it, so the read-only viewer would show a blank phantom.
+        if (unsavedFileToDelete != null) fallbackActions.finishActivity()
     }
 }

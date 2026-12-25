@@ -512,6 +512,7 @@ class ApplyBackupPayloadUseCase @Inject constructor(
             hostKeyFingerprint = candidate.hostKeyFingerprint ?: existing.hostKeyFingerprint,
             altAccessPaths = candidate.altAccessPaths.ifEmpty { existing.altAccessPaths },
             exchangeAccount = candidate.exchangeAccount ?: existing.exchangeAccount,
-            exchangeResourceId = candidate.exchangeResourceId ?: existing.exchangeResourceId
+            exchangeResourceId = candidate.exchangeResourceId ?: existing.exchangeResourceId,
+            exchangeDeviceName = candidate.exchangeDeviceName ?: existing.exchangeDeviceName
         )
 }

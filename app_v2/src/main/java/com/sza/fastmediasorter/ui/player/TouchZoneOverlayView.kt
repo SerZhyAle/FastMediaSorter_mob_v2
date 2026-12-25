@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
@@ -75,6 +76,15 @@ class TouchZoneOverlayView @JvmOverloads constructor(
         alpha = BACKGROUND_ALPHA
     }
 
+    private val pillPaint = Paint().apply {
+        color = Color.BLACK
+        alpha = PILL_ALPHA
+        style = Paint.Style.FILL
+        isAntiAlias = true
+    }
+
+    private val pillRect = RectF()
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
@@ -105,8 +115,21 @@ class TouchZoneOverlayView @JvmOverloads constructor(
         val baseTextSize = textPaint.textSize
         textPaint.textSize = baseTextSize * scale
         val lineHeight = textPaint.fontSpacing
+        val scaledWidest = widest * scale
         val centerX = width * cell.xCenter
-        var baseline = zonesHeight * cell.yCenter - lineHeight * (cell.lines.size - 1) / 2 +
+        val centerY = zonesHeight * cell.yCenter
+        val pillHalfWidth = scaledWidest / 2f + PILL_PADDING_H_DP * density
+        val pillHalfHeight = (lineHeight * cell.lines.size) / 2f + PILL_PADDING_V_DP * density
+        val pillRadius = PILL_CORNER_RADIUS_DP * density
+        pillRect.set(
+            centerX - pillHalfWidth,
+            centerY - pillHalfHeight,
+            centerX + pillHalfWidth,
+            centerY + pillHalfHeight
+        )
+        canvas.drawRoundRect(pillRect, pillRadius, pillRadius, pillPaint)
+
+        var baseline = centerY - lineHeight * (cell.lines.size - 1) / 2 +
             textPaint.textSize / BASELINE_DIVISOR
         for (line in cell.lines) {
             canvas.drawText(line, centerX, baseline, textPaint)
@@ -164,8 +187,12 @@ class TouchZoneOverlayView @JvmOverloads constructor(
 
     private companion object {
         const val LINE_ALPHA = 128
-        const val TEXT_ALPHA = 180
+        const val TEXT_ALPHA = 235
         const val BACKGROUND_ALPHA = 40
+        const val PILL_ALPHA = 150
+        const val PILL_PADDING_H_DP = 10f
+        const val PILL_PADDING_V_DP = 6f
+        const val PILL_CORNER_RADIUS_DP = 8f
         const val LINE_WIDTH_DP = 2f
         const val TEXT_SIZE_SP = 16f
 

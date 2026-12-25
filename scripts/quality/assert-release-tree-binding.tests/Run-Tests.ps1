@@ -16,6 +16,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-release-tree-binding.ps1')).Path
 $passed = 0
 $failed = 0
@@ -109,7 +111,7 @@ Assert-Case 'the read-back versionCode matching is bound' 0 (Invoke-Gate $root @
 Assert-Case 'the read-back versionCode differing is refused' 1 (Invoke-Gate $root @('-Tag', 'release/v1', '-TestedRef', 'tested', '-ExpectedVersionCode', '1235', '-BundleDir', (Join-Path $root 'out/bundle'))) 'version:'
 Assert-Case 'no bundle metadata cannot be verified' 2 (Invoke-Gate $root @('-Tag', 'release/v1', '-TestedRef', 'tested', '-ExpectedVersionCode', '1234', '-BundleDir', (Join-Path $root 'nothing')))
 
-foreach ($f in $fixtures) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue }
+Remove-FmsFileDoItem -Path $fixtures -Permanent -IgnoreErrors
 
 Write-Host ''
 Write-Host "assert-release-tree-binding tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

@@ -7,8 +7,8 @@
     android:layout_marginBottom="@dimen/margin_tiny"
     android:focusable="true"
     android:foreground="@drawable/focus_button_background"
-    app:cardCornerRadius="8dp"
-    app:cardElevation="2dp">
+    app:cardCornerRadius="@dimen/token_radius_8"
+    app:cardElevation="@dimen/margin_tiny">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -22,36 +22,17 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <com.google.android.material.materialswitch.MaterialSwitch
+            <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
                 android:id="@+id/switchRemoteEnabled"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/margin_tiny"
-                android:contentDescription="@string/scheduled_op_enabled_toggle" />
-
-            <ImageView
-                android:id="@+id/ivRemoteOpTypeIcon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginEnd="@dimen/margin_tiny"
-                android:contentDescription="@string/scheduled_op_type_label"
-                android:src="@drawable/ic_copy" />
-
-            <TextView
-                android:id="@+id/tvRemoteTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textAppearance="?attr/textAppearanceBody2"
-                android:textStyle="bold" />
+                android:layout_weight="1" />
 
             <ProgressBar
                 android:id="@+id/progressRemoteRunning"
                 style="?android:attr/progressBarStyleSmall"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="@dimen/token_icon_20"
+                android:layout_height="@dimen/token_icon_20"
                 android:layout_marginStart="@dimen/margin_tiny"
                 android:visibility="gone" />
         </LinearLayout>
@@ -60,39 +41,39 @@
             android:id="@+id/tvRemoteRoute"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/margin_tiny"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textAppearance="?attr/textAppearanceBody2" />
+            android:textAppearance="?attr/textAppearanceBodyMedium" />
 
         <TextView
             android:id="@+id/tvRemoteScheduleInfo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textAppearance="?attr/textAppearanceCaption"
+            android:layout_marginTop="@dimen/margin_tiny"
+            android:textAppearance="?attr/textAppearanceBodySmall"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
         <TextView
             android:id="@+id/tvRemoteStatusLine"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textAppearance="?attr/textAppearanceCaption"
+            android:layout_marginTop="@dimen/margin_tiny"
+            android:textAppearance="?attr/textAppearanceBodySmall"
             android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvRemoteLastRun"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="@dimen/margin_tiny"
             android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="@dimen/margin_small"
             android:gravity="end"
             android:orientation="horizontal">
 
@@ -116,9 +97,9 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:minWidth="0dp"
-                android:paddingHorizontal="8dp"
+                android:paddingHorizontal="@dimen/margin_normal"
                 android:text="@string/scheduled_op_run_now"
-                android:textSize="11sp" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Badge" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRemoteEdit"
@@ -128,9 +109,9 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:minWidth="0dp"
-                android:paddingHorizontal="8dp"
+                android:paddingHorizontal="@dimen/margin_normal"
                 android:text="@string/edit"
-                android:textSize="11sp" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Badge" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRemoteDelete"
@@ -140,10 +121,10 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:minWidth="0dp"
-                android:paddingHorizontal="8dp"
+                android:paddingHorizontal="@dimen/margin_normal"
                 android:text="@string/delete"
-                android:textColor="?attr/colorError"
-                android:textSize="11sp" />
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Badge"
+                android:textColor="?attr/colorError" />
         </LinearLayout>
     </LinearLayout>
 </androidx.cardview.widget.CardView>

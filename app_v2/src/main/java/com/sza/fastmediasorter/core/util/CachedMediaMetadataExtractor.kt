@@ -116,6 +116,7 @@ class CachedMediaMetadataExtractor(
             !path.startsWith("sftp://", ignoreCase = true) &&
             !path.startsWith("ftp://", ignoreCase = true) &&
             !path.startsWith("cloud://", ignoreCase = true) &&
+            !path.startsWith("wear://", ignoreCase = true) &&
             !path.startsWith("content://", ignoreCase = true)
     }
 

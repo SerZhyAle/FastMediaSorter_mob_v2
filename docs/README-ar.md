@@ -28,7 +28,7 @@ permalink: /docs/README-ar.html
 
 يقوم على ثماني ركائز: غلاف الجهاز، ومشغّل الوسائط، والبث المباشر، وإطلاق التطبيقات، وبديل لتطبيقات النظام الافتراضية، ورفيق على الساعة، ومراقبة الجهاز، ومدير ملفات كامل. بدأ التطبيق من فرز الملفات عبر كل هذه المصادر، وما زال ذلك هو الأساس الذي يُبنى عليه الباقي - لكنه لم يعد كل ما يقدّمه.
 
-يتبع هذا الدليل الآن المصطلحات العامة نفسها المستخدمة في جرد الميزات المرجعي في [FEATURES.md](FEATURES.md) وخريطة الوثائق في [DOCS_MAP.md](DOCS_MAP.md). استخدم هاتين الصفحتين كمصدر الحقيقة الحالي لقصة التطبيق والإصدارات المتاحة ونطاق الميزات الحالي.
+يتبع هذا الدليل الآن المصطلحات العامة نفسها المستخدمة في جرد الميزات المرجعي في [FEATURES.md](FEATURES.md) وخريطة الوثائق في [DOCS_MAP.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md). استخدم هاتين الصفحتين كمصدر الحقيقة الحالي لقصة التطبيق والإصدارات المتاحة ونطاق الميزات الحالي.
 
 ## نسخة Windows 🖥️
 
@@ -66,14 +66,14 @@ permalink: /docs/README-ar.html
 
 ## الإصدارات 🎯 {#editions-}
 
-يوفر Fast Media Sorter & Organizer **سبعة إصدارات** - خمسة للهواتف والأجهزة اللوحية اليومية (Standard وLite وPhotos وLegacy وFOSS) بالإضافة إلى إصدارين لسماعات الرأس والتثبيت الجانبي، هما VR وnoLegal. جدول القدرات المرجعي يُنشأ تلقائيًا من عملية البناء في [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md):
+يوفر Fast Media Sorter & Organizer **سبعة إصدارات** - خمسة للهواتف والأجهزة اللوحية اليومية (Standard وLite وPhotos وLegacy وFOSS) بالإضافة إلى إصدارين لسماعات الرأس والتثبيت الجانبي، هما VR وnoLegal. جدول القدرات المرجعي يُنشأ تلقائيًا من عملية البناء في [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md):
 
 | الإصدار | الوصف | ملاحظات |
 |--------|-------------|-------|
 | **Standard** | إصدار كامل الميزات | أوسع مجموعة ميزات للوسائط والمستندات والتعرف الضوئي (OCR) والترجمة والوصول السحابي |
 | **Lite** | إصدار خفيف | ملفات محلية فقط - فيديو وصوت وصور؛ بلا مصادر شبكة أو سحابة أو مستندات أو بث (Streams) |
 | **Photos** | إصدار يركّز على الصور | صور فقط، مع SMB/FTP/SFTP والسحابة؛ بلا فيديو وبلا صوت |
-| **Legacy** | إصدار يركّز على التوافق | نفس مجموعة ميزات Standard، بما في ذلك SMB/FTP/SFTP والسحابة (Google Drive وDropbox وOneDrive)؛ مصمم لأجهزة Android 6/7 (API 23+) |
+| **Legacy** | إصدار يركّز على التوافق | نفس مجموعة ميزات Standard، بما في ذلك SMB/FTP/SFTP والسحابة (Google Drive وDropbox وOneDrive)؛ مصمم لأجهزة Android 7 (API 24+) |
 | **FOSS** | إصدار كتالوج F-Droid | بلا حزم SDK مملوكة: وسائط محلية ومستندات وEPUB وSMB/FTP/SFTP؛ بلا سحابة وبلا بث (Streams) وبلا OCR وبلا ترجمة وبلا Cast وبلا رفيق Wear OS |
 | **VR** | إصدار سماعات رأس نظيف لمتاجر التطبيقات | مجموعة وسائط كاملة لسماعات الرأس؛ بلا Google Cast وبلا رفيق Wear OS |
 | **noLegal** | إصدار للتثبيت الجانبي | كل ما في Standard بالإضافة إلى مشغّل OpenXR الغامر وإضافات خاصة بالتثبيت الجانبي فقط |
@@ -83,7 +83,7 @@ permalink: /docs/README-ar.html
 - **Standard** ⭐ **(موصى به)**: الخيار الافتراضي الأفضل لمعظم المستخدمين
 - **Lite**: اختره إذا كنت تريد حزمة أخف وإعدادًا أبسط
 - **Photos**: اختره لسير عمل يركّز على الصور أولًا
-- **Legacy**: اختره لأجهزة Android 6/7 (API 23+) - يشمل الشبكة والسحابة
+- **Legacy**: اختره لأجهزة Android 7 (API 24+) - يشمل الشبكة والسحابة
 - **FOSS**: اختره من كتالوج F-Droid عندما تريد إصدارًا خاليًا من حزم SDK المملوكة
 - **VR**: اختره لسماعة رأس XR - إصدار المتجر بلا دعم Cast وWear
 - **noLegal**: للتثبيت الجانبي فقط - اختره عندما تحتاج مشغّل OpenXR الغامر
@@ -110,7 +110,7 @@ permalink: /docs/README-ar.html
 | **Standard** | `FastMediaSorter_standard_release.zip` | ميزات كاملة (سحابة، OCR، EPUB، ترجمة) |
 | **Lite** | `FastMediaSorter_lite_release.zip` | وسائط محلية فقط (فيديو، صوت، صور؛ بلا شبكة أو سحابة أو مستندات أو بث) |
 | **Photos** | `FastMediaSorter_photos_release.zip` | صور فقط، مع الشبكة (SMB/FTP/SFTP) والسحابة |
-| **Legacy** | `FastMediaSorter_legacy_release.zip` | نفس ميزات Standard، بما في ذلك الشبكة (SMB/FTP/SFTP) والسحابة؛ Android 6/7 (API 23+) |
+| **Legacy** | Google Play | نفس ميزات Standard، بما في ذلك الشبكة (SMB/FTP/SFTP) والسحابة؛ Android 7 (API 24+) |
 
 > **ملاحظة**: تُرفع جميع الإصدارات تلقائيًا إلى Google Drive بعد نجاح التصريف.
 >
@@ -245,7 +245,7 @@ permalink: /docs/README-ar.html
 
 ## الوثائق 📚 {#documentation-}
 
-**🗺️ خريطة الوثائق:** [عرض كل الوثائق](DOCS_MAP.md)
+**🗺️ خريطة الوثائق:** [عرض كل الوثائق](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 
 **🌐 الموقع الرسمي:** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
@@ -254,7 +254,7 @@ permalink: /docs/README-ar.html
 ينبغي التعامل مع الملفات التالية باعتبارها المصادر الموثوقة للتفاصيل التي يراها المستخدم:
 
 - [قائمة الميزات الكاملة](FEATURES.md)
-- [خريطة الوثائق](DOCS_MAP.md)
+- [خريطة الوثائق](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 - [تاريخ المنتج](PRODUCT_HISTORY.md)
 - [التنزيلات (بالإنجليزية)](DOWNLOADS.md)
 - [أدلة كيفية الاستخدام](HOW_TO-ar.md)
@@ -299,10 +299,10 @@ permalink: /docs/README-ar.html
 
 **وثائق تقنية / للمطورين:**
 
-- [نظرة عامة على البنية](ARCHITECTURE.md)
-- [DevOps وسكربتات البناء](DEV_OPS.md)
+- [نظرة عامة على البنية](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/ARCHITECTURE.md)
+- [DevOps وسكربتات البناء](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DEV_OPS.md)
 - [حزمة التقنيات](TECH_STACK.md)
-- [وثائق Wear OS](WEAR_OS_QUICK_START.md)
+- [وثائق Wear OS](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md)
 - [مكوّنات المصدر المفتوح](OPEN_SOURCE.md)
 
 ## رفيق Wear OS ⌚ {#wear-os-companion-}
@@ -322,8 +322,8 @@ permalink: /docs/README-ar.html
 وثائق Wear OS:
 
 - 🌟 **[بوابة Wear OS على الويب](wear/index.md)** - عرض كامل للميزات، ولقطات شاشة، وتنزيلات من متاجر التطبيقات
-- [البدء السريع مع Wear OS](WEAR_OS_QUICK_START.md) - دليل خطوة بخطوة للاقتران والإعداد
-- [إعداد Wear OS](WEAR_OS_SETUP.md) - بنية الوحدة وإعداد جسر الرفيق
+- [البدء السريع مع Wear OS](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md) - دليل خطوة بخطوة للاقتران والإعداد
+- [إعداد Wear OS](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_SETUP.md) - بنية الوحدة وإعداد جسر الرفيق
 - [قسم Wear OS في الميزات](FEATURES.md#6-a-companion-on-the-watch)
 
 ## تعليمات البناء {#build-instructions}
@@ -334,7 +334,7 @@ permalink: /docs/README-ar.html
 
 - JDK 17+
 - Android SDK 35
-- أدنى إصدار Android: 8.0 (API 26) لإصدارات Standard/Lite/Photos/VR/noLegal؛ و6.0 (API 23) لإصدار Legacy
+- أدنى إصدار Android: 8.0 (API 26) لإصدارات Standard/Lite/Photos/VR/noLegal؛ و7.0 (API 24) لإصدار Legacy
 
 ### البناء
 
@@ -405,11 +405,11 @@ Remove-Item install.ps1  # External: Maestro installer
 
 ### الوثائق
 
-- 📚 [دليل البدء السريع](../maestro/INDEX.md)
-- 📝 [كتابة الاختبارات](../maestro/WRITING_TESTS.md)
-- 🔍 [أمثلة الاختبارات](../maestro/EXAMPLES.md)
-- 🔧 [استكشاف الأخطاء وإصلاحها](../maestro/TROUBLESHOOTING.md)
-- 📖 [الوثائق الكاملة](../maestro/README.md)
+- 📚 [دليل البدء السريع](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/INDEX.md)
+- 📝 [كتابة الاختبارات](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/WRITING_TESTS.md)
+- 🔍 [أمثلة الاختبارات](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/EXAMPLES.md)
+- 🔧 [استكشاف الأخطاء وإصلاحها](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/TROUBLESHOOTING.md)
+- 📖 [الوثائق الكاملة](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/README.md)
 
 ### تكامل CI/CD
 
@@ -462,7 +462,7 @@ Remove-Item install.ps1  # External: Maestro installer
 
 صيغة الإصدار: `Y.YM.MDDH.Hmm` (مثال: `2.60.1102.207` لتاريخ 2026/01/10 الساعة 20:07)
 
-راجع [dev/CHANGELOG.md](../dev/CHANGELOG.md) لملاحظات الإصدار التفصيلية.
+راجع [GitHub Releases](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases) لملاحظات الإصدار التفصيلية.
 
 ---
 

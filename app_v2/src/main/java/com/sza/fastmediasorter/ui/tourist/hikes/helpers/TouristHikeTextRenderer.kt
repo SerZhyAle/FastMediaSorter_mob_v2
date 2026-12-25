@@ -1,12 +1,12 @@
 package com.sza.fastmediasorter.ui.tourist.hikes.helpers
 
 import android.content.Context
+import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.format.QuantityFormatter
-import com.sza.fastmediasorter.domain.model.Quantity
 import com.sza.fastmediasorter.domain.model.tourist.TouristHike
 import com.sza.fastmediasorter.ui.tourist.helpers.TouristTileValueFormatter
+import java.util.Date
 
 /**
  * FMSAND-5666: one hike as ordered `label: value` rows and as the plain text that sharing and the
@@ -18,7 +18,6 @@ import com.sza.fastmediasorter.ui.tourist.helpers.TouristTileValueFormatter
 class TouristHikeTextRenderer(
     private val context: Context,
     private val valueFormatter: TouristTileValueFormatter,
-    private val quantityFormatter: QuantityFormatter,
 ) {
 
     data class Row(val label: String, val value: String)
@@ -47,8 +46,11 @@ class TouristHikeTextRenderer(
         return lines.joinToString(LINE_BREAK)
     }
 
-    fun moment(epochMillis: Long): String =
-        quantityFormatter.format(Quantity.DateTime(epochMillis), valueFormatter.system)
+    // The device date and clock settings, not the unit system: a 12-hour phone reads 12-hour here too.
+    fun moment(epochMillis: Long): String {
+        val date = Date(epochMillis)
+        return "${DateFormat.getDateFormat(context).format(date)} ${DateFormat.getTimeFormat(context).format(date)}"
+    }
 
     private fun row(@StringRes label: Int, value: String) = Row(context.getString(label), value)
 

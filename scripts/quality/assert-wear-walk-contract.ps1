@@ -128,6 +128,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
@@ -140,7 +142,7 @@ $screenList = if ($ScreenList) { $ScreenList } else { Join-Path $repoRoot 'scrip
 $stringsFiles = @(if ($StringsFile) {
         $StringsFile
     } else {
-        Get-ChildItem -LiteralPath (Join-Path $repoRoot 'wear/src/main/res/values') -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue |
+        Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'wear/src/main/res/values') -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue |
             Sort-Object Name |
             ForEach-Object { $_.FullName }
     })
@@ -216,7 +218,7 @@ $screenFile = @{}
 $sourceText = [System.Text.StringBuilder]::new()
 # S4210: the one file the phone check reads its row set from, captured during the same pass.
 $homeCatalogText = $null
-foreach ($file in Get-ChildItem -LiteralPath $wearSource -Recurse -Filter '*.kt' -File) {
+foreach ($file in Get-FmsFileDoChildItem -LiteralPath $wearSource -Recurse -Filter '*.kt' -File) {
     $text = Get-Content -LiteralPath $file.FullName -Raw
     [void]$sourceText.AppendLine($text)
     if ($null -eq $homeCatalogText -and $text -match '(?m)^object HomeSectionCatalog\b') { $homeCatalogText = $text }

@@ -30,6 +30,8 @@
     A caller that dot-sources it and passes an unreadable path gets a terminating error.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 # The runner that satisfies each placement class, in the order a gate's real placement is decided.
 # per-ticket comes first because a gate wired into the closure IS per-ticket whatever else lists it.
 # fast-batch comes LAST on purpose: membership in the hand-typed batch is what a gate falls back to
@@ -265,7 +267,7 @@ function Get-GatePlacementMembership {
     if (-not $SourceOverride) {
         $buildersDir = Join-Path $RepoRoot 'scripts/builders'
         if (Test-Path -LiteralPath $buildersDir) {
-            foreach ($f in (Get-ChildItem -LiteralPath $buildersDir -Filter '*.ps1' -File)) {
+            foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $buildersDir -Filter '*.ps1' -File)) {
                 foreach ($n in (Get-GateReferenceNames $f.FullName)) { [void]$map['build'].Add($n) }
             }
         }
@@ -307,7 +309,7 @@ function Get-GateStageParents {
     $dir = Join-Path $RepoRoot 'scripts/quality'
     if (-not (Test-Path -LiteralPath $dir)) { return $parents }
 
-    foreach ($f in (Get-ChildItem -LiteralPath $dir -Filter 'assert-*.ps1' -File -Depth 1 | Sort-Object Name)) {
+    foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'assert-*.ps1' -File -Depth 1 | Sort-Object Name)) {
         if ($script:GatePlacementRunnerFiles -contains $f.Name) { continue }
         foreach ($n in (Get-GateReferenceNames $f.FullName)) {
             if ($n -ne $f.Name -and -not $parents.ContainsKey($n)) { $parents[$n] = $f.Name }

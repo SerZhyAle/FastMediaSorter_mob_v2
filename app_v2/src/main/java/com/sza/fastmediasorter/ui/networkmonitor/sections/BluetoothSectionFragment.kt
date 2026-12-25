@@ -110,6 +110,8 @@ class BluetoothSectionFragment : Fragment() {
                 else -> R.string.network_monitor_bluetooth_state_off
             }
         )
+        // With a readable adapter the radio switch above already shows on/off; the card would repeat it.
+        binding.bluetoothAdapterCard.isVisible = entry == null
         binding.bluetoothAdapterAvailability.isVisible = entry == null
         if (!permissionManager.bind(binding.bluetoothAdapterAvailability, state.adapter.availability)) {
             binding.bluetoothAdapterAvailability.setText(state.adapter.availability.toReasonRes())

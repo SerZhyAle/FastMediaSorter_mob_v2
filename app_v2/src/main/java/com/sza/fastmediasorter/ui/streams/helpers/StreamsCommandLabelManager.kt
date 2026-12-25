@@ -20,11 +20,15 @@ import com.google.android.material.appbar.MaterialToolbar
  *
  * [labelledItemIds] names the items that stay pinned to the row. Every other item keeps the
  * `never` flag from the menu resource, which is what keeps the overflow entries in the overflow.
+ *
+ * [portraitOverflowItemIds] names the items that leave the row in portrait: a narrow bar cannot hold
+ * them and the screen title.
  */
 class StreamsCommandLabelManager(
     private val toolbar: MaterialToolbar,
     @MenuRes private val menuRes: Int,
     private val labelledItemIds: List<Int>,
+    private val portraitOverflowItemIds: List<Int>,
     private val reapplyFixups: () -> Unit,
 ) {
     private var appliedLandscape: Boolean? = null
@@ -36,6 +40,11 @@ class StreamsCommandLabelManager(
         toolbar.inflateMenu(menuRes)
         val flags = if (isLandscape) ALWAYS_WITH_TEXT else MenuItem.SHOW_AS_ACTION_ALWAYS
         labelledItemIds.forEach { id -> toolbar.menu.findItem(id)?.setShowAsAction(flags) }
+        if (!isLandscape) {
+            portraitOverflowItemIds.forEach { id ->
+                toolbar.menu.findItem(id)?.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+            }
+        }
         reapplyFixups()
     }
 

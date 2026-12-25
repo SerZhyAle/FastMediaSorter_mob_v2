@@ -33,6 +33,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $portraitDir = Join-Path $repoRoot 'app_v2/src/main/res/layout'
 $landDir = Join-Path $repoRoot 'app_v2/src/main/res/layout-land'
@@ -46,7 +48,7 @@ if (-not (Test-Path $portraitDir)) {
 $fails = [System.Collections.Generic.List[string]]::new()
 $infos = [System.Collections.Generic.List[string]]::new()
 
-foreach ($file in (Get-ChildItem $portraitDir -Filter *.xml | Sort-Object Name)) {
+foreach ($file in (Get-FmsFileDoChildItem $portraitDir -Filter *.xml -File | Sort-Object Name)) {
     $portraitText = Get-Content $file.FullName -Raw
     if ($portraitText -notmatch $nextFocusPattern) { continue }
 

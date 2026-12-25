@@ -5,10 +5,14 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.sza.fastmediasorter.data.local.db.ResourceDao
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeAccountClient
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeTokenStore
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeLiveControlAccess
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePinStore
 import com.sza.fastmediasorter.data.remote.exchange.InMemoryE2eKeyStore
+import com.sza.fastmediasorter.data.remote.exchange.LiveControlLookup
+import com.sza.fastmediasorter.data.remote.exchange.LiveControlStream
 import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAddressChange
@@ -26,11 +30,16 @@ import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -38,7 +47,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DeviceExchangeAccountRepositoryTest {
 
     private val store = DeviceExchangeAccountStore(InMemoryPreferencesStore())
@@ -50,7 +61,9 @@ class DeviceExchangeAccountRepositoryTest {
     private val enrollment = DeviceExchangeEnrollment("Pixel", "2.6.0", listOf("resource-consumer"))
     private val password = DeviceExchangeCredential.Password("secret-value")
 
-    private fun TestScope.repository() =
+    private fun TestScope.repository(
+        liveControl: ExchangeLiveControlAccess = ExchangeLiveControlAccess.NONE,
+    ) =
         DeviceExchangeAccountRepository(
             client,
             store,
@@ -61,6 +74,7 @@ class DeviceExchangeAccountRepositoryTest {
             remoteControl,
             mockk<DeviceQuestionRepository>(relaxed = true),
             StandardTestDispatcher(testScheduler),
+            liveControl,
         )
 
     @Test
@@ -437,6 +451,93 @@ class DeviceExchangeAccountRepositoryTest {
         assertEquals(ANNOUNCED, text.endpoint.toString())
         assertEquals(PIN, text.fingerprint)
         assertNull(text.loginHint)
+    }
+
+    @Test
+    fun `directory reuses live control stream without opening standalone listDirectory`() = runTest {
+        val entry = held(SERVER_A)
+        val liveStream = object : LiveControlStream {
+            override val welcome = DeviceExchangeWelcome(LOGIN, ANNOUNCED, null, emptyList(), null)
+            override suspend fun request(
+                envelope: DeviceExchangeEnvelope,
+                expectedTypes: Set<String>,
+                timeoutMs: Long,
+            ): DeviceExchangeEnvelope {
+                assertEquals(DeviceExchangeEnvelope.TYPE_LIST, envelope.type)
+                return DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_DIRECTORY) {
+                    addProperty("revision", 7L)
+                }
+            }
+        }
+        val repository = repository(ExchangeLiveControlAccess { LiveControlLookup.Live(liveStream) })
+
+        val directory = repository.directory(entry)
+
+        assertEquals(7L, directory.revision)
+        coVerify(exactly = 0) { client.listDirectory(any()) }
+    }
+
+    @Test
+    fun `directory waits for connecting control stream before falling back to standalone`() = runTest {
+        val entry = held(SERVER_A)
+        val lookups = AtomicInteger(0)
+        val liveStream = object : LiveControlStream {
+            override val welcome = DeviceExchangeWelcome(LOGIN, ANNOUNCED, null, emptyList(), null)
+            override suspend fun request(
+                envelope: DeviceExchangeEnvelope,
+                expectedTypes: Set<String>,
+                timeoutMs: Long,
+            ): DeviceExchangeEnvelope = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_DIRECTORY) {
+                addProperty("revision", 12L)
+            }
+        }
+        val repository = repository(
+            ExchangeLiveControlAccess {
+                if (lookups.incrementAndGet() < 3) LiveControlLookup.Connecting else LiveControlLookup.Live(liveStream)
+            }
+        )
+
+        val deferred = async { repository.directory(entry) }
+        advanceTimeBy(200L)
+        runCurrent()
+
+        assertEquals(12L, deferred.await().revision)
+        coVerify(exactly = 0) { client.listDirectory(any()) }
+    }
+
+    @Test
+    fun `concurrent directory calls for the same identity are serialized`() = runTest {
+        val entry = held(SERVER_A)
+        val inFlight = AtomicInteger(0)
+        val maxConcurrent = AtomicInteger(0)
+        val firstEntered = CompletableDeferred<Unit>()
+        val releaseFirst = CompletableDeferred<Unit>()
+        val callCount = AtomicInteger(0)
+        coEvery { client.listDirectory(entry) } coAnswers {
+            val active = inFlight.incrementAndGet()
+            maxConcurrent.accumulateAndGet(active, ::maxOf)
+            try {
+                if (callCount.incrementAndGet() == 1) {
+                    firstEntered.complete(Unit)
+                    releaseFirst.await()
+                }
+                DeviceExchangeDirectory(callCount.get().toLong(), emptyList(), emptyList(), emptyList())
+            } finally {
+                inFlight.decrementAndGet()
+            }
+        }
+        val repository = repository()
+
+        val first = async { repository.directory(entry) }
+        firstEntered.await()
+        val second = async { repository.directory(entry) }
+        runCurrent()
+        assertEquals(1, inFlight.get())
+        releaseFirst.complete(Unit)
+
+        assertEquals(1L, first.await().revision)
+        assertEquals(2L, second.await().revision)
+        assertEquals(1, maxConcurrent.get())
     }
 
     private suspend fun held(endpoint: ExchangeEndpoint, deviceId: String = DEVICE) =

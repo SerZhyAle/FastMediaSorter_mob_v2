@@ -96,4 +96,16 @@
         <item quantity="many">%1$d приховано лімітом розміру</item>
         <item quantity="other">%1$d приховано лімітом розміру</item>
     </plurals>
+    <plurals name="duplicate_groups_summary_plural">
+        <item quantity="one">Знайдено %1$d групу | %2$s</item>
+        <item quantity="few">Знайдено %1$d групи | %2$s</item>
+        <item quantity="many">Знайдено %1$d груп | %2$s</item>
+        <item quantity="other">Знайдено %1$d групи | %2$s</item>
+    </plurals>
+    <plurals name="msg_copy_success_count_plural">
+        <item quantity="one">Скопіювали %1$d файл до %2$s.</item>
+        <item quantity="few">Скопіювали %1$d файли до %2$s.</item>
+        <item quantity="many">Скопіювали %1$d файлів до %2$s.</item>
+        <item quantity="other">Скопіювали %1$d файлів до %2$s.</item>
+    </plurals>
 </resources>

@@ -8,4 +8,9 @@
     <plurals name="delete_n_files_confirm_plural"><item quantity="one">Supprimer %1$d fichier ? Cette action est irréversible.</item><item quantity="many">Supprimer %1$d de fichiers ? Cette action est irréversible.</item><item quantity="other">Supprimer %1$d fichiers ? Cette action est irréversible.</item></plurals>
     <plurals name="copied_n_files_plural"><item quantity="one">%1$d fichier copié.</item><item quantity="many">%1$d fichiers copiés.</item><item quantity="other">%1$d fichiers copiés.</item></plurals>
     <plurals name="deleted_n_files_plural"><item quantity="one">%1$d fichier supprimé.</item><item quantity="many">%1$d fichiers supprimés.</item><item quantity="other">%1$d fichiers supprimés.</item></plurals>
+    <plurals name="msg_copy_success_count_plural">
+        <item quantity="one">%1$d fichiers copiés vers %2$s.</item>
+        <item quantity="many">%1$d fichiers copiés vers %2$s.</item>
+        <item quantity="other">%1$d fichiers copiés vers %2$s.</item>
+    </plurals>
 </resources>

@@ -1,7 +1,13 @@
 package com.sza.fastmediasorter.ui.cameracapture.helpers
 
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import androidx.core.widget.TextViewCompat
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.usecase.SaveCapturedMediaUseCase
 import com.sza.fastmediasorter.ui.cameracapture.CameraCaptureContract
 import com.sza.fastmediasorter.ui.common.widget.OutlinedTextView
@@ -40,6 +46,25 @@ class CameraCaptureSaveDestinationLabelManager(
                 rotationManager.reapply()
             }
         }
+    }
+
+    /**
+     * Makes the label open the folder picker. Only for a session whose target comes from the settings:
+     * a folder named by the caller cannot be changed from here.
+     */
+    fun bindPicker(onPick: (isVideo: Boolean) -> Unit) {
+        if (CameraCaptureContract.readDestinationLabel(intent) != null || !flowManager.multiCapture) return
+        destinationLabel.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_folder, 0, 0, 0)
+        TextViewCompat.setCompoundDrawableTintList(destinationLabel, ColorStateList.valueOf(Color.WHITE))
+        val ripple = TypedValue()
+        destinationLabel.context.theme.resolveAttribute(android.R.attr.selectableItemBackground, ripple, true)
+        destinationLabel.setBackgroundResource(ripple.resourceId)
+        // The 12sp caption alone is too small a tap target.
+        destinationLabel.minHeight =
+            destinationLabel.resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
+        destinationLabel.gravity = Gravity.CENTER_VERTICAL
+        destinationLabel.isFocusable = true
+        destinationLabel.setOnClickListener { onPick(flowManager.isVideoMode) }
     }
 
     fun renderScenario() {

@@ -18,6 +18,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $subject = Join-Path $repoRoot 'scripts/quality/assert-trivial-scope.ps1'
 if (-not (Test-Path -LiteralPath $subject)) { Write-Host "cannot verify: $subject is missing."; exit 2 }
@@ -25,7 +27,7 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Write-Host 'cannot v
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixture = Join-Path $repoRoot "temp/scratch/trivial-scope-tests-$PID"
-if (Test-Path -LiteralPath $fixture) { Remove-Item -LiteralPath $fixture -Recurse -Force }
+if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
 New-Item -ItemType Directory -Force -Path $fixture | Out-Null
 
 $trivialKey = (Get-Content -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json).trivial
@@ -143,11 +145,11 @@ Reset-Fixture
 # never pass HEAD off as a snapshot. A corrupt index is the reproducible stand-in for S3871's refusal.
 $indexFile = Join-Path $fixture '.git/index'
 $indexBackup = Join-Path $fixture '.git/index.suite-backup'
-Copy-Item -LiteralPath $indexFile -Destination $indexBackup -Force
+Copy-FmsFileDoItem -Source $indexFile -Destination $indexBackup -Replace -Permanent
 Set-Content -LiteralPath $indexFile -Value 'not an index' -Encoding ascii
 $recordOut = & $pwshExe -NoProfile -File $subject -RepoRoot $fixture -Id 'S0004' -RecordBaseline 2>&1 | Out-String
 $recordCode = [int]$LASTEXITCODE
-Move-Item -LiteralPath $indexBackup -Destination $indexFile -Force
+Move-FmsFileDoItem -Source $indexBackup -Destination $indexFile -Replace -Permanent -NoUndo
 if ($recordCode -eq 0 -and $recordOut -match 'fallback to HEAD') { Write-Host '  PASS  a failed snapshot announces the HEAD fallback' }
 else { Write-Host "  FAIL  a failed snapshot announces the HEAD fallback - exit $recordCode`: $($recordOut.Trim())"; $failures++ }
 Invoke-Case 'the judging run repeats the HEAD fallback' 0 @('-RepoRoot', $fixture, '-Id', 'S0004', '-Files', 'a.kt') 'baseline: fallback to HEAD'
@@ -192,7 +194,7 @@ Reset-Fixture
 
 # External repository support: an existing file in an external git repo is not new, an uncommitted new file escalates.
 $extFixture = Join-Path $repoRoot "temp/scratch/trivial-scope-ext-$PID"
-if (Test-Path -LiteralPath $extFixture) { Remove-Item -LiteralPath $extFixture -Recurse -Force }
+if (Test-Path -LiteralPath $extFixture) { Remove-FmsFileDoItem -Path $extFixture -Permanent }
 New-Item -ItemType Directory -Force -Path $extFixture | Out-Null
 & git -C $extFixture init -q *> $null
 & git -C $extFixture config user.email suite@example.com *> $null
@@ -210,9 +212,9 @@ $extNewPath = (Join-Path $extFixture 'ext-new.md') -replace '\\', '/'
 Set-Content -LiteralPath $extNewPath -Value '# brand new external file' -Encoding utf8
 Invoke-Case 'a brand-new external catalog file escalates' 1 @('-RepoRoot', $fixture, '-Files', "a.kt,$extNewPath") 'is a new file'
 
-Remove-Item -LiteralPath $extFixture -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $extFixture -Permanent -IgnoreErrors
 
-Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
+Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
 
 Write-Host ''
 if ($failures -gt 0) {

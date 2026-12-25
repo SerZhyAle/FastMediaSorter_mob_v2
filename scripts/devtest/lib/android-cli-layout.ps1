@@ -9,6 +9,8 @@
   Sourced, never executed directly, so it declares no exit codes of its own.
 #>
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 # S4901: the one tree source that reads a never-idle window. `android layout --no-idle --full`
 # (Android CLI, `winget install --id Google.AndroidCLI`) returned the player's tree in 1.8 s while audio
 # played and `uiautomator dump` refused, and matched a back-to-back uiautomator dump of a quiet screen
@@ -66,7 +68,7 @@ function Read-UiTreeViaAndroidCli {
         Write-Host "NOTE android layout fallback failed on ${Id}: $($_.Exception.Message)" -ForegroundColor Yellow
         return $null
     } finally {
-        Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $out -Permanent -IgnoreErrors
         Invoke-Adb $Id @('shell', 'am', 'force-stop', $script:AndroidCliHelperPackage) -AllowFail | Out-Null
     }
 }
@@ -131,7 +133,7 @@ function Read-UiTreeOnce {
                 return @{ ok = $true; xml = $fileXml; idleRefusal = $false; raw = $dumpOut }
             }
         } finally {
-            Remove-Item -LiteralPath $tempLocal -Force -ErrorAction SilentlyContinue
+            Remove-FmsFileDoItem -Path $tempLocal -Permanent -IgnoreErrors
         }
     }
     return @{ ok = $false; xml = $null; idleRefusal = $false; raw = $dumpOut }

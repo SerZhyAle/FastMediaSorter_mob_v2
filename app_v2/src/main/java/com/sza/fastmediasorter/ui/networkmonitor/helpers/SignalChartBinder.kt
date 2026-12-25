@@ -1,7 +1,6 @@
 package com.sza.fastmediasorter.ui.networkmonitor.helpers
 
 import android.content.Context
-import android.text.format.Formatter
 import android.view.View
 import android.widget.TextView
 import androidx.annotation.StringRes
@@ -157,17 +156,31 @@ internal fun Context.formatSignalSummary(summary: SignalSummary, unit: ChartValu
  * One value in the unit its section named.
  *
  * The two decibel scales are drawn whole - the radios and the receiver both report integers, and a decimal
- * would suggest a precision that is not there. A byte rate goes through the platform's own short-size
- * formatter instead, so it steps from B/s to kB/s to MB/s the way the rest of the system writes sizes rather
- * than filling the line with digits at a busy moment.
+ * would suggest a precision that is not there. A byte rate steps from B/s to KB/s to MB/s
+ * instead of filling the line with digits at a busy moment.
  */
 internal fun Context.formatChartValue(value: Double, unit: ChartValueUnit): String = when (unit) {
     ChartValueUnit.DBM -> getString(R.string.network_monitor_value_dbm, formatWhole(value))
     ChartValueUnit.DB_HZ -> getString(R.string.network_monitor_value_db_hz, formatWhole(value))
     ChartValueUnit.BYTES_PER_SECOND -> getString(
         R.string.network_monitor_value_per_second,
-        Formatter.formatShortFileSize(this, value.toLong().coerceAtLeast(0L)),
+        formatRateAmount(value.coerceAtLeast(0.0)),
     )
+}
+
+/**
+ * The platform's short-size formatter keeps a Latin `B` in some locales, so the unit comes from the app's
+ * own `unit_size_*` resources. Steps of 1000 and whole bytes match what that formatter printed.
+ */
+private fun Context.formatRateAmount(bytes: Double): String {
+    var amount = bytes
+    var step = 0
+    while (amount >= RATE_UNIT_STEP && step < RATE_UNIT_RES.lastIndex) {
+        amount /= RATE_UNIT_STEP
+        step++
+    }
+    val pattern = if (step == 0 || amount >= RATE_WHOLE_FROM) WHOLE_NUMBER_FORMAT else ONE_DECIMAL_FORMAT
+    return getString(RATE_UNIT_RES[step], String.format(Locale.getDefault(), pattern, amount))
 }
 
 private fun formatWhole(value: Double): String = String.format(Locale.getDefault(), WHOLE_NUMBER_FORMAT, value)
@@ -211,3 +224,13 @@ private fun SectionAvailability.toChartEmptyRes(): Int =
     }
 
 private const val WHOLE_NUMBER_FORMAT = "%.0f"
+private const val ONE_DECIMAL_FORMAT = "%.1f"
+private const val RATE_UNIT_STEP = 1000.0
+private const val RATE_WHOLE_FROM = 100.0
+
+private val RATE_UNIT_RES = listOf(
+    R.string.unit_size_bytes,
+    R.string.unit_size_kb,
+    R.string.unit_size_mb,
+    R.string.unit_size_gb,
+)

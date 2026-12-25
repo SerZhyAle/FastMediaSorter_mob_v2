@@ -22,7 +22,7 @@
     <string name="image_resolution_label">संकल्प: %1$dx%2$d</string>
     <string name="image_scroll_too_fast">कृपया थोड़ा धीरे चलें।</string>
     <string name="image_size_limit">छवि आकार सीमा</string>
-    <string name="image_size_limits">छवि आकार सीमाएँ (MB)</string>
+    <string name="image_size_limits">इमेज के आकार की सीमाएँ (केबी)</string>
     <string name="images">इमेजिस</string>
     <string name="images_i">चित्र (I)</string>
     <string name="gif_animations">जीआईएफ एनिमेशन</string>

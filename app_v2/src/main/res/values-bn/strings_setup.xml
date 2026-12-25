@@ -150,7 +150,7 @@
     <string name="welcome_networks_companion_button">Windows অ্যাপটি নিন</string>
     <string name="welcome_networks_example_smb">যেমন: Windows পিসির একটি শেয়ার করা ফোল্ডার, Synology বা QNAP-এর মতো NAS, কিংবা রাউটারে লাগানো USB ডিস্ক।</string>
     <string name="welcome_networks_example_ftp">যেমন: FTP-তে একটি হোস্টিং অ্যাকাউন্ট, SFTP-তে আপনার নিজের বাড়ির সার্ভার, কিংবা এমন ক্যামেরা যা ছবি FTP ফোল্ডারে পাঠায়।</string>
-    <string name="welcome_networks_example_cloud">যেমন: একবার Google Drive-এ সাইন ইন করুন এবং ছবির ব্যাকআপ অন্য যেকোনো ফোল্ডারের মতোই ঘুরে দেখুন।</string>
+    <string name="welcome_networks_example_cloud">যেমন: একবার OneDrive-এ সাইন ইন করুন এবং ছবির ব্যাকআপ অন্য যেকোনো ফোল্ডারের মতোই ঘুরে দেখুন।</string>
     <string name="welcome_default_player_details">ডিফল্ট অ্যাপ হওয়ার অর্থ - গ্যালারি, মেসেঞ্জার বা ফাইল ম্যানেজার থেকে খোলা ফাইল সিস্টেম প্লেয়ারের বদলে এখানে আসে।</string>
     <string name="welcome_default_player_revert_note">এটি স্থায়ী নয়: Android নিজের সেটিংসে এই পছন্দ রাখে এবং যেকোনো সময় তা বদলানো যায়।</string>
     <string name="welcome_role_file_manager">ফাইল ম্যানেজার</string>

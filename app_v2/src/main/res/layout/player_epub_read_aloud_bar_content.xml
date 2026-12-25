@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.sza.fastmediasorter.ui.player.views.ReaderTopStrip xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/epubReadAloudBar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="top"
+    android:orientation="horizontal"
+    android:background="@color/activity_player_unified_searchPanel_background"
+    android:padding="@dimen/player_search_panel_padding"
+    android:gravity="center_vertical"
+    android:visibility="gone"
+    android:elevation="@dimen/elevation_player_overlay">
+
+    <TextView
+        android:id="@+id/tvEpubReadAloudStatus"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:padding="@dimen/player_search_panel_padding"
+        android:text="@string/epub_read_aloud_status"
+        android:textColor="@color/white"
+        android:accessibilityLiveRegion="polite" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnEpubReadAloudPause"
+        style="@style/Widget.FastMediaSorter.Button.Icon"
+        android:layout_width="@dimen/player_search_button_size"
+        android:layout_height="@dimen/player_search_button_size"
+        android:padding="@dimen/player_search_panel_padding"
+        android:contentDescription="@string/epub_read_aloud_pause"
+        app:icon="@drawable/ic_pause"
+        app:iconGravity="textStart"
+        app:iconPadding="0dp"
+        app:iconSize="@dimen/player_search_icon_size"
+        app:iconTint="@color/selector_player_button_tint" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnEpubReadAloudStop"
+        style="@style/Widget.FastMediaSorter.Button.Icon"
+        android:layout_width="@dimen/player_search_button_size"
+        android:layout_height="@dimen/player_search_button_size"
+        android:padding="@dimen/player_search_panel_padding"
+        android:contentDescription="@string/epub_read_aloud_stop"
+        app:icon="@drawable/ic_stop"
+        app:iconGravity="textStart"
+        app:iconPadding="0dp"
+        app:iconSize="@dimen/player_search_icon_size"
+        app:iconTint="@color/selector_player_button_tint" />
+</com.sza.fastmediasorter.ui.player.views.ReaderTopStrip>

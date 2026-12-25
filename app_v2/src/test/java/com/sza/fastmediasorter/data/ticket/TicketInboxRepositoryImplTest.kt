@@ -2,8 +2,10 @@ package com.sza.fastmediasorter.data.ticket
 
 import android.content.Context
 import android.util.Log
+import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
 import com.sza.fastmediasorter.data.transfer.DirectoryTreeTransferManager
 import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
+import com.sza.fastmediasorter.domain.identity.GoogleDriveScopePolicy
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketDirectFailureCodes
@@ -23,6 +25,7 @@ import com.sza.fastmediasorter.domain.repository.TicketChannelResultOutcome
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
 import com.sza.fastmediasorter.domain.usecase.ticket.DeliverQueuedTicketsUseCase
 import com.sza.fastmediasorter.worker.TicketInboxDeliveryWorker
+import io.mockk.Called
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -32,6 +35,7 @@ import io.mockk.mockkObject
 import io.mockk.runs
 import io.mockk.slot
 import io.mockk.unmockkObject
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -51,6 +55,7 @@ import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 /**
  * S4806: unit tests for [TicketInboxRepositoryImpl] routing across Drive, Folder and ExchangeDirect,
@@ -76,7 +81,7 @@ class TicketInboxRepositoryImplTest {
 
     private val context = mockk<Context>(relaxed = true)
     private val store = mockk<TicketOutboxStore>()
-    private val driveInbox = mockk<GoogleDriveTicketInboxDataSource>()
+    private val driveInbox = mockk<GoogleDriveTicketInboxDataSource> { every { isReachable } returns true }
     private val folderInbox = mockk<ResourceTicketInboxDataSource>()
 
     private fun staged(
@@ -137,10 +142,11 @@ class TicketInboxRepositoryImplTest {
     private fun repo(
         dispatcher: kotlinx.coroutines.CoroutineDispatcher,
         remote: TicketChannelRemote,
+        inbox: GoogleDriveTicketInboxDataSource = driveInbox,
     ) = TicketInboxRepositoryImpl(
         context = context,
         store = store,
-        inbox = driveInbox,
+        inbox = inbox,
         folderInbox = folderInbox,
         exchangeInbox = ExchangeTicketInboxDataSource(remote),
         io = dispatcher,
@@ -508,6 +514,123 @@ class TicketInboxRepositoryImplTest {
         val syncOutcome = syncJob.await()
         assertTrue(syncOutcome.isSuccess)
         assertEquals(TicketOutboxState.RECEIVED, packets.first { it.entry.packetId == "pkt-old" }.entry.state)
+    }
+
+    @Test
+    fun `deliverQueued short-circuits remaining Drive packets on unreachable host while keeping other destinations`() =
+        runTest {
+            val driveA = staged("pkt-d1", TicketDestination.Drive)
+            val driveB = staged("pkt-d2", TicketDestination.Drive)
+            val direct = staged("pkt-ex", TicketDestination.ExchangeDirect)
+            val updated = mutableMapOf<String, TicketOutboxEntry>()
+            every { store.list() } returns listOf(driveA, driveB, direct)
+            every { store.update(any(), any()) } answers {
+                val next = secondArg<TicketOutboxEntry>()
+                updated[next.packetId] = next
+            }
+            coEvery { driveInbox.ensureSignedIn() } returns true
+            val offline = IOException(
+                "Unable to resolve host www.googleapis.com",
+                UnknownHostException("www.googleapis.com"),
+            )
+            coEvery { driveInbox.upload(any(), any()) } throws offline
+
+            val repository = repo(StandardTestDispatcher(testScheduler), fakeRemote())
+            val report = repository.deliverQueued()
+
+            assertEquals(1, report.delivered)
+            assertEquals(2, report.waiting)
+            assertEquals(TicketOutboxState.WAITING, updated["pkt-d1"]?.state)
+            assertEquals(TicketOutboxState.WAITING, updated["pkt-d2"]?.state)
+            assertEquals(offline.message, updated["pkt-d1"]?.failure)
+            assertEquals(offline.message, updated["pkt-d2"]?.failure)
+            assertEquals(TicketOutboxState.SENT, updated["pkt-ex"]?.state)
+            coVerify(exactly = 1) { driveInbox.upload(any(), any()) }
+        }
+
+    @Test
+    fun `deliverQueued retries subsequent Drive packet after non-unreachable IOException`() = runTest {
+        val driveA = staged("pkt-d1", TicketDestination.Drive)
+        val driveB = staged("pkt-d2", TicketDestination.Drive)
+        val updated = mutableMapOf<String, TicketOutboxEntry>()
+        every { store.list() } returns listOf(driveA, driveB)
+        every { store.update(any(), any()) } answers {
+            val next = secondArg<TicketOutboxEntry>()
+            updated[next.packetId] = next
+        }
+        coEvery { driveInbox.ensureSignedIn() } returns true
+        coEvery { driveInbox.upload(driveA.folder, driveA.manifest) } throws IOException("quota exceeded")
+        coEvery { driveInbox.upload(driveB.folder, driveB.manifest) } answers { Unit }
+
+        val repository = repo(StandardTestDispatcher(testScheduler), fakeRemote())
+        val report = repository.deliverQueued()
+
+        assertEquals(1, report.delivered)
+        assertEquals(1, report.waiting)
+        assertEquals(TicketOutboxState.WAITING, updated["pkt-d1"]?.state)
+        assertEquals("quota exceeded", updated["pkt-d1"]?.failure)
+        assertEquals(TicketOutboxState.SENT, updated["pkt-d2"]?.state)
+        coVerify(exactly = 2) { driveInbox.upload(any(), any()) }
+    }
+
+    private fun inboxLimitedToOwnFiles(client: GoogleDriveRestClient) = GoogleDriveTicketInboxDataSource(
+        context = context,
+        drive = client,
+        scopePolicy = mockk<GoogleDriveScopePolicy> { every { supportsArbitraryFolderBrowse } returns false },
+    )
+
+    @Test
+    fun `without full Drive access a Drive packet waits for the user and Drive is never called`() = runTest {
+        val client = mockk<GoogleDriveRestClient>()
+        val packet = staged("pkt-drive", TicketDestination.Drive)
+        val direct = staged("pkt-direct", TicketDestination.ExchangeDirect)
+        val updated = mutableMapOf<String, TicketOutboxEntry>()
+        every { store.list() } returns listOf(packet, direct)
+        every { store.update(any(), any()) } answers {
+            val next = secondArg<TicketOutboxEntry>()
+            updated[next.packetId] = next
+        }
+
+        val repository = repo(
+            StandardTestDispatcher(testScheduler),
+            fakeRemote(),
+            inboxLimitedToOwnFiles(client),
+        )
+        val report = repository.deliverQueued()
+
+        assertEquals(1, report.delivered)
+        assertEquals(1, report.waiting)
+        assertEquals(1, report.blocked)
+        assertEquals(TicketOutboxState.WAITING, updated["pkt-drive"]?.state)
+        assertEquals(TicketOutboxEntry.DRIVE_ROUTE_UNAVAILABLE_FAILURE, updated["pkt-drive"]?.failure)
+        assertEquals(TicketOutboxState.SENT, updated["pkt-direct"]?.state)
+        assertNull(repository.loadProjects(TicketDestination.Drive))
+        verify { client wasNot Called }
+    }
+
+    @Test
+    fun `without full Drive access a packet an earlier edition sent stops being polled and stays sent`() = runTest {
+        val client = mockk<GoogleDriveRestClient>()
+        var current = staged("pkt-sent", TicketDestination.Drive, state = TicketOutboxState.SENT)
+        every { store.list() } answers { listOf(current) }
+        every { store.update(any(), any()) } answers {
+            current = current.copy(entry = secondArg())
+        }
+        val repository = repo(
+            StandardTestDispatcher(testScheduler),
+            fakeRemote(),
+            inboxLimitedToOwnFiles(client),
+        )
+
+        val report = DeliverQueuedTicketsUseCase(repository)()
+
+        assertEquals(0, report.awaitingVerdict)
+        assertEquals(TicketOutboxState.SENT, current.entry.state)
+        assertEquals(TicketOutboxEntry.DRIVE_ROUTE_UNAVAILABLE_FAILURE, current.entry.failure)
+        assertTrue(current.entry.isFinished)
+        assertTrue(repository.syncStatuses().isSuccess)
+        verify(exactly = 1) { store.update(any(), any()) }
+        verify { client wasNot Called }
     }
 
     private companion object {

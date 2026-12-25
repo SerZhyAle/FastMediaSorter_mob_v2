@@ -89,6 +89,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
 . (Join-Path $PSScriptRoot '..\utils\agent-lock.ps1')
@@ -140,7 +142,7 @@ function Write-RecordFile {
     $text = ($Record | ConvertTo-Json -Depth 6 -Compress)
     $staging = "$Path.tmp-$PID"
     Set-Content -LiteralPath $staging -Value $text -Encoding utf8NoBOM -ErrorAction Stop
-    Move-Item -LiteralPath $staging -Destination $Path -Force -ErrorAction Stop
+    Move-FmsFileDoItem -Source $staging -Destination $Path -Replace -Permanent -NoUndo
 }
 
 function New-MarkObject {
@@ -167,7 +169,7 @@ function Invoke-ParkRows {
     # neither may be created here.
     $rows = [ordered]@{}
     if (Test-Path -LiteralPath $registryDir) {
-        foreach ($file in (Get-ChildItem -LiteralPath $registryDir -Filter '*.json' -ErrorAction SilentlyContinue)) {
+        foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $registryDir -Filter '*.json' -ErrorAction SilentlyContinue -File)) {
             $record = Read-Record -Path $file.FullName
             if ($null -eq $record) { continue }
             $mark = $record.lastInstall
@@ -398,7 +400,7 @@ switch ($Verb) {
             else { Write-Host "device-registry: $Id carries no record." -ForegroundColor DarkGray }
             exit 0
         }
-        Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $path -Permanent -IgnoreErrors
         if ($Json) { [pscustomobject]@{ outcome = 'forgotten'; id = $Id } | ConvertTo-Json -Compress }
         else { Write-Host "device-registry: forgot $Id." -ForegroundColor Green }
         exit 0

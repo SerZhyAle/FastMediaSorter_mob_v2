@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.network.NetworkStateMonitor
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.cloud.AuthResult
 import com.sza.fastmediasorter.data.cloud.CloudProvider
@@ -44,7 +45,7 @@ data class DropboxFolderPickerState(
 
 sealed class DropboxFolderPickerEvent {
     data class ShowError(val message: String) : DropboxFolderPickerEvent()
-    data object FolderSelected : DropboxFolderPickerEvent()
+    data class FolderSelected(val createdResourceIds: List<Long> = emptyList()) : DropboxFolderPickerEvent()
 }
 
 @HiltViewModel
@@ -54,6 +55,7 @@ class DropboxFolderPickerViewModel @Inject constructor(
     private val resourceRepository: ResourceRepository,
     private val settingsRepository: SettingsRepository,
     private val addResourceUseCase: AddResourceUseCase,
+    private val networkStateMonitor: NetworkStateMonitor,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -84,7 +86,7 @@ class DropboxFolderPickerViewModel @Inject constructor(
                 val authError = signInError()
                 if (authError != null) {
                     Timber.e("Dropbox authentication failed: $authError")
-                    _events.send(DropboxFolderPickerEvent.ShowError(authError))
+                    _events.send(DropboxFolderPickerEvent.ShowError(offlineOr(authError)))
                     _state.update { it.copy(isLoading = false) }
                     return@launch
                 }
@@ -111,18 +113,15 @@ class DropboxFolderPickerViewModel @Inject constructor(
                     }
                     is CloudResult.Error -> {
                         Timber.e("Failed to load Dropbox folders: ${result.message}")
-                        _events.send(
-                            DropboxFolderPickerEvent.ShowError(
-                                result.message.takeIf { it.isNotBlank() } ?: genericErrorMessage()
-                            )
-                        )
+                        val errorMessage = result.message.takeIf { it.isNotBlank() } ?: genericErrorMessage()
+                        _events.send(DropboxFolderPickerEvent.ShowError(offlineOr(errorMessage)))
                         _state.update { it.copy(isLoading = false) }
                     }
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
                 Timber.e(e, "Error loading Dropbox folders")
-                _events.send(DropboxFolderPickerEvent.ShowError(genericErrorMessage()))
+                _events.send(DropboxFolderPickerEvent.ShowError(offlineOr(genericErrorMessage())))
                 _state.update { it.copy(isLoading = false) }
             }
         }
@@ -197,8 +196,8 @@ class DropboxFolderPickerViewModel @Inject constructor(
 
                 val result = addResourceUseCase.addMultiple(listOf(resource))
 
-                result.onSuccess {
-                    _events.send(DropboxFolderPickerEvent.FolderSelected)
+                result.onSuccess { addResult ->
+                    _events.send(DropboxFolderPickerEvent.FolderSelected(addResult.createdResourceIds))
                 }.onFailure { e ->
                     Timber.e(e, "Failed to add folder")
                     _events.send(DropboxFolderPickerEvent.ShowError(genericErrorMessage()))
@@ -237,6 +236,12 @@ class DropboxFolderPickerViewModel @Inject constructor(
             false
         }
     }
+
+    // Judged after the failure: a token cached earlier may still authenticate with the network off.
+    private fun offlineOr(failureMessage: String): String =
+        if (networkStateMonitor.isInternetAvailable()) failureMessage else offlineMessage()
+
+    private fun offlineMessage(): String = context.getString(R.string.error_network_phone_offline)
 
     private fun alreadyAddedMessage(): String = context.getString(R.string.virtual_resource_already_added)
 

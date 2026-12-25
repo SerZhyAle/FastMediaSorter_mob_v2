@@ -24,7 +24,6 @@
 
     <string name="settings_stereo_vr_auto_immersive_title">Входить в погружение автоматически</string>
     <string name="settings_stereo_vr_auto_immersive_summary">Открывать 3D/VR в режиме шлема без лишнего нажатия</string>
-    <string name="settings_stereo_vr_render_mode_label">Режим отрисовки</string>
     <string name="settings_stereo_vr_show_fps_title">Показывать счётчик FPS</string>
     <string name="settings_stereo_vr_show_fps_summary">Отображать частоту кадров в режиме погружения</string>
 
@@ -38,11 +37,6 @@
         <item>180°</item>
         <item>360°</item>
         <item>Цилиндр</item>
-    </string-array>
-    <string-array name="settings_stereo_vr_render_mode_entries">
-        <item>Кинотеатр</item>
-        <item>Полный Side-by-Side</item>
-        <item>Полный Over-Under</item>
     </string-array>
 
     <!-- S0964: подписи immersive-HUD панели (рисуются на Canvas, передаются в HudCanvasRenderer). -->

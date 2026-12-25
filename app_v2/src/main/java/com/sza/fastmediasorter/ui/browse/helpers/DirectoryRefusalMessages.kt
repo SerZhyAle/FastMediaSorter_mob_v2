@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.formatFileSize
 import com.sza.fastmediasorter.data.transfer.DirectoryOperationRefusal
+import com.sza.fastmediasorter.ui.common.StorageVolumeLabels
 
 /**
  * S1325: one place that turns a refused folder operation into the message the user reads.
@@ -27,7 +28,7 @@ fun refusalMessageRes(reason: DirectoryOperationRefusal.Reason): Int = when (rea
  * different remedies. A refusal that measured nothing falls back to [refusalMessageRes].
  */
 fun refusalMessage(context: Context, refusal: DirectoryOperationRefusal): String {
-    val label = refusal.destinationLabel
+    val label = resolveDestinationLabel(context, refusal)
     val missingBytes = refusal.missingBytes
     return if (label != null && missingBytes != null) {
         context.getString(
@@ -38,4 +39,17 @@ fun refusalMessage(context: Context, refusal: DirectoryOperationRefusal): String
     } else {
         context.getString(refusalMessageRes(refusal.reason))
     }
+}
+
+private fun resolveDestinationLabel(
+    context: Context,
+    refusal: DirectoryOperationRefusal,
+): String? {
+    if (refusal.destinationLabel == null && refusal.destinationVolumeId == null) return null
+    return StorageVolumeLabels.resolve(
+        context = context,
+        volumeId = refusal.destinationVolumeId,
+        rawDisplayName = refusal.destinationLabel,
+        isRemovable = refusal.destinationIsRemovable,
+    ).takeIf { it.isNotEmpty() }
 }

@@ -31,6 +31,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
@@ -175,7 +177,7 @@ try {
         ($curedExit -eq 0) "expected 0, got $curedExit"
 }
 finally {
-    Remove-Item -LiteralPath $fixtureAbs -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $fixtureAbs -Permanent -IgnoreErrors
     Exit-AgentLock -Name 'Code' -Domains @('Code.Phone')
     $stillThere = Test-Path -LiteralPath $fixtureAbs
     Assert-That 'E3 fixture removed - no stray source left behind' (-not $stillThere) 'fixture file still exists after cleanup'

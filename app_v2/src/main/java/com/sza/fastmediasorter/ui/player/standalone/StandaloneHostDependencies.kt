@@ -5,9 +5,6 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.data.cloud.CloudFileOperationHandler
-import com.sza.fastmediasorter.data.cloud.DropboxClient
-import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
-import com.sza.fastmediasorter.data.cloud.OneDriveRestClient
 import com.sza.fastmediasorter.data.network.FtpFileOperationHandler
 import com.sza.fastmediasorter.data.network.SftpFileOperationHandler
 import com.sza.fastmediasorter.data.network.SmbClient
@@ -24,20 +21,17 @@ import javax.inject.Inject
 // satisfy. Same precedent and same reason as ui/browse/BrowseViewModelDependencies.kt.
 
 /**
- * The remote clients a standalone host forwards but never calls.
+ * The remote clients a player host forwards but never calls.
  *
- * Grouped rather than passed through, because StandaloneViewManager takes all seven and
- * NetworkFileManager takes them again: threading them one by one through a factory method would
- * cross detekt's function threshold several times over. `credentialsRepository` rides here instead
- * of on the factory itself, and that is what actually removes it from the hosts.
+ * Grouped rather than passed through: StandaloneViewManager and NetworkFileManager take them
+ * together, and threading them one by one crosses detekt's function threshold.
+ * `credentialsRepository` rides here instead of on the factory itself, and that is what actually
+ * removes it from the hosts.
  */
 class StandaloneNetworkClients @Inject constructor(
     val smbClient: Lazy<SmbClient>,
     val sftpClient: Lazy<SftpClient>,
     val ftpClient: Lazy<FtpClient>,
-    val googleDriveClient: Lazy<GoogleDriveRestClient>,
-    val dropboxClient: Lazy<DropboxClient>,
-    val oneDriveClient: Lazy<OneDriveRestClient>,
     val credentialsRepository: Lazy<NetworkCredentialsRepository>,
 )
 

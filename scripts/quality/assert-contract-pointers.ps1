@@ -62,6 +62,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 . (Join-Path $PSScriptRoot 'lib/absent-input.ps1')
 
@@ -134,7 +136,7 @@ foreach ($required in @($pointerDir, $indexPath, $summaryPath)) {
 $findings = @()
 
 $pointers = [ordered]@{}
-$pointerFiles = @(Get-ChildItem -LiteralPath $pointerDir -Filter '*.md' -File | Where-Object Name -ne 'README.md')
+$pointerFiles = @(Get-FmsFileDoChildItem -LiteralPath $pointerDir -Filter '*.md' -File | Where-Object Name -ne 'README.md')
 if ($pointerFiles.Count -eq 0) { Deny "no pointer file in $pointerDir." }
 foreach ($file in $pointerFiles) {
     $text = Get-Content -LiteralPath $file.FullName -Raw

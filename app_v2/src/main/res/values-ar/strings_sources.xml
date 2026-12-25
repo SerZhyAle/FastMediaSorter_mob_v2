@@ -80,4 +80,8 @@
     <string name="media_exchange_portal_link">تبادل الوسائط بين الأجهزة</string>
     <string name="media_exchange_portal_open">فتح بوابة تبادل الوسائط</string>
     <string name="broadcast_portal_help">كيف تعمل الإذاعة بين الأجهزة</string>
+    <string name="drive_app_folder_info">في Google Drive لا يرى التطبيق سوى المجلدات والملفات التي أنشأها بنفسه. أنشئ مجلدًا هنا، ثم انسخ ملفاتك إليه من داخل التطبيق.</string>
+    <string name="drive_app_folder_create">إنشاء مجلد التطبيق</string>
+    <string name="drive_app_folder_default_name">وسائط FastMediaSorter</string>
+    <string name="drive_app_folder_notice">أصبح التطبيق الآن قادرًا على فتح مجلدات Google Drive التي أنشأها بنفسه فقط، لذلك يبدو هذا المجلد فارغًا. لم يحذف التطبيق ملفاتك. لمواصلة استخدام Google Drive هنا، أنشئ مجلد التطبيق وانسخ الملفات إليه.</string>
 </resources>

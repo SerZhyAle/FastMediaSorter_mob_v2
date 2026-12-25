@@ -107,7 +107,6 @@
     <string name="remote_command_verb_schedule_remove_task">নির্ধারিত কাজ সরান: %1$s</string>
     <string name="external_control_program_fms_wear">ঘড়ির জন্য Fast Media Sorter &amp; Organizer</string>
     <string name="external_control_summary_controllers">%1$d/%2$d অনুমোদিত - %3$d অনলাইন</string>
-    <string name="external_control_summary_targets">%1$d অনলাইন - %2$d</string>
     <string name="external_control_class_other">অন্যান্য কমান্ড</string>
     <string name="remote_command_verb_device_lock">ডিভাইস লক করুন</string>
     <string name="remote_command_verb_device_screen_off">স্ক্রিন বন্ধ করুন</string>
@@ -253,4 +252,7 @@
     <string name="external_control_t3_empty_channel">অন্য কোনো ডিভাইস এখনও কমান্ড পাঠাতে পারে না। সেটিতে একই এক্সচেঞ্জ অ্যাকাউন্ট বা Google অ্যাকাউন্টে সাইন ইন করুন।</string>
     <string name="external_control_power_title">%1$s অনুরোধ করছে: %2$s</string>
     <string name="external_control_power_countdown">%1$d সেকেন্ডে চলবে। থামাতে বাতিল করুন।</string>
+    <string name="external_control_new_devices">নতুন ডিভাইস (ডিফল্ট)</string>
+    <string name="external_control_bulk_all_to_all">সব ডিভাইসকে সবকিছুর অনুমতি দিন</string>
+    <string name="external_control_bulk_all_to_all_body">তালিকার সব ডিভাইস এবং এই অ্যাকাউন্টে যোগ দেওয়া নতুন ডিভাইস আপনাকে জিজ্ঞাসা না করেই এই ডিভাইসে এই কমান্ডগুলো চালাবে: %1$s।</string>
 </resources>

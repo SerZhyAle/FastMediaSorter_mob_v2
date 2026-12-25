@@ -27,6 +27,7 @@ internal object ConnectionTestFailureResolver {
             verdict is LocalNetworkPermissionDeniedException || verdict is NetworkPeerUnreachableException ->
                 NetworkErrorMessageMapper.toMessageRes(verdict)
             causes.any { it is UnknownHostException } -> R.string.addresource_connection_host_not_found
+            causes.any { it.isRefusedConnection() } -> R.string.addresource_connection_refused
             // Exception types outrank the classifier verdict: its text heuristics read a port such as
             // 40312 inside a ConnectException message as HTTP 403.
             causes.any { it.isSocketFailure() } -> R.string.addresource_connection_unreachable
@@ -34,6 +35,12 @@ internal object ConnectionTestFailureResolver {
             verdict is NetworkTimeoutException -> R.string.addresource_connection_unreachable
             else -> R.string.addresource_connection_failed
         }
+    }
+
+    private fun Throwable.isRefusedConnection(): Boolean {
+        val text = message.orEmpty()
+        return this is ConnectException &&
+            (text.contains("ECONNREFUSED") || text.contains("Connection refused", ignoreCase = true))
     }
 
     private fun Throwable.isSocketFailure(): Boolean =

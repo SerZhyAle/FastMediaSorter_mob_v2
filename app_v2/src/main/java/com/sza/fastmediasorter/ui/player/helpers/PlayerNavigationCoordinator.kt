@@ -4,7 +4,9 @@ import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
-import com.sza.fastmediasorter.domain.model.PlaybackOrderMode
+import com.sza.fastmediasorter.domain.model.PlaybackListPosition
+import com.sza.fastmediasorter.domain.model.PlaybackOrderRules
+import com.sza.fastmediasorter.domain.model.PlaybackStep
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.ui.player.PlayerViewModel
 import com.sza.fastmediasorter.ui.player.render.RenderPriority
@@ -15,7 +17,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import kotlin.random.Random
 
 /**
  * Owns navigation between files and the adjacent-file / lookahead computations that drive
@@ -213,83 +214,42 @@ class PlayerNavigationCoordinator(
 
         if (manual) clearPlaybackWatchdogs()
 
-        var nextIndex = when (currentState.playbackOrderMode) {
-            PlaybackOrderMode.LOOP_LIST -> {
-                if (currentState.currentIndex >= currentState.files.size - 1) 0
-                else currentState.currentIndex + 1
-            }
-            PlaybackOrderMode.PLAY_THROUGH -> {
-                if (currentState.currentIndex >= currentState.files.size - 1) {
-                    if (!manual) {
-                        sendEvent(PlayerViewModel.PlayerEvent.StopPlayback)
-                        return
-                    }
-                    0
-                } else {
-                    currentState.currentIndex + 1
-                }
-            }
-            PlaybackOrderMode.SHUFFLE -> {
-                val shuffleIndices = currentState.shuffleIndices
-                val pos = shuffleIndices.indexOf(currentState.currentIndex)
-                if (pos == -1 || pos >= shuffleIndices.size - 1) {
-                    val newIndices = drawShuffleCycle(currentState.files.size, currentState.currentIndex)
-                    updateState { it.copy(shuffleIndices = newIndices) }
-                    newIndices[0]
-                } else {
-                    shuffleIndices[pos + 1]
-                }
-            }
-            PlaybackOrderMode.REPEAT_ONE -> {
+        val shouldSkipVideos = !manual && currentState.isSlideShowActive && currentState.skipVideosInSlideshow
+        val step = PlaybackOrderRules.next(
+            mode = currentState.playbackOrderMode,
+            position = currentState.listPosition(),
+            manual = manual,
+            isSkipped = { index ->
+                val type = currentState.files.getOrNull(index)?.type
+                (skipDocuments && type.isDocument()) || (shouldSkipVideos && type == MediaType.VIDEO)
+            },
+        )
+        followStep("nextFile", currentState, step)
+    }
+
+    /** Applies what [PlaybackOrderRules] decided; shared by both directions. */
+    private fun followStep(caller: String, currentState: PlayerViewModel.PlayerState, step: PlaybackStep) {
+        when (step) {
+            is PlaybackStep.MoveTo -> moveTo(caller, currentState, step)
+            PlaybackStep.Hold -> {
                 // Repeat One holds automatic advance (playback end, slideshow timer), while
                 // explicit user Next/Previous still moves to the adjacent item.
-                if (!manual) {
-                    updateState { it.copy(currentIndex = currentState.currentIndex) }
-                    saveResumeState()
-                    return
-                }
-                if (currentState.currentIndex >= currentState.files.size - 1) 0
-                else currentState.currentIndex + 1
+                updateState { it.copy(currentIndex = currentState.currentIndex) }
+                saveResumeState()
             }
+            PlaybackStep.NothingEligible -> Timber.d("$caller: No eligible files found, staying on current")
+            PlaybackStep.Stop -> sendEvent(PlayerViewModel.PlayerEvent.StopPlayback)
         }
+    }
 
-        if (skipDocuments) {
-            var attempts = 0
-            val maxAttempts = currentState.files.size
-            while (attempts < maxAttempts) {
-                val file = currentState.files.getOrNull(nextIndex)
-                val isDocument = file?.type == MediaType.TEXT ||
-                    file?.type == MediaType.PDF ||
-                    file?.type == MediaType.EPUB ||
-                    file?.type == MediaType.OFFICE_DOCUMENT // S0301 Phase 05: Office files are documents too
-                if (!isDocument) {
-                    Timber.d("nextFile: Found media file at index $nextIndex")
-                    break
-                }
-                Timber.d("nextFile: Skipping document at index $nextIndex")
-                nextIndex = if (nextIndex >= currentState.files.size - 1) 0 else nextIndex + 1
-                attempts++
-            }
-            if (attempts >= maxAttempts) {
-                Timber.d("nextFile: All files are documents, staying on current")
-                return
-            }
-        }
+    private fun moveTo(caller: String, currentState: PlayerViewModel.PlayerState, step: PlaybackStep.MoveTo) {
+        Timber.d("$caller: index ${currentState.currentIndex} → ${step.index} / ${currentState.files.size}")
 
-        // Skipping trailing documents wraps the index, which must not restart an unattended Play through.
-        val isOnePass = !manual && currentState.playbackOrderMode == PlaybackOrderMode.PLAY_THROUGH
-        if (isOnePass && nextIndex <= currentState.currentIndex) {
-            sendEvent(PlayerViewModel.PlayerEvent.StopPlayback)
-            return
-        }
-
-        Timber.d("nextFile: index ${currentState.currentIndex} → $nextIndex / ${currentState.files.size}")
-
-        updateState { it.copy(currentIndex = nextIndex) }
+        updateState { it.copy(currentIndex = step.index, shuffleIndices = step.shuffleCycle) }
         saveResumeState()
 
-        if (currentState.resource != null && nextIndex < currentState.files.size) {
-            saveLastViewedFileDebounced(currentState.files[nextIndex].path)
+        if (currentState.resource != null && step.index < currentState.files.size) {
+            saveLastViewedFileDebounced(currentState.files[step.index].path)
         }
     }
 
@@ -314,60 +274,19 @@ class PlayerNavigationCoordinator(
 
         if (manual) clearPlaybackWatchdogs()
 
-        var prevIndex = when (currentState.playbackOrderMode) {
-            PlaybackOrderMode.LOOP_LIST, PlaybackOrderMode.PLAY_THROUGH -> {
-                if (currentState.currentIndex <= 0) currentState.files.size - 1
-                else currentState.currentIndex - 1
-            }
-            PlaybackOrderMode.SHUFFLE -> {
-                val shuffleIndices = currentState.shuffleIndices
-                val pos = shuffleIndices.indexOf(currentState.currentIndex)
-                if (pos <= 0) shuffleIndices.lastOrNull() ?: (currentState.files.size - 1)
-                else shuffleIndices[pos - 1]
-            }
-            PlaybackOrderMode.REPEAT_ONE -> {
-                if (!manual) {
-                    updateState { it.copy(currentIndex = currentState.currentIndex) }
-                    saveResumeState()
-                    return
-                }
-                if (currentState.currentIndex <= 0) currentState.files.size - 1
-                else currentState.currentIndex - 1
-            }
-        }
-
-        if (skipDocuments) {
-            var attempts = 0
-            val maxAttempts = currentState.files.size
-            while (attempts < maxAttempts) {
-                val file = currentState.files.getOrNull(prevIndex)
-                val isDocument = file?.type == MediaType.TEXT ||
-                    file?.type == MediaType.PDF ||
-                    file?.type == MediaType.EPUB ||
-                    file?.type == MediaType.OFFICE_DOCUMENT // S0301 Phase 05: Office files are documents too
-                if (!isDocument) {
-                    Timber.d("previousFile: Found media file at index $prevIndex")
-                    break
-                }
-                Timber.d("previousFile: Skipping document at index $prevIndex")
-                prevIndex = if (prevIndex <= 0) currentState.files.size - 1 else prevIndex - 1
-                attempts++
-            }
-            if (attempts >= maxAttempts) {
-                Timber.d("previousFile: All files are documents, staying on current")
-                return
-            }
-        }
-
-        Timber.d("previousFile: index ${currentState.currentIndex} → $prevIndex / ${currentState.files.size}")
-
-        updateState { it.copy(currentIndex = prevIndex) }
-        saveResumeState()
-
-        if (currentState.resource != null && prevIndex < currentState.files.size) {
-            saveLastViewedFileDebounced(currentState.files[prevIndex].path)
-        }
+        val step = PlaybackOrderRules.previous(
+            mode = currentState.playbackOrderMode,
+            position = currentState.listPosition(),
+            manual = manual,
+            isSkipped = { index -> skipDocuments && currentState.files.getOrNull(index)?.type.isDocument() },
+        )
+        followStep("previousFile", currentState, step)
     }
+
+    private fun PlayerViewModel.PlayerState.listPosition() =
+        PlaybackListPosition(index = currentIndex, size = files.size, shuffleCycle = shuffleIndices)
+
+    private fun MediaType?.isDocument(): Boolean = this in DOCUMENT_TYPES
 
     // The draw editor keeps its file: the slideshow timer, end of playback and every other caller are held.
     private fun isHeldByDrawEditor(caller: String): Boolean {
@@ -492,20 +411,7 @@ class PlayerNavigationCoordinator(
         }
     }
 
-    companion object {
-        /**
-         * MEDIA-VIEWER rule 5: a new shuffle cycle never opens on the file just shown, otherwise the
-         * seam step re-shows it for a whole slideshow interval. Swapping a leading [current] with a
-         * uniformly chosen later slot keeps the draw uniform over the permutations that qualify.
-         * A single file has nothing else to show, so it stays first.
-         */
-        internal fun drawShuffleCycle(size: Int, current: Int, random: Random = Random): List<Int> {
-            val order = (0 until size).toMutableList().also { it.shuffle(random) }
-            if (order.size > 1 && order[0] == current) {
-                val swap = random.nextInt(1, order.size)
-                order[0] = order[swap].also { order[swap] = order[0] }
-            }
-            return order
-        }
+    private companion object {
+        val DOCUMENT_TYPES = setOf(MediaType.TEXT, MediaType.PDF, MediaType.EPUB, MediaType.OFFICE_DOCUMENT)
     }
 }

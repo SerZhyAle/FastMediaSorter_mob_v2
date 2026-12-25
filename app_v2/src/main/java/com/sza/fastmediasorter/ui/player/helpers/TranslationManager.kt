@@ -290,13 +290,13 @@ class TranslationManager(
             '6' to 'б', // Digit 6 -> be
             '0' to 'О', // Digit 0 -> O
             'W' to 'Ш', // W -> Sha
-            'w' to 'ш'  // w -> sha
+            'w' to 'ш' // w -> sha
         )
 
         // Ukrainian specific additions/overrides
         private val latinToCyrillicMapUk = mapOf(
             'i' to 'і', // Latin i -> Cyrillic i (Ukrainian)
-            'I' to 'І'  // Latin I -> Cyrillic I (Ukrainian)
+            'I' to 'І' // Latin I -> Cyrillic I (Ukrainian)
         )
 
         /**
@@ -350,6 +350,9 @@ class TranslationManager(
 
     interface TranslationCallback {
         fun showError(message: String)
+
+        /** Called when an error points the user to Downloadable Extensions (missing engine or language pack). */
+        fun showExtensionsRequiredError(message: String) = showError(message)
         fun showModelDownloadPrompt(
             languageName: String,
             onConfirm: () -> Unit,

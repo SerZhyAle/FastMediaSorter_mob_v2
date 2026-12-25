@@ -360,7 +360,7 @@ foreach ($target in $targets) {
         Stop-VectorExport -Code 2 -Message "parent directory missing: $parent"
     }
     [System.IO.File]::WriteAllBytes($target, $renderedBytes)
-    $sha = Get-FileDoSha256 -Path $target
+    $sha = Get-FmsFileDoSha256 -Path $target
     Write-Host "  wrote $target (sha256=$sha)"
 }
 

@@ -23,7 +23,7 @@
     <dimen name="dialog_file_info_min_width">560dp</dimen>
 
     <!-- Settings landscape compaction -->
-    <dimen name="settings_fragment_padding">2dp</dimen>
+    <dimen name="settings_fragment_padding">24dp</dimen>
     <dimen name="settings_item_min_height">32dp</dimen>
     <dimen name="settings_item_margin_bottom">1dp</dimen>
     <dimen name="settings_switch_margin_end">8dp</dimen>

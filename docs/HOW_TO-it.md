@@ -23,7 +23,7 @@ Questa guida è ora organizzata su due livelli:
 
 ## Nota: disponibilità delle funzioni per edizione {#note-feature-availability-by-flavor}
 
-Alcune funzioni sono disponibili solo in edizioni specifiche. La tabella seguente deriva da [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md), generata dalla build stessa; la superficie XR / noLegal è mantenuta volutamente come un'unica colonna perché dipende dall'hardware del visore e dalle regole di build per il sideload.
+Alcune funzioni sono disponibili solo in edizioni specifiche. La tabella seguente deriva da [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md), generata dalla build stessa; la superficie XR / noLegal è mantenuta volutamente come un'unica colonna perché dipende dall'hardware del visore e dalle regole di build per il sideload.
 
 | Funzione | Standard | Lite | Photos | Legacy | XR / noLegal | FOSS |
 |---------|----------|------|--------|--------|--------------|------|
@@ -1221,7 +1221,7 @@ Fast Media Sorter & Organizer funziona su qualsiasi box Android TV o set-top box
 
 **Cosa serve:**
 
-- Un box Android TV con Android 8.0+ (Standard/Lite/Photos) o Android 6.0+ (edizione Legacy)
+- Un box Android TV con Android 8.0+ (Standard/Lite/Photos) o Android 7.0+ (edizione Legacy)
 - Un telecomando TV con D-pad, o una tastiera Bluetooth
 - Facoltativo: un NAS domestico (SMB), un'unità USB o una scheda SD con contenuti multimediali
 

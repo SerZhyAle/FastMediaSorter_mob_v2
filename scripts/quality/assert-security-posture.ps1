@@ -71,6 +71,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if (-not $RepoRoot) {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 }
@@ -100,7 +102,7 @@ if (-not $manifestRoots) {
 }
 
 $declared = [System.Collections.Generic.HashSet[string]]::new()
-foreach ($manifest in Get-ChildItem -Path $manifestRoots -Recurse -Filter 'AndroidManifest.xml' -File) {
+foreach ($manifest in Get-FmsFileDoChildItem -Path $manifestRoots -Recurse -Filter 'AndroidManifest.xml' -File) {
     try {
         [xml]$xml = Get-Content -LiteralPath $manifest.FullName -Raw
     } catch {

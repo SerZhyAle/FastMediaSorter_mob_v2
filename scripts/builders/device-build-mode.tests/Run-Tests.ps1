@@ -20,6 +20,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/builders/device-build-mode.ps1')
 
@@ -127,7 +129,7 @@ try {
     Assert-That 'a new entry point in a flavor source set chooses Full' ($newFile.Mode -eq 'Full') "reasons=$($newFile.Reasons -join '; ')"
 
     $removed = Get-ModeAfter {
-        Remove-Item -LiteralPath (Join-Path $sandbox 'app_v2/src/standard/java/demo/DemoActivity.kt')
+        Remove-FmsFileDoItem -Path (Join-Path $sandbox 'app_v2/src/standard/java/demo/DemoActivity.kt') -Permanent
     }
     Assert-That 'a removed Hilt file chooses Full' `
     ($removed.Mode -eq 'Full' -and ($removed.Reasons -join ' ') -match 'DemoActivity\.kt') "reasons=$($removed.Reasons -join '; ')"
@@ -224,7 +226,7 @@ try {
     Assert-That 'another app being displayed is no signal' ($otherApp -eq 'NoSignal') "outcome=$otherApp"
 }
 finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 Write-Host ""

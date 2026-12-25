@@ -96,17 +96,21 @@ class CameraQuickCaptureConfigActivity : BaseActivity<ActivityCameraQuickCapture
         return super.onKeyDown(keyCode, event)
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+    override fun forwardBeforeContent(savedInstanceState: Bundle?): Boolean {
         // Cancelled by default: a back-press before selection leaves no half-configured widget.
         setResult(RESULT_CANCELED)
         appWidgetId = intent?.extras?.getInt(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID
         ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        if (appWidgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+        // Launcher desktop cells reuse this screen with reserved negative tokens from LauncherWidgetToken.
+        val isValidId = appWidgetId > AppWidgetManager.INVALID_APPWIDGET_ID ||
+            LauncherWidgetToken.isLauncherToken(appWidgetId)
+        if (!isValidId) {
             finish()
+            return true
         }
+        return false
     }
 
     override fun setupViews() {

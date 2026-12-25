@@ -12,7 +12,7 @@ noindex: true
 ingredients:
   - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition), крім Photos."
   - "Наданий дозвіл на доступ до аудіофайлів, щоб застосунок міг читати музику на пристрої."
-  - "Локальні музичні файли (MP3, FLAC, AAC, M4A, OGG, Opus, WAV або MIDI)."
+  - "Локальні музичні файли (MP3, FLAC, AAC, M4A, OGG, Opus або MIDI)."
   - "(Необов'язково) Локальна мережа Wi-Fi для відтворення напряму з налаштованої [мережевої папки](term:network-folder) ([SMB / SFTP](page:network.smb-samba-shares))."
 steps:
   - number: 1
@@ -71,6 +71,6 @@ next_recipes:
     description: Слухайте свою бібліотеку FLAC у високій роздільності напряму, не заповнюючи сховище пристрою.
 ---
 
-<sub class="doc-stamp">26.12.01 21:06</sub>
+<sub class="doc-stamp">26.12.21 19:41</sub>
 
 Незалежно від того, чи маєте ви тисячі треків без втрат у форматі FLAC на SD-карті, чи альбоми, доступні через домашній <span class="doc-link-term" data-term="NAS">NAS</span>-сервер, Fast Media Sorter & Organizer дає змогу переглядати, відтворювати та сортувати вашу аудіотеку, не змінюючи фізичну структуру папок.

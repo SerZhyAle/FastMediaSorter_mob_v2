@@ -52,25 +52,31 @@ class TicketRefusalTextManager(private val context: Context) {
         }
     }
 
-    private fun waitingStateLine(entry: TicketOutboxEntry): String {
-        if (entry.needsDriveAccess) {
-            return context.getString(R.string.ticket_inbox_state_needs_access)
-        }
-        return when (entry.destination) {
-            TicketDestination.Drive ->
-                context.getString(R.string.ticket_inbox_state_waiting, entry.failure.orEmpty())
-            is TicketDestination.Folder ->
-                context.getString(R.string.ticket_inbox_state_folder_waiting, entry.failure.orEmpty())
-            TicketDestination.ExchangeDirect ->
-                context.getString(
-                    R.string.ticket_inbox_state_direct_waiting,
-                    directWaitingLine(entry.failure),
-                )
-        }
+    private fun waitingStateLine(entry: TicketOutboxEntry): String = when (entry.destination) {
+        TicketDestination.Drive -> driveWaitingLine(entry)
+        is TicketDestination.Folder ->
+            context.getString(R.string.ticket_inbox_state_folder_waiting, entry.failure.orEmpty())
+        TicketDestination.ExchangeDirect ->
+            context.getString(
+                R.string.ticket_inbox_state_direct_waiting,
+                directWaitingLine(entry.failure),
+            )
+    }
+
+    private fun driveWaitingLine(entry: TicketOutboxEntry): String = when {
+        entry.needsDriveAccess -> context.getString(R.string.ticket_inbox_state_needs_access)
+        entry.failure == TicketOutboxEntry.DRIVE_ROUTE_UNAVAILABLE_FAILURE ->
+            context.getString(R.string.ticket_inbox_state_drive_unavailable)
+        else -> context.getString(R.string.ticket_inbox_state_waiting, entry.failure.orEmpty())
     }
 
     private fun sentStateLine(entry: TicketOutboxEntry): String = when (entry.destination) {
-        TicketDestination.Drive -> context.getString(R.string.ticket_inbox_state_sent)
+        TicketDestination.Drive ->
+            if (entry.isAwaitingVerdict) {
+                context.getString(R.string.ticket_inbox_state_sent)
+            } else {
+                context.getString(R.string.ticket_inbox_state_drive_no_answer)
+            }
         is TicketDestination.Folder -> context.getString(R.string.ticket_inbox_state_folder_sent)
         TicketDestination.ExchangeDirect -> context.getString(R.string.ticket_inbox_state_direct_sent)
     }

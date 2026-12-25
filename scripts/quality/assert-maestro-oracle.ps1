@@ -71,6 +71,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 # Repo root = two levels up from scripts/quality/
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
@@ -144,7 +146,7 @@ $findings = [System.Collections.Generic.List[object]]::new()
 $scanned = 0
 
 foreach ($root in $scanRoots) {
-    $files = Get-ChildItem -LiteralPath $root -Recurse -File |
+    $files = Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File |
         Where-Object { $_.Extension -in @('.yaml', '.yml') }
 
     foreach ($file in $files) {

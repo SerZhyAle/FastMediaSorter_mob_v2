@@ -20,6 +20,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $qualityDir = Split-Path -Parent $PSScriptRoot
 $repoRoot = (Resolve-Path (Join-Path $qualityDir '..\..')).Path
 $gate = Join-Path $qualityDir 'assert-watchface-xsd.ps1'
@@ -106,11 +108,11 @@ try {
         Set-Content -LiteralPath $wrong -Value 'not the validator'
         $cache = Join-Path $sandbox 'cache-tampered'
         New-Item -ItemType Directory -Path (Join-Path $cache $pin.sha256) -Force | Out-Null
-        Copy-Item -LiteralPath $wrong -Destination (Join-Path $cache "$($pin.sha256)\wff-validator.jar")
+        Copy-FmsFileDoItem -Source $wrong -Destination (Join-Path $cache "$($pin.sha256)\wff-validator.jar") -Replace -Permanent
         $r = Invoke-Gate @{ PinFile = (New-Pin 'wrong.json' $wrong); CacheDir = $cache }
         if ($r.Code -ne 2) { "expected exit 2, got $($r.Code): $($r.Text)" }
         elseif ($r.Text -notmatch 'differs from the pin') { "verdict does not say why: $($r.Text)" }
-        elseif (Get-ChildItem -LiteralPath (Join-Path $cache $pin.sha256) -Filter *.part) { 'a partial download was left behind' }
+        elseif (Get-FmsFileDoChildItem -LiteralPath (Join-Path $cache $pin.sha256) -Filter *.part -File) { 'a partial download was left behind' }
     }
 
     Assert-Case 'a manifest without a format version is cannot-verify' {
@@ -125,7 +127,7 @@ try {
     foreach ($dir in 'scripts\builders', 'scripts\quality', 'scripts\release') {
         New-Item -ItemType Directory -Path (Join-Path $fakeRoot $dir) -Force | Out-Null
     }
-    Copy-Item -LiteralPath $builder -Destination (Join-Path $fakeRoot 'scripts\builders')
+    Copy-FmsFileDoItem -Source $builder -Destination (Join-Path $fakeRoot 'scripts\builders') -Replace -Permanent
     Set-Content -LiteralPath (Join-Path $fakeRoot 'keystore.properties') -Value ''
     Set-Content -LiteralPath (Join-Path $fakeRoot 'scripts\release\expected-signing-fingerprint.txt') -Value 'AA:BB'
 
@@ -139,7 +141,7 @@ try {
     }
 }
 finally {
-    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
 }
 
 if ($failures -gt 0) {

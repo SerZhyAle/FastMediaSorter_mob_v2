@@ -165,14 +165,14 @@ Fast Media Sorter & Organizer - полноценная оболочка Android-
 
 ## Редакции приложения 🎯
 
-Fast Media Sorter & Organizer выходит в **шести редакциях**: четыре для повседневных телефонов и планшетов (Standard, Lite, Photos, Legacy) плюс две сборки для шлемов и sideload - VR и noLegal. Каноническая матрица возможностей генерируется из файла сборки: [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md):
+Fast Media Sorter & Organizer выходит в **шести редакциях**: четыре для повседневных телефонов и планшетов (Standard, Lite, Photos, Legacy) плюс две сборки для шлемов и sideload - VR и noLegal. Каноническая матрица возможностей генерируется из файла сборки: [FLAVOR_MATRIX.md](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md):
 
 | Редакция | Описание | Примечания |
 |--------|----------|------------|
 | **Standard** | Полнофункциональный релиз | Наиболее широкий набор возможностей для медиа, документов, OCR, перевода и облачных интеграций |
 | **Lite** | Облегчённый релиз | Только локальные файлы - видео, аудио и изображения; без сетевых источников, облака, документов и Трансляций |
 | **Photos** | Фото-ориентированный релиз | Только изображения, с SMB/FTP/SFTP и облаком; без видео и без аудио |
-| **Legacy** | Релиз для совместимости | Тот же набор возможностей, что у Standard, включая SMB/FTP/SFTP и облако (Google Drive, Dropbox, OneDrive); собран для Android 6/7 (API 23+) |
+| **Legacy** | Релиз для совместимости | Возможности Standard для Android 7 (API 24-25), включая SMB/FTP/SFTP и облако (Google Drive, Dropbox, OneDrive), без лаунчера, монитора сети, захвата экрана и спутника на часах |
 | **VR** | Store-сборка для шлема | Полный набор медиа для шлемов; без Google Cast и без компаньона Wear OS |
 | **noLegal** | Sideload-сборка | Всё, что есть в Standard, плюс иммерсивный плеер OpenXR и возможности только для sideload |
 
@@ -181,7 +181,7 @@ Fast Media Sorter & Organizer выходит в **шести редакциях*
 - **Standard** ⭐ **(Рекомендуется)**: Лучший выбор по умолчанию для большинства пользователей
 - **Lite**: Подходит, если нужен более лёгкий пакет и простая настройка
 - **Photos**: Лучший выбор для сценариев, ориентированных на фото
-- **Legacy**: Выбирайте для устройств на Android 6/7 (API 23+) - включает сеть и облако
+- **Legacy**: Google Play сам ставит её на устройства с Android 7 (API 24-25) с той же страницы приложения - включает сеть и облако
 - **VR**: Выбирайте для XR-шлема - store-сборка без Cast и без поддержки Wear
 - **noLegal**: Только sideload - берите, если нужен иммерсивный плеер OpenXR
 
@@ -213,7 +213,7 @@ Fast Media Sorter & Organizer выходит в **шести редакциях*
 | **Standard** | `FastMediaSorter_standard_release.zip` | Полный функционал (Облако, OCR, EPUB) |
 | **Lite** | `FastMediaSorter_lite_release.zip` | Только локальные медиа (без сети, облака, документов и Трансляций) |
 | **Photos** | `FastMediaSorter_photos_release.zip` | Только изображения, с сетью (SMB/FTP/SFTP) и облаком |
-| **Legacy** | `FastMediaSorter_legacy_release.zip` | Те же возможности, что у Standard, включая сеть (SMB/FTP/SFTP) и облако; Android 6/7 (API 23+) |
+| **Legacy** | Google Play | Android 7 (API 24-25), включая сеть (SMB/FTP/SFTP) и облако, без лаунчера, монитора сети, захвата экрана и спутника на часах |
 
 > **Примечание**: Все сборки автоматически загружаются в Google Drive после успешной компиляции.
 >
@@ -354,7 +354,7 @@ Fast Media Sorter & Organizer поддерживает широкий спект
 
 ## Документация 📚
 
-**🗺️ Карта документации:** [Все документы](DOCS_MAP.md)
+**🗺️ Карта документации:** [Все документы](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 
 **🌐 Официальный сайт:** [https://fastmediasorter.sza.od.ua/](https://fastmediasorter.sza.od.ua/)
 
@@ -363,7 +363,7 @@ Fast Media Sorter & Organizer поддерживает широкий спект
 Следующие файлы являются источником истины для пользовательской документации:
 
 - [Полный список возможностей](FEATURES.md)
-- [Карта документации](DOCS_MAP.md)
+- [Карта документации](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DOCS_MAP.md)
 - [История продукта](PRODUCT_HISTORY-ru.md)
 - [Скачивание сборок (EN)](DOWNLOADS.md)
 - [How-To Guides](HOW_TO.md)
@@ -408,10 +408,10 @@ Fast Media Sorter & Organizer поддерживает широкий спект
 
 **Technical / Developer Docs:**
 
-- [Architecture Overview](ARCHITECTURE.md)
-- [DevOps & Build Scripts](DEV_OPS.md)
+- [Architecture Overview](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/ARCHITECTURE.md)
+- [DevOps & Build Scripts](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/DEV_OPS.md)
 - [Technology Stack](TECH_STACK.md)
-- [Wear OS Documentation](WEAR_OS_QUICK_START.md)
+- [Wear OS Documentation](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md)
 - [Open Source Components](OPEN_SOURCE.md)
 
 ## Wear OS Companion ⌚
@@ -431,8 +431,8 @@ Fast Media Sorter & Organizer поддерживает широкий спект
 Документация Wear OS:
 
 - 🌟 **[Веб-портал Wear OS](wear/index-ru.md)** - Полный обзор фичей, скриншоты и ссылки на магазины
-- [Wear OS Quick Start](WEAR_OS_QUICK_START.md) - Руководство по привязке и первичной настройке
-- [Wear OS Setup](WEAR_OS_SETUP.md) - Архитектура модуля и синхронизация с телефоном
+- [Wear OS Quick Start](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_QUICK_START.md) - Руководство по привязке и первичной настройке
+- [Wear OS Setup](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/WEAR_OS_SETUP.md) - Архитектура модуля и синхронизация с телефоном
 - [Раздел Wear OS в FEATURES](FEATURES.md#6-a-companion-on-the-watch)
 
 ## Инструкция по сборке
@@ -443,7 +443,7 @@ Fast Media Sorter & Organizer поддерживает широкий спект
 
 - JDK 17+
 - Android SDK 35
-- Минимальная версия Android: 8.0 (API 26) для Standard/Lite/Photos/VR/noLegal; 6.0 (API 23) для Legacy
+- Минимальная версия Android: 8.0 (API 26) для Standard/Lite/Photos/VR/noLegal; 7.0 (API 24) для Legacy
 
 ### Сборка
 
@@ -487,11 +487,11 @@ Fast Media Sorter & Organizer использует **Maestro** для end-to-end
 
 Документация по тестам:
 
-- [Quick Start Guide](../maestro/INDEX.md)
-- [Writing Tests](../maestro/WRITING_TESTS.md)
-- [Test Examples](../maestro/EXAMPLES.md)
-- [Troubleshooting](../maestro/TROUBLESHOOTING.md)
-- [Full Documentation](../maestro/README.md)
+- [Quick Start Guide](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/INDEX.md)
+- [Writing Tests](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/WRITING_TESTS.md)
+- [Test Examples](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/EXAMPLES.md)
+- [Troubleshooting](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/TROUBLESHOOTING.md)
+- [Full Documentation](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/maestro/README.md)
 
 CI workflow:
 
@@ -541,7 +541,7 @@ CI workflow:
 
 Формат: `Y.YM.MDDH.Hmm` (например, `2.60.1102.207` для 2026/01/10 20:07)
 
-См. [dev/CHANGELOG.md](../dev/CHANGELOG.md) для подробной истории изменений.
+См. [GitHub Releases](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases) для подробной истории изменений.
 
 ## Методология разработки 🧠
 

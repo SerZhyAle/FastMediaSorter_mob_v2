@@ -84,6 +84,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 if ($Help) {
     Get-Help $PSCommandPath
     exit 0
@@ -224,8 +226,8 @@ function Save-PlaceShot([string]$Place, [string]$Theme) {
         throw "screenshot file not produced for $Place ($Theme)"
     }
     $dest = Join-Path $OutDir "$Place-$Theme.png"
-    Copy-Item -LiteralPath $raw -Destination $dest -Force
-    $sha = (Get-FileHash -LiteralPath $dest -Algorithm SHA256).Hash.ToLowerInvariant()
+    Copy-FmsFileDoItem -Source $raw -Destination $dest -Replace -Permanent
+    $sha = (Get-FmsFileDoHash -Path $dest -Algorithm SHA256)
     return [pscustomobject]@{ File = "$Place-$Theme.png"; Sha256 = $sha }
 }
 

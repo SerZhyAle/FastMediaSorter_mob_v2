@@ -28,6 +28,8 @@ param()
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 if ([string]::IsNullOrWhiteSpace($env:CLAUDE_CODE_SESSION_ID)) {
     $env:CLAUDE_CODE_SESSION_ID = 'test-suite-session'
 }
@@ -47,7 +49,7 @@ function Invoke-Registry {
 }
 
 function Remove-TestRecord {
-    Remove-Item -LiteralPath (Join-Path $registryDir "$testSerial.json") -Force -ErrorAction SilentlyContinue
+    Remove-FmsFileDoItem -Path (Join-Path $registryDir "$testSerial.json") -Permanent -IgnoreErrors
 }
 
 function Assert-True {
@@ -97,7 +99,7 @@ try {
             $resolved = (Resolve-Path -LiteralPath $portfolioRoot).Path
             $expectedParent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
             if ((Split-Path -Parent $resolved) -eq $expectedParent -and (Split-Path -Leaf $resolved) -like 'fms-registry-leases-*') {
-                Remove-Item -LiteralPath $resolved -Recurse -Force
+                Remove-FmsFileDoItem -Path $resolved -Permanent
             }
         }
     }
@@ -161,7 +163,7 @@ if "%3"=="shell" if "%4"=="getprop" echo Test Model X
         $env:PATH = $priorPath
         $env:ANDROID_HOME = $priorAndroidHome
         $env:ANDROID_SDK_ROOT = $priorSdkRoot
-        Remove-Item -LiteralPath $stubDir -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-FmsFileDoItem -Path $stubDir -Permanent -IgnoreErrors
     }
 
     Write-Output 'device-registry tests: PASS (record+history+cap, read-only never creates, serial grammar, Forget gate, stubbed refresh)'

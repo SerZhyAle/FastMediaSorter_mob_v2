@@ -80,29 +80,31 @@ class NetworkFileDownloader(
         }
 
         val partialSize = partialSizeFor(fileType, useExtendedSize)
-        val cacheFile = if (partialSize != null) {
-            unifiedCache.getPartialCacheFile(networkPath, fileSize, partialSize)
-        } else {
-            unifiedCache.getCacheFile(networkPath, fileSize)
-        }
 
         // Deduplicate concurrent downloads for the same URL and read window (S0113 Phase 02)
         return NetworkDownloadDeduplicator.deduplicate("$networkPath#${partialSize ?: "full"}") {
+            val isFullDownload = partialSize == null
+            val targetFile = if (isFullDownload) {
+                unifiedCache.createStagingFile(networkPath, fileSize)
+            } else {
+                unifiedCache.getPartialCacheFile(networkPath, fileSize, partialSize)
+            }
+            var committed = !isFullDownload
             try {
-                when {
+                val downloaded = when {
                     networkPath.startsWith("smb://") && smbClient != null -> downloadFromSmb(
                         networkPath,
-                        cacheFile,
+                        targetFile,
                         partialSize
                     )
                     networkPath.startsWith("sftp://") && sftpClient != null -> downloadFromSftp(
                         networkPath,
-                        cacheFile,
+                        targetFile,
                         partialSize
                     )
                     networkPath.startsWith("ftp://") && ftpClient != null -> downloadFromFtp(
                         networkPath,
-                        cacheFile,
+                        targetFile,
                         partialSize
                     )
                     else -> {
@@ -110,9 +112,20 @@ class NetworkFileDownloader(
                         null
                     }
                 }
+                if (downloaded != null && isFullDownload) {
+                    val finalFile = unifiedCache.commitStagingFile(networkPath, fileSize, downloaded)
+                    committed = true
+                    finalFile
+                } else {
+                    downloaded
+                }
             } catch (e: Exception) {
                 Timber.e(e, "Exception downloading network file: $networkPath")
                 null
+            } finally {
+                if (!committed) {
+                    targetFile.delete()
+                }
             }
         }
     }

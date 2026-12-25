@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.player.helpers
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.PlaybackOrderMode
+import com.sza.fastmediasorter.domain.model.PlaybackOrderRules
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.ui.player.PlayerViewModel
 import io.mockk.mockk
@@ -21,7 +22,7 @@ class PlayerNavigationCoordinatorShuffleTest {
         for (size in listOf(2, SMALL_LIST, LARGE_LIST)) {
             for (seed in 0 until DRAWS) {
                 val current = seed % size
-                val cycle = PlayerNavigationCoordinator.drawShuffleCycle(size, current, Random(seed))
+                val cycle = PlaybackOrderRules.drawShuffleCycle(size, current, Random(seed))
                 assertNotEquals("size=$size seed=$seed", current, cycle.first())
                 assertEquals("size=$size seed=$seed", (0 until size).toList(), cycle.sorted())
             }
@@ -30,7 +31,7 @@ class PlayerNavigationCoordinatorShuffleTest {
 
     @Test
     fun `a single file cycle returns the current index`() {
-        assertEquals(listOf(0), PlayerNavigationCoordinator.drawShuffleCycle(1, 0, Random(1)))
+        assertEquals(listOf(0), PlaybackOrderRules.drawShuffleCycle(1, 0, Random(1)))
     }
 
     @Test

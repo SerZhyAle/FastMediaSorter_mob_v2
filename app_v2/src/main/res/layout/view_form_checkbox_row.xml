@@ -19,9 +19,14 @@
             android:id="@+id/fcr_checkbox"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/margin_small"
             android:clickable="false"
             android:duplicateParentState="true"
-            android:focusable="false" />
+            android:focusable="false"
+            android:minWidth="0dp"
+            android:minHeight="0dp"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp" />
 
         <TextView
             android:id="@+id/fcr_title"
