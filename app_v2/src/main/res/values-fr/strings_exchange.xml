@@ -15,7 +15,7 @@
     <string name="exchange_devices_menu_make_outgoing">Utiliser pour la publication</string>
     <string name="exchange_devices_menu_connect_watch">Connecter la montre</string>
     <string name="exchange_devices_menu_share">Transmettre le serveur</string>
-    <string name="exchange_devices_menu_auto_attach">Tout rattacher automatiquement</string>
+    <string name="exchange_devices_menu_auto_attach">Joindre automatiquement</string>
     <string name="exchange_devices_signin_title">Se connecter à un serveur d\'échange</string>
     <string name="exchange_devices_signin_address">Adresse du serveur</string>
     <string name="exchange_devices_signin_login">Identifiant</string>
@@ -370,7 +370,7 @@
     <string name="broadcast_exchange_line_failed">Serveur d’échange %1$s : %2$s</string>
     <string name="broadcast_exchange_line_local_only">Accessible uniquement sur ce réseau. Ajoutez un serveur d’échange dans Mes appareils</string>
     <string name="broadcast_exchange_line_guest_only">Accessible uniquement sur ce réseau : un compte invité ne peut pas diffuser via le serveur d’échange</string>
-    <string name="exchange_devices_menu_sync_notes">Synchroniser les notes via le serveur d\'échange</string>
+    <string name="exchange_devices_menu_sync_notes">Synchroniser les notes</string>
     <string name="exchange_sync_notes_consent_title">Synchroniser les notes via ce serveur ?</string>
     <string name="exchange_sync_notes_consent_message">Vos notes sont chiffrées pour vos seuls appareils. La personne qui gère le serveur voit uniquement le nombre de notes, leur taille et leur date. Désactiver cette option ne supprime rien.</string>
     <string name="exchange_sync_notes_consent_confirm">Synchroniser les notes</string>

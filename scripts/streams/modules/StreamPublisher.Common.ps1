@@ -4,6 +4,9 @@
 #>
 
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 function Get-Host2([string]$url) {
@@ -44,20 +47,20 @@ function Format-DurationShort([TimeSpan]$duration) {
 }
 
 function Backup-IfExists([string]$Path) {
-    if (-not (Test-Path $Path)) { return '' }
-    if (-not (Test-Path 'temp')) { New-Item -ItemType Directory -Path 'temp' -Force | Out-Null }
+    if (-not (Test-FmsFileDoPath $Path)) { return '' }
+    if (-not (Test-FmsFileDoPath 'temp')) { New-FmsFileDoItem -ItemType Directory -Path 'temp' -Force | Out-Null }
     $ts = (Get-Date).ToString('yyyyMMdd-HHmmss')
     $backup = Join-Path 'temp' ("{0}.{1}.bak" -f (Split-Path -Leaf $Path), $ts)
     Copy-FmsFileDoItem -Source $Path -Destination $backup -Replace -Permanent
-    if (-not (Test-Path $backup)) { throw "Backup failed: $backup" }
+    if (-not (Test-FmsFileDoPath $backup)) { throw "Backup failed: $backup" }
     return $backup
 }
 
 function Write-CsvUtf8 {
     param([object[]]$Rows, [string]$Path, [string[]]$Columns)
     $parent = Split-Path -Parent $Path
-    if ($parent -and -not (Test-Path $parent)) {
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    if ($parent -and -not (Test-FmsFileDoPath $parent)) {
+        New-FmsFileDoItem -ItemType Directory -Path $parent -Force | Out-Null
     }
     $Rows | Select-Object $Columns | Export-Csv -Path $Path -NoTypeInformation -Encoding utf8
 }
@@ -171,9 +174,9 @@ $script:TopicRubricRules = @(
 function Save-ArtworkFromUrl {
     param([string]$Homepage, [string]$ImageUrl)
     if ([string]::IsNullOrWhiteSpace($Homepage) -or [string]::IsNullOrWhiteSpace($ImageUrl)) { return $false }
-    if (-not (Test-Path $LogoCacheDir)) { New-Item -ItemType Directory -Path $LogoCacheDir -Force | Out-Null }
+    if (-not (Test-FmsFileDoPath $LogoCacheDir)) { New-FmsFileDoItem -ItemType Directory -Path $LogoCacheDir -Force | Out-Null }
     $cacheFile = Get-LogoCacheFile -homepage $Homepage -dir (Resolve-Path $LogoCacheDir).Path
-    if (Test-Path $cacheFile) { return $false }
+    if (Test-FmsFileDoPath $cacheFile) { return $false }
     try {
         $resp = Invoke-WebRequest -Uri $ImageUrl -UseBasicParsing -Headers @{ 'User-Agent' = $ua } `
             -ConnectionTimeoutSeconds $FaviconTimeoutSec -OperationTimeoutSeconds ($FaviconTimeoutSec * 2) `

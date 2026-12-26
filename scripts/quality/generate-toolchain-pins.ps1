@@ -40,6 +40,9 @@ param(
     [Parameter(ParameterSetName = 'Check')][switch]$Check
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -68,11 +71,11 @@ function Get-AllCaptures([string]$text, [string]$pattern) {
     [regex]::Matches($text, $pattern) | ForEach-Object { $_.Groups[1].Value }
 }
 
-if (-not (Test-Path $appGradle)) { Write-Error "Not found: $appGradle" -ErrorAction Continue; exit 2 }
+if (-not (Test-FmsFileDoPath $appGradle)) { Write-Error "Not found: $appGradle" -ErrorAction Continue; exit 2 }
 
-$app = Get-Content -LiteralPath $appGradle -Raw
-$rootText = if (Test-Path $rootGradle) { Get-Content -LiteralPath $rootGradle -Raw } else { '' }
-$toml = if (Test-Path $tomlPath) { Get-Content -LiteralPath $tomlPath -Raw } else { '' }
+$app = Get-FmsFileDoContent -LiteralPath $appGradle -Raw
+$rootText = if (Test-FmsFileDoPath $rootGradle) { Get-FmsFileDoContent -LiteralPath $rootGradle -Raw } else { '' }
+$toml = if (Test-FmsFileDoPath $tomlPath) { Get-FmsFileDoContent -LiteralPath $tomlPath -Raw } else { '' }
 
 # Build the digit-class fragment without an embedded version literal.
 $d = '[0-9]'

@@ -248,7 +248,7 @@ function Invoke-DaSamplerLoop {
             $planned = $t0 + [long]$i * $PeriodMs
             if ($InjectGapAtRow -gt 0 -and $rows -eq $InjectGapAtRow -and -not $Sync.Injected) {
                 $Sync.Injected = $true
-                Start-Sleep -Milliseconds ([int]($InjectGapPeriods * $PeriodMs + $PeriodMs / 2))
+                Wait-FmsFileDoDuration -Milliseconds ([int]($InjectGapPeriods * $PeriodMs + $PeriodMs / 2))
             }
             $now = Get-DaMonotonicMs
             if ($now -gt $planned + $PeriodMs) {
@@ -261,7 +261,7 @@ function Invoke-DaSamplerLoop {
             }
             while (-not $Sync.Stop -and (Get-DaMonotonicMs) -lt $planned) {
                 $left = $planned - (Get-DaMonotonicMs)
-                Start-Sleep -Milliseconds ([int][math]::Max(1, [math]::Min($left, 100)))
+                Wait-FmsFileDoDuration -Milliseconds ([int][math]::Max(1, [math]::Min($left, 100)))
             }
             if ($Sync.Stop) { break }
             $withMem = ($MeminfoEvery -gt 0 -and ($rows % $MeminfoEvery) -eq ($MeminfoEvery - 1))
@@ -447,7 +447,7 @@ function Measure-DaSamplerCost {
         $summary = $null
         if ($withSampler) { $handle = Start-DaSampler -Serial $Serial -Package $Package -OutFile $OutFile -PeriodMs $PeriodMs -MeminfoEvery $MeminfoEvery }
         $end = (Get-DaMonotonicMs) + $DurationSec * 1000L
-        while ((Get-DaMonotonicMs) -lt $end) { Start-Sleep -Milliseconds 200 }
+        while ((Get-DaMonotonicMs) -lt $end) { Wait-FmsFileDoDuration -Milliseconds 200 }
         if ($handle) { $summary = Stop-DaSampler -Sampler $handle }
         $b = Get-DaDeviceCpuSnapshot -Serial $Serial -ProcessId $id.pid
         $dt = $b.total - $a.total

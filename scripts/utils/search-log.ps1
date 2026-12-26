@@ -118,6 +118,9 @@ param(
     [string]$OutFile = ""                # Save results to file
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
@@ -125,7 +128,7 @@ $ErrorActionPreference = "Stop"
 if (-not [System.IO.Path]::IsPathRooted($LogFile)) {
     $LogFile = Join-Path (Get-Location) $LogFile
 }
-if (-not (Test-Path $LogFile)) {
+if (-not (Test-FmsFileDoPath $LogFile)) {
     Write-Error "Log file not found: $LogFile"
     exit 1
 }
@@ -162,7 +165,7 @@ function Write-Out {
 function Save-OutFile {
     if ($OutFile -ne "") {
         $dir = Split-Path $OutFile -Parent
-        if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        if ($dir -and -not (Test-FmsFileDoPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
         $outBuffer | Out-File -FilePath $OutFile -Encoding UTF8
         Write-Host "`nSaved to: $OutFile" -ForegroundColor Green
     }
@@ -184,7 +187,7 @@ function Show-Stats([object[]]$items, [string]$label) {
 # ─── Format detection ─────────────────────────────────────────────────────────
 # Returns: "LOGCAT" | "JSON" | "TIMBER" | "THREADTIME" | "TIME"
 function Get-LogFormat([string]$path) {
-    $preview = Get-Content -Path $path -TotalCount 10
+    $preview = Get-FmsFileDoContent -Path $path -TotalCount 10
     # `adb logcat` prints a "--------- beginning of <buffer>" separator before the first real line
     # of each buffer it attaches to (main/system/crash/..) - skip these when sniffing the format,
     # not just blank lines, or a THREADTIME/TIME/LOGCAT capture misdetects as LOGCAT via the
@@ -330,7 +333,7 @@ $rawLines   = [string[]]@()
 if ($logFormat -eq "JSON") {
     # ── Format 2: Android Studio .logcat JSON export ─────────────────────────
     if (-not $Json) { Write-Host ("Loading JSON .logcat: {0}" -f (Split-Path $LogFile -Leaf)) -ForegroundColor DarkGray }
-    $jsonDoc = Get-Content -Path $LogFile -Raw -Encoding UTF8 | ConvertFrom-Json   # NB: must not be named $json - case-insensitively collides with the [switch]$Json param, which rejects the PSCustomObject
+    $jsonDoc = Get-FmsFileDoContent -Path $LogFile -Raw -Encoding UTF8 | ConvertFrom-Json   # NB: must not be named $json - case-insensitively collides with the [switch]$Json param, which rejects the PSCustomObject
     $syntheticLines = [System.Collections.Generic.List[string]]::new()
 
     foreach ($entry in $jsonDoc.logcatMessages) {
@@ -374,7 +377,7 @@ if ($logFormat -eq "JSON") {
 } elseif ($logFormat -eq "TIMBER") {
     # ── Format 3: Timber / app device export ────────────────────────────────
     if (-not $Json) { Write-Host ("Loading Timber log: {0}" -f (Split-Path $LogFile -Leaf)) -ForegroundColor DarkGray }
-    $rawLines = @(Get-Content -Path $LogFile -Encoding UTF8)   # @() guards single-line/empty logs (Get-Content returns a scalar otherwise)
+    $rawLines = @(Get-FmsFileDoContent -Path $LogFile -Encoding UTF8)   # @() guards single-line/empty logs (Get-Content returns a scalar otherwise)
 
     for ($idx = 0; $idx -lt $rawLines.Count; $idx++) {
         $p = Parse-TimberLine $rawLines[$idx]
@@ -393,7 +396,7 @@ if ($logFormat -eq "JSON") {
 } elseif ($logFormat -eq "THREADTIME") {
     # ── Format 4: raw `adb logcat -v threadtime` capture (S1353) ────────────
     if (-not $Json) { Write-Host ("Loading threadtime logcat: {0}" -f (Split-Path $LogFile -Leaf)) -ForegroundColor DarkGray }
-    $rawLines = @(Get-Content -Path $LogFile -Encoding UTF8)   # @() guards single-line/empty logs (Get-Content returns a scalar otherwise)
+    $rawLines = @(Get-FmsFileDoContent -Path $LogFile -Encoding UTF8)   # @() guards single-line/empty logs (Get-Content returns a scalar otherwise)
 
     for ($idx = 0; $idx -lt $rawLines.Count; $idx++) {
         $p = Parse-ThreadtimeLine $rawLines[$idx]
@@ -412,7 +415,7 @@ if ($logFormat -eq "JSON") {
 } elseif ($logFormat -eq "TIME") {
     # ── Format 5: raw `adb logcat -v time` capture (S1353) ──────────────────
     if (-not $Json) { Write-Host ("Loading time-format logcat: {0}" -f (Split-Path $LogFile -Leaf)) -ForegroundColor DarkGray }
-    $rawLines = @(Get-Content -Path $LogFile -Encoding UTF8)   # @() guards single-line/empty logs (Get-Content returns a scalar otherwise)
+    $rawLines = @(Get-FmsFileDoContent -Path $LogFile -Encoding UTF8)   # @() guards single-line/empty logs (Get-Content returns a scalar otherwise)
 
     for ($idx = 0; $idx -lt $rawLines.Count; $idx++) {
         $p = Parse-TimeLine $rawLines[$idx]
@@ -431,7 +434,7 @@ if ($logFormat -eq "JSON") {
 } else {
     # ── Format 1: Standard logcat (adb / AS copy-paste) ─────────────────────
     if (-not $Json) { Write-Host ("Loading logcat: {0}" -f (Split-Path $LogFile -Leaf)) -ForegroundColor DarkGray }
-    $rawLines = @(Get-Content -Path $LogFile -Encoding UTF8)   # @() guards single-line/empty logs (Get-Content returns a scalar otherwise)
+    $rawLines = @(Get-FmsFileDoContent -Path $LogFile -Encoding UTF8)   # @() guards single-line/empty logs (Get-Content returns a scalar otherwise)
 
     for ($idx = 0; $idx -lt $rawLines.Count; $idx++) {
         $p = Parse-Line $rawLines[$idx]
@@ -489,7 +492,7 @@ if ($Summary) {
 
     # For JSON format - show device metadata from the .logcat header
     if ($logFormat -eq "JSON") {
-        $jsonMeta = (Get-Content -Path $LogFile -Raw -Encoding UTF8 | ConvertFrom-Json).metadata
+        $jsonMeta = (Get-FmsFileDoContent -Path $LogFile -Raw -Encoding UTF8 | ConvertFrom-Json).metadata
         if ($jsonMeta.device -and ($jsonMeta.device.PSObject.Properties.Name -contains 'physicalDevice')) {
             $dev = $jsonMeta.device.physicalDevice
             Write-Out "`n[Device (JSON metadata)]" "White"
@@ -611,7 +614,7 @@ if ($Exceptions) {
         $payload = '{"count":' + $crashBlocks.Count + ',"blocks":' + $blocksJson + '}'
         if ($OutFile -ne "") {
             $dir = Split-Path $OutFile -Parent
-            if ($dir -and -not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+            if ($dir -and -not (Test-FmsFileDoPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
             $payload | Out-File -FilePath $OutFile -Encoding UTF8
         }
         Write-Output $payload

@@ -465,7 +465,7 @@ function Reset-ListToTop {
     $before = Read-UiDump
     for ($i = 0; $i -lt (2 * $MaxScrolls); $i++) {
         Invoke-ScrollUp
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
         $after = Read-UiDump
         if ($before -and $after -and (Get-Haystack $before) -eq (Get-Haystack $after)) { break }
         $before = $after
@@ -556,7 +556,7 @@ function Invoke-TapOnce {
     if ($Record.via) {
         $via = Invoke-FastTap -ResourceId ([string]$Record.via)
         if ($via.Exit -ne 0) { return $via }
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
     }
     elseif ($Record.viaLabel) {
         # A per-row opener: the resource card's overflow button carries no distinguishing id, only a
@@ -564,7 +564,7 @@ function Invoke-TapOnce {
         # whose menu has no Edit item.
         $via = Invoke-FastTap -Label (Resolve-StepLabel -Label $Record.viaLabel -Arg ([string]$Record.viaLabelArg)) -Exact
         if ($via.Exit -ne 0) { return $via }
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
     }
     if ($Record.itemId) {
         # `tap-first-item`: the first ROW of a list, by the id its rows share. Tapping the list's own
@@ -596,7 +596,7 @@ function Invoke-ReachControl {
     $lastSeen = $null
     for ($try = 0; $try -lt $Cap -and $tap.Exit -ne 0; $try++) {
         Invoke-ScrollDown
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
         $tap = Invoke-TapOnce -Record $Record
         if ($tap.Exit -eq 0) { break }
         $current = Read-UiDump
@@ -630,7 +630,7 @@ function Invoke-ScrollToVisible {
         }
         if ($try -eq $Cap) { return $null }
         Invoke-ScrollDown
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
     }
     return $null
 }
@@ -660,7 +660,7 @@ function Invoke-SelectSettingsTab {
     for ($attempt = 1; $attempt -le 2; $attempt++) {
         $tap = Invoke-AdbVerb -Arguments @('tap-label', '-Label', $label, '-Exact')
         if ($tap.Exit -ne 0) { return "the '$label' settings tab could not be tapped: $($tap.Output)" }
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
         $dump = Read-UiDump
         if ($dump -and $dump.file -and (Test-SettingsTabSelected -DumpFile $dump.file -Label $label)) {
             Reset-ListToTop
@@ -727,7 +727,7 @@ function Pop-RealLevels {
         $script:pos.RemoveAt($script:pos.Count - 1)
         if ($top.real) {
             Invoke-AdbVerb -Arguments @('key', '-Key', 'BACK') | Out-Null
-            Start-Sleep -Milliseconds $SettleMs
+            Wait-FmsFileDoDuration -Milliseconds $SettleMs
             $Count--
         }
     }
@@ -740,7 +740,7 @@ function Pop-UntilId {
         $script:pos.RemoveAt($script:pos.Count - 1)
         if ($top.real) {
             Invoke-AdbVerb -Arguments @('key', '-Key', 'BACK') | Out-Null
-            Start-Sleep -Milliseconds $SettleMs
+            Wait-FmsFileDoDuration -Milliseconds $SettleMs
         }
     }
 }
@@ -769,12 +769,12 @@ function Invoke-NavigateTo {
             $settingsTap = Invoke-ReachControl -Record $screenById['settings'] -Cap $MaxScrolls
             if ($settingsTap.Exit -ne 0) { return }
             Push-Level $screenById['settings']
-            Start-Sleep -Milliseconds $SettleMs
+            Wait-FmsFileDoDuration -Milliseconds $SettleMs
         }
         $tabTap = Invoke-ReachRecord -Record $fromRec -Cap $MaxScrolls
         if ($tabTap.Exit -ne 0) { return }
         Push-Level $fromRec
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
         return
     }
     $inStack = $false
@@ -791,7 +791,7 @@ function Invoke-NavigateTo {
     foreach ($anc in $chain) {
         $null = Invoke-ReachRecord -Record $anc -Cap $MaxScrolls
         Push-Level $anc
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
     }
 }
 
@@ -823,14 +823,14 @@ function Restore-WalkPosition {
     # is not where the list says" from "the walk is still lost".
     param([int]$SettleFor)
     Invoke-AdbVerb -Arguments @('stop') | Out-Null
-    Start-Sleep -Milliseconds $SettleFor
+    Wait-FmsFileDoDuration -Milliseconds $SettleFor
     Invoke-AdbVerb -Arguments @('launch') | Out-Null
-    Start-Sleep -Milliseconds $SettleFor
+    Wait-FmsFileDoDuration -Milliseconds $SettleFor
     $restored = 0
     foreach ($level in $script:pos) {
         $step = Invoke-ReachRecord -Record $level.rec -Cap $MaxScrolls
         if ($step.Exit -ne 0) { break }
-        Start-Sleep -Milliseconds $SettleFor
+        Wait-FmsFileDoDuration -Milliseconds $SettleFor
         $restored++
     }
     return $restored
@@ -881,7 +881,7 @@ function Wait-ForMainScreen {
     $markers = Get-MarkerTexts -Record $main
     $lastDump = $null
     for ($i = 0; $i -lt $Attempts; $i++) {
-        Start-Sleep -Milliseconds 1000
+        Wait-FmsFileDoDuration -Milliseconds 1000
         $dump = Read-UiDump
         if ($dump) {
             $lastDump = $dump
@@ -911,7 +911,7 @@ function Save-Shot {
     # right after it produced 44 landscape-labelled frames of which 0 were wide.
     if ($null -ne $script:userRotation -and -not $SkipRotationAssert) {
         Invoke-Shell "settings put system user_rotation $($script:userRotation)" | Out-Null
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
     }
     $shot = Invoke-AdbJson -Arguments @('shot', '-Json')
     if (-not $shot -or -not $shot.file) { return $null }
@@ -987,7 +987,7 @@ function Set-Language {
     param([string]$Locale)
     $set = Invoke-Shell "cmd locale set-app-locales $pkg --locales $Locale"
     if ($set.Exit -ne 0) { return "setting the app locale to $Locale failed: $($set.Output)" }
-    Start-Sleep -Milliseconds $SettleMs
+    Wait-FmsFileDoDuration -Milliseconds $SettleMs
     $get = Invoke-Shell "cmd locale get-app-locales $pkg"
     if ($get.Exit -ne 0) { return "reading back the app locale failed: $($get.Output)" }
     if ($get.Output -notmatch [regex]::Escape($Locale)) { return "the app locale read back as '$($get.Output.Trim())', not $Locale" }
@@ -1001,7 +1001,7 @@ function Set-Orientation {
     if ($a.Exit -ne 0) { return "switching accelerometer rotation off failed: $($a.Output)" }
     $u = Invoke-Shell "settings put system user_rotation $UserRotation"
     if ($u.Exit -ne 0) { return "writing user_rotation failed: $($u.Output)" }
-    Start-Sleep -Milliseconds $SettleMs
+    Wait-FmsFileDoDuration -Milliseconds $SettleMs
     $check = Invoke-Shell 'settings get system user_rotation'
     if ($check.Exit -ne 0) { return "reading back user_rotation failed: $($check.Output)" }
     if ($check.Output.Trim() -ne [string]$UserRotation) { return "user_rotation read back as '$($check.Output.Trim())', not $UserRotation" }
@@ -1051,7 +1051,7 @@ function Invoke-SetToggleRow {
         }
         else { Invoke-AdbVerb -Arguments @('tap-id', '-ResourceId', $RowId, '-Exact') }
         if ($tap.Exit -ne 0) { return "tapping '$RowId' failed: $($tap.Output)" }
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
         $after = Read-UiDump
         if (-not $after) { return "the tree could not be re-read after tapping '$RowId'" }
         $nowChecked = Get-CheckedState -DumpFile $after.file -RowId $RowId
@@ -1098,7 +1098,7 @@ function Get-SectionOpen {
     $bottom = Get-NodeBottom -DumpFile $dump.file -Id $HeaderId
     if ($null -ne $bottom -and $bottom -gt ($script:screenH * 0.6)) {
         Invoke-ScrollDown
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
         $again = Read-UiDump
         if ($again -and (Test-HaystackHasToken (Get-Haystack $again) $Target)) { return $true }
     }
@@ -1119,7 +1119,7 @@ function Set-SectionState {
         # Get-SectionOpen may have moved the page up one step, so the header is found again, not assumed.
         $tap = Invoke-ReachControl -Record @{ resourceId = $HeaderId } -Cap $MaxScrolls
         if ($tap.Exit -ne 0) { return "tapping the section header '$HeaderId' failed: $($tap.Output)" }
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
     }
     $final = Get-SectionOpen -HeaderId $HeaderId -Target $target
     if ($final -eq $Open) { return $null }
@@ -1155,7 +1155,7 @@ function Invoke-CatalogEntrySteps {
         if ($step.action -eq 'confirm') {
             $tap = Invoke-ReachControl -Record @{ resourceId = 'btnAddToResources' } -Cap $MaxScrolls
             if ($tap.Exit -ne 0) { return "the add-resource confirm button never appeared: $($tap.Output)" }
-            Start-Sleep -Milliseconds (2 * $SettleMs)
+            Wait-FmsFileDoDuration -Milliseconds (2 * $SettleMs)
             continue
         }
         if ($step.action -eq 'toggle-off') {
@@ -1180,12 +1180,12 @@ function Invoke-CatalogEntrySteps {
         }
         $tap = Invoke-TapOnce -Record $step
         if ($tap.Exit -ne 0) { return "setup step ($($step.resourceId)$($step.label)) failed: $($tap.Output)" }
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
     }
     $backAfter = if ($null -ne $Entry.backAfter) { [int]$Entry.backAfter } else { 1 }
     for ($b = 0; $b -lt $backAfter; $b++) {
         Invoke-AdbVerb -Arguments @('key', '-Key', 'BACK') | Out-Null
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
     }
     return $null
 }
@@ -1273,7 +1273,7 @@ function Invoke-SafFolderPick {
             $trace -join [Environment]::NewLine | Set-Content -LiteralPath $tracePath -Encoding UTF8
             return "the folder picker stalled at '$($step.name)' (trace: $tracePath): $($tap.Output)"
         }
-        Start-Sleep -Milliseconds (2 * $SettleMs)
+        Wait-FmsFileDoDuration -Milliseconds (2 * $SettleMs)
         $after = Read-UiDump
         if ($after) {
             $where = @($after.nodes | Where-Object { $_.resIdShort -in @('header_title', 'breadcrumb_text', 'alertTitle') } |
@@ -1314,7 +1314,7 @@ function Invoke-Setup {
     # opened standing on top, and the relaunch never reaches Main (emulator-5560, 2026-09-24).
     Invoke-Shell 'am force-stop com.google.android.documentsui' | Out-Null
     Invoke-AdbVerb -Arguments @('stop') | Out-Null
-    Start-Sleep -Milliseconds $SettleMs
+    Wait-FmsFileDoDuration -Milliseconds $SettleMs
     Invoke-AdbVerb -Arguments @('launch') | Out-Null
     if (-not (Wait-ForMainScreen)) { return "the app never reached its start screen after launch ($script:mainRefusalNote)" }
 
@@ -1327,7 +1327,7 @@ function Invoke-Setup {
                 # Back to a known position for the next setup entry: force-stop and relaunch rather
                 # than guessing how many BACK presses the failed navigation left outstanding.
                 Invoke-AdbVerb -Arguments @('stop') | Out-Null
-                Start-Sleep -Milliseconds $SettleMs
+                Wait-FmsFileDoDuration -Milliseconds $SettleMs
                 Invoke-AdbVerb -Arguments @('launch') | Out-Null
                 $null = Wait-ForMainScreen
                 continue
@@ -1352,7 +1352,7 @@ function Invoke-Teardown {
         # no tracked stack for Pop-UntilMain to unwind, and the restore then cannot find btnSettings.
         Invoke-Shell 'am force-stop com.google.android.documentsui' | Out-Null
         Invoke-AdbVerb -Arguments @('stop') | Out-Null
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
         Invoke-AdbVerb -Arguments @('launch') | Out-Null
         $null = Wait-ForMainScreen
         $script:pos.Clear()
@@ -1418,7 +1418,7 @@ function Invoke-ScrollPass {
     $previousHash = if ($BaseShotFile -and (Test-Path -LiteralPath $BaseShotFile)) { (Get-FmsFileDoHash -Path $BaseShotFile -Algorithm MD5 -Upper) } else { $null }
     for ($page = 1; $page -le $MaxScrollFrames; $page++) {
         Invoke-ScrollDown
-        Start-Sleep -Milliseconds 400
+        Wait-FmsFileDoDuration -Milliseconds 400
         $name = "${Key}__$($Screen.id)__s$('{0:d2}' -f $page)"
         $frame = Save-Frame -Name $name -Dump $null -SkipRotationAssert
         if (-not $frame.shot) { break }
@@ -1435,7 +1435,7 @@ function Invoke-ScrollPass {
     # absorbs a fling that fell short; overscrolling at the top is harmless.
     for ($up = 0; $up -le $pages.Count; $up++) {
         Invoke-ScrollUp
-        Start-Sleep -Milliseconds 300
+        Wait-FmsFileDoDuration -Milliseconds 300
     }
     return @($pages)
 }
@@ -1451,7 +1451,7 @@ function Hide-Keyboard {
     # offers host clipboard contents as suggestion chips on it, and those must not reach a corpus.
     if (Test-KeyboardShown) {
         Invoke-AdbVerb -Arguments @('key', '-Key', 'BACK') | Out-Null
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
     }
 }
 
@@ -1476,7 +1476,7 @@ function Invoke-InputStep {
         else { $rec.outcome = 'unreachable'; $rec.detail = [string]$reach.Output }
         return [pscustomobject]$rec
     }
-    Start-Sleep -Milliseconds $SettleMs
+    Wait-FmsFileDoDuration -Milliseconds $SettleMs
     if ($Input.text) {
         $typed = Invoke-AdbVerb -Arguments @('text', '-Text', [string]$Input.text)
         if ($typed.Exit -ne 0) {
@@ -1486,7 +1486,7 @@ function Invoke-InputStep {
         if ($Input.submit) {
             Invoke-AdbVerb -Arguments @('key', '-Key', 'ENTER') | Out-Null
         }
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
     }
     Hide-Keyboard
     $dump = Read-UiDump
@@ -1514,11 +1514,11 @@ function Invoke-InputStep {
     if ($Input.closeWithId) {
         # A search bar that BACK would not close, or that closes the whole activity instead.
         Invoke-AdbVerb -Arguments @('tap-id', '-ResourceId', [string]$Input.closeWithId, '-Exact') | Out-Null
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
     }
     elseif ($Input.closeWith -eq 'back') {
         Invoke-AdbVerb -Arguments @('key', '-Key', 'BACK') | Out-Null
-        Start-Sleep -Milliseconds $SettleMs
+        Wait-FmsFileDoDuration -Milliseconds $SettleMs
     }
     return [pscustomobject]$rec
 }
@@ -1543,7 +1543,7 @@ function Invoke-WalkScreen {
 
     Write-Timeline -Kind 'screen-begin' -Detail "$($Screen.id)" -Extra @{ combination = $Combo.key; device = $script:dev }
     $entrySettleMs = if ($null -ne $Screen.settleMs) { [int]$Screen.settleMs } else { $SettleMs }
-    Start-Sleep -Milliseconds $entrySettleMs
+    Wait-FmsFileDoDuration -Milliseconds $entrySettleMs
 
     if (-not $script:secureAvailable -and $Screen.secure) {
         $row.outcome = 'refused-secure'
@@ -1599,7 +1599,7 @@ function Invoke-WalkScreen {
         # popup to close and this BACK left the app instead.
         if ($Screen.via) {
             Invoke-AdbVerb -Arguments @('key', '-Key', 'BACK') | Out-Null
-            Start-Sleep -Milliseconds $SettleMs
+            Wait-FmsFileDoDuration -Milliseconds $SettleMs
         }
         Add-Row $row
         $script:consecutiveUnreachable = $script:consecutiveUnreachable + 1
@@ -1618,7 +1618,7 @@ function Invoke-WalkScreen {
     $present = $false
     $readAttempts = if ($Lean) { 1 } else { 2 }
     for ($attempt = 1; $attempt -le $readAttempts; $attempt++) {
-        Start-Sleep -Milliseconds $settleMs
+        Wait-FmsFileDoDuration -Milliseconds $settleMs
         $dump = Read-UiDump
         if (-not $dump) { continue }
         $haystack = Get-Haystack $dump
@@ -1636,7 +1636,7 @@ function Invoke-WalkScreen {
         for ($pass = 0; $pass -lt 2 -and -not $found; $pass++) {
             for ($i = 0; $i -lt $MaxScrolls -and -not $found; $i++) {
                 if ($pass -eq 0) { Invoke-ScrollDown } else { Invoke-ScrollUp }
-                Start-Sleep -Milliseconds $settleMs
+                Wait-FmsFileDoDuration -Milliseconds $settleMs
                 $huntDump = Read-UiDump
                 if (-not $huntDump) { continue }
                 $dump = $huntDump
@@ -1724,7 +1724,7 @@ function Invoke-WalkScreen {
             $expandResults.Add([pscustomobject]$expRow)
             continue
         }
-        Start-Sleep -Milliseconds $settleMs
+        Wait-FmsFileDoDuration -Milliseconds $settleMs
         $expDump = Read-UiDump
         $expPresent = $false
         $expMarkers = Get-MarkerTexts -Record $exp
@@ -1757,11 +1757,11 @@ function Invoke-WalkScreen {
         elseif ($exp.closeWith -eq 'back') {
             # An opened picker or dialog is not a toggle: tapping its opener again does nothing, BACK closes it.
             $null = Invoke-AdbVerb -Arguments @('key', '-Key', 'BACK')
-            Start-Sleep -Milliseconds $settleMs
+            Wait-FmsFileDoDuration -Milliseconds $settleMs
         }
         else {
             $null = Invoke-AdbVerb -Arguments @('tap-id', '-ResourceId', [string]$exp.resourceId, '-Exact')
-            Start-Sleep -Milliseconds $settleMs
+            Wait-FmsFileDoDuration -Milliseconds $settleMs
         }
     }
     $row.expanded = @($expandResults)
@@ -1870,7 +1870,7 @@ foreach ($p in $profileValues) {
             }
 
             Invoke-AdbVerb -Arguments @('stop') | Out-Null
-            Start-Sleep -Milliseconds $SettleMs
+            Wait-FmsFileDoDuration -Milliseconds $SettleMs
             Invoke-AdbVerb -Arguments @('launch') | Out-Null
             if (-not (Wait-ForMainScreen)) {
                 foreach ($s in $walkScreens) {

@@ -39,6 +39,9 @@ param(
     [switch]   $Gate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -69,7 +72,7 @@ if ($roots.Count -eq 0) {
 function Resolve-Readelf {
     param([string] $Explicit)
     if ($Explicit) {
-        if (Test-Path $Explicit) { return (Resolve-Path $Explicit).Path }
+        if (Test-FmsFileDoPath $Explicit) { return (Resolve-Path $Explicit).Path }
         Write-FailLine "[16k] -Readelf path not found: $Explicit"
         Write-Host "assert-16kb-alignment: COULD NOT VERIFY (-Readelf path not found: $Explicit)"
         exit 2
@@ -78,7 +81,7 @@ function Resolve-Readelf {
     if (-not $sdk) { $sdk = $env:ANDROID_SDK_ROOT }
     if (-not $sdk) {
         $lp = Join-Path $repoRoot 'local.properties'
-        if (Test-Path $lp) {
+        if (Test-FmsFileDoPath $lp) {
             $line = Select-String -Path $lp -Pattern '^\s*sdk\.dir\s*=\s*(.+)$' | Select-Object -First 1
             if ($line) {
                 # Java .properties escaping: '\\' -> '\', '\:' -> ':'
@@ -86,7 +89,7 @@ function Resolve-Readelf {
             }
         }
     }
-    if ($sdk -and (Test-Path (Join-Path $sdk 'ndk'))) {
+    if ($sdk -and (Test-FmsFileDoPath (Join-Path $sdk 'ndk'))) {
         $hit = Get-FmsFileDoChildItem (Join-Path $sdk 'ndk') -Directory -ErrorAction SilentlyContinue |
             Sort-Object Name -Descending |
             ForEach-Object { Join-Path $_.FullName 'toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-readelf.exe' } |

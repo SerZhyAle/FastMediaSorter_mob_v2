@@ -74,6 +74,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -179,8 +182,8 @@ function Test-GlobMatchesDebugBranch([string] $Pattern) {
     return $debugBranchSample -match $regex
 }
 
-if (-not (Test-Path -LiteralPath $workflowDir)) { Fail-Unverifiable "workflow directory not found: $workflowDir" }
-if (-not (Test-Path -LiteralPath $docPath)) { Fail-Unverifiable "cost-map document not found: $docPath" }
+if (-not (Test-FmsFileDoPath -LiteralPath $workflowDir)) { Fail-Unverifiable "workflow directory not found: $workflowDir" }
+if (-not (Test-FmsFileDoPath -LiteralPath $docPath)) { Fail-Unverifiable "cost-map document not found: $docPath" }
 
 # --- side one: the workflow files -------------------------------------------------------------
 
@@ -206,7 +209,7 @@ foreach ($file in $workflowFiles) {
 
 # --- side two: the cost-map table -------------------------------------------------------------
 
-$docLines = @(Get-Content -LiteralPath $docPath)
+$docLines = @(Get-FmsFileDoContent -LiteralPath $docPath)
 $headerIndex = -1
 for ($i = 0; $i -lt $docLines.Count; $i++) {
     # Located by its header row, never by line number: the surrounding prose grows (it did in S3082)

@@ -98,6 +98,9 @@ param(
     [switch] $Help
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 if ($Help) { Get-Help $PSCommandPath -Detailed; exit 0 }
@@ -116,9 +119,9 @@ $progressDir = if ($env:FMS_AGENT_CHAT_ROOT) {
     Join-Path $RepoRoot 'temp/AGENT-CHAT/progress'
 }
 
-if (-not (Test-Path -LiteralPath $progressDir)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $progressDir)) {
     # Created by the first chat post of the session; a runner started on a clean tree beats it there.
-    try { New-Item -ItemType Directory -Path $progressDir -Force -ErrorAction Stop | Out-Null }
+    try { New-FmsFileDoItem -ItemType Directory -Path $progressDir -Force -ErrorAction Stop | Out-Null }
     catch {
         Write-Host "watch-agent-progress: no agent chat progress directory - $progressDir" -ForegroundColor Red
         exit 2
@@ -441,7 +444,7 @@ Write-Host ("  [{0}] progress watch on - {1} (kinds: {2})" -f `
 
 while ($true) {
     if ($ParentPid -gt 0 -and -not (Test-FmsFileDoProcessAlive -ProcessId $ParentPid)) { break }
-    Start-Sleep -Seconds ([Math]::Max(2, $IntervalSeconds))
+    Wait-FmsFileDoDuration -Seconds ([Math]::Max(2, $IntervalSeconds))
     Invoke-Pass
 
     if ($HeartbeatMinutes -gt 0 -and ((Get-Date) - $script:LastEventAt).TotalMinutes -ge $HeartbeatMinutes) {

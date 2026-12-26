@@ -84,7 +84,9 @@ object StreamMarksChanges {
         }
 
         // Rule 17: a change is newer than what it changes, however far behind this clock is.
-        private fun stampAfter(old: MarkStamp?, at: Long): Long = maxOf(at, old?.let { it.at + 1 } ?: 0L)
+        // A stamp over the bound of rule 5 is skipped by every reader, so a register at the bound stays there.
+        private fun stampAfter(old: MarkStamp?, at: Long): Long =
+            maxOf(at, old?.let { it.at + 1 } ?: 0L).coerceAtMost(StreamMarksWire.MAX_AT)
 
         // The order is judged on the marks as they were shown: another device's pin is not this person's move.
         private fun arrange(now: Set<String>, before: Set<String>) {

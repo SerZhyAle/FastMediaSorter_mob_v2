@@ -56,6 +56,9 @@ param(
     [int] $TimeoutSec = 90
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
@@ -80,7 +83,7 @@ function Stop-Unverified {
 
 function Test-Digest {
     param([Parameter(Mandatory)][string] $Path, [Parameter(Mandatory)][string] $Sha256)
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) { return $false }
     return (Get-FmsFileDoSha256 -Path $Path) -eq $Sha256
 }
 
@@ -105,12 +108,12 @@ try {
     }
     $xmlFull = (Resolve-Path -LiteralPath $XmlPath).Path
 
-    $pin = Get-Content -LiteralPath $PinFile -Raw | ConvertFrom-Json -AsHashtable
+    $pin = Get-FmsFileDoContent -LiteralPath $PinFile -Raw | ConvertFrom-Json -AsHashtable
     $url = [string]$pin['url']
     $sha = ([string]$pin['sha256']).ToLowerInvariant()
     if (-not $url -or $sha -notmatch '^[0-9a-f]{64}$') { Stop-Unverified "pin file needs url and a 64-digit sha256: $PinFile" }
 
-    [xml]$manifest = Get-Content -LiteralPath $ManifestPath -Raw
+    [xml]$manifest = Get-FmsFileDoContent -LiteralPath $ManifestPath -Raw
     $versionNode = $manifest.SelectSingleNode(
         "//property[@*[local-name()='name']='com.google.wear.watchface.format.version']/@*[local-name()='value']")
     if (-not $versionNode -or $versionNode.Value -notmatch '^\d+$') {
@@ -124,13 +127,13 @@ try {
     $jarDir = Join-Path $CacheDir $sha
     $jar = Join-Path $jarDir 'wff-validator.jar'
     if (-not (Test-Digest -Path $jar -Sha256 $sha)) {
-        New-Item -ItemType Directory -Path $jarDir -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $jarDir -Force | Out-Null
         # Per-process name: a sibling session may be fetching into the same folder.
         $part = Join-Path $jarDir "wff-validator.$PID.part"
         try {
             Write-Host "Fetching the WFF validator from $url .."
             try {
-                if (Test-Path -LiteralPath $url -PathType Leaf) {
+                if (Test-FmsFileDoPath -LiteralPath $url -PathType Leaf) {
                     Copy-FmsFileDoItem -Source $url -Destination $part -Replace -Permanent
                 }
                 else {
@@ -147,7 +150,7 @@ try {
             Move-FmsFileDoItem -Source $part -Destination $jar -Replace -Permanent
         }
         finally {
-            if (Test-Path -LiteralPath $part) { Remove-FmsFileDoItem -Path $part -Permanent -IgnoreErrors }
+            if (Test-FmsFileDoPath -LiteralPath $part) { Remove-FmsFileDoItem -Path $part -Permanent -IgnoreErrors }
         }
     }
 

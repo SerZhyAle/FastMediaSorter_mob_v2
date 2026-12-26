@@ -250,4 +250,10 @@
     <string name="external_control_new_devices">Neue Geräte (Standard)</string>
     <string name="external_control_bulk_all_to_all">Allen Geräten alles erlauben</string>
     <string name="external_control_bulk_all_to_all_body">Alle aufgelisteten Geräte und neue Geräte, die diesem Konto beitreten, führen diese Befehle ohne Nachfrage auf diesem Gerät aus: %1$s.</string>
+    <string name="external_control_summary_targets_of">%1$d von %2$d online</string>
+    <string name="external_control_list_not_permitted">Dieses Programm akzeptiert keine Befehle von diesem Gerät. Aktiviere in den Einstellungen des Programms das Lauschen und erlaube dieses Gerät.</string>
+    <plurals name="external_control_summary_commands">
+        <item quantity="one">%1$d Befehl</item>
+        <item quantity="other">%1$d Befehle</item>
+    </plurals>
 </resources>

@@ -51,6 +51,9 @@ param(
     [switch]$DryRun
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -65,7 +68,7 @@ if (-not $Path) {
     Write-Error 'clean-user-temp: no path given and %TEMP% is not set.' -ErrorAction Continue
     exit 2
 }
-if (-not (Test-Path -LiteralPath $Path)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Path)) {
     Write-Error "clean-user-temp: path not found - $Path" -ErrorAction Continue
     exit 2
 }

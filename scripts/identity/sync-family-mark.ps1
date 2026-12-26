@@ -34,6 +34,11 @@ param(
     [string] $CatalogRoot = $env:FMS_CONTRACTS_ROOT,
     [switch] $Check
 )
+
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $ErrorActionPreference = 'Stop'
 
 function Stop-Verdict([int] $Code, [string] $Word, [string] $Detail) {
@@ -52,13 +57,13 @@ if ([string]::IsNullOrWhiteSpace($CatalogRoot)) {
 }
 $source = Join-Path $CatalogRoot 'product-identity/family/fastmediasorter'
 $manifestPath = Join-Path $source 'family-mark.json'
-if (-not (Test-Path -LiteralPath $manifestPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath)) {
     Stop-Verdict 2 'COULD NOT VERIFY' "family-mark.json not found under $source"
 }
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $target = Join-Path $repoRoot 'assets/identity/family'
 
-$manifestBytes = [IO.File]::ReadAllBytes($manifestPath)
+$manifestBytes = (Get-FmsFileDoBytes $manifestPath)
 $listed = (ConvertFrom-Json ([Text.Encoding]::UTF8.GetString($manifestBytes)) -AsHashtable).files
 $files = [ordered]@{ 'family-mark.json' = $manifestBytes }
 $bad = @()
@@ -67,7 +72,7 @@ foreach ($rel in ($listed.Keys | Sort-Object)) {
     if (-not (Test-Path -LiteralPath $path)) {
         Stop-Verdict 2 'COULD NOT VERIFY' "listed file missing in the catalog: $rel"
     }
-    $bytes = [IO.File]::ReadAllBytes($path)
+    $bytes = (Get-FmsFileDoBytes $path)
     if ((Get-Sha256 $bytes) -ne $listed[$rel]) { $bad += $rel }
     $files[$rel] = $bytes
 }
@@ -80,7 +85,7 @@ $drift = @()
 $written = 0
 foreach ($rel in $files.Keys) {
     $dest = Join-Path $target $rel
-    $same = (Test-Path -LiteralPath $dest) -and ((Get-Sha256 ([IO.File]::ReadAllBytes($dest))) -eq (Get-Sha256 $files[$rel]))
+    $same = (Test-Path -LiteralPath $dest) -and ((Get-Sha256 ((Get-FmsFileDoBytes $dest))) -eq (Get-Sha256 $files[$rel]))
     if ($same) { continue }
     if ($Check) { $drift += $rel; continue }
     New-Item -ItemType Directory -Force -Path (Split-Path $dest -Parent) | Out-Null

@@ -31,16 +31,19 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 $help = Join-Path $RepoRoot 'scripts/utils/help.ps1'
-if (-not (Test-Path $help)) {
+if (-not (Test-FmsFileDoPath $help)) {
     Write-Error 'script-cheatsheet-sync: cannot run - scripts/utils/help.ps1 missing.' -ErrorAction Continue
     Write-Host 'assert-script-cheatsheet-sync: COULD NOT VERIFY (scripts/utils/help.ps1 is missing)'
     exit 2
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 

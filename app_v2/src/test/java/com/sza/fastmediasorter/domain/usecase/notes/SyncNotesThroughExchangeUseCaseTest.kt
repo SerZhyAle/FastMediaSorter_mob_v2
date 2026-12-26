@@ -1,12 +1,15 @@
 package com.sza.fastmediasorter.domain.usecase.notes
 
+import com.sza.fastmediasorter.data.notes.ActiveNoteDraftStoreImpl
 import com.sza.fastmediasorter.data.notes.NoteDecode
+import com.sza.fastmediasorter.data.notes.NoteItem
 import com.sza.fastmediasorter.data.notes.NoteKind
 import com.sza.fastmediasorter.data.notes.NotePayload
 import com.sza.fastmediasorter.data.notes.NotePayloadCodec
 import com.sza.fastmediasorter.data.notes.NotesSyncStateStore
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.notes.NotesSyncOutcome
+import com.sza.fastmediasorter.domain.notes.ActiveNoteDraft
 import com.sza.fastmediasorter.domain.repository.NotesListOutcome
 import com.sza.fastmediasorter.domain.repository.NotesPutOutcome
 import com.sza.fastmediasorter.domain.repository.NotesSyncRemote
@@ -16,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -28,11 +32,22 @@ class SyncNotesThroughExchangeUseCaseTest {
     val temp = TemporaryFolder()
 
     private val notesDir: File get() = File(temp.root, "Notes").also { it.mkdirs() }
+    private val editorTempDir: File get() = File(temp.root, "editor-temp").also { it.mkdirs() }
 
-    private fun useCase(remote: FakeNotesRemote) =
+    private fun draftStore(editorDir: File = editorTempDir) = ActiveNoteDraftStoreImpl(
+        file = File(temp.root, "draft/active-draft.json"),
+        ioDispatcher = Dispatchers.Unconfined,
+        editorDraftDir = editorDir,
+    )
+
+    private fun useCase(
+        remote: FakeNotesRemote,
+        activeDraftStore: ActiveNoteDraftStoreImpl = draftStore(),
+    ) =
         SyncNotesThroughExchangeUseCase(
             remote,
             NotesSyncStateStore(File(temp.root, "state/state.json")),
+            activeDraftStore,
             Dispatchers.Unconfined,
         )
 
@@ -325,6 +340,123 @@ class SyncNotesThroughExchangeUseCaseTest {
         assertFalse(noteFiles().isEmpty())
     }
 
+    @Test
+    fun `remote checklist update clears stale pre-sync drafts and reflects rev 13 on disk`() = runBlocking {
+        val remote = FakeNotesRemote()
+        val store = draftStore()
+        val sync = useCase(remote, store)
+        val initialItems = (1..8).map { index ->
+            NoteItem("item-$index", "f812-item-$index", checked = index <= 3, position = index - 1)
+        }
+        remote.otherDevicePutPayload(NOTE_ID, checklistPayload(initialItems))
+        sync.sync()
+
+        val noteName = noteFiles().keys.single()
+        val noteFile = File(notesDir, noteName)
+        val staleText = noteFile.readText()
+        val editorDraft = editorDraftFile(noteFile.absolutePath).apply { writeText(staleText) }
+        store.save(
+            ActiveNoteDraft(
+                filePath = noteFile.absolutePath,
+                intendedName = noteName,
+                targetParentPath = notesDir.absolutePath,
+                content = staleText,
+                isDeferredNewNote = false,
+                isChecklistMode = true,
+            ),
+        )
+
+        val editedItems = (1..7).map { index ->
+            val label = if (index == 7) "f812-item-7-EDITED" else "f812-item-$index"
+            NoteItem("item-$index", label, checked = index <= 3, position = index - 1)
+        }
+        remote.otherDevicePutPayload(NOTE_ID, checklistPayload(editedItems))
+        sync.sync()
+
+        val updatedText = noteFile.readText()
+        assertTrue(updatedText.contains("f812-item-7-EDITED"))
+        assertFalse(updatedText.contains("f812-item-8"))
+        assertNull(store.read())
+        assertFalse(editorDraft.exists())
+    }
+
+    @Test
+    fun `remote update preserves diverged unsaved draft and explicit discard clears both stores`() = runBlocking {
+        val remote = FakeNotesRemote()
+        val store = draftStore()
+        val sync = useCase(remote, store)
+        remote.otherDevicePut(NOTE_ID, "base")
+        sync.sync()
+
+        val noteName = noteFiles().keys.single()
+        val noteFile = File(notesDir, noteName)
+        val editorDraft = editorDraftFile(noteFile.absolutePath).apply { writeText("unsaved local edit") }
+        val activeDraft = ActiveNoteDraft(
+            filePath = noteFile.absolutePath,
+            intendedName = noteName,
+            targetParentPath = notesDir.absolutePath,
+            content = "unsaved local edit",
+            isDeferredNewNote = false,
+        )
+        store.save(activeDraft)
+
+        remote.otherDevicePut(NOTE_ID, "remote edit")
+        sync.sync()
+
+        assertEquals("remote edit", noteFile.readText())
+        assertEquals(activeDraft, store.read())
+        assertTrue(editorDraft.exists())
+
+        store.clear(noteFile.absolutePath)
+        assertNull(store.read())
+        assertFalse(editorDraft.exists())
+    }
+
+    @Test
+    fun `synced outcome prefers login over raw ipv4 host`() = runBlocking {
+        val entry = ENTRY.copy(host = "193.178.50.43", login = "lab-main")
+        val remote = FakeNotesRemote(entry = entry)
+
+        val outcome = useCase(remote).sync() as NotesSyncOutcome.Synced
+
+        assertEquals("lab-main", outcome.host)
+    }
+
+    @Test
+    fun `synced outcome prefers login over raw ipv6 host`() = runBlocking {
+        val entry = ENTRY.copy(host = "2001:db8::7", login = "alice")
+        val remote = FakeNotesRemote(entry = entry)
+
+        val outcome = useCase(remote).sync() as NotesSyncOutcome.Synced
+
+        assertEquals("alice", outcome.host)
+    }
+
+    @Test
+    fun `synced outcome falls back to dns host when login is blank`() = runBlocking {
+        val entry = ENTRY.copy(host = "exchange.local", login = "   ")
+        val remote = FakeNotesRemote(entry = entry)
+
+        val outcome = useCase(remote).sync() as NotesSyncOutcome.Synced
+
+        assertEquals("exchange.local", outcome.host)
+    }
+
+    @Test
+    fun `synced outcome clears raw ipv4 host when login is blank`() = runBlocking {
+        val entry = ENTRY.copy(host = "193.178.50.43", login = "")
+        val remote = FakeNotesRemote(entry = entry)
+
+        val outcome = useCase(remote).sync() as NotesSyncOutcome.Synced
+
+        assertEquals("", outcome.host)
+    }
+
+    private fun editorDraftFile(sourceFilePath: String): File {
+        val hash = sourceFilePath.hashCode().toUInt().toString(16)
+        return File(editorTempDir, "draft_$hash.txt")
+    }
+
     private class Record(val revision: Long, val payload: ByteArray?)
 
     private class FakeNotesRemote(
@@ -377,6 +509,10 @@ class SyncNotesThroughExchangeUseCaseTest {
             records[noteId] = Record(++counter, NotePayloadCodec.encode(payloadOf(text)))
         }
 
+        fun otherDevicePutPayload(noteId: String, payload: NotePayload) {
+            records[noteId] = Record(++counter, NotePayloadCodec.encode(payload))
+        }
+
         fun otherDeviceDelete(noteId: String) {
             records[noteId] = Record(++counter, null)
         }
@@ -417,6 +553,15 @@ class SyncNotesThroughExchangeUseCaseTest {
             kind = NoteKind.TEXT,
             text = text,
             items = emptyList(),
+            createdAt = STAMP,
+            updatedAt = STAMP,
+        )
+
+        fun checklistPayload(items: List<NoteItem>) = NotePayload(
+            title = null,
+            kind = NoteKind.CHECKLIST,
+            text = null,
+            items = items,
             createdAt = STAMP,
             updatedAt = STAMP,
         )

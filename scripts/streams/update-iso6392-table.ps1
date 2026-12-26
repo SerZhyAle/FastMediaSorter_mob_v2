@@ -56,6 +56,9 @@ param(
     [switch]$Check
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -84,16 +87,16 @@ if (-not $listPath) {
     }
     $listPath = $downloaded
 }
-if (-not (Test-Path -LiteralPath $listPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $listPath)) {
     Write-Host "update-iso6392-table: COULD NOT VERIFY - list not found: $listPath"
     exit 2
 }
 
 try {
     $hash = Get-FmsFileDoSha256 -Path $listPath
-    $listText = [System.IO.File]::ReadAllText($listPath, [System.Text.UTF8Encoding]::new($false))
+    $listText = (Read-FmsFileDoText ($listPath) ([System.Text.UTF8Encoding]::new($false)))
 } finally {
-    if ($downloaded -and (Test-Path -LiteralPath $downloaded)) { Remove-FmsFileDoItem -Path $downloaded -Permanent }
+    if ($downloaded -and (Test-FmsFileDoPath -LiteralPath $downloaded)) { Remove-FmsFileDoItem -Path $downloaded -Permanent }
 }
 
 . $modulePath
@@ -135,7 +138,7 @@ $bodyLines = @($entries.Keys | Sort-Object | ForEach-Object { "$_ $($entries[$_]
 
 function Get-FileState {
     param([string]$Path)
-    $bytes = [System.IO.File]::ReadAllBytes($Path)
+    $bytes = (Get-FmsFileDoBytes $Path)
     $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
     $text = [System.Text.UTF8Encoding]::new($false).GetString($bytes, $(if ($hasBom) { 3 } else { 0 }),
         $bytes.Length - $(if ($hasBom) { 3 } else { 0 }))

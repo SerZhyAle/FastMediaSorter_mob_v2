@@ -61,6 +61,9 @@ param(
     [string] $CatalogRoot = $env:FMS_CONTRACTS_ROOT
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -70,9 +73,9 @@ $ErrorActionPreference = 'Stop'
 $name = 'assert-contract-pointers'
 $pointerDirRel = $null
 $profilePath = Join-Path $RepoRoot '.sza-profile.json'
-if (Test-Path -LiteralPath $profilePath -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $profilePath -PathType Leaf) {
     try {
-        $prof = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
+        $prof = Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json
         if ($prof.paths -and $prof.paths.PSObject.Properties['contractsDir'] -and
             -not [string]::IsNullOrWhiteSpace([string]$prof.paths.contractsDir)) {
             $normCtr = (([string]$prof.paths.contractsDir).Trim() -replace '\\', '/').Trim('/')
@@ -81,7 +84,7 @@ if (Test-Path -LiteralPath $profilePath -PathType Leaf) {
     } catch { }
 }
 if (-not $pointerDirRel) {
-    $pointerDirRel = if (Test-Path -LiteralPath (Join-Path $RepoRoot 'dev/contracts') -PathType Container) {
+    $pointerDirRel = if (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot 'dev/contracts') -PathType Container) {
         'dev/contracts'
     } else {
         'docs/contracts'
@@ -93,7 +96,7 @@ $summaryPath = Join-Path $RepoRoot 'docs/CROSS_PROJECT_CONTRACTS.md'
 
 Write-CheckSubject -Axes ([ordered]@{ module = 'docs'; scope = 'contract-pointers'; files = "$pointerDirRel,docs/CROSS_PROJECT_CONTRACTS.md" })
 
-if (-not (Test-Path -LiteralPath $pointerDir)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $pointerDir)) {
     Exit-InputAbsent -Gate 'assert-contract-pointers' -Path "$pointerDirRel/" `
         -Reason 'gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput
 }
@@ -158,7 +161,7 @@ foreach ($file in $pointerFiles) {
     }
 }
 
-$indexed = @([regex]::Matches((Get-Content -LiteralPath $indexPath -Raw), '\]\((?<file>[A-Za-z0-9-]+\.md)\)') |
+$indexed = @([regex]::Matches((Get-FmsFileDoContent -LiteralPath $indexPath -Raw), '\]\((?<file>[A-Za-z0-9-]+\.md)\)') |
     ForEach-Object { $_.Groups['file'].Value } | Where-Object { $_ -ne 'README.md' } | Sort-Object -Unique)
 foreach ($file in $pointerFiles) {
     if ($file.Name -notin $indexed) { $findings += "$pointerDirRel/README.md does not index $($file.Name)" }
@@ -195,7 +198,7 @@ $catalogNote = $null
 $registryPath = if ([string]::IsNullOrWhiteSpace($CatalogRoot)) { $null } else { Join-Path $CatalogRoot '_meta/REGISTRY.md' }
 if ($null -eq $registryPath) {
     $catalogNote = 'the shared contracts catalog is not configured - set FMS_CONTRACTS_ROOT (CLAUDE.md names its location).'
-} elseif (-not (Test-Path -LiteralPath $registryPath)) {
+} elseif (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) {
     $catalogNote = "the catalog registry is not readable at '$registryPath'."
 } else {
     # A contract row is the first table row whose second cell links the contract's home; later

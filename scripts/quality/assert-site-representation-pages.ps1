@@ -57,6 +57,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -70,7 +73,7 @@ function Exit-CouldNotVerify([string]$Why) {
     exit 2
 }
 
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) {
     Exit-CouldNotVerify "root not found: $Root"
 }
 $Root = (Resolve-Path -LiteralPath $Root).Path.TrimEnd('\', '/')
@@ -78,7 +81,7 @@ $Root = (Resolve-Path -LiteralPath $Root).Path.TrimEnd('\', '/')
 $manifestPath = Join-Path $Root 'docs/docs-screenshots-manifest.jsonl'
 $registeredShots = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 if ($Dimension -in 'figures', 'all') {
-    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath -PathType Leaf)) {
         Exit-CouldNotVerify "screenshot manifest missing: $manifestPath"
     }
     try {

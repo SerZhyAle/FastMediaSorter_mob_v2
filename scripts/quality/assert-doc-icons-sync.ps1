@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     S0889 drift gate: the docs/site icon system (map, assets, embeds) stays consistent.
@@ -24,6 +24,9 @@
 [CmdletBinding()]
 param([switch]$Gate)
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -35,8 +38,8 @@ $docDir   = Join-Path $repoRoot 'docs/icons/doc'
 $fail = 0
 function Bad([string]$m) { Write-Host "  FAIL: $m" -ForegroundColor Red; $script:fail++ }
 
-if (-not (Test-Path $mapPath)) { Write-Host "doc-icons-sync: map missing"; Write-Host 'assert-doc-icons-sync: COULD NOT VERIFY (see the error above)'; exit 2 }
-$map = Get-Content -LiteralPath $mapPath -Raw | ConvertFrom-Json
+if (-not (Test-FmsFileDoPath $mapPath)) { Write-Host "doc-icons-sync: map missing"; Write-Host 'assert-doc-icons-sync: COULD NOT VERIFY (see the error above)'; exit 2 }
+$map = Get-FmsFileDoContent -LiteralPath $mapPath -Raw | ConvertFrom-Json
 
 # 1 + 2: map <-> asset coverage.
 $names = [System.Collections.Generic.HashSet[string]]::new()
@@ -47,18 +50,25 @@ foreach ($sec in $map.PSObject.Properties) {
     else { foreach ($p in $sec.Value.PSObject.Properties) { [void]$names.Add($p.Value) } }
 }
 if ($map.PSObject.Properties['pageIcons']) {
-    foreach ($c in $map.pageIcons) {
-        $pagePath = Join-Path $repoRoot $c.page
-        if (-not (Test-Path -LiteralPath $pagePath)) { Bad "pageIcons names a missing page $($c.page)" }
+    $pageIconPaths = @($map.pageIcons | ForEach-Object { Join-Path $repoRoot $_.page })
+    $pageIconExists = if ($pageIconPaths.Count -gt 0) { @(Test-FmsFileDoPath -LiteralPath $pageIconPaths) } else { @() }
+    for ($i = 0; $i -lt $map.pageIcons.Count; $i++) {
+        $c = $map.pageIcons[$i]
+        $pagePath = $pageIconPaths[$i]
+        if (-not $pageIconExists[$i]) { Bad "pageIcons names a missing page $($c.page)" }
         elseif ((Get-Content -LiteralPath $pagePath -Raw) -notmatch ('icons/doc/' + [regex]::Escape($c.drawable) + '\.png')) {
             Bad "$($c.page) does not show its declared page icon $($c.drawable)"
         }
     }
 }
-foreach ($n in $names) {
-    foreach ($ext in '.svg', '.png') {
-        if (-not (Test-Path (Join-Path $docDir ($n + $ext)))) { Bad "missing asset $n$ext (run export-doc-icon-pngs.ps1)" }
-    }
+$assetEntries = @(foreach ($n in $names) {
+        foreach ($ext in '.svg', '.png') {
+            [pscustomobject]@{ Name = $n; Ext = $ext; Path = (Join-Path $docDir ($n + $ext)) }
+        }
+    })
+$assetExists = if ($assetEntries.Count -gt 0) { @(Test-FmsFileDoPath -LiteralPath @($assetEntries.Path)) } else { @() }
+for ($i = 0; $i -lt $assetEntries.Count; $i++) {
+    if (-not $assetExists[$i]) { Bad "missing asset $($assetEntries[$i].Name)$($assetEntries[$i].Ext) (run export-doc-icon-pngs.ps1)" }
 }
 $expected = [System.Collections.Generic.HashSet[string]]::new()
 foreach ($n in $names) { [void]$expected.Add($n + '.svg'); [void]$expected.Add($n + '.png') }
@@ -70,9 +80,13 @@ Get-FmsFileDoChildItem -LiteralPath $docDir -File | Where-Object { -not $expecte
 # Astral-plane emoji (high surrogates) + common BMP symbol/dingbat ranges + VS16.
 $emojiRx = [regex]'[\uD800-\uDBFF]|[←-⇿⌀-➿⬀-⯿️]'
 $landingCount = @($map.landing).Count
-foreach ($f in 'index.html', 'index-ru.html', 'index-uk.html') {
-    $p = Join-Path $repoRoot $f
-    if (-not (Test-Path $p)) { Bad "landing page missing: $f"; continue }
+$landingFiles = @('index.html', 'index-ru.html', 'index-uk.html')
+$landingPaths = @($landingFiles | ForEach-Object { Join-Path $repoRoot $_ })
+$landingExists = @(Test-FmsFileDoPath -LiteralPath $landingPaths)
+for ($i = 0; $i -lt $landingFiles.Count; $i++) {
+    $f = $landingFiles[$i]
+    $p = $landingPaths[$i]
+    if (-not $landingExists[$i]) { Bad "landing page missing: $f"; continue }
     $t = Get-Content -LiteralPath $p -Raw
     $spans = [regex]::Matches($t, '<span class="card-icon">(.*?)</span>')
     if ($spans.Count -ne $landingCount) { Bad "$f card-icon spans $($spans.Count) != map $landingCount" }
@@ -87,13 +101,26 @@ foreach ($f in 'index.html', 'index-ru.html', 'index-uk.html') {
 # map, so an icon hand-embedded on a page nobody listed cannot pick a picture outside ICON-SET rule 8.
 $pageFiles = Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'docs') -Recurse -File -Include '*.md', '*.html' |
     Where-Object { $_.FullName -notmatch '[\\/]docs[\\/](archive|icons)[\\/]' }
+$pageIconRefs = [System.Collections.Generic.List[object]]::new()
+$uniqueRefPngs = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($pf in $pageFiles) {
     $f = [IO.Path]::GetRelativePath($repoRoot, $pf.FullName) -replace '\\', '/'
     foreach ($m in [regex]::Matches((Get-Content -LiteralPath $pf.FullName -Raw), 'icons/doc/([a-z0-9_]+)\.png')) {
         $d = $m.Groups[1].Value
-        if (-not (Test-Path (Join-Path $docDir ($d + '.png')))) { Bad "$f references missing PNG $d.png" }
-        elseif (-not $names.Contains($d)) { Bad "$f shows $d, which doc-icon-map.json does not declare" }
+        $pngPath = Join-Path $docDir ($d + '.png')
+        $pageIconRefs.Add([pscustomobject]@{ File = $f; Drawable = $d; Path = $pngPath })
+        [void]$uniqueRefPngs.Add($pngPath)
     }
+}
+$refPngMap = @{}
+if ($uniqueRefPngs.Count -gt 0) {
+    $refArr = @($uniqueRefPngs)
+    $refExists = @(Test-FmsFileDoPath -LiteralPath $refArr)
+    for ($i = 0; $i -lt $refArr.Count; $i++) { $refPngMap[$refArr[$i]] = $refExists[$i] }
+}
+foreach ($ref in $pageIconRefs) {
+    if (-not $refPngMap[$ref.Path]) { Bad "$($ref.File) references missing PNG $($ref.Drawable).png" }
+    elseif (-not $names.Contains($ref.Drawable)) { Bad "$($ref.File) shows $($ref.Drawable), which doc-icon-map.json does not declare" }
 }
 
 # 6 (S3442): an emoji in parentheses beside a control's name stands in for its glyph - ICON-SET rule 8
@@ -116,9 +143,10 @@ foreach ($pf in $pageFiles) {
 # Whitelist: bullet U+2022, link arrow U+2192, dropdown U+25BC, theme toggle U+25D0,
 # clear-filter U+2716, search U+1F50D. Built from hex code points so this stays ASCII-safe.
 $keepRx = [regex]('[' + [char]0x2022 + [char]0x2192 + [char]0x25BC + [char]0x25D0 + [char]0x2716 + ']|' + [char]::ConvertFromUtf32(0x1F50D))
-foreach ($f in 'index.html', 'index-ru.html', 'index-uk.html') {
-    $p = Join-Path $repoRoot $f
-    if (-not (Test-Path $p)) { continue }   # section 3 already reports a missing landing page
+for ($i = 0; $i -lt $landingFiles.Count; $i++) {
+    $f = $landingFiles[$i]
+    $p = $landingPaths[$i]
+    if (-not $landingExists[$i]) { continue }   # section 3 already reports a missing landing page
     $stripped = $keepRx.Replace((Get-Content -LiteralPath $p -Raw), '')
     $hits = $emojiRx.Matches($stripped)
     if ($hits.Count -gt 0) {

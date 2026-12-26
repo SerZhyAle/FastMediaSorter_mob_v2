@@ -215,7 +215,7 @@ if (-not $hiltCrashSurvived) {
     $journalPath = "$downloadsDir\builds_versions.lst"
     $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
     $logEntry = "$timestamp | standard-debug-device | $destName"
-    Add-Content -Path $journalPath -Value $logEntry
+    Add-FmsFileDoText -Path $journalPath -Value $logEntry
     Write-Host "Build logged to journal" -ForegroundColor Gray
 
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.

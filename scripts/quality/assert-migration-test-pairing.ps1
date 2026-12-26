@@ -80,6 +80,9 @@ param(
     [string]$Reason
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -174,8 +177,8 @@ if ($UpdateBaseline) {
     . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
     . (Join-Path $PSScriptRoot 'lib/baseline-set-writer.ps1')
     $previous = @()
-    if (Test-Path $baselineFile) {
-        $previous = @(Get-Content $baselineFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+    if (Test-FmsFileDoPath $baselineFile) {
+        $previous = @(Get-FmsFileDoContent $baselineFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
     }
     $currentKeys = @($untested | ForEach-Object { $_.Key })
     $writeAllowed = Test-BaselineWrite -Gate 'assert-migration-test-pairing' `
@@ -184,7 +187,7 @@ if ($UpdateBaseline) {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-migration-test-pairing.ps1 -UpdateBaseline'
-        (@(Get-BaselineReasonLine -Reason $Reason) + $currentKeys) | Set-Content -Path $baselineFile -Encoding utf8NoBOM
+        (@(Get-BaselineReasonLine -Reason $Reason) + $currentKeys) | Set-FmsFileDoContent -Path $baselineFile -Encoding utf8NoBOM
     }
     finally { Exit-CodeLockScope -Scope $scope }
     Write-Host ("assert-migration-test-pairing: baseline rewritten - {0} untested migration(s)." -f $untested.Count)
@@ -194,8 +197,8 @@ if ($UpdateBaseline) {
 # Assigned in two statements, not as an if-expression: an empty array returned from an `if`
 # collapses to $null, and $null.Count is a terminating error under StrictMode.
 $baseline = @()
-if (Test-Path $baselineFile) {
-    $baseline = @(Get-Content $baselineFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+if (Test-FmsFileDoPath $baselineFile) {
+    $baseline = @(Get-FmsFileDoContent $baselineFile | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
 }
 
 if ($List) {

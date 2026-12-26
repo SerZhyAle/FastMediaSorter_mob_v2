@@ -69,6 +69,9 @@ param(
     [string] $CatalogRoot = $env:FMS_CONTRACTS_ROOT
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -97,7 +100,7 @@ if ([string]::IsNullOrWhiteSpace($CatalogRoot)) {
     Stop-NoCatalog 'the shared contracts catalog is not configured - set FMS_CONTRACTS_ROOT (CLAUDE.md names its location)'
 }
 $registryPath = Join-Path $CatalogRoot 'stream-catalog/CONSUMERS.md'
-if (-not (Test-Path -LiteralPath $registryPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) {
     Stop-NoCatalog "the STREAM-BANK consumer registry is not readable at '$registryPath'"
 }
 $publisherPaths = @(
@@ -106,9 +109,9 @@ $publisherPaths = @(
         Select-Object -ExpandProperty FullName
 )
 
-if (-not (Test-Path $publisherPaths[0])) { Deny "cannot run - $($publisherPaths[0]) missing." 2 }
+if (-not (Test-FmsFileDoPath $publisherPaths[0])) { Deny "cannot run - $($publisherPaths[0]) missing." 2 }
 
-$registry = Get-Content $registryPath -Raw
+$registry = Get-FmsFileDoContent $registryPath -Raw
 $publisher = ($publisherPaths | ForEach-Object { Get-Content $_ -Raw }) -join "`n"
 
 # The markers, not a heading: a renamed heading must not silently empty the pinned set.

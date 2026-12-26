@@ -7,6 +7,9 @@ param (
     [switch]$Strict
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../docs/Read-DocumentationSearchIndex.ps1')
 $repoRoot = Resolve-Path "$PSScriptRoot/../.."
@@ -21,11 +24,11 @@ $errors = [System.Collections.Generic.List[string]]::new()
 $searchPages = @()
 
 # 1. Search Index Validation
-if (-not (Test-Path $searchIndexPath)) {
+if (-not (Test-FmsFileDoPath $searchIndexPath)) {
     $errors.Add("Search index missing at $searchIndexPath. Run scripts/docs/generate-docs-search-index.ps1 first.")
 } else {
     try {
-        $rawJson = Get-Content $searchIndexPath -Raw -Encoding utf8
+        $rawJson = Get-FmsFileDoContent $searchIndexPath -Raw -Encoding utf8
         $indexPayload = ConvertFrom-Json $rawJson
         $searchPages = @(Read-DocumentationSearchIndex -Path $searchIndexPath)
 
@@ -112,10 +115,10 @@ if ($searchPages -and $searchPages.Count -gt 0) {
 }
 
 # 3. Client Search Engine JS Asset Check
-if (-not (Test-Path $searchJsPath)) {
+if (-not (Test-FmsFileDoPath $searchJsPath)) {
     $errors.Add("Search client engine missing at $searchJsPath")
 } else {
-    $jsContent = Get-Content $searchJsPath -Raw
+    $jsContent = Get-FmsFileDoContent $searchJsPath -Raw
     if ($jsContent -notmatch 'keydown' -or $jsContent -notmatch 'doc-search-modal') {
         $errors.Add("Search JS ($searchJsPath) missing modal or keydown event listener.")
     } else {
@@ -124,10 +127,10 @@ if (-not (Test-Path $searchJsPath)) {
 }
 
 # 4. Mobile Responsiveness & Viewport CSS Check
-if (-not (Test-Path $docsCssPath)) {
+if (-not (Test-FmsFileDoPath $docsCssPath)) {
     $errors.Add("Docs CSS missing at $docsCssPath")
 } else {
-    $cssContent = Get-Content $docsCssPath -Raw
+    $cssContent = Get-FmsFileDoContent $docsCssPath -Raw
     if ($cssContent -notmatch '@media\s*\(\s*max-width\s*:\s*(768|480)px\s*\)') {
         $errors.Add("Docs CSS ($docsCssPath) missing mobile media query breakpoints (768px or 480px).")
     } else {
@@ -136,10 +139,10 @@ if (-not (Test-Path $docsCssPath)) {
 }
 
 # 5. Hub Navigation and Search Integration Check
-if (-not (Test-Path $indexHtmlPath)) {
+if (-not (Test-FmsFileDoPath $indexHtmlPath)) {
     $errors.Add("Documentation Hub missing at $indexHtmlPath")
 } else {
-    $hubContent = Get-Content $indexHtmlPath -Raw
+    $hubContent = Get-FmsFileDoContent $indexHtmlPath -Raw
     if ($hubContent -notmatch 'search\.js') {
         $errors.Add("Documentation Hub ($indexHtmlPath) does not include search.js")
     }

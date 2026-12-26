@@ -22,18 +22,21 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = "Stop"
 
 function Read-JsonFile {
     param([string]$Path, [string]$Label)
 
     # Cannot-verify diagnostics go to stderr so that -Json keeps stdout parseable on every path.
-    if (-not (Test-Path -LiteralPath $Path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) {
         [Console]::Error.WriteLine("compare-macrobenchmark-runs: $Label not found: $Path")
         exit 2
     }
     try {
-        return Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+        return Get-FmsFileDoContent -LiteralPath $Path -Raw | ConvertFrom-Json
     } catch {
         [Console]::Error.WriteLine("compare-macrobenchmark-runs: $Label is not valid JSON: $Path")
         exit 2

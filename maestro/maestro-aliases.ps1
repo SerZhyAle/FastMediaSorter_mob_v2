@@ -7,6 +7,9 @@ param(
     [switch]$Install
 )
 
+$fmsGuard = "$PSScriptRoot/../scripts/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 function Show-Help {
     Write-Host @"
 Maestro Quick Setup Aliases
@@ -68,7 +71,7 @@ if (-not $adbPath) {
 $profilePath = $PROFILE
 $profileDir = Split-Path -Parent $profilePath
 
-if (-not (Test-Path $profileDir)) {
+if (-not (Test-FmsFileDoPath $profileDir)) {
     New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
 }
 
@@ -130,7 +133,7 @@ Export-ModuleMember -Function maestro, maestro-tests, maestro-single, maestro-de
 $adbLine = "    & `"$adbPath`" @args`n"
 
 # Check if profile exists and contains Maestro aliases
-if (Test-Path $profilePath) {
+if (Test-FmsFileDoPath $profilePath) {
     $content = Get-Content $profilePath -Raw
     if ($content -like "*maestro-tests*") {
         Write-Host "⚠️  Aliases already in profile"

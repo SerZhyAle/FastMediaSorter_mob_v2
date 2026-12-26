@@ -13,7 +13,7 @@
     <string name="game_help_legend_shadow">紫色 - 较小的 Kryvavitsa，随机移动</string>
     <string name="game_help_legend_title">图例</string>
     <string name="game_help_legend_wall">灰色墙，可以推</string>
-    <string name="game_help_rules">使用方向键、键盘、十字键、滑动或点击棋盘移动一格。\n红色克里瓦维察猎杀怪物。紫色小克里瓦维察随机游荡。\n将灰色墙壁推入空位以开辟道路。粗边框会阻挡离开棋盘。\n得分：每次移动扣10分，推入墙壁加10分，击倒紫色敌人加50分，到达出口加1000分。\n如果任何敌人到达同一格或相邻格，游戏结束。</string>
+    <string name="game_help_rules">使用方向键、键盘、遥控器按键、滑动或点击棋盘，每次移动一格。\n红色的 Kryvavitsa 追捕怪兽。紫色的小 Kryvavitsa 随机游荡。\n将灰色墙壁推入空格以开辟道路。粗边框阻止离开棋盘。\n得分：每步 -10，推动墙壁 +10，压扁紫色敌人 +50，到达出口 +1000。\n如果任何敌人到达同一格或相邻格，游戏结束。</string>
     <string name="game_help_rules_title">规则</string>
     <string name="game_help_title">如何玩</string>
     <string name="game_how_to_play">怎么玩？</string>
@@ -53,7 +53,7 @@
     <string name="game_help_legend_shadow_kryvavitsa">持刀女子-小克里瓦维察，随机移动</string>
     <string name="game_help_legend_exit_kryvavitsa">门 - 通往下一层的出口</string>
     <string name="game_help_legend_wall_kryvavitsa">黑色墙壁-可以推开</string>
-    <string name="game_help_rules_kryvavitsa">使用方向键、键盘、十字键、滑动或点击棋盘移动一格。\n持机枪的女人正在追捕男人。她手持利刃的帮手们随机游荡，边走边跺脚。\n将黑色墙壁推入空位以开辟道路。厚厚的边框会阻挡离开棋盘。\n得分：每移动一次扣10分，推入墙壁加10分，击倒帮手加50分，到达门口加1000分。\n如果任何敌人到达同一格或相邻格，游戏结束。</string>
+    <string name="game_help_rules_kryvavitsa">使用方向键、键盘、遥控器按键、滑动或点击棋盘，每次移动一格。\n端着机关枪的女人追捕男人。她手持刀子的帮手随机游荡，走动时不断跺脚。\n将黑色墙壁推入空格以开辟道路。粗边框阻止离开棋盘。\n得分：每步 -10，推动墙壁 +10，压扁帮手 +50，到达门口 +1000。\n如果任何敌人到达同一格或相邻格，游戏结束。</string>
     <string name="game_skip_turn">下一回合</string>
     <string name="game_level_complete_toast">第 %1$d 关完成！</string>
     <string name="game_help_notes">猎人会径直朝你走来，所以墙壁可以把它困在原地很多回合。\n得分永远不会低于零。得分和回合数会逐关累加。\n\n游戏模式只改变棋盘的外观，并保留你当前的对局：</string>

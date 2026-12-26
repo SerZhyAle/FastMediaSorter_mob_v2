@@ -50,6 +50,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -72,7 +75,7 @@ function Deny-Verify([string]$Message) {
 $discoveryRoot = if ($Root) { $Root } else { $repoRoot }
 $workTree = if ($GitRoot) { $GitRoot } else { $repoRoot }
 
-if (-not (Test-Path -LiteralPath $discoveryRoot -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $discoveryRoot -PathType Container)) {
     Deny-Verify "discovery root not found: $discoveryRoot"
 }
 $discoveryRoot = (Resolve-Path -LiteralPath $discoveryRoot).Path

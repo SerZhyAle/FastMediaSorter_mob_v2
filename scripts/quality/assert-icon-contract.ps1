@@ -95,6 +95,9 @@ param(
     [string] $BaselineFile = ''
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -160,15 +163,15 @@ if (-not $CatalogRoot) {
     Stop-Verdict 2 'assert-icon-contract: COULD NOT VERIFY' @('no catalog root: pass -CatalogRoot or set FMS_CONTRACTS_ROOT (CLAUDE.md names the location)')
 }
 $vocabPath = Join-Path $CatalogRoot 'iconography/vocabulary.jsonl'
-if (-not (Test-Path -LiteralPath $vocabPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $vocabPath)) {
     Stop-Verdict 2 'assert-icon-contract: COULD NOT VERIFY' @("no vocabulary at $vocabPath")
 }
 $mapPath = Join-Path $RepoRoot $mapRel
-if (-not (Test-Path -LiteralPath $mapPath)) { Stop-Verdict 2 'assert-icon-contract: COULD NOT VERIFY' @("no declaration at $mapRel") }
+if (-not (Test-FmsFileDoPath -LiteralPath $mapPath)) { Stop-Verdict 2 'assert-icon-contract: COULD NOT VERIFY' @("no declaration at $mapRel") }
 
 try {
-    $vocab = @(Get-Content -LiteralPath $vocabPath -Encoding utf8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
-    $decl = Get-Content -LiteralPath $mapPath -Raw -Encoding utf8 | ConvertFrom-Json
+    $vocab = @(Get-FmsFileDoContent -LiteralPath $vocabPath -Encoding utf8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
+    $decl = Get-FmsFileDoContent -LiteralPath $mapPath -Raw -Encoding utf8 | ConvertFrom-Json
 }
 catch {
     Stop-Verdict 2 'assert-icon-contract: COULD NOT VERIFY' @("unreadable input: $($_.Exception.Message)")
@@ -516,8 +519,8 @@ function Test-DocDrawable([string] $Source, [string] $Drawable, [string] $Depend
 }
 
 $docMapPath = Join-Path $RepoRoot $docMapRel
-if (Test-Path -LiteralPath $docMapPath) {
-    $dm = Get-Content -LiteralPath $docMapPath -Raw -Encoding utf8 | ConvertFrom-Json
+if (Test-FmsFileDoPath -LiteralPath $docMapPath) {
+    $dm = Get-FmsFileDoContent -LiteralPath $docMapPath -Raw -Encoding utf8 | ConvertFrom-Json
     foreach ($p in $dm.PSObject.Properties) {
         if ($p.Name -like '_*') { continue }
         $entries = @()
@@ -538,7 +541,7 @@ if (Test-Path -LiteralPath $docMapPath) {
 }
 
 $termbasePath = Join-Path $RepoRoot $termbaseRel
-if (Test-Path -LiteralPath $termbasePath) {
+if (Test-FmsFileDoPath -LiteralPath $termbasePath) {
     foreach ($line in Get-Content -LiteralPath $termbasePath -Encoding utf8) {
         if (-not $line.Trim()) { continue }
         $t = $line | ConvertFrom-Json
@@ -568,8 +571,8 @@ if ($List) {
 }
 
 $baseline = @()
-if (Test-Path -LiteralPath $BaselineFile) {
-    $baseline = @(Get-Content -LiteralPath $BaselineFile -Encoding utf8 | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+if (Test-FmsFileDoPath -LiteralPath $BaselineFile) {
+    $baseline = @(Get-FmsFileDoContent -LiteralPath $BaselineFile -Encoding utf8 | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
 }
 $baseSet = [System.Collections.Generic.HashSet[string]]::new([string[]]$baseline)
 $curSet = [System.Collections.Generic.HashSet[string]]::new([string[]]$current)
@@ -580,7 +583,7 @@ if ($UpdateBaseline) {
     if ($staleExceptions.Count -gt 0) {
         Stop-Verdict 1 'assert-icon-contract: FAIL - remove stale exceptions before updating the baseline' $staleExceptions
     }
-    if ((Test-Path -LiteralPath $BaselineFile) -and $new.Count -gt 0) {
+    if ((Test-FmsFileDoPath -LiteralPath $BaselineFile) -and $new.Count -gt 0) {
         $refused = $new
         $carriedDims = @($baseline | ForEach-Object { ($_ -split '\|')[0] } | Sort-Object -Unique)
         # A comma list, because one change can open several dimensions and each would refuse the other's keys.
@@ -603,7 +606,7 @@ if ($UpdateBaseline) {
             '# Written by assert-icon-contract.ps1 -UpdateBaseline. A fix removes its line; a new key is fixed, mapped in',
             '# docs/icons/icon-contract-map.json, or answered by a vocabulary amendment - never added here by hand.'
         )
-        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($BaselineFile)))
+        [void](New-FmsFileDoItem -ItemType Directory -Force -Path ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($BaselineFile))))
         [System.IO.File]::WriteAllLines($BaselineFile, [string[]]($header + $current), [System.Text.UTF8Encoding]::new($false))
     }
     finally { if ($scope) { Exit-CodeLockScope -Scope $scope } }

@@ -141,7 +141,7 @@
     <string name="setting_confirm_delete_desc">طلب التأكيد قبل حذف الملفات</string>
     <string name="setting_confirm_delete_player_desc">طلب التأكيد قبل حذف الملفات في المشغّل</string>
     <string name="setting_confirm_move_desc">طلب التأكيد قبل نقل الملفات</string>
-    <string name="setting_crop_images_to_fullscreen_desc">يملأ الشاشة بالكامل لكنه يقتطع حواف الصورة</string>
+    <string name="setting_crop_images_to_fullscreen_desc">يملأ الشاشة بالكامل بقص حواف الصورة</string>
     <string name="setting_default_grid_mode_desc">يفتح متصفّح الملفات في وضع الشبكة بدل القائمة</string>
     <string name="setting_default_remember_file_list_desc">حفظ قوائم الملفات محليًا لتحميل المصادر الجديدة أسرع</string>
     <string name="setting_detailed_errors_desc">إظهار تفاصيل الخطأ كاملة بدل الرسائل المبسّطة</string>

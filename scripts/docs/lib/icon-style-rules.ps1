@@ -17,6 +17,9 @@
     fails; a caller maps that to its own "could not verify".
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 if (-not (Get-Command Remove-FmsFileDoItem -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 }
@@ -29,7 +32,7 @@ $script:StyleEdgeTolerance = 0.05
 
 function Get-DrawableStructure([string] $path) {
     $doc = New-Object System.Xml.XmlDocument
-    $doc.LoadXml([System.IO.File]::ReadAllText($path).TrimStart([char]0xFEFF))
+    $doc.LoadXml((Read-FmsFileDoText ($path)).TrimStart([char]0xFEFF))
     $root = $doc.DocumentElement
     if ($root.LocalName -ne 'vector') { return $null }
     $paints = New-Object System.Collections.Generic.HashSet[string]
@@ -71,7 +74,7 @@ function Invoke-GlyphMeasure([string] $repoRoot, $jobs) {
     $py = Get-StylePython $repoRoot
     if (-not $py) { throw 'no repo venv (.venv) - provision it from scripts/docs/lib/requirements.txt' }
     $work = Join-Path ([System.IO.Path]::GetTempPath()) ('icon-style-' + [guid]::NewGuid().ToString('N'))
-    $null = New-Item -ItemType Directory -Force -Path $work
+    $null = New-FmsFileDoItem -ItemType Directory -Force -Path $work
     try {
         $list = New-Object System.Collections.Generic.List[object]
         $i = 0
@@ -85,7 +88,7 @@ function Invoke-GlyphMeasure([string] $repoRoot, $jobs) {
         if ($list.Count -eq 0) { return @{} }
         $jobsPath = Join-Path $work 'jobs.json'
         $outPath = Join-Path $work 'out.json'
-        [System.IO.File]::WriteAllText($jobsPath, ($list | ConvertTo-Json -Depth 3 -AsArray))
+        (Write-FmsFileDoText ($jobsPath) (($list | ConvertTo-Json -Depth 3 -AsArray)))
         $err = & $py (Join-Path $repoRoot 'scripts/docs/lib/measure_glyph_style.py') $jobsPath $outPath 2>&1
         if ($LASTEXITCODE -ne 0) { throw "measure_glyph_style.py exit $LASTEXITCODE`: $($err -join ' ')" }
         $map = @{}
@@ -123,7 +126,7 @@ function Test-GlyphStyle($structure, $metric) {
 
 function Read-StyleExceptions([string] $path) {
     $map = @{}
-    if (-not (Test-Path -LiteralPath $path)) { return $map }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return $map }
     foreach ($line in [System.IO.File]::ReadAllLines($path)) {
         $t = $line.Trim()
         if (-not $t -or $t.StartsWith('#')) { continue }

@@ -31,6 +31,9 @@ param(
     [int]    $PngWidth = 96
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'lib/vectordrawable-svg.ps1')
@@ -43,10 +46,10 @@ $outDir      = Join-Path $RepoRoot 'docs/icons/doc'
 $python      = Join-Path $RepoRoot '.venv/Scripts/python.exe'
 $rasterizer  = Join-Path $PSScriptRoot 'lib/rasterize_svgs.py'
 
-if (-not (Test-Path -LiteralPath $mapPath)) { Write-Host "ERROR: map not found: $mapPath"; exit 1 }
-if (-not (Test-Path -LiteralPath $python))  { Write-Host "ERROR: venv python not found: $python"; exit 1 }
+if (-not (Test-FmsFileDoPath -LiteralPath $mapPath)) { Write-Host "ERROR: map not found: $mapPath"; exit 1 }
+if (-not (Test-FmsFileDoPath -LiteralPath $python))  { Write-Host "ERROR: venv python not found: $python"; exit 1 }
 
-$map = Get-Content -LiteralPath $mapPath -Raw | ConvertFrom-Json
+$map = Get-FmsFileDoContent -LiteralPath $mapPath -Raw | ConvertFrom-Json
 
 # Collect every distinct drawable named anywhere in the map.
 $names = New-Object System.Collections.Generic.HashSet[string]
@@ -73,7 +76,7 @@ $pruned   = 0
 $codeScope = $null
 try {
     $codeScope = Enter-CodeLockOrExit -Path @($outDir) -Reason 'export-doc-icon-pngs.ps1 (docs/icons/doc)'
-    $null = New-Item -ItemType Directory -Force -Path $outDir
+    $null = New-FmsFileDoItem -ItemType Directory -Force -Path $outDir
 
     foreach ($name in $distinct) {
         $src = Join-Path $drawableDir ($name + '.xml')
@@ -113,8 +116,8 @@ try {
 
     # One resvg-py batch for every PNG.
     $jobsFile = Join-Path $RepoRoot 'temp/_doc_icon_raster_jobs.json'
-    $null = New-Item -ItemType Directory -Force -Path (Split-Path $jobsFile)
-    [System.IO.File]::WriteAllText($jobsFile, ($jobs | ConvertTo-Json -Depth 4), $utf8)
+    $null = New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path $jobsFile)
+    (Write-FmsFileDoText ($jobsFile) (($jobs | ConvertTo-Json -Depth 4)) ($utf8))
     & $python $rasterizer $jobsFile
     if ($LASTEXITCODE -ne 0) {
         Write-Host "ERROR: rasterizer exited $LASTEXITCODE"

@@ -7,6 +7,9 @@
 
 # A paint that is not a literal colour: a theme attribute resolves at draw time, and a fully
 # transparent paint (an outline's hollow fill) has no colour to bake.
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 function Test-IsLiteralPaint([string] $paint) {
     if ([string]::IsNullOrWhiteSpace($paint)) { return $false }
     if ($paint.StartsWith('?')) { return $false }
@@ -19,7 +22,7 @@ function Test-IsLiteralPaint([string] $paint) {
 # Only a <vector> root is judged; XML comments are ignored, because several glyph files quote an
 # android:tint in a comment that explains why they do NOT carry one.
 function Test-GlyphTint([string] $path) {
-    $text = [System.IO.File]::ReadAllText($path)
+    $text = (Read-FmsFileDoText ($path))
     $text = [regex]::Replace($text, '<!--.*?-->', '', [System.Text.RegularExpressions.RegexOptions]::Singleline)
     if ($text -notmatch '<vector\b') { return $null }
     if ($text -match '<vector\b[^>]*\bandroid:tint="') { return $null }

@@ -42,6 +42,9 @@ param(
     [string]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -215,6 +218,6 @@ foreach ($f in (@($ranked | Select-Object -First $Top))) {
 
 if (-not $Json) { $Json = Join-Path $repoRoot 'temp/shared-state-audit.json' }
 $jsonDir = Split-Path -Parent $Json
-if ($jsonDir -and -not (Test-Path $jsonDir)) { New-Item -ItemType Directory -Path $jsonDir -Force | Out-Null }
-$ranked | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $Json -Encoding UTF8
+if ($jsonDir -and -not (Test-FmsFileDoPath $jsonDir)) { New-FmsFileDoItem -ItemType Directory -Path $jsonDir -Force | Out-Null }
+$ranked | ConvertTo-Json -Depth 6 | Set-FmsFileDoContent -LiteralPath $Json -Encoding UTF8
 Write-Host ("Full result: {0}" -f ((Get-RelPath (Resolve-Path -LiteralPath $Json).Path)))

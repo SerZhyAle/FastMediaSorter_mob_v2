@@ -16,6 +16,11 @@
 # code - every read and write swallows its own failure, so a broken ledger can never fail a
 # closure or change one.
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
+. (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
+
 $script:ClosureLedgerRepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 . (Join-Path $script:ClosureLedgerRepoRoot 'scripts/utils/ticket-id-grammar.ps1')
 
@@ -59,7 +64,7 @@ function Get-ClosureFileStamp([string]$RepositoryRoot, [string]$RelativePath) {
     $full = if ([System.IO.Path]::IsPathRooted($RelativePath)) { $RelativePath } else { Join-Path $RepositoryRoot $RelativePath }
     if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return $null }
     try {
-        $bytes = [System.IO.File]::ReadAllBytes($full)
+        $bytes = (Get-FmsFileDoBytes $full)
         $sha = [System.Security.Cryptography.SHA256]::Create()
         try { $digest = $sha.ComputeHash($bytes) } finally { $sha.Dispose() }
         return [pscustomobject]@{
@@ -204,7 +209,7 @@ function Add-ClosureLedgerRecord {
     try {
         $path = Get-ClosureLedgerPath
         $directory = Split-Path -Parent $path
-        if (-not (Test-Path -LiteralPath $directory)) { New-Item -ItemType Directory -Force -Path $directory | Out-Null }
+        if (-not (Test-FmsFileDoPath -LiteralPath $directory)) { New-FmsFileDoItem -ItemType Directory -Force -Path $directory | Out-Null }
         $record = [ordered]@{
             timestampUtc = (Get-Date).ToUniversalTime().ToString('o')
             target       = $Target
@@ -219,12 +224,12 @@ function Add-ClosureLedgerRecord {
             files        = @($Fingerprint.files)
             deleted      = @($Fingerprint.deleted)
         }
-        Add-Content -LiteralPath $path -Value ($record | ConvertTo-Json -Depth 5 -Compress) -Encoding utf8
+        Add-FmsFileDoText -Path $path -Value ($record | ConvertTo-Json -Depth 5 -Compress)
 
-        $lines = @(Get-Content -LiteralPath $path -ErrorAction Stop)
+        $lines = @(Get-FmsFileDoContent -LiteralPath $path -ErrorAction Stop)
         if ($lines.Count -gt $script:ClosureLedgerMaxRecords) {
             $kept = $lines[($lines.Count - $script:ClosureLedgerMaxRecords)..($lines.Count - 1)]
-            Set-Content -LiteralPath $path -Value $kept -Encoding utf8
+            Set-FmsFileDoContent -LiteralPath $path -Value $kept -Encoding utf8
         }
     }
     catch {

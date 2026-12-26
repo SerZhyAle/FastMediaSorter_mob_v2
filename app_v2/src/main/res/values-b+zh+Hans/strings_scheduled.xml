@@ -194,4 +194,5 @@
     <string name="remote_schedule_outcome_cancelled">已取消</string>
     <string name="remote_schedule_outcome_none">尚未运行</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s（%4$d 个文件，%5$d 个失败）</string>
+    <string name="scheduled_ops_repeat_every">重复间隔</string>
 </resources>

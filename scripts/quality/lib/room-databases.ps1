@@ -74,6 +74,9 @@
       2  invoked as a script instead of being dot-sourced - see the guard below.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 # Same guard as gradle-modules.ps1 (S1505): a library invoked with `pwsh -File` binds nothing,
@@ -292,7 +295,7 @@ function Get-RoomMigrationSource {
     $hops = [System.Collections.Generic.List[object]]::new()
 
     $filePattern = Get-RoomMigrationFileNamePattern -Prefix $Database.MigrationFilePrefix
-    if (Test-Path $Database.MigrationDir) {
+    if (Test-FmsFileDoPath $Database.MigrationDir) {
         foreach ($file in @(Get-FmsFileDoChildItem -Path $Database.MigrationDir -Filter "$($Database.MigrationFilePrefix)*.kt" -File)) {
             if ($file.BaseName -notmatch $filePattern) { continue }
             $hops.Add([pscustomobject]@{

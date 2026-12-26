@@ -40,6 +40,9 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -49,7 +52,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $srcRoot = Join-Path $repoRoot 'app_v2/src'
 $baselinePath = Join-Path $PSScriptRoot 'activity-locale-wrapper-baseline.txt'
 
-if (-not (Test-Path -LiteralPath $srcRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $srcRoot)) {
     Write-Error "assert-activity-locale-wrapper: COULD NOT VERIFY - source root not found: $srcRoot" -ErrorAction Continue
     exit 2
 }
@@ -63,7 +66,7 @@ $baseClassPattern = ':\s*BaseActivity\b'
 # --- baseline -------------------------------------------------------------------------------
 
 $excused = @{}
-if (Test-Path -LiteralPath $baselinePath) {
+if (Test-FmsFileDoPath -LiteralPath $baselinePath) {
     $rowNumber = 0
     foreach ($row in (Get-Content -LiteralPath $baselinePath)) {
         $rowNumber++

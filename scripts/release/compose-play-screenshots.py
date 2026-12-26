@@ -62,6 +62,8 @@ ONLY = parse_only(sys.argv)
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, '..', '..'))
+sys.path.insert(0, os.path.join(REPO_ROOT, 'scripts', 'utils'))
+from filedo_cli import list_files  # noqa: E402
 LISTING_ROOT = os.path.join(REPO_ROOT, 'play', 'listing')
 CAPTIONS = os.path.join(LISTING_ROOT, 'captions.json')
 SHOTS_DIR = os.path.join(REPO_ROOT, 'temp',
@@ -159,10 +161,11 @@ def odd_shaped_siblings(out_dir, written_name, written_size):
     """Siblings in out_dir whose aspect differs from the file just written."""
     ratio = written_size[0] / written_size[1]
     odd = []
-    for name in sorted(os.listdir(out_dir)):
+    for path in list_files(out_dir, depth=1):
+        name = os.path.basename(path)
         if name == written_name or not name.lower().endswith('.png'):
             continue
-        with Image.open(os.path.join(out_dir, name)) as sibling:
+        with Image.open(path) as sibling:
             if abs(sibling.size[0] / sibling.size[1] - ratio) > 0.01:
                 odd.append((name, sibling.size))
     return odd

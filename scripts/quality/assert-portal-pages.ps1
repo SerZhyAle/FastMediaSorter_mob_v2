@@ -49,6 +49,9 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -61,14 +64,14 @@ function Stop-CouldNotVerify([string]$Message) {
 }
 
 $manifestPath = Join-Path $RepoRoot 'scripts/docs/portal-sections.json'
-if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { Stop-CouldNotVerify 'scripts/docs/portal-sections.json not found' }
-try { $manifest = Get-Content -Raw -Encoding utf8 -LiteralPath $manifestPath | ConvertFrom-Json }
+if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath -PathType Leaf)) { Stop-CouldNotVerify 'scripts/docs/portal-sections.json not found' }
+try { $manifest = Get-FmsFileDoContent -Raw -Encoding utf8 -LiteralPath $manifestPath | ConvertFrom-Json }
 catch { Stop-CouldNotVerify "scripts/docs/portal-sections.json is not valid JSON - $($_.Exception.Message)" }
 foreach ($field in 'portal', 'publisher', 'languages', 'programs', 'sections') {
     if ($manifest.PSObject.Properties.Name -notcontains $field) { Stop-CouldNotVerify "scripts/docs/portal-sections.json lacks '$field'" }
 }
 $portalDir = Join-Path $RepoRoot $manifest.portal
-if (-not (Test-Path -LiteralPath $portalDir -PathType Container)) { Stop-CouldNotVerify "portal directory $($manifest.portal) not found" }
+if (-not (Test-FmsFileDoPath -LiteralPath $portalDir -PathType Container)) { Stop-CouldNotVerify "portal directory $($manifest.portal) not found" }
 $languages = @($manifest.languages)
 if ($languages.Count -eq 0 -or $languages[0] -ne 'en') { Stop-CouldNotVerify "languages must start with 'en', the original (item G)" }
 $translated = @($languages | Select-Object -Skip 1)
@@ -127,7 +130,7 @@ function Test-Variants {
     }
     $diagramDir = Join-Path $portalDir 'diagrams'
     $pictures = @{}
-    if (Test-Path -LiteralPath $diagramDir) {
+    if (Test-FmsFileDoPath -LiteralPath $diagramDir) {
         foreach ($svg in Get-FmsFileDoChildItem -LiteralPath $diagramDir -Filter *.svg -File) {
             if ($svg.Name -notmatch ('^(?<name>.+)-(?<lang>' + (($languages | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')\.svg$')) {
                 $findings.Add("variants: diagrams/$($svg.Name) carries no language suffix; one picture exists per language (item I).")
@@ -160,7 +163,7 @@ function Test-Variants {
 
 function Test-Schemes {
     $renderer = Join-Path $RepoRoot 'scripts/docs/render-usage-schemes.ps1'
-    if (-not (Test-Path -LiteralPath $renderer)) { Stop-CouldNotVerify 'scripts/docs/render-usage-schemes.ps1 not found' }
+    if (-not (Test-FmsFileDoPath -LiteralPath $renderer)) { Stop-CouldNotVerify 'scripts/docs/render-usage-schemes.ps1 not found' }
     $output = & pwsh -NoProfile -File $renderer -Check 2>&1 | Out-String
     $code = $LASTEXITCODE
     if ($code -eq 0) { return }

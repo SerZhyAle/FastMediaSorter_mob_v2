@@ -43,6 +43,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -50,16 +53,16 @@ $ErrorActionPreference = 'Stop'
 $manifestPath = Join-Path $RepoRoot 'docs/settings/settings-manifest.json'
 $vocabPath    = Join-Path $RepoRoot 'docs/settings/howto-path-vocab.json'
 
-if (-not (Test-Path $manifestPath)) { Write-Host "assert-howto-settings-paths: COULD NOT VERIFY (manifest not found: $manifestPath)" -ForegroundColor Red; exit 2 }
-if (-not (Test-Path $vocabPath))    { Write-Host "assert-howto-settings-paths: COULD NOT VERIFY (vocab not found: $vocabPath)" -ForegroundColor Red; exit 2 }
+if (-not (Test-FmsFileDoPath $manifestPath)) { Write-Host "assert-howto-settings-paths: COULD NOT VERIFY (manifest not found: $manifestPath)" -ForegroundColor Red; exit 2 }
+if (-not (Test-FmsFileDoPath $vocabPath))    { Write-Host "assert-howto-settings-paths: COULD NOT VERIFY (vocab not found: $vocabPath)" -ForegroundColor Red; exit 2 }
 
 $arrow   = [char]0x2192
 $locales = @('en', 'ru', 'uk')
 $titleProp  = @{ en = 'titleEn'; ru = 'titleRu'; uk = 'titleUk' }
 $anchorWord = @{ en = 'Settings'; ru = 'Настройки'; uk = 'Налаштування' }
 
-$manifest = (Get-Content $manifestPath -Raw | ConvertFrom-Json).entries
-$vocab    = Get-Content $vocabPath -Raw | ConvertFrom-Json
+$manifest = (Get-FmsFileDoContent $manifestPath -Raw | ConvertFrom-Json).entries
+$vocab    = Get-FmsFileDoContent $vocabPath -Raw | ConvertFrom-Json
 
 # --- tab display name -> destination, per locale -----------------------------
 $tabByName = @{}

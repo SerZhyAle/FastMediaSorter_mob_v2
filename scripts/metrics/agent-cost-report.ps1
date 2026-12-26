@@ -44,6 +44,9 @@ param(
     [switch] $Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -55,7 +58,7 @@ function Fail-CannotVerify {
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $extractor = Join-Path $PSScriptRoot 'mine-agent-transcripts.py'
-if (-not (Test-Path $extractor)) {
+if (-not (Test-FmsFileDoPath $extractor)) {
     Fail-CannotVerify "extractor not found: $extractor"
 }
 
@@ -66,7 +69,7 @@ if (-not $TranscriptRoot) {
     # shell that created it - so resolve the derived name case-insensitively
     # against what is actually on disk rather than trusting the string.
     $projects = Join-Path $HOME '.claude/projects'
-    if (-not (Test-Path $projects)) {
+    if (-not (Test-FmsFileDoPath $projects)) {
         Fail-CannotVerify "Claude Code projects directory not found: $projects"
     }
     $slug = $repoRoot -replace '[:\\/_]', '-'
@@ -78,12 +81,12 @@ if (-not $TranscriptRoot) {
     }
     $TranscriptRoot = $match.FullName
 }
-if (-not (Test-Path $TranscriptRoot)) {
+if (-not (Test-FmsFileDoPath $TranscriptRoot)) {
     Fail-CannotVerify "transcript root not found: $TranscriptRoot"
 }
 
 if (-not $OutputPath) { $OutputPath = Join-Path $repoRoot 'temp/metrics' }
-New-Item -ItemType Directory -Force -Path $OutputPath | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $OutputPath | Out-Null
 
 # S3342: resolved through the shared helper, which skips the zero-length WindowsApps execution
 # aliases. Asking for `python3` here used to reach that alias and open Windows' "Select an app
@@ -109,12 +112,12 @@ if ($code -ne 0) {
 }
 
 $metricsFile = Join-Path $OutputPath 'transcript_metrics.json'
-if (-not (Test-Path $metricsFile)) {
+if (-not (Test-FmsFileDoPath $metricsFile)) {
     Fail-CannotVerify "extractor wrote no metrics file at $metricsFile"
 }
 
 try {
-    $m = Get-Content $metricsFile -Raw | ConvertFrom-Json
+    $m = Get-FmsFileDoContent $metricsFile -Raw | ConvertFrom-Json
 } catch {
     Fail-CannotVerify "metrics file is not valid JSON: $metricsFile"
 }

@@ -69,6 +69,11 @@
     "ru": "Удаляет временные файлы, накопленные при потоковом воспроизведении.",
     "uk": "Видаляє тимчасові файли, накопичені під час потокового відтворення."
   },
+  "btnCrossDeviceAllowAccess": {
+    "en": "Grants access to the app's folder in your Google Drive, which pending transfers need; shown only while that access is missing.",
+    "ru": "Даёт доступ к папке приложения на вашем Google Диске, нужный для ожидающих передач; показывается, только пока доступа нет.",
+    "uk": "Надає доступ до теки застосунку на вашому Google Диску, потрібний для очікуваних передач; показується, лише поки доступу немає."
+  },
   "btnCrossDevicePacketsClose": {
     "en": "Closes the pending transfers dialog; packets stay in your Google Drive until they are received, deleted or expire.",
     "ru": "Закрывает окно ожидающих передач; пакеты остаются на вашем Google Drive, пока их не получат, не удалят или не истечёт их срок.",
@@ -398,6 +403,11 @@
     "en": "Takes a screenshot of the app right away using the built-in capture flow.",
     "ru": "Сразу делает скриншот приложения через встроенный механизм захвата.",
     "uk": "Одразу робить знімок екрана застосунку через вбудований механізм захоплення."
+  },
+  "btnTransferClose": {
+    "en": "Closes the data transfer dialog.",
+    "ru": "Закрывает диалог переноса данных.",
+    "uk": "Закриває діалог перенесення даних."
   },
   "btnTransferBack": {
     "en": "Closes the action list and returns to the list of data kinds.",
@@ -2278,6 +2288,11 @@
     "en": "Shows the request that needs your answer.",
     "ru": "Показывает запрос, который ждёт вашего ответа.",
     "uk": "Показує запит, який чекає на вашу відповідь."
+  },
+  "btnExternalControlC1OpenExchange": {
+    "en": "Opens the exchange settings section; shown when there are no devices to control yet.",
+    "ru": "Открывает раздел настроек обмена; показывается, когда управляемых устройств ещё нет.",
+    "uk": "Відкриває розділ налаштувань обміну; показується, коли керованих пристроїв ще немає."
   },
   "btnExternalControlDecline": {
     "en": "Declines the current request.",

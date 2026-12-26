@@ -35,6 +35,9 @@ param(
     [string]$RepoRoot
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = "Stop"
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -93,12 +96,12 @@ if ($null -eq $flavor) {
     exit 2
 }
 
-if (-not (Test-Path $sourceRoot)) {
+if (-not (Test-FmsFileDoPath $sourceRoot)) {
     Write-Error "assert-test-suite-complete: no test sources at $sourceRoot" -ErrorAction Continue
     Write-Host "assert-test-suite-complete: COULD NOT VERIFY (no test sources at $sourceRoot)"
     exit 2
 }
-if (-not (Test-Path $reportRoot)) {
+if (-not (Test-FmsFileDoPath $reportRoot)) {
     $msg = "assert-test-suite-complete: no reports at $reportRoot - run the suite first. " +
     '"Could not check" is not "checked and found nothing".'
     Write-Error $msg -ErrorAction Continue

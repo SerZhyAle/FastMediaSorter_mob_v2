@@ -126,6 +126,14 @@ data class DeviceExchangeAccountEntry(
     val offersSealedSettings: Boolean
         get() = features?.containsAll(listOf(FEATURE_SETTINGS, FEATURE_SETTINGS_SEALED, FEATURE_SEALED)) == true
 
+    /**
+     * Human-readable account or server name for novice-facing status lines: prefers [login], falls back to a
+     * non-IP [host], and returns null when neither is a friendly name (raw IP literal or blank).
+     */
+    fun friendlyDisplayName(): String? =
+        login.trim().takeIf { it.isNotEmpty() && !isIpLiteral(it) }
+            ?: host.trim().takeIf { it.isNotEmpty() && !isIpLiteral(it) }
+
     // DIAGNOSTIC-REPORT section 10: host, login and pin are private; the generated form would print all three.
     override fun toString(): String =
         "DeviceExchangeAccountEntry(host=$REDACTED, port=$port, login=$REDACTED, deviceId=$deviceId, " +
@@ -160,6 +168,15 @@ data class DeviceExchangeAccountEntry(
 
         /** The login form of 5.1: 3 to 64 characters of `[a-z0-9._-]`, compared case-insensitively. */
         fun isValidLogin(login: String?): Boolean = login != null && LOGIN.matches(login)
+
+        /** True when [value] is a literal IPv4 or IPv6 address (with or without brackets or port). */
+        internal fun isIpLiteral(value: String): Boolean {
+            val trimmed = value.trim()
+            return trimmed.isNotEmpty() && (
+                ExchangeCheckLadder.familyOf(trimmed) != null ||
+                    ExchangeEndpoint.parse(trimmed)?.let { ExchangeCheckLadder.familyOf(it.host) != null } == true
+                )
+        }
     }
 }
 

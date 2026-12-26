@@ -54,6 +54,9 @@ param(
     [switch] $Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -256,21 +259,21 @@ function Read-Product([string] $Key, [string] $Root, $Triaged) {
 
 if (-not $SourceRoot) { $SourceRoot = Join-Path $PSScriptRoot '..' '..' }
 $SourceRoot = [System.IO.Path]::GetFullPath($SourceRoot).TrimEnd('\', '/')
-if (-not [System.IO.Directory]::Exists($SourceRoot)) { Stop-Unverified "source root not found: $SourceRoot" }
+if (-not (Test-FmsFileDoPath -LiteralPath ($SourceRoot) -PathType Container)) { Stop-Unverified "source root not found: $SourceRoot" }
 
 if (-not $RegistryPath) {
     $portfolio = if ($env:SZA_PORTFOLIO_ROOT) { $env:SZA_PORTFOLIO_ROOT } else { Join-Path $HOME '.sza' 'portfolio' }
     $RegistryPath = Join-Path $portfolio 'repos.json'
 }
-if (-not (Test-Path -LiteralPath $RegistryPath -PathType Leaf)) { Stop-Unverified "portfolio registry not found: $RegistryPath" }
+if (-not (Test-FmsFileDoPath -LiteralPath $RegistryPath -PathType Leaf)) { Stop-Unverified "portfolio registry not found: $RegistryPath" }
 if (-not $IntakePath) { $IntakePath = Join-Path $SourceRoot 'docs' 'reverse-port-intake.jsonl' }
 
 $roots = @{}
 $triaged = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 try {
-    $registry = Get-Content -LiteralPath $RegistryPath -Raw | ConvertFrom-Json -AsHashtable
+    $registry = Get-FmsFileDoContent -LiteralPath $RegistryPath -Raw | ConvertFrom-Json -AsHashtable
     foreach ($repo in @($registry['repos'])) { $roots[$repo['key']] = $repo['path'] }
-    if (Test-Path -LiteralPath $IntakePath -PathType Leaf) {
+    if (Test-FmsFileDoPath -LiteralPath $IntakePath -PathType Leaf) {
         foreach ($entry in (Read-JsonLines ([System.IO.Path]::GetFullPath($IntakePath)))) {
             Assert-Fields $entry @('product', 'notice', 'decision', 'decidedOn') $IntakePath
             if ($entry['decision'] -cnotin 'ticket', 'carried', 'declined') { throw "$IntakePath : unknown decision '$($entry['decision'])'" }

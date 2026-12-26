@@ -38,6 +38,9 @@ param (
     [string]$OutputPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if (-not $OutputPath) {
@@ -61,19 +64,19 @@ $manifestFile = Join-Path $repoRoot $ManifestPath
 $recipesFolder = Join-Path $repoRoot $RecipesDir
 $outFile = Join-Path $repoRoot $OutputPath
 
-if (-not (Test-Path $termbaseFile)) {
+if (-not (Test-FmsFileDoPath $termbaseFile)) {
     Write-Error "generate-subject-index: Termbase file missing at $termbaseFile"
     exit 1
 }
 
-if (-not (Test-Path $manifestFile)) {
+if (-not (Test-FmsFileDoPath $manifestFile)) {
     Write-Error "generate-subject-index: Manifest file missing at $manifestFile"
     exit 1
 }
 
 # 1. Load manifest pages
 $manifestPages = @{}
-Get-Content $manifestFile -Encoding utf8 | ForEach-Object {
+Get-FmsFileDoContent $manifestFile -Encoding utf8 | ForEach-Object {
     if (-not [string]::IsNullOrWhiteSpace($_)) {
         $p = ConvertFrom-Json $_
         # A page withdrawn with its capability (retire-docs-page.ps1) leaves the index in the same build.
@@ -87,13 +90,13 @@ Get-Content $manifestFile -Encoding utf8 | ForEach-Object {
 $ruDefs = $null
 if ($Lang -eq 'ru') {
     $ruDefsPath = Join-Path $repoRoot "scripts/docs/lib/termbase-definitions-ru.json"
-    if (Test-Path $ruDefsPath) {
-        $ruDefs = Get-Content $ruDefsPath -Raw -Encoding utf8 | ConvertFrom-Json
+    if (Test-FmsFileDoPath $ruDefsPath) {
+        $ruDefs = Get-FmsFileDoContent $ruDefsPath -Raw -Encoding utf8 | ConvertFrom-Json
     }
 
     $ruPagesInfo = @{}
     $ruRecipesFolder = Join-Path $repoRoot "docs/content/recipes-ru"
-    if (Test-Path $ruRecipesFolder) {
+    if (Test-FmsFileDoPath $ruRecipesFolder) {
         $ruMdFiles = Get-FmsFileDoChildItem -Path $ruRecipesFolder -Filter "*.md" -File
         foreach ($file in $ruMdFiles) {
             $content = Get-Content $file.FullName -Raw -Encoding utf8
@@ -120,7 +123,7 @@ if ($Lang -eq 'ru') {
 
 # 2. Load termbase entries
 $terms = [System.Collections.Generic.List[object]]::new()
-Get-Content $termbaseFile -Encoding utf8 | ForEach-Object {
+Get-FmsFileDoContent $termbaseFile -Encoding utf8 | ForEach-Object {
     if (-not [string]::IsNullOrWhiteSpace($_)) {
         $t = ConvertFrom-Json $_
         $terms.Add($t)
@@ -757,16 +760,16 @@ if ($htmlContent -match '\{\{|\{%') {
 }
 
 $outDir = Split-Path $outFile -Parent
-if (-not $Check -and -not (Test-Path $outDir)) {
-    $null = New-Item -ItemType Directory -Force $outDir
+if (-not $Check -and -not (Test-FmsFileDoPath $outDir)) {
+    $null = New-FmsFileDoItem -ItemType Directory -Force $outDir
 }
 
 if ($Check) {
-    if (-not (Test-Path $outFile)) {
+    if (-not (Test-FmsFileDoPath $outFile)) {
         Write-Error "generate-subject-index: Output file $outFile does not exist."
         exit 1
     }
-    $existing = [System.IO.File]::ReadAllText($outFile, [System.Text.UTF8Encoding]::new($false))
+    $existing = (Read-FmsFileDoText ($outFile) ([System.Text.UTF8Encoding]::new($false)))
     $normExisting = $existing -replace "\r\n", "`n"
     $normNew = $htmlContent -replace "\r\n", "`n"
     if ($normExisting.Trim() -ne $normNew.Trim()) {
@@ -777,6 +780,6 @@ if ($Check) {
     exit 0
 }
 
-[System.IO.File]::WriteAllText($outFile, $htmlContent, [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ($outFile) ($htmlContent) ([System.Text.UTF8Encoding]::new($false)))
 Write-Host "generate-subject-index: Generated A-Z subject index ($($indexEntries.Count) items) -> $outFile" -ForegroundColor Green
 exit 0

@@ -167,4 +167,11 @@
     <string name="file_info_type_binary">دیگر فائل</string>
     <string name="file_info_type_office">آفس دستاویز</string>
     <string name="file_info_type_program">پروگرام</string>
+    <string name="addresource_connection_refused">سرور نے کنکشن مسترد کر دیا۔ پورٹ نمبر چیک کریں اور دیکھیں کہ وہاں فائل سروس چل رہی ہے۔</string>
+    <string name="sftp_test_success_password">%1$s:%2$d سے SFTP کنکشن کامیاب۔ پاس ورڈ سے سائن ان ہوا۔</string>
+    <string name="sftp_test_success_key">%1$s:%2$d سے SFTP کنکشن کامیاب۔ نجی کلید سے سائن ان ہوا۔</string>
+    <string name="ftp_test_success">%1$s:%2$d سے FTP کنکشن کامیاب (پیسو موڈ)۔</string>
+    <string name="import_fav_preview_new">شامل کرنے کے لیے نئے پسندیدہ: %1$d</string>
+    <string name="import_fav_preview_existing">پہلے سے پسندیدہ میں: %1$d</string>
+    <string name="import_fav_preview_more">اور %1$d مزید..</string>
 </resources>

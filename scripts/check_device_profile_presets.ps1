@@ -68,6 +68,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 trap { Write-Error $_ -ErrorAction Continue; exit 1 }
 
@@ -111,7 +114,7 @@ foreach ($m in Select-String -Path $appSettingsPath -Pattern '^\s*val\s+(\w+)\s*
 }
 
 # --- DeviceProfileType enum values ---
-$dpText = Get-Content $deviceProfilePath -Raw
+$dpText = Get-FmsFileDoContent $deviceProfilePath -Raw
 $enumMatch = [regex]::Match($dpText, 'enum\s+class\s+DeviceProfileType\s*\{([^}]*)\}')
 if (-not $enumMatch.Success) {
     Write-Error 'Could not locate enum class DeviceProfileType' -ErrorAction Continue
@@ -121,7 +124,7 @@ $enumValues = ($enumMatch.Groups[1].Value -split ',') |
     ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^[A-Z0-9_]+$' }
 
 # --- Non-presettable registry ---
-$registry = Get-Content $registryPath -Raw | ConvertFrom-Json
+$registry = Get-FmsFileDoContent $registryPath -Raw | ConvertFrom-Json
 if (-not $registry.fields) {
     Write-Error "Registry has no 'fields' array: $registryPath" -ErrorAction Continue
     exit 1

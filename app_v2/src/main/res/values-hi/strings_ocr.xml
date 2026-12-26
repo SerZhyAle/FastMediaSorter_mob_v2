@@ -25,7 +25,7 @@
     <string name="translation_model_prewarm_ready">अनुवाद मॉडल तैयार है।</string>
     <string name="translation_model_prewarm_retry">पुन: प्रयास करें</string>
     <string name="translation_no_text_found">अनुवाद करने के लिए कोई पाठ नहीं मिला</string>
-    <string name="translation_settings">अनुवाद सेटिंग्स</string>
+    <string name="translation_settings">अनुवाद और OCR सेटिंग</string>
     <string name="translation_source_language">मूल भाषा</string>
     <string name="translation_source_language_and_ocr">मूल भाषा और ओसीआर</string>
     <string name="translation_started">अनुवाद शुरू हो गया है..</string>
@@ -33,4 +33,7 @@
     <string name="ocr_language_assumed_unreadable">टेक्स्ट ऐसी लिपि में है जिसके लिए रिकग्नाइज़र सेट नहीं किया गया था, इसलिए चित्र पर कोई अनुवाद नहीं दिखाया गया। अनुवाद सेटिंग में मूल भाषा चुनें।</string>
     <string name="translation_ocr_language">टेक्स्ट पहचान की भाषा</string>
     <string name="translation_ocr_language_follow_source">मूल भाषा के समान</string>
+    <string name="recognize_translate_text">टेक्स्ट पहचानें / अनुवाद करें</string>
+    <string name="camera_ocr_crop_hint">फ़्रेम के कोने खींचें, फिर पुष्टि करें</string>
+    <string name="language_auto_short">ऑटो</string>
 </resources>

@@ -47,6 +47,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -70,7 +73,7 @@ foreach ($line in (Get-Content -LiteralPath $baselineFile -Encoding utf8)) {
     if ($id) { $baseline[$id] = $trimmed }
 }
 
-$records = @(Get-Content -LiteralPath $journal -Encoding utf8 |
+$records = @(Get-FmsFileDoContent -LiteralPath $journal -Encoding utf8 |
     Where-Object { $_.Trim() -ne '' } | ForEach-Object { $_ | ConvertFrom-Json })
 
 $dangling = [System.Collections.Generic.List[object]]::new()

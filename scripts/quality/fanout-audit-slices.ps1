@@ -91,6 +91,9 @@ param(
     [ValidateRange(0.0, 1000.0)][double] $LightBelowRisk = 1.0
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -107,17 +110,17 @@ function Write-Refusal([string] $Text) { Write-Host "fanout-audit-slices: $Text"
 # --- inputs ------------------------------------------------------------------------------------
 
 if (-not (Test-TicketId -Id $Parent -RepoRoot $RepoRoot)) { Write-Refusal ("-Parent '$Parent' is not a ticket id ({0})." -f (Get-TicketIdDisplay -RepoRoot $RepoRoot)); exit 2 }
-if (-not (Test-Path -LiteralPath $RepoRoot -PathType Container)) { Write-Refusal "repo root '$RepoRoot' does not exist."; exit 2 }
-if (-not (Test-Path -LiteralPath $Manifest -PathType Leaf)) { Write-Refusal "manifest '$Manifest' does not exist."; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $RepoRoot -PathType Container)) { Write-Refusal "repo root '$RepoRoot' does not exist."; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $Manifest -PathType Leaf)) { Write-Refusal "manifest '$Manifest' does not exist."; exit 2 }
 if (-not $Template) { $Template = Join-Path $RepoRoot '.claude/templates/audit-slice-spec.md' }
-if (-not (Test-Path -LiteralPath $Template -PathType Leaf)) { Write-Refusal "template '$Template' does not exist."; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $Template -PathType Leaf)) { Write-Refusal "template '$Template' does not exist."; exit 2 }
 $insertScript = Join-Path $RepoRoot 'scripts/spec_catalog/insert.ps1'
 $selectScript = Join-Path $RepoRoot 'scripts/spec_catalog/select.ps1'
 foreach ($s in @($insertScript, $selectScript)) {
     if (-not (Test-Path -LiteralPath $s -PathType Leaf)) { Write-Refusal "catalog script '$s' is missing."; exit 2 }
 }
 
-try { $manifestObj = Get-Content -LiteralPath $Manifest -Raw | ConvertFrom-Json }
+try { $manifestObj = Get-FmsFileDoContent -LiteralPath $Manifest -Raw | ConvertFrom-Json }
 catch { Write-Refusal "manifest cannot be parsed: $($_.Exception.Message)"; exit 2 }
 if (-not ($manifestObj.PSObject.Properties.Name -contains 'schema') -or $manifestObj.schema -cne 'audit-slices/1') {
     Write-Refusal "manifest schema is not audit-slices/1."; exit 2
@@ -127,7 +130,7 @@ $slices = @($manifestObj.slices | Sort-Object -Property { [int]$_.index })
 if ($slices.Count -eq 0) { Write-Refusal 'manifest holds no slice.'; exit 2 }
 $considered = if ($Only -gt 0 -and $Only -lt $slices.Count) { @($slices | Select-Object -First $Only) } else { $slices }
 
-$templateText = [IO.File]::ReadAllText($Template, [System.Text.Encoding]::UTF8)
+$templateText = (Read-FmsFileDoText ($Template) ([System.Text.Encoding]::UTF8))
 # The template's own authoring comments are not part of a ticket.
 $templateText = ($templateText -replace '(?m)^<!--.*-->\r?\n', '').TrimStart("`r", "`n")
 $nl = if ($templateText -match "`r`n") { "`r`n" } else { "`n" }
@@ -137,12 +140,12 @@ $nl = if ($templateText -match "`r`n") { "`r`n" } else { "`n" }
 $parentDir = @(Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Directory -Filter "${Parent}_*" -ErrorAction SilentlyContinue) | Select-Object -First 1
 $classRegistry = if ($parentDir) { "PLAN/$($parentDir.Name)/research/05__defect-classes.md" } else { "PLAN/${Parent}_defect-classes.md" }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 $leasesDir = 'temp/SPEC-TICKET.LEASES'
 $profilePath = Join-Path $RepoRoot '.sza-profile.json'
-if (Test-Path -LiteralPath $profilePath -PathType Leaf) {
-    $profileObj = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
+if (Test-FmsFileDoPath -LiteralPath $profilePath -PathType Leaf) {
+    $profileObj = Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json
     if ($profileObj.PSObject.Properties.Name -contains 'paths' -and $profileObj.paths.PSObject.Properties.Name -contains 'leasesDir') {
         $leasesDir = [string]$profileObj.paths.leasesDir
     }

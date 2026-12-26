@@ -21,6 +21,9 @@
 
 # --- Shared body cache + helpers --------------------------------------------
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $script:RulePromptBodyCache = @{}
@@ -32,8 +35,8 @@ function script:Get-SourceBody {
         return $script:RulePromptBodyCache[$key]
     }
     $text = ''
-    if (Test-Path -LiteralPath $key -PathType Leaf) {
-        $text = Get-Content -LiteralPath $key -Raw -Encoding UTF8
+    if (Test-FmsFileDoPath -LiteralPath $key -PathType Leaf) {
+        $text = Get-FmsFileDoContent -LiteralPath $key -Raw -Encoding UTF8
     }
     $script:RulePromptBodyCache[$key] = $text
     return $text
@@ -326,7 +329,7 @@ function Find-ConflictingRouteName {
     # existing route (e.g. /git) never false-flags.
     $routeSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $commandsDir = Join-Path $RepoRoot '.claude/commands'
-    if (Test-Path -LiteralPath $commandsDir -PathType Container) {
+    if (Test-FmsFileDoPath -LiteralPath $commandsDir -PathType Container) {
         foreach ($cmd in Get-FmsFileDoChildItem -LiteralPath $commandsDir -Filter '*.md' -File -ErrorAction SilentlyContinue) {
             [void]$routeSet.Add([System.IO.Path]::GetFileNameWithoutExtension($cmd.Name))
         }

@@ -73,6 +73,9 @@
 
 # Same guard as agent-lock-domains.ps1 (S1505): a library invoked with `pwsh -File` binds nothing,
 # defines nothing the caller can see and exits 0, which reads as a working call.
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 if ($MyInvocation.InvocationName -ne '.') {
     # Built into a variable first, then printed on the line before the exit, exactly as
     # agent-lock-domains.ps1 does: assert-exit-contract.ps1 reads the statement ADJACENT to an exit
@@ -368,6 +371,6 @@ function Exit-CodeLockScope {
     if (-not $Scope -or @($Scope.Acquired).Count -eq 0) { return }
     # The harness release reads $global:LASTEXITCODE; under strict mode a caller that has run no
     # native command yet would crash here and leak the domain.
-    if (-not (Test-Path Variable:global:LASTEXITCODE)) { $global:LASTEXITCODE = 0 }
+    if (-not (Test-FmsFileDoPath Variable:global:LASTEXITCODE)) { $global:LASTEXITCODE = 0 }
     Exit-AgentLock -Name 'Code' -Domains @($Scope.Acquired)
 }

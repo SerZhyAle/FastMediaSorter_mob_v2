@@ -30,6 +30,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -40,7 +43,7 @@ $portraitDir = Join-Path $repoRoot 'app_v2/src/main/res/layout'
 $landDir = Join-Path $repoRoot 'app_v2/src/main/res/layout-land'
 $nextFocusPattern = 'android:nextFocus(?:Down|Up|Left|Right|Forward)='
 
-if (-not (Test-Path $portraitDir)) {
+if (-not (Test-FmsFileDoPath $portraitDir)) {
     Write-Host 'assert-focus-parity: COULD NOT VERIFY - app_v2/src/main/res/layout does not exist.'
     exit 2
 }

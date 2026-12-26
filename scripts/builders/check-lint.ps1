@@ -62,6 +62,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = "Stop"
 
 # Refused before the build domain is taken: a reasonless re-freeze is the CHECK-BASELINE rule 6 event.
@@ -83,7 +86,7 @@ try {
 
     $baseline = Join-Path $projectRoot "$Module\lint-baseline.xml"
     if ($Regenerate) {
-        if (Test-Path -LiteralPath $baseline) {
+        if (Test-FmsFileDoPath -LiteralPath $baseline) {
             Remove-FmsFileDoItem -Path $baseline -Permanent
             Write-Host "Deleted $Module\lint-baseline.xml - this run rewrites it." -ForegroundColor Yellow
         }
@@ -130,7 +133,7 @@ try {
     # freshly recorded finding for a passing check. The file existing is the verdict that matters
     # here, so only a regeneration that produced nothing is a failure.
     if ($Regenerate) {
-        if (Test-Path -LiteralPath $baseline) {
+        if (Test-FmsFileDoPath -LiteralPath $baseline) {
             Write-Host "`nBaseline regenerated: $Module\lint-baseline.xml" -ForegroundColor Green
             $absorption = Join-Path $projectRoot 'scripts\quality\assert-lint-baseline-absorption.ps1'
             & pwsh -NoProfile -File $absorption -Module $Module -Update -Reason $Reason
@@ -147,7 +150,7 @@ try {
 
     if ($gradleExit -ne 0) {
         Write-Host "`nLint FAILED for $Module (gradle exit $gradleExit)." -ForegroundColor Red
-        if (Test-Path -LiteralPath $xmlReport) {
+        if (Test-FmsFileDoPath -LiteralPath $xmlReport) {
             Write-Host "Report: $Module\build\reports\lint-results.xml" -ForegroundColor Gray
         }
         # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
@@ -155,7 +158,7 @@ try {
         exit 2
     }
 
-    if (-not (Test-Path -LiteralPath $xmlReport)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $xmlReport)) {
         Write-Error "No lint XML report at $xmlReport - lint reported success without producing one." -ErrorAction Continue
         exit 2
     }

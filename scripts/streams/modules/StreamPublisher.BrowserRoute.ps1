@@ -10,6 +10,9 @@
     touched; and its tree carries no .github folder, so the write starts no workflow.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $script:BrowserRouteRepo = 'SerZhyAle/FastMediaSorter_mob_v2'
@@ -35,7 +38,7 @@ function Invoke-BrowserRouteGhApi {
     if ($null -ne $Body) {
         # --input rather than -f: the ZIP travels as base64 and is far past the command-line length limit.
         $bodyFile = Join-Path ([System.IO.Path]::GetTempPath()) ('stream-browser-route-{0}.json' -f [guid]::NewGuid().ToString('N'))
-        [System.IO.File]::WriteAllText($bodyFile, (ConvertTo-Json -InputObject $Body -Depth 6 -Compress))
+        (Write-FmsFileDoText ($bodyFile) ((ConvertTo-Json -InputObject $Body -Depth 6 -Compress)))
         $ghArgs += @('--input', $bodyFile)
     }
     try {
@@ -43,7 +46,7 @@ function Invoke-BrowserRouteGhApi {
         if ($LASTEXITCODE -ne 0) { throw "gh api $Method $Path failed (exit $LASTEXITCODE)" }
     }
     finally {
-        if ($bodyFile -and (Test-Path -LiteralPath $bodyFile)) { Remove-FmsFileDoItem -Path $bodyFile -Permanent }
+        if ($bodyFile -and (Test-FmsFileDoPath -LiteralPath $bodyFile)) { Remove-FmsFileDoItem -Path $bodyFile -Permanent }
     }
     return (($response -join "`n") | ConvertFrom-Json)
 }
@@ -119,7 +122,7 @@ function Assert-StreamBrowserRoute {
             throw "Browser route not proven within $TimeoutSec s ($url): $reason. The release asset stays published; repair with collect-stream-candidates.ps1 -SyncBrowserRoute."
         }
         Write-Host ("  browser route not current yet: {0}; retrying in {1} s" -f $reason, $PollSec) -ForegroundColor DarkYellow
-        Start-Sleep -Seconds $PollSec
+        Wait-FmsFileDoDuration -Seconds $PollSec
     }
 }
 
@@ -156,7 +159,7 @@ function Publish-StreamBrowserRoute {
         [int]$VerifyTimeoutSec = 600,
         [int]$VerifyPollSec = 20
     )
-    $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $ZipPath).Path)
+    $bytes = (Get-FmsFileDoBytes (Resolve-Path -LiteralPath $ZipPath).Path)
     $sha256 = [Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
     $git = "repos/$script:BrowserRouteRepo/git"
     Write-Host ('Browser route: writing {0:N1} KB (sha256 {1}) to branch {2} ..' -f ($bytes.Length / 1KB), $sha256, $script:BrowserRouteBranch) -ForegroundColor Cyan
@@ -206,6 +209,6 @@ function Sync-StreamBrowserRoute {
         return Publish-StreamBrowserRoute -ZipPath $target
     }
     finally {
-        if (Test-Path -LiteralPath $target) { Remove-FmsFileDoItem -Path $target -Permanent }
+        if (Test-FmsFileDoPath -LiteralPath $target) { Remove-FmsFileDoItem -Path $target -Permanent }
     }
 }

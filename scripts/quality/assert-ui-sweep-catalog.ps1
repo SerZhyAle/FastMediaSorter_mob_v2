@@ -80,6 +80,9 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -97,7 +100,7 @@ $SettingsManifest = Resolve-Default $SettingsManifest 'docs/settings/settings-ma
 $ResRoot          = Resolve-Default $ResRoot          'app_v2/src/main/res'
 $SourceRoot       = Resolve-Default $SourceRoot       'app_v2/src/main'
 
-if (-not $PSBoundParameters.ContainsKey('ActivityCatalog') -and -not (Test-Path -LiteralPath $ActivityCatalog)) {
+if (-not $PSBoundParameters.ContainsKey('ActivityCatalog') -and -not (Test-FmsFileDoPath -LiteralPath $ActivityCatalog)) {
     Exit-InputAbsent -Gate 'assert-ui-sweep-catalog' -Path 'dev/ACTIVITY_CATALOG/app_v2.jsonl' `
         -Reason 'gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput
 }
@@ -123,7 +126,7 @@ foreach ($required in @($ScreenList, $ActivityCatalog, $SettingsManifest)) {
 }
 
 try {
-    $catalog = Get-Content $ScreenList -Raw | ConvertFrom-Json
+    $catalog = Get-FmsFileDoContent $ScreenList -Raw | ConvertFrom-Json
 }
 catch {
     Write-Host "assert-ui-sweep-catalog: COULD NOT VERIFY - $ScreenList does not parse: $_"
@@ -202,7 +205,7 @@ $screenIds = @($catalog.screens.id)
 $activityMap = @{}
 foreach ($p in $catalog._activityCoverage.PSObject.Properties) { $activityMap[$p.Name] = $p.Value }
 
-$catalogActivities = Get-Content $ActivityCatalog | Where-Object { $_.Trim() } | ForEach-Object { ($_ | ConvertFrom-Json).class }
+$catalogActivities = Get-FmsFileDoContent $ActivityCatalog | Where-Object { $_.Trim() } | ForEach-Object { ($_ | ConvertFrom-Json).class }
 $excludedActivities = @($catalog.excluded.activity)
 
 foreach ($k in $activityMap.Keys) {
@@ -234,7 +237,7 @@ foreach ($a in $bothActivities) {
 
 # --- coverage: settings sections ---
 try {
-    $manifest = Get-Content $SettingsManifest -Raw | ConvertFrom-Json
+    $manifest = Get-FmsFileDoContent $SettingsManifest -Raw | ConvertFrom-Json
 }
 catch {
     Write-Host "assert-ui-sweep-catalog: COULD NOT VERIFY - $SettingsManifest does not parse: $_"

@@ -51,6 +51,9 @@ param(
     [string]$OutFile = ''
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -63,7 +66,7 @@ function Get-Median([double[]]$Values) {
 
 function Read-StepRecords {
     $dir = Join-Path (Get-FmsFileDoStateDir) 'steps'
-    if (-not (Test-Path -LiteralPath $dir -PathType Container)) { return }
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) { return }
     $since = [DateTime]::UtcNow.Date.AddDays(1 - $Days).ToString('yyyyMMdd')
     foreach ($file in @(Get-ChildItem -LiteralPath $dir -Filter '*.jsonl' -File | Where-Object { $_.BaseName -ge $since } | Sort-Object Name)) {
         foreach ($line in [IO.File]::ReadLines($file.FullName)) {
@@ -166,23 +169,23 @@ function Show-Measure([object[]]$Records) {
     $scratch = Join-Path ([IO.Path]::GetTempPath()) "filedo-step-stats-$PID"
     try {
         $source = Join-Path $scratch 'source'
-        [void][IO.Directory]::CreateDirectory($source)
+        [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($source))
         $chunk = New-Object 'byte[]' 65536
         foreach ($i in 1..50) { [IO.File]::WriteAllBytes((Join-Path $source "file-$i.bin"), $chunk) }
         $one = Join-Path $source 'file-1.bin'
         $target = Join-Path $scratch 'target'
-        $clean = { if (Test-Path -LiteralPath $target) { [IO.Directory]::Delete($target, $true) } }
-        $filled = { & $clean; [void][IO.Directory]::CreateDirectory($target); foreach ($f in [IO.Directory]::GetFiles($source)) { [IO.File]::Copy($f, (Join-Path $target ([IO.Path]::GetFileName($f)))) } }
+        $clean = { if (Test-FmsFileDoPath -LiteralPath $target) { [IO.Directory]::Delete($target, $true) } }
+        $filled = { & $clean; [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($target)); foreach ($f in [IO.Directory]::GetFiles($source)) { [IO.File]::Copy($f, (Join-Path $target ([IO.Path]::GetFileName($f)))) } }
         $rows.Add((Measure-Step 'hash one 64 KB file' { Get-FmsFileDoSha256 -Path $one }))
         $rows.Add((Measure-Step 'hash a folder of 50 files' { $map = Get-FmsFileDoDirSha256Map -Path $source; $map.Keys | Where-Object { $_ -notmatch '\\' } | Sort-Object | ForEach-Object { "$_ $($map[$_])" } }))
         $rows.Add((Measure-Step 'copy a folder of 50 files' { Copy-FmsFileDoItem -Source $source -Destination $target -Replace -Permanent; [IO.Directory]::GetFiles($target).Count } $clean))
-        $rows.Add((Measure-Step 'delete a folder of 50 files' { Remove-FmsFileDoItem -Path $target -Permanent; Test-Path -LiteralPath $target } $filled))
+        $rows.Add((Measure-Step 'delete a folder of 50 files' { Remove-FmsFileDoItem -Path $target -Permanent; Test-FmsFileDoPath -LiteralPath $target } $filled))
         $rows.Add((Measure-Step 'move a folder of 50 files' { Move-FmsFileDoItem -Source $target -Destination "$target-moved" -Permanent -NoUndo; [IO.Directory]::GetFiles("$target-moved").Count; [IO.Directory]::Delete("$target-moved", $true) } $filled))
         $rows.Add((Measure-Step 'count processes by name' { (Get-FmsFileDoProcessCount -Name 'explorer') -gt 0 }))
         $rows.Add((Measure-Step 'one process with details' { (Get-FmsFileDoProcesses -ProcessId $PID -Details).ProcessId }))
         $rows.Add((Measure-Step 'wait for a file that is there' { Wait-FmsFileDoPath -Path $one -Condition exists -Timeout '2s' }))
     } finally {
-        if (Test-Path -LiteralPath $scratch) { [IO.Directory]::Delete($scratch, $true) }
+        if (Test-FmsFileDoPath -LiteralPath $scratch) { [IO.Directory]::Delete($scratch, $true) }
     }
 
     $rows | Format-Table -AutoSize | Out-String -Width 260 | Write-Host

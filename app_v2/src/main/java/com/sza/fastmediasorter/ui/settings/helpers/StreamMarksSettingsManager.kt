@@ -49,7 +49,7 @@ class StreamMarksSettingsManager(
         rowViews.clear()
         newRows.forEach { row ->
             val view = SettingsToggleRow(context)
-            view.setIcon(R.drawable.ic_stream)
+            view.setIcon(if (row.isDrive) R.drawable.ic_stream else R.drawable.ic_exchange_mono)
             binding.containerStreamMarksAccounts.addView(
                 view,
                 LinearLayout.LayoutParams(

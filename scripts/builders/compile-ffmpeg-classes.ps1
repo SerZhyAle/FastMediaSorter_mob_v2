@@ -37,6 +37,9 @@ param(
     [string]$Media3Version = '1.11.1'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 if ([string]::IsNullOrWhiteSpace($Media3Dir)) {
@@ -52,10 +55,10 @@ $CpDir = Join-Path $Scratch 'ffmpeg-classpath'
 $JarPath = Join-Path $Scratch 'classes.jar'
 $ManifestPath = Join-Path $Scratch 'AndroidManifest.xml'
 
-New-Item -ItemType Directory -Force -Path $Scratch | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $Scratch | Out-Null
 
 $javaHome = $env:JAVA_HOME
-if (-not $javaHome -or -not (Test-Path (Join-Path $javaHome 'bin\javac.exe'))) {
+if (-not $javaHome -or -not (Test-FmsFileDoPath (Join-Path $javaHome 'bin\javac.exe'))) {
     Write-Error "JAVA_HOME does not point at a JDK with javac: '$javaHome'" -ErrorAction Continue
     exit 1
 }
@@ -64,7 +67,7 @@ $jar = Join-Path $javaHome 'bin\jar.exe'
 
 $sdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
 $androidJar = Join-Path $sdkRoot "platforms\$CompileSdk\android.jar"
-if (-not (Test-Path $androidJar)) {
+if (-not (Test-FmsFileDoPath $androidJar)) {
     Write-Error "android.jar not found for $CompileSdk at $androidJar" -ErrorAction Continue
     exit 1
 }
@@ -72,7 +75,7 @@ if (-not (Test-Path $androidJar)) {
 $gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
 $cacheRoot = Join-Path $gradleHome 'caches\modules-2\files-2.1'
 Remove-FmsFileDoItem -Path $CpDir -Permanent -IgnoreErrors
-New-Item -ItemType Directory -Force -Path $CpDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $CpDir | Out-Null
 
 $wanted = @('media3-decoder', 'media3-exoplayer', 'media3-common')
 $cpEntries = @($androidJar)
@@ -148,13 +151,13 @@ foreach ($extraPkg in @('org.checkerframework\checker-qual', 'com.google.errorpr
 }
 
 $guavaRoot = Join-Path $cacheRoot 'com.google.guava\guava'
-$guavaJar = if (Test-Path $guavaRoot) {
+$guavaJar = if (Test-FmsFileDoPath $guavaRoot) {
     Get-FmsFileDoChildItem -Path $guavaRoot -Filter 'guava-*-android.jar' -Recurse -ErrorAction SilentlyContinue -File |
         Where-Object { $_.Name -notmatch 'sources|javadoc' } |
         Sort-Object FullName -Descending |
         Select-Object -First 1
 } else { $null }
-if (-not $guavaJar -and (Test-Path $guavaRoot)) {
+if (-not $guavaJar -and (Test-FmsFileDoPath $guavaRoot)) {
     $guavaJar = Get-FmsFileDoChildItem -Path $guavaRoot -Filter 'guava-*.jar' -Recurse -ErrorAction SilentlyContinue -File |
         Where-Object { $_.Name -notmatch 'sources|javadoc' } |
         Sort-Object FullName -Descending |
@@ -175,7 +178,7 @@ if (-not $guavaJar) {
 }
 
 Remove-FmsFileDoItem -Path $SrcDir -Permanent -IgnoreErrors
-New-Item -ItemType Directory -Force -Path $SrcDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $SrcDir | Out-Null
 wsl bash -c "[ -d $Media3Dir/.git ] || git clone -q --depth 1 --branch $Media3Version https://github.com/androidx/media.git $Media3Dir"
 $tag = (wsl bash -c "git -C $Media3Dir describe --tags --exact-match" 2>$null)
 if ($LASTEXITCODE -ne 0 -or $tag -ne $Media3Version) {
@@ -201,10 +204,10 @@ if ($sources.Count -eq 0) {
 Write-Host "[INFO] $($sources.Count) source file(s) staged"
 
 Remove-FmsFileDoItem -Path $ClassesDir -Permanent -IgnoreErrors
-New-Item -ItemType Directory -Force -Path $ClassesDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $ClassesDir | Out-Null
 $cp = ($cpEntries -join ';')
 $srcList = Join-Path $Scratch 'sources.txt'
-$sources.FullName | Set-Content -Path $srcList -Encoding UTF8
+$sources.FullName | Set-FmsFileDoContent -Path $srcList -Encoding UTF8
 
 & $javac -nowarn -source 11 -target 11 -encoding UTF-8 -classpath $cp -d $ClassesDir "@$srcList" 2>&1 |
     Tee-Object -FilePath (Join-Path $Scratch 'javac.log')
@@ -215,7 +218,7 @@ if ($LASTEXITCODE -ne 0) {
 
 Remove-FmsFileDoItem -Path $JarPath -Permanent -IgnoreErrors
 & $jar --create --file $JarPath -C $ClassesDir .
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path $JarPath)) {
+if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath $JarPath)) {
     Write-Error 'jar creation failed' -ErrorAction Continue
     exit 4
 }
@@ -232,7 +235,7 @@ if (-not ($jarListing | Select-String -SimpleMatch 'androidx/media3/decoder/ffmp
     package="androidx.media3.decoder.ffmpeg">
     <uses-sdk android:minSdkVersion="23" />
 </manifest>
-'@ | Set-Content -Path $ManifestPath -Encoding UTF8
+'@ | Set-FmsFileDoContent -Path $ManifestPath -Encoding UTF8
 
 wsl bash -c 'mkdir -p $HOME/ffmpeg-android-build/stage-in'
 $jarWsl = (wsl wslpath -a ($JarPath -replace '\\', '/'))

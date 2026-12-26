@@ -14,6 +14,9 @@ param(
     [string]$LintTask = ":app_v2:lintStandardDebug"
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = "Stop"
 
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -29,8 +32,8 @@ $tempDir = Join-Path $projectRoot "temp"
 . (Join-Path $projectRoot "scripts/quality/lib/nested-worktrees.ps1")
 $nestedWorktrees = Get-NestedWorktreeRelativePath -RepoRoot $projectRoot
 
-if (-not (Test-Path $tempDir)) {
-    New-Item -ItemType Directory -Path $tempDir | Out-Null
+if (-not (Test-FmsFileDoPath $tempDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $tempDir | Out-Null
 }
 
 $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
@@ -46,7 +49,7 @@ function Write-Section {
 
 function Write-Report {
     param([string]$Line)
-    Add-Content -Path $reportPath -Value $Line
+    Add-FmsFileDoText -Path $reportPath -Value $Line
 }
 
 function Resolve-TypoTool {

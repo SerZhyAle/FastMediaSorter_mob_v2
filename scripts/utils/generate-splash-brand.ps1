@@ -37,6 +37,9 @@ param(
     [switch]$Check
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -47,7 +50,7 @@ $font = Join-Path $repoRoot 'assets/identity/font/Manrope-ExtraBold.ttf'
 $master = Join-Path $repoRoot 'assets/identity/master/mark.svg'
 $tokens = Join-Path $repoRoot 'assets/identity/family/tokens.json'
 
-if (-not (Test-Path $resRoot)) {
+if (-not (Test-FmsFileDoPath $resRoot)) {
     Write-Error "generate-splash-brand: resource root not found: $resRoot" -ErrorAction Continue
     exit 2
 }

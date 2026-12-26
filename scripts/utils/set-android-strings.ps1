@@ -69,11 +69,14 @@ param(
     [switch]$DryRun
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $singleScriptPath = Join-Path $PSScriptRoot 'set-android-string.ps1'
-if (-not (Test-Path $singleScriptPath)) {
+if (-not (Test-FmsFileDoPath $singleScriptPath)) {
     throw "Required helper script not found: $singleScriptPath"
 }
 

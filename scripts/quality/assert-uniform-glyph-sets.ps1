@@ -54,6 +54,9 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -78,7 +81,7 @@ $UndrawnMenus = @{
 }
 
 $srcRoot = Join-Path $Root 'app_v2/src'
-if (-not (Test-Path -LiteralPath $srcRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $srcRoot)) {
     Write-Output "assert-uniform-glyph-sets: COULD NOT VERIFY - $srcRoot is missing"
     exit 2
 }

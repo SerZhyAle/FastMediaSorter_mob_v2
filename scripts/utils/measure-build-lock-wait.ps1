@@ -71,6 +71,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -78,7 +81,7 @@ $ErrorActionPreference = 'Stop'
 if (-not $LogDir) {
     $LogDir = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path 'temp'
 }
-if (-not (Test-Path -LiteralPath $LogDir -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $LogDir -PathType Container)) {
     Write-Host "measure-build-lock-wait: log directory not found: $LogDir" -ForegroundColor Red
     exit 2
 }
@@ -221,7 +224,7 @@ $dominatedWork = [int](($waitDominated | Measure-Object HoldSeconds -Sum).Sum)
 # 120 s one, and both are printed rather than one being chosen here.
 $budgetSeconds = 60
 $refusalHelper = Join-Path (Split-Path -Parent $PSScriptRoot) 'builders\build-queue-refusal.ps1'
-if (Test-Path -LiteralPath $refusalHelper) {
+if (Test-FmsFileDoPath -LiteralPath $refusalHelper) {
     # Read the constant rather than restating it: two copies would let the reported "budget" drift
     # from the one the refusal actually applies, and this table exists to judge that exact number.
     $budgetMatch = Select-String -LiteralPath $refusalHelper -Pattern 'BuildQueueForegroundBudgetSeconds\s*=\s*(\d+)' | Select-Object -First 1

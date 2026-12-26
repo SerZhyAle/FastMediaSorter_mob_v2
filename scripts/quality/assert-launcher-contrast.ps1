@@ -42,6 +42,9 @@ param(
     [switch]$Gate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -72,7 +75,7 @@ $TaskbarBackgroundRole = 'colorSurfaceVariant'
 function Get-ColorMap {
     param([string]$Path)
     $map = @{}
-    $xml = [xml](Get-Content -LiteralPath $Path -Raw)
+    $xml = [xml](Get-FmsFileDoContent -LiteralPath $Path -Raw)
     foreach ($node in $xml.SelectNodes('/resources/color')) {
         $map[$node.GetAttribute('name')] = $node.InnerText.Trim()
     }

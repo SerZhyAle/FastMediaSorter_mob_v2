@@ -88,6 +88,9 @@ param(
     [switch] $Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 if ($Help) {
     & (Join-Path $PSScriptRoot '..\utils\help.ps1') -Name 'scripts/release/fetch-deobfuscation.ps1'
     exit $LASTEXITCODE
@@ -208,7 +211,7 @@ $symbolNames = @($Symbol | ForEach-Object { "$_" -split ',' } | ForEach-Object {
 
 if ($Bundle) {
     if ($symbolNames.Count -eq 0) { Exit-Fetch -Message '-Bundle is read only with -Symbol.' -Code 2 }
-    if (-not (Test-Path -LiteralPath $Bundle)) { Exit-Fetch -Message "bundle not found: $Bundle" -Code 2 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Bundle)) { Exit-Fetch -Message "bundle not found: $Bundle" -Code 2 }
     try {
         Resolve-MappingSymbols -ZipPath (Resolve-Path -LiteralPath $Bundle).Path -Names $symbolNames `
             -EntryName 'BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map'
@@ -223,7 +226,7 @@ if (-not $ArchiveRoot) {
     $ArchiveRoot = Get-ArtifactSink -Kind Deobfuscation -Quiet
 }
 
-if (-not $ArchiveRoot -or -not (Test-Path -LiteralPath $ArchiveRoot)) {
+if (-not $ArchiveRoot -or -not (Test-FmsFileDoPath -LiteralPath $ArchiveRoot)) {
     # Not exit 1: an absent archive root says nothing about whether any given
     # release was retained, only that the archive could not be consulted.
     $named = if ($ArchiveRoot) { $ArchiveRoot } else { 'the Deobfuscation sink (set FMS_SINK_DEOBFUSCATION)' }
@@ -346,7 +349,7 @@ if (-not $record) {
 }
 
 $payloadPath = Join-Path $target.Dir "$Variant-deobfuscation.zip"
-if (-not (Test-Path -LiteralPath $payloadPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $payloadPath)) {
     Exit-Fetch -Message "manifest records '$Variant' for $($target.VersionCode) but the payload file is missing: $payloadPath" -Code 1
 }
 
@@ -426,8 +429,8 @@ if ($symbolNames.Count -gt 0) {
 }
 
 $outDir = Join-Path (Join-Path $Destination "$($target.VersionCode)") $Variant
-if (-not (Test-Path -LiteralPath $outDir)) {
-    New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+if (-not (Test-FmsFileDoPath -LiteralPath $outDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $outDir -Force | Out-Null
 }
 
 Write-Host "Release:      $($target.VersionCode) ($($target.VersionName)), variant $Variant, source $($record.source)" -ForegroundColor Cyan
@@ -441,7 +444,7 @@ catch {
 }
 
 $mappingOut = Join-Path $outDir 'mapping.txt'
-if (-not (Test-Path -LiteralPath $mappingOut)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $mappingOut)) {
     Exit-Fetch -Message "payload extracted but carries no mapping.txt: $payloadPath" -Code 1
 }
 

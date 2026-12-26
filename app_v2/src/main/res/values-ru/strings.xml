@@ -73,7 +73,6 @@
     <string name="move_failed">Не получилось переместить файлы.</string>
 
     <!-- Rename Dialog -->
-    <string name="renaming_files">Переименовываем..</string>
     <string name="renamed_n_files">Переименовали %1$d файлов.</string>
     <string name="rename_failed_generic">Не получилось переименовать файл.</string>
     <string name="rename_file_name_empty">Имя файла не может быть пустым.</string>
@@ -5656,4 +5655,7 @@
     <string name="stream_marks_row_summary">Синхронизировано %1$s\nЗакреплённые: добавлено %2$d, убрано %3$d.\nИзбранные: добавлено %4$d, убрано %5$d.</string>
     <string name="stream_marks_awaits_others">Списки придут, когда подключится другое ваше устройство.</string>
     <string name="stream_marks_reconnect">Этот сервер был подключён до появления синхронизации каналов. Подключите тот же логин ещё раз в разделе «Мои устройства»: устройство останется и получит разрешение.</string>
+    <string name="wear_stream_pins_push_own_sync">Не отправлено: часы сами синхронизируют метки потоков через свой сервер.</string>
+    <string name="wear_stream_pins_description_own_sync">Часы показывают эти каналы первыми. Часы со своей синхронизацией получают изменения с телефона, только пока синхронизация телефона с тем же сервером включена (Настройки &gt; Потоки, «Закреплённые и избранные каналы»).</string>
+    <string name="notes_sync_status_synced_generic">Синхронизировано</string>
 </resources>

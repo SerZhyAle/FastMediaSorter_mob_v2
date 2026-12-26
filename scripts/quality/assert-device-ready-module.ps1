@@ -60,6 +60,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -69,7 +72,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot 'lib/changed-files.ps1')
 $probeRelative = 'scripts/devtest/device-ready.ps1'
-if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $probeRelative))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $probeRelative))) {
     Write-Error "device-ready-module: COULD NOT VERIFY - $probeRelative does not exist in this checkout." -ErrorAction Continue
     Write-Host "assert-device-ready-module: COULD NOT VERIFY ($probeRelative does not exist in this checkout)"
     exit 2
@@ -99,8 +102,8 @@ $structural = @(
 )
 $baselinePath = Join-Path $PSScriptRoot 'device-ready-module-baseline.txt'
 $baselined = @()
-if (Test-Path -LiteralPath $baselinePath) {
-    $baselined = @(Get-Content -LiteralPath $baselinePath |
+if (Test-FmsFileDoPath -LiteralPath $baselinePath) {
+    $baselined = @(Get-FmsFileDoContent -LiteralPath $baselinePath |
             ForEach-Object { ($_ -split '#', 2)[0].Trim() } |
             Where-Object { $_ })
 }

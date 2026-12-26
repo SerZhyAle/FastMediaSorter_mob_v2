@@ -49,12 +49,15 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $generator = Join-Path $repoRoot 'scripts/utils/generate-splash-brand.ps1'
 
-if (-not (Test-Path -LiteralPath $generator)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $generator)) {
     Write-Error "assert-splash-brand-sync: generator not found: $generator" -ErrorAction Continue
     Write-Host "assert-splash-brand-sync: COULD NOT VERIFY (generator not found: $generator)"
     exit 2

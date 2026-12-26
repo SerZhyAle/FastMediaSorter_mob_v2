@@ -51,6 +51,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -70,7 +73,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $srcRoot = Join-Path $repoRoot "$Module/src"
 $scanRoot = Join-Path $srcRoot 'main'
 
-if (-not (Test-Path -LiteralPath $scanRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $scanRoot)) {
     Write-Error "assert-no-release-probes: module src/main not found at $scanRoot" -ErrorAction Continue
     Write-Host "assert-no-release-probes: COULD NOT VERIFY (module src/main not found at $scanRoot)"
     exit 2

@@ -92,7 +92,6 @@
     <string name="move_failed">Could not move the files.</string>
 
     <!-- Rename Dialog -->
-    <string name="renaming_files">Renaming..</string>
     <string name="renamed_n_files">Renamed %1$d files.</string>
     <string name="rename_failed_generic">Could not rename that file.</string>
     <string name="rename_file_name_empty">File name cannot be empty.</string>
@@ -5713,4 +5712,7 @@
     <string name="stream_marks_row_summary">Synced %1$s\nPinned: added %2$d, removed %3$d.\nFavorites: added %4$d, removed %5$d.</string>
     <string name="stream_marks_awaits_others">The lists arrive when another of your devices is connected.</string>
     <string name="stream_marks_reconnect">This server was connected before channel sync appeared. Connect the same login again in My devices: the device stays and gets the permission.</string>
+    <string name="wear_stream_pins_push_own_sync">Not sent: the watch syncs its stream marks over its own server.</string>
+    <string name="wear_stream_pins_description_own_sync">The watch lists these channels first. A watch syncing over its own server gets changes from the phone only while phone sync with the same server is on (Settings &gt; Streams, \"Pinned and favourite channels\").</string>
+    <string name="notes_sync_status_synced_generic">Synced</string>
 </resources>

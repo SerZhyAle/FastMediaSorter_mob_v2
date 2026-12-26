@@ -107,6 +107,8 @@ param(
     [switch]$Json
 )
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 function Resolve-TargetUserRotation {
     <#
     .SYNOPSIS
@@ -536,7 +538,7 @@ try {
 
     # Wake screen and optionally unlock keyguard only when caller supplied -Pin.
     $null = Invoke-ShellText 'input keyevent KEYCODE_WAKEUP'
-    Start-Sleep -Milliseconds 400
+    Wait-FmsFileDoDuration -Milliseconds 400
     if ($Pin) {
         $policy = Invoke-ShellText 'dumpsys window policy'
         if ($policy -match 'isKeyguardLocked=true|mShowingLockscreen=true|showing=true') {
@@ -544,10 +546,10 @@ try {
             $swipeEndY = [int]($physH * 0.25)
             $swipeX = [int]($physW * 0.50)
             $null = Invoke-ShellText "input swipe $swipeX $swipeStartY $swipeX $swipeEndY 300"
-            Start-Sleep -Milliseconds 500
+            Wait-FmsFileDoDuration -Milliseconds 500
             $null = Invoke-ShellText "input text $Pin"
             $null = Invoke-ShellText 'input keyevent KEYCODE_ENTER'
-            Start-Sleep -Milliseconds 800
+            Wait-FmsFileDoDuration -Milliseconds 800
         }
     }
 
@@ -559,7 +561,7 @@ try {
     $null = Invoke-ShellText 'settings put system accelerometer_rotation 0'
     $null = Invoke-ShellText "settings put system user_rotation $targetRotation"
     $null = Invoke-ShellText "wm user-rotation lock $targetRotation"
-    Start-Sleep -Milliseconds 1000
+    Wait-FmsFileDoDuration -Milliseconds 1000
     $rotCheck = Invoke-ShellText 'settings get system user_rotation'
     if ($rotCheck.Trim() -ne "$targetRotation") {
         throw "could not pin orientation '$Orientation': expected user_rotation=$targetRotation, got '$rotCheck'"
@@ -577,7 +579,7 @@ try {
 
     $startOut = Invoke-ShellText "am start -W -n $Package/com.sza.fastmediasorter.ui.main.MainActivity"
     if ($startOut -match 'TotalTime:\s*(\d+)') { $coldStartMs = [int]$Matches[1] }
-    Start-Sleep -Seconds 2
+    Wait-FmsFileDoDuration -Seconds 2
 
     # Warm-up baseline sample (index 0).
     $samples.Add((Read-DeviceSample -Index 0))
@@ -601,9 +603,9 @@ try {
         $waveSeed = $Seed + $wave
 
         $null = Invoke-ShellText "input swipe $cx $yDownStart $cx $yDownEnd 450"
-        Start-Sleep -Milliseconds 300
+        Wait-FmsFileDoDuration -Milliseconds 300
         $null = Invoke-ShellText "input swipe $cx $yDownEnd $cx $yDownStart 450"
-        Start-Sleep -Milliseconds 300
+        Wait-FmsFileDoDuration -Milliseconds 300
 
         $monkeyOut = Invoke-AdbRaw -AdbArgs @('shell', 'monkey', '-p', $Package, '-s', "$waveSeed", '--throttle', '80', '--pct-syskeys', '0', '--pct-appswitch', '2', '--pct-rotation', '0', '-v', "$waveEvents")
         $monkeyLogPath = Join-Path $evidenceDir ("monkey-wave-{0:D2}.txt" -f $wave)
@@ -631,7 +633,7 @@ try {
         $waveElapsed = ((Get-Date) - $waveStart).TotalSeconds
         $remainingSleep = [int][math]::Floor($effInterval - $waveElapsed)
         if ($remainingSleep -gt 0 -and $wave -lt $targetWaves) {
-            Start-Sleep -Seconds $remainingSleep
+            Wait-FmsFileDoDuration -Seconds $remainingSleep
         }
 
         $samples.Add((Read-DeviceSample -Index $wave))

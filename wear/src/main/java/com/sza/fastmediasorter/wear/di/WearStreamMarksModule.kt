@@ -26,7 +26,9 @@ abstract class WearStreamMarksModule {
 
     companion object {
         private const val RECORD_FILE = "stream-marks.json"
-        private const val PRODUCER = "fms-wear"
+
+        /** The repository key both programs of this repository write into every document (section 3). */
+        private const val PRODUCER = "fms-android"
 
         @Provides
         @Singleton

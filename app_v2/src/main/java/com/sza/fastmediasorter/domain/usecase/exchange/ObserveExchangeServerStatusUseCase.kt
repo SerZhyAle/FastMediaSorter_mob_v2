@@ -2,13 +2,34 @@ package com.sza.fastmediasorter.domain.usecase.exchange
 
 import com.sza.fastmediasorter.core.network.NetworkStateMonitor
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectoryWatcher
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeNotEnrolledException
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeRefusedException
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeLocalFailureClassifier
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeReceiverControlStreams
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateChangedException
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateUntrustedException
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpServerTunnelManager
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.TunnelDirectory
+import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
+import com.sza.fastmediasorter.domain.model.ExchangeLocalFailure
+import com.sza.fastmediasorter.domain.model.ExchangeMessage
+import com.sza.fastmediasorter.domain.model.ExchangeServerCall
 import com.sza.fastmediasorter.domain.model.ExchangeStreamHealth
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -19,6 +40,7 @@ class ObserveExchangeServerStatusUseCase @Inject constructor(
     private val tunnel: SftpServerTunnelManager,
     private val receivers: ExchangeReceiverControlStreams,
     private val networkStateMonitor: NetworkStateMonitor,
+    private val watcher: DeviceExchangeDirectoryWatcher,
 ) {
 
     /** Live snapshot of what background exchange streams and connectivity report for every tracked entry. */
@@ -51,6 +73,20 @@ class ObserveExchangeServerStatusUseCase @Inject constructor(
         networkStateMonitor.ensureMonitoring()
     }
 
+    /**
+     * Streams live directory updates for [entry] while the Devices dialog stays open. Uses the outgoing tunnel's
+     * held directory whenever it owns [entry]'s control stream so a second stream never displaces it on the server.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun observeDirectory(entry: DeviceExchangeAccountEntry): Flow<ExchangeServerCall<DeviceExchangeDirectory>> =
+        tunnel.liveDirectory
+            .map { it?.identity == entry.identity }
+            .distinctUntilChanged()
+            .flatMapLatest { heldByTunnel ->
+                if (heldByTunnel) observeFromTunnel(entry) else observeFromWatcher(entry)
+            }
+            .onStart { networkStateMonitor.ensureMonitoring() }
+
     /** Latest live directory held by the outgoing tunnel for [identity], or null if none is active. */
     fun currentLiveDirectory(identity: String): DeviceExchangeDirectory? =
         tunnel.liveDirectory.value?.takeIf { it.identity == identity }?.directory
@@ -64,5 +100,75 @@ class ObserveExchangeServerStatusUseCase @Inject constructor(
     fun wakeReconnect() {
         tunnel.wakeReconnect()
         receivers.wakeReconnect()
+    }
+
+    private fun observeFromTunnel(
+        entry: DeviceExchangeAccountEntry,
+    ): Flow<ExchangeServerCall<DeviceExchangeDirectory>> = tunnel.liveDirectory
+        .mapNotNull { held -> held?.takeIf { it.identity == entry.identity }?.directory }
+        .distinctUntilChanged()
+        .map { ExchangeServerCall.Done(it) }
+
+    private fun observeFromWatcher(
+        entry: DeviceExchangeAccountEntry,
+    ): Flow<ExchangeServerCall<DeviceExchangeDirectory>> = flow {
+        var deliveredOnce = false
+        var backoffMs = INITIAL_WATCH_RETRY_MS
+        while (currentCoroutineContext().isActive) {
+            val reconnectBefore = networkStateMonitor.reconnectSignal.value
+            val failure = collectWatcherOnce(entry) { directory ->
+                deliveredOnce = true
+                backoffMs = INITIAL_WATCH_RETRY_MS
+                emit(ExchangeServerCall.Done(directory))
+            }
+            if (failure != null && (failure.terminal || !deliveredOnce)) {
+                emit(failure.call)
+                return@flow
+            }
+            if (failure == null && !deliveredOnce) {
+                emit(ExchangeServerCall.Unreachable(ExchangeLocalFailure(ExchangeMessage.UNANSWERED)))
+                return@flow
+            }
+            awaitWatchRetry(backoffMs, reconnectBefore)
+            backoffMs = (backoffMs * WATCH_RETRY_MULTIPLIER).coerceAtMost(MAX_WATCH_RETRY_MS)
+        }
+    }
+
+    private suspend fun collectWatcherOnce(
+        entry: DeviceExchangeAccountEntry,
+        onDirectory: suspend (DeviceExchangeDirectory) -> Unit,
+    ): WatchFailure? = try {
+        watcher.watch(entry).collect { onDirectory(it) }
+        null
+    } catch (e: DeviceExchangeRefusedException) {
+        WatchFailure(ExchangeServerCall.Refused(e.reason), terminal = true)
+    } catch (_: DeviceExchangeNotEnrolledException) {
+        WatchFailure(
+            ExchangeServerCall.Refused(ManageExchangeAccountsUseCase.REASON_NOT_ENROLLED),
+            terminal = true,
+        )
+    } catch (e: ExchangeCertificateChangedException) {
+        WatchFailure(ExchangeServerCall.Unreachable(ExchangeLocalFailureClassifier.of(e)), terminal = true)
+    } catch (e: ExchangeCertificateUntrustedException) {
+        WatchFailure(ExchangeServerCall.Unreachable(ExchangeLocalFailureClassifier.of(e)), terminal = true)
+    } catch (e: IOException) {
+        WatchFailure(ExchangeServerCall.Unreachable(ExchangeLocalFailureClassifier.of(e)), terminal = false)
+    }
+
+    private suspend fun awaitWatchRetry(backoffMs: Long, reconnectBefore: Long) {
+        withTimeoutOrNull(backoffMs) {
+            networkStateMonitor.reconnectSignal.first { it != reconnectBefore }
+        }
+    }
+
+    private class WatchFailure(
+        val call: ExchangeServerCall<DeviceExchangeDirectory>,
+        val terminal: Boolean,
+    )
+
+    private companion object {
+        const val INITIAL_WATCH_RETRY_MS = 3_000L
+        const val MAX_WATCH_RETRY_MS = 30_000L
+        const val WATCH_RETRY_MULTIPLIER = 2L
     }
 }

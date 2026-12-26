@@ -28,6 +28,9 @@ param(
     [string]$Artifact
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Continue'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -60,7 +63,7 @@ $candidates = @()
 if ($env:SZA_HARNESS_ROOT) { $candidates += $env:SZA_HARNESS_ROOT }
 $rlHome = if ($env:USERPROFILE) { $env:USERPROFILE } elseif ($env:HOME) { $env:HOME } else { $null }
 $rlCache = if ($rlHome) { Join-Path $rlHome '.claude/plugins/cache/sza-unified-rules/sza' } else { $null }
-if ($rlCache -and (Test-Path -LiteralPath $rlCache -PathType Container)) {
+if ($rlCache -and (Test-FmsFileDoPath -LiteralPath $rlCache -PathType Container)) {
     # Ordered as VERSIONS, not as strings - a string sort puts 2026.1001.1 below 2026.903.1
     # (the same ordering bug the forwarders fixed in S3075's predecessor).
     $rlVersions = @(Get-FmsFileDoChildItem -LiteralPath $rlCache -Directory -ErrorAction SilentlyContinue |

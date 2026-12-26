@@ -115,6 +115,9 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -264,19 +267,19 @@ function Get-PluginHookRegistration([string]$InstalledPath, [string]$Plugin, [st
         [pscustomobject]@{ Judged = $false; Names = $names; Note = "$Why - the plugin half was not judged" }
     }
 
-    if (-not (Test-Path -LiteralPath $InstalledPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $InstalledPath)) {
         return (& $notJudged "$InstalledPath is absent on this machine")
     }
     try {
-        $installed = Get-Content -LiteralPath $InstalledPath -Raw | ConvertFrom-Json
+        $installed = Get-FmsFileDoContent -LiteralPath $InstalledPath -Raw | ConvertFrom-Json
     } catch {
         return (& $notJudged "$InstalledPath is present but unparsable")
     }
 
     $enabled = $null
-    if (Test-Path -LiteralPath $GlobalPath) {
+    if (Test-FmsFileDoPath -LiteralPath $GlobalPath) {
         try {
-            $globalJson = Get-Content -LiteralPath $GlobalPath -Raw | ConvertFrom-Json
+            $globalJson = Get-FmsFileDoContent -LiteralPath $GlobalPath -Raw | ConvertFrom-Json
             if ($globalJson.PSObject.Properties['enabledPlugins']) { $enabled = $globalJson.enabledPlugins }
         } catch {
             # An unreadable settings file says nothing about enablement; the plugin is taken as enabled.
@@ -377,12 +380,12 @@ function Compare-Half([string]$Label, $Registered, $Inventory, $PluginServed) {
 # clone, a release worktree or a CI runner. Asked before the inventory is parsed: the project
 # settings file is what the gate compares the inventory AGAINST, so without it there is nothing to
 # verify either way, and the exit-2 branch below would say "broken" about a published absence.
-if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot '.claude'))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot '.claude'))) {
     Exit-InputAbsent -Gate 'assert-hook-inventory' -Path '.claude/' `
         -Reason 'gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput
 }
 
-if (-not (Test-Path -LiteralPath $InventoryPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $InventoryPath)) {
     Write-Error "hook-inventory: docs/AGENT_HOOKS.md not found - cannot verify" -ErrorAction Continue
     Write-Host 'assert-hook-inventory: COULD NOT VERIFY (docs/AGENT_HOOKS.md not found)'
     exit 2
@@ -411,7 +414,7 @@ if ($inventory.Count -eq 0) {
 
 # --- project half: strict, always --------------------------------------------
 
-if (-not (Test-Path -LiteralPath $ProjectSettings)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $ProjectSettings)) {
     Write-Error "hook-inventory: .claude/settings.json not found - cannot verify the project half" -ErrorAction Continue
     Write-Host 'assert-hook-inventory: COULD NOT VERIFY (.claude/settings.json not found)'
     exit 2
@@ -430,7 +433,7 @@ try {
 $globalRegistered = New-Object System.Collections.Generic.HashSet[string]
 $globalJudged = $false
 
-if (Test-Path -LiteralPath $GlobalSettings) {
+if (Test-FmsFileDoPath -LiteralPath $GlobalSettings) {
     try {
         $globalRegistered = Get-HookNamesFromSettings $GlobalSettings
         $globalJudged = $true
@@ -491,7 +494,7 @@ if (-not $plugin.Judged) {
 # version-controlled list, so this half of the verdict reproduces on any machine exactly as the
 # project half above does, while the global half may simply be absent here.
 
-if (-not (Test-Path -LiteralPath $RuleSheetPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $RuleSheetPath)) {
     Write-Error "hook-inventory: $RuleSheetPath not found - cannot verify the rule sheet" -ErrorAction Continue
     Write-Host 'assert-hook-inventory: COULD NOT VERIFY (the rule sheet was not found)'
     exit 2
@@ -514,9 +517,9 @@ foreach ($n in ($inventory | Sort-Object)) {
 # --- fourth comparison: MCP servers (S2918) -----------------------------------
 
 $mcpServers = New-Object System.Collections.Generic.List[string]
-if (Test-Path -LiteralPath $McpConfigPath) {
+if (Test-FmsFileDoPath -LiteralPath $McpConfigPath) {
     try {
-        $mcpJson = Get-Content -LiteralPath $McpConfigPath -Raw | ConvertFrom-Json
+        $mcpJson = Get-FmsFileDoContent -LiteralPath $McpConfigPath -Raw | ConvertFrom-Json
     } catch {
         Write-Error "hook-inventory: could not parse $McpConfigPath - $($_.Exception.Message)" -ErrorAction Continue
         Write-Host 'assert-hook-inventory: COULD NOT VERIFY (the .mcp.json file could not be parsed)'
@@ -557,7 +560,7 @@ if ($mcpServers.Count -gt 0 -and -not $mcpTable.SectionSeen) {
 
 # --- advisory: a hook file that nothing registers ------------------------------
 
-if (Test-Path -LiteralPath $ProjectHookDir) {
+if (Test-FmsFileDoPath -LiteralPath $ProjectHookDir) {
     foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $ProjectHookDir -Filter '*.ps1' -File)) {
         if (-not $registered.Contains($f.BaseName)) {
             $advisories.Add("'.claude/hooks/$($f.Name)' is registered in no settings file - dead hook")

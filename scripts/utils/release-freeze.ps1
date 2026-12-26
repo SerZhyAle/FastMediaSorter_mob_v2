@@ -119,6 +119,9 @@ param(
     [string] $Scope = 'phone'
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -219,12 +222,12 @@ function Write-FreezeEnded($Record, [string] $EndedBy) {
         # Who noticed, which is rarely the owner: an eviction happens in whichever process asks.
         clearedBy = if ($me) { [string]$me.name } else { '' }
     }
-    try { Set-Content -LiteralPath $EndedPath -Value ($tomb | ConvertTo-Json -Depth 4) -Encoding UTF8 } catch { }
+    try { Set-FmsFileDoContent -LiteralPath $EndedPath -Value ($tomb | ConvertTo-Json -Depth 4) -Encoding UTF8 } catch { }
 }
 
 function Get-FreezeEnded {
-    if (-not (Test-Path -LiteralPath $EndedPath)) { return $null }
-    try { return Get-Content -LiteralPath $EndedPath -Raw -Encoding UTF8 | ConvertFrom-Json } catch { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $EndedPath)) { return $null }
+    try { return Get-FmsFileDoContent -LiteralPath $EndedPath -Raw -Encoding UTF8 | ConvertFrom-Json } catch { return $null }
 }
 
 function Clear-FreezeEnded {
@@ -243,7 +246,7 @@ function Clear-StandDown($Record) {
     if (-not $Record) { return }
     if ($Record.PSObject.Properties.Name -notcontains 'stoppedQueue') { return }
     if (-not $Record.stoppedQueue) { return }
-    if (-not (Test-Path -LiteralPath $StopPath)) { return }
+    if (-not (Test-FmsFileDoPath -LiteralPath $StopPath)) { return }
     if (Send-StandDownHandOff) { return }
     Remove-FmsFileDoItem -Path $StopPath -Permanent -IgnoreErrors
     Write-Line "release-freeze: the stand-down this freeze requested is lifted - $StopRelative removed." 'Yellow'
@@ -255,12 +258,12 @@ function Clear-StandDown($Record) {
 # would strand it with nobody to remove it. So the flag moves to the other scope's marker, and that
 # scope's own end removes the file. Returns $true when the hand-off happened and the file must stay.
 function Send-StandDownHandOff {
-    if (-not (Test-Path -LiteralPath $OtherMarkerPath)) { return $false }
+    if (-not (Test-FmsFileDoPath -LiteralPath $OtherMarkerPath)) { return $false }
     try {
-        $other = Get-Content -LiteralPath $OtherMarkerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $other = Get-FmsFileDoContent -LiteralPath $OtherMarkerPath -Raw -Encoding UTF8 | ConvertFrom-Json
         if ($other.PSObject.Properties.Name -contains 'stoppedQueue') { $other.stoppedQueue = $true }
         else { $other | Add-Member -NotePropertyName stoppedQueue -NotePropertyValue $true }
-        Set-Content -LiteralPath $OtherMarkerPath -Value ($other | ConvertTo-Json -Depth 4) -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $OtherMarkerPath -Value ($other | ConvertTo-Json -Depth 4) -Encoding UTF8
     }
     catch {
         # An unreadable sibling marker cannot take the flag; removing the file then is the S3320
@@ -283,9 +286,9 @@ function Format-Announcement($Record) {
 # held-freeze read in a sibling's guard-hook child costs one file read. Failure is reported, never
 # fatal: the marker in temp/ is the freeze, this line only announces it.
 function Sync-QueueAnnouncement($Record) {
-    if (-not (Test-Path -LiteralPath $QueuePath)) { return }
+    if (-not (Test-FmsFileDoPath -LiteralPath $QueuePath)) { return }
     try {
-        $text = [System.IO.File]::ReadAllText($QueuePath)
+        $text = (Read-FmsFileDoText ($QueuePath))
         $newline = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
         $trailing = $text.EndsWith("`n")
         $body = if ($trailing) { $text -replace '\r?\n\z', '' } else { $text }
@@ -306,7 +309,7 @@ function Sync-QueueAnnouncement($Record) {
         if ($trailing -or ($text.Length -eq 0 -and $lines.Count -gt 0)) { $payload += $newline }
         if ($payload -ceq $text) { return }
         $tmp = "$QueuePath.freeze.tmp"
-        [System.IO.File]::WriteAllText($tmp, $payload, [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ($tmp) ($payload) ([System.Text.UTF8Encoding]::new($false)))
         Move-FmsFileDoItem -Source $tmp -Destination $QueuePath -Replace -Permanent -NoUndo
     }
     catch {
@@ -320,14 +323,14 @@ function Sync-QueueAnnouncement($Record) {
 # exact failure mode for the code lock. Deleting it here rather than warning about it is what keeps
 # the cost to the next session at one line of output instead of a standoff.
 function Get-Freeze {
-    if (-not (Test-Path -LiteralPath $MarkerPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $MarkerPath)) {
         Sync-QueueAnnouncement $null
         return [pscustomobject]@{ Held = $false; Record = $null; EndedBy = '' }
     }
 
     $record = $null
     try {
-        $record = Get-Content -LiteralPath $MarkerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $MarkerPath -Raw -Encoding UTF8 | ConvertFrom-Json
     }
     catch {
         Write-Line "release-freeze: marker unreadable - $MarkerPath" 'Red'
@@ -371,7 +374,7 @@ function Get-Freeze {
     # the exotic one. Costs one write per read by the holder, and only by the holder.
     if ($liveness -eq 'self') {
         $record.lastSeenAt = ConvertTo-UnixMs (Get-Date)
-        try { Set-Content -LiteralPath $MarkerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8 } catch { }
+        try { Set-FmsFileDoContent -LiteralPath $MarkerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8 } catch { }
     }
 
     Sync-QueueAnnouncement $record
@@ -462,8 +465,8 @@ switch ($Verb) {
         if ($state.Held -and ($state.Record.PSObject.Properties.Name -contains 'stoppedQueue')) {
             $stoppedQueue = [bool]$state.Record.stoppedQueue
         }
-        if (-not (Test-Path -LiteralPath $StopPath)) {
-            Set-Content -LiteralPath $StopPath -Value ("stop requested {0}" -f (Get-Date -Format 's')) -Encoding UTF8
+        if (-not (Test-FmsFileDoPath -LiteralPath $StopPath)) {
+            Set-FmsFileDoContent -LiteralPath $StopPath -Value ("stop requested {0}" -f (Get-Date -Format 's')) -Encoding UTF8
             $stoppedQueue = $true
             Write-Host "release-freeze: queue runner asked to stand down - $StopRelative" -ForegroundColor Yellow
         }
@@ -495,8 +498,8 @@ switch ($Verb) {
 
         try {
             $dir = Split-Path -Parent $MarkerPath
-            if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-            Set-Content -LiteralPath $MarkerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
+            if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
+            Set-FmsFileDoContent -LiteralPath $MarkerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
         }
         catch {
             Write-Host "release-freeze: could not write the marker - $MarkerPath" -ForegroundColor Red

@@ -48,6 +48,9 @@ param(
     [switch] $WhatIf
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -124,8 +127,8 @@ switch ($Action) {
         $fmt = { param($t) if ($t -and $t.Year -gt 2000) { $t.ToString('yyyy-MM-dd HH:mm', [System.Globalization.CultureInfo]::InvariantCulture) } else { 'never' } }
         Write-Host "  next run: $(& $fmt $info.NextRunTime)   last run: $(& $fmt $info.LastRunTime)   last result: $($info.LastTaskResult)"
         $last = Join-Path $reportDir 'last.json'
-        if (Test-Path -LiteralPath $last) {
-            $report = Get-Content -LiteralPath $last -Raw | ConvertFrom-Json
+        if (Test-FmsFileDoPath -LiteralPath $last) {
+            $report = Get-FmsFileDoContent -LiteralPath $last -Raw | ConvertFrom-Json
             Write-Host "  last pass: $($report.status) (exit $($report.exitCode)) finished $($report.finishedAtUtc)"
         }
         else {

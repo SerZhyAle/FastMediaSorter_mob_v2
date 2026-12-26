@@ -66,6 +66,9 @@ param(
     [switch]   $Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 # detekt's documented defaults; used only when detekt.yml does not override them.
@@ -73,13 +76,13 @@ $defaultMaxLineLength = 120
 $defaultIgnoreNumbers = @('-1', '0', '1', '2')
 
 if (-not $ConfigPath) { $ConfigPath = Join-Path $RepoRoot 'config/detekt/detekt.yml' }
-if (-not (Test-Path -LiteralPath $ConfigPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $ConfigPath)) {
     $msg = "detekt-preflight: config not found at $ConfigPath - cannot read thresholds."
     Write-Error $msg -ErrorAction Continue
     exit 2
 }
 
-$configText = Get-Content -LiteralPath $ConfigPath -Raw
+$configText = Get-FmsFileDoContent -LiteralPath $ConfigPath -Raw
 $maxLineLength = $defaultMaxLineLength
 $m = [regex]::Match($configText, '(?m)^\s*maxLineLength:\s*(\d+)\s*$')
 if ($m.Success) { $maxLineLength = [int]$m.Groups[1].Value }
@@ -113,7 +116,7 @@ if ($targets.Count -eq 0) {
 # would take this script's process down with it.
 $degradedReason = $null
 $scopedRunner = Join-Path $PSScriptRoot 'detekt-scoped.ps1'
-if (-not (Test-Path -LiteralPath $scopedRunner)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $scopedRunner)) {
     $degradedReason = "scoped runner not found at $scopedRunner"
 }
 else {

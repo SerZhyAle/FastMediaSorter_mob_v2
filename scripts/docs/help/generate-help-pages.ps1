@@ -133,6 +133,9 @@ param(
     [switch]$Check
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -273,7 +276,7 @@ function Write-TextFile {
     $utf8 = [System.Text.UTF8Encoding]::new($false)
     $bytes = $utf8.GetBytes($Text)
     if (Test-Path -LiteralPath $Path -PathType Leaf) {
-        $existing = [System.IO.File]::ReadAllBytes($Path)
+        $existing = (Get-FmsFileDoBytes $Path)
         if ([Convert]::ToBase64String($existing) -ceq [Convert]::ToBase64String($bytes)) { return $false }
     }
     $dir = Split-Path -Parent $Path
@@ -994,15 +997,15 @@ function Sync-RegistryHelpExclusions {
     $defaultPortal = [System.IO.Path]::GetFullPath((Join-Path $script:Cfg.Root 'documentation/help'))
     if (-not $script:Cfg.OutPortal.TrimEnd('\', '/').Equals($defaultPortal.TrimEnd('\', '/'), [StringComparison]::OrdinalIgnoreCase)) { return -1 }
     $registryPath = Join-Path $script:Cfg.Root 'dev/DOCUMENT_REGISTRY.jsonl'
-    if (-not (Test-Path -LiteralPath $registryPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $registryPath -PathType Leaf)) {
         $registryPath = Join-Path $script:Cfg.Root 'docs/DOCUMENT_REGISTRY.jsonl'
     }
-    if (-not (Test-Path -LiteralPath $registryPath -PathType Leaf)) { return -1 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $registryPath -PathType Leaf)) { return -1 }
     $records = Read-JsonlRecords -Path (Join-Path $script:Cfg.Root 'docs/site-redirects.jsonl')
     $helpPaths = Get-HelpPagePaths -SiteRoot $script:Cfg.Root
-    $text = [System.IO.File]::ReadAllText($registryPath)
+    $text = (Read-FmsFileDoText ($registryPath))
     $synced = Get-RegistryWithDerivedExclusions -RegistryText $text -Records $records -HelpPagePaths $helpPaths
-    if ($synced -cne $text) { [System.IO.File]::WriteAllText($registryPath, $synced, [System.Text.UTF8Encoding]::new($false)) }
+    if ($synced -cne $text) { (Write-FmsFileDoText ($registryPath) ($synced) ([System.Text.UTF8Encoding]::new($false))) }
     return $helpPaths.Count
 }
 
@@ -1121,7 +1124,7 @@ function Invoke-Main {
         $null = $script:Notes.Add("screenshots without a matching capture record, so their footer names no version or date (recapture with capture-help-screenshots.ps1): $(@($script:Unrecorded) -join ', ')")
     }
 
-    $css =(Get-Content -LiteralPath $script:Cfg.CssSource -Raw -Encoding UTF8).Replace("`r`n", "`n").TrimEnd() + "`n"
+    $css =(Get-FmsFileDoContent -LiteralPath $script:Cfg.CssSource -Raw -Encoding UTF8).Replace("`r`n", "`n").TrimEnd() + "`n"
     $outputs.Add([pscustomobject]@{ Path = Join-Path $script:Cfg.OutAssets 'help.css'; Text = $css })
     $outputs.Add([pscustomobject]@{ Path = Join-Path $script:Cfg.OutPortal 'help.css'; Text = $css })
 

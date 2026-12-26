@@ -211,7 +211,7 @@ function Get-DaArchiveKey {
         try { $fs.Write($wrapped, 0, $wrapped.Length); $fs.Flush($true) } finally { $fs.Dispose() }
         return $fresh
     }
-    $wrappedBytes = [System.IO.File]::ReadAllBytes($KeyFile)
+    $wrappedBytes = (Get-FmsFileDoBytes $KeyFile)
     return [System.Security.Cryptography.ProtectedData]::Unprotect($wrappedBytes, $entropy, $scope)
 }
 

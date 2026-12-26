@@ -104,6 +104,9 @@ param(
     [switch]   $Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -164,18 +167,18 @@ function Select-IntroducedFinding([object[]] $Before, [object[]] $After) {
 }
 
 function Test-FileHoldsBytes([string] $Path, [byte[]] $Bytes) {
-    return [System.Linq.Enumerable]::SequenceEqual([byte[]][System.IO.File]::ReadAllBytes($Path), $Bytes)
+    return [System.Linq.Enumerable]::SequenceEqual([byte[]](Get-FmsFileDoBytes $Path), $Bytes)
 }
 
 function Write-FixVerdict([string] $Status, [int] $FindingCount, [string[]] $Rewritten) {
     if (-not $VerdictPath) { return }
     try {
-        [System.IO.File]::WriteAllText($VerdictPath, (@{
+        (Write-FmsFileDoText ($VerdictPath) ((@{
                     status    = $Status
                     files     = $fileCount
                     findings  = $FindingCount
                     rewritten = @($Rewritten)
-                } | ConvertTo-Json -Compress))
+                } | ConvertTo-Json -Compress)))
     }
     catch {
         # Housekeeping must never turn into a failure. An unrecorded verdict costs the caller the
@@ -185,7 +188,7 @@ function Write-FixVerdict([string] $Status, [int] $FindingCount, [string[]] $Rew
 }
 
 if (-not $ConfigPath) { $ConfigPath = Join-Path $RepoRoot 'config/detekt/detekt.yml' }
-if (-not (Test-Path -LiteralPath $ConfigPath)) { Exit-CannotVerify "detekt config not found at $ConfigPath." }
+if (-not (Test-FmsFileDoPath -LiteralPath $ConfigPath)) { Exit-CannotVerify "detekt config not found at $ConfigPath." }
 
 # --- changed set ------------------------------------------------------------
 $expanded = @()
@@ -236,7 +239,7 @@ $script:PreferredKotlin = if ($script:KotlinOrder.Count -gt 0) { $script:KotlinO
 $reportDir = if ($ReportDir) {
     if ([System.IO.Path]::IsPathRooted($ReportDir)) { $ReportDir } else { Join-Path $RepoRoot $ReportDir }
 } else { Join-Path $RepoRoot 'temp/detekt-scoped' }
-if (-not (Test-Path $reportDir)) { New-Item -ItemType Directory -Path $reportDir -Force | Out-Null }
+if (-not (Test-FmsFileDoPath $reportDir)) { New-FmsFileDoItem -ItemType Directory -Path $reportDir -Force | Out-Null }
 
 <#
 .SYNOPSIS
@@ -407,7 +410,7 @@ $snapshots = [ordered]@{}
 $beforeIdentity = @{}
 foreach ($module in @($targets.Keys)) {
     foreach ($abs in @($targets[$module])) {
-        $snapshots[$abs] = [System.IO.File]::ReadAllBytes($abs)
+        $snapshots[$abs] = (Get-FmsFileDoBytes $abs)
         $beforeIdentity[$abs] = @(Get-FindingIdentity $before $abs)
     }
 }

@@ -200,6 +200,9 @@ param(
     [switch]$ReaffirmTranslation
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -216,7 +219,7 @@ $expectedOldBound = $PSBoundParameters.ContainsKey('ExpectedOldValue')
 
 $repoRoot = Split-Path -Parent $PSScriptRoot | Split-Path -Parent
 $resDir = Join-Path $repoRoot (Join-Path $Module "src/$SourceSet/res")
-if (-not (Test-Path $resDir)) {
+if (-not (Test-FmsFileDoPath $resDir)) {
     throw "Resource dir not found for module '$Module', source set '$SourceSet': $resDir"
 }
 
@@ -330,7 +333,7 @@ function Get-FileEncodingForWrite([string]$Path) {
     # New-ThematicSkeleton already carries a literal U+FEFF in its content when the locale's
     # strings.xml is BOM-prefixed, so the byte-level BOM is preserved either way.
     if (-not (Test-Path $Path)) { return [System.Text.UTF8Encoding]::new($false) }
-    $bytes = [System.IO.File]::ReadAllBytes($Path)
+    $bytes = (Get-FmsFileDoBytes $Path)
     $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
     return [System.Text.UTF8Encoding]::new($hasBom)
 }
@@ -584,11 +587,11 @@ function Invoke-Set {
     Test-KeySyntax $Key
 
     $filePath = Join-Path $resDir (Join-Path $localeDirByTag[$Locale] $File)
-    if (-not (Test-Path $filePath)) {
+    if (-not (Test-FmsFileDoPath $filePath)) {
         throw "$File not found for module '$Module', source set '$SourceSet', locale '$Locale': $filePath"
     }
 
-    $content = [System.IO.File]::ReadAllText($filePath)
+    $content = (Read-FmsFileDoText ($filePath))
     $newline = if ($content.Contains("`r`n")) { "`r`n" } else { "`n" }
     $keyRegex = [regex]::Escape($Key)
     $pattern = '<string\b(?=[^>]*\bname\s*=\s*"' + $keyRegex + '")(?:[^>]*)>(?<value>.*?)</string>'
@@ -856,7 +859,7 @@ function Invoke-Move {
     if (-not $Prefix) { throw "move requires -Key or -Prefix." }
     # Bulk: candidates are keys living in the RESIDUAL strings.xml of EN whose name starts with the prefix.
     $enResidual = Join-Path (Get-LocaleDir 'values') 'strings.xml'
-    $content = [System.IO.File]::ReadAllText($enResidual)
+    $content = (Read-FmsFileDoText ($enResidual))
     $names = [regex]::Matches($content, '<string\b[^>]*\bname\s*=\s*"([^"]+)"') | ForEach-Object { $_.Groups[1].Value }
     $candidates = @($names | Where-Object { $_.StartsWith($Prefix) } | Sort-Object -Unique)
     Write-Host "[$Prefix] -> $File : $($candidates.Count) candidate(s) in residual strings.xml" -ForegroundColor Cyan
@@ -1048,9 +1051,9 @@ switch ($Action) {
         # One reference index for the whole list, not one tree walk per key. The per-key scan reads all
         # 3892 source files, so a 397-key list would walk the tree 397 times while holding CODE.LOCK -
         # which is what makes running this in parallel with a live translation ticket possible (S1568).
-        if (-not (Test-Path -LiteralPath $KeyList)) { throw "Key list not found: $KeyList" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $KeyList)) { throw "Key list not found: $KeyList" }
         $keys = @(
-            [System.IO.File]::ReadAllLines($KeyList) |
+            @(Read-FmsFileDoLines ($KeyList)) |
             ForEach-Object { $_.Trim() } |
             Where-Object { $_ -and -not $_.StartsWith('#') } |
             ForEach-Object { ($_ -split '\s+')[0] }

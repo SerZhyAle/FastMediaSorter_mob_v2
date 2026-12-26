@@ -84,6 +84,9 @@ param(
     [int]$MinLetterRun = 3
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -223,12 +226,12 @@ if ($perSet.Count -eq 0) {
     exit 1
 }
 
-if (-not (Test-Path -LiteralPath $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $OutDir)) { New-FmsFileDoItem -ItemType Directory -Path $OutDir -Force | Out-Null }
 $textPath = Join-Path $OutDir 'all_texts_en.txt'
 $indexPath = Join-Path $OutDir 'all_texts_index.jsonl'
 $utf8 = [System.Text.UTF8Encoding]::new($false)
-[System.IO.File]::WriteAllText($textPath, (($lines -join "`n") + "`n"), $utf8)
-[System.IO.File]::WriteAllText($indexPath, (($index -join "`n") + "`n"), $utf8)
+(Write-FmsFileDoText ($textPath) ((($lines -join "`n") + "`n")) ($utf8))
+(Write-FmsFileDoText ($indexPath) ((($index -join "`n") + "`n")) ($utf8))
 
 $scope = if ($All) { 'whole corpus' } else { "missing in $ReferenceLocale" }
 $setBreakdown = (($perSet.Keys | ForEach-Object { "$_ $($perSet[$_])" }) -join ', ')

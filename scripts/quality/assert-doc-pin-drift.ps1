@@ -60,6 +60,9 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -70,7 +73,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $repoRoot 'scripts/doc-drift/AbsentDependencyClaims.ps1')
 $checker = Join-Path $repoRoot 'scripts/check-doc-vs-gradle.ps1'
 
-if (-not (Test-Path -LiteralPath $checker)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $checker)) {
     Write-Error "doc-vs-gradle checker not found: $checker" -ErrorAction Continue
     Write-Host 'assert-doc-pin-drift: FAIL (see the findings above)'
     exit 1
@@ -86,7 +89,7 @@ function Get-DocPinInputPaths {
     $paths = [System.Collections.Generic.List[string]]::new()
 
     $manifestPath = Join-Path $RepoRoot 'scripts/doc-drift/pins.psd1'
-    if (Test-Path -LiteralPath $manifestPath) {
+    if (Test-FmsFileDoPath -LiteralPath $manifestPath) {
         $manifest = Import-PowerShellDataFile -LiteralPath $manifestPath
         foreach ($pin in $manifest.Pins) {
             foreach ($docPath in $pin.docs.Keys) { $paths.Add((Join-Path $RepoRoot $docPath)) }
@@ -97,7 +100,7 @@ function Get-DocPinInputPaths {
     # defines functions at top level, and Get-GradleSourcePaths is Join-Path calls - neither
     # trips the strict mode this wrapper runs under, unlike the checker it deliberately isolates.
     $parser = Join-Path $RepoRoot 'scripts/doc-drift/GradleParser.ps1'
-    if (Test-Path -LiteralPath $parser) {
+    if (Test-FmsFileDoPath -LiteralPath $parser) {
         . $parser
         foreach ($sourcePath in (Get-GradleSourcePaths -RepoRoot $RepoRoot).Values) { $paths.Add($sourcePath) }
     }
@@ -112,7 +115,7 @@ function Get-DocPinInputPaths {
 # Run the checker in a SEPARATE process: this wrapper is under Set-StrictMode -Version
 # Latest, and `& $checker` in-process would leak that into the checker + its dot-sourced
 # modules (which are not strict-clean) and break them on legitimate scalar/$null .Count.
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else {

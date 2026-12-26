@@ -50,6 +50,9 @@ param(
     [switch]$Check
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -60,7 +63,7 @@ $sourceDir = Join-Path $repoRoot 'app_v2/src/main/res/drawable'
 $targetDrawableDir = Join-Path $repoRoot 'wear/src/main/res/drawable'
 $targetRegistry = Join-Path $repoRoot 'wear/src/main/java/com/sza/fastmediasorter/wear/ui/icon/WearResourceIconRegistry.kt'
 
-if (-not (Test-Path $sourceDir)) {
+if (-not (Test-FmsFileDoPath $sourceDir)) {
     Write-Host "generate-wear-resource-icons: source directory not found: $sourceDir"
     exit 2
 }
@@ -126,7 +129,7 @@ $expectedRegistry = $builder.ToString()
 
 $drift = [System.Collections.Generic.List[string]]::new()
 
-$existingCopies = if (Test-Path $targetDrawableDir) {
+$existingCopies = if (Test-FmsFileDoPath $targetDrawableDir) {
     @(Get-FmsFileDoChildItem -Path $targetDrawableDir -Filter 'ico_*.xml' -File)
 } else {
     @()
@@ -143,9 +146,9 @@ foreach ($entry in $entries) {
         $drift.Add("stale copy: $($entry.Resource).xml")
     }
 }
-if (-not (Test-Path $targetRegistry)) {
+if (-not (Test-FmsFileDoPath $targetRegistry)) {
     $drift.Add('missing generated registry: WearResourceIconRegistry.kt')
-} elseif ((Get-Content -LiteralPath $targetRegistry -Raw) -ne $expectedRegistry) {
+} elseif ((Get-FmsFileDoContent -LiteralPath $targetRegistry -Raw) -ne $expectedRegistry) {
     $drift.Add('stale generated registry: WearResourceIconRegistry.kt')
 }
 
@@ -173,12 +176,12 @@ try {
     $codeScope = Enter-CodeLockOrExit -Path $writeTargets `
         -Reason 'generate-wear-resource-icons.ps1 (wear drawables + WearResourceIconRegistry.kt)'
 
-    if (-not (Test-Path $targetDrawableDir)) {
-        New-Item -ItemType Directory -Path $targetDrawableDir -Force | Out-Null
+    if (-not (Test-FmsFileDoPath $targetDrawableDir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $targetDrawableDir -Force | Out-Null
     }
     $registryDir = Split-Path -Parent $targetRegistry
-    if (-not (Test-Path $registryDir)) {
-        New-Item -ItemType Directory -Path $registryDir -Force | Out-Null
+    if (-not (Test-FmsFileDoPath $registryDir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $registryDir -Force | Out-Null
     }
 
     foreach ($stale in $existingCopies | Where-Object { $expectedNames -notcontains $_.Name }) {
@@ -189,7 +192,7 @@ try {
     }
     # -NoNewline: the builder already ends every line, so Set-Content would add a trailing blank
     # line that -Check would then read back as permanent drift.
-    Set-Content -LiteralPath $targetRegistry -Value $expectedRegistry -Encoding utf8 -NoNewline
+    Set-FmsFileDoContent -LiteralPath $targetRegistry -Value $expectedRegistry -Encoding utf8 -NoNewline
 }
 finally { Exit-CodeLockScope -Scope $codeScope }
 

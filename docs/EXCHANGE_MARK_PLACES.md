@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.11 00:00</sub>
+<sub class="doc-stamp">26.12.25 07:25</sub>
 
 # EXCHANGE-MARK - places of the mark in FastMediaSorter Android
 
@@ -15,6 +15,7 @@ Captures are taken by `scripts/devtest/capture-exchange-mark.ps1` into `temp/rel
 - `settings-rows` - `app_v2/src/main/res/layout/fragment_settings_general.xml` and its `layout-land` twin (three `ic_exchange_mono` rows).
 - `external-control` - `app_v2/src/main/res/layout/external_control_content.xml` (`ic_exchange_mono`).
 - `my-devices-dialog` - `MyDevicesDialogManager.kt` (`ic_exchange_mark_small`).
+- `stream-marks-accounts` - `app_v2/src/main/java/com/sza/fastmediasorter/ui/settings/helpers/StreamMarksSettingsManager.kt` (`ic_exchange_mono` on exchange server rows in Settings > Streams).
 
 ## Rule 10 - pages about the exchange server
 

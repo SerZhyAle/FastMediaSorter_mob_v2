@@ -123,7 +123,7 @@ function Measure-DaResourceOpen {
         $t = Get-DaUiTree -Serial $Serial
         $reads++
         $now = Get-DaMonotonicMs
-        if (-not $t.Ok) { Start-Sleep -Milliseconds 300; continue }
+        if (-not $t.Ok) { Wait-FmsFileDoDuration -Milliseconds 300; continue }
         if (@(Find-DaUiNode -Tree $t -Id 'alertTitle').Count -and @(Find-DaUiNode -Tree $t -Id 'button2').Count -and -not @(Find-DaUiNode -Tree $t -Id 'rvMediaFiles').Count) { $null = Invoke-DaUiTap -Serial $Serial -Id 'button2'; continue }
         $list = @(Find-DaUiNode -Tree $t -Id 'rvMediaFiles').Count -gt 0
         $empty = @(Find-DaUiNode -Tree $t -Id 'tvEmptyStateMessage').Count -gt 0
@@ -159,19 +159,19 @@ function Wait-DaQuiescence {
         'main' { Open-DaAppMain -Serial $s -Package $p }
         'browse' { ((Get-DaForeground -Serial $s -Package $p) -match 'BrowseActivity') -or (Open-DaResource -Serial $s -Package $p -Name $Ctx.Resources.Src) }
         'background' {
-            if ((Get-DaForeground -Serial $s -Package $p) -like "$p/*") { $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_HOME'); Start-Sleep -Milliseconds 800 }
+            if ((Get-DaForeground -Serial $s -Package $p) -like "$p/*") { $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_HOME'); Wait-FmsFileDoDuration -Milliseconds 800 }
             -not ((Get-DaForeground -Serial $s -Package $p) -like "$p/*")
         }
         'watch' {
             if (-not ((Get-DaForeground -Serial $s -Package $p) -like "$p/*")) {
                 $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
                 $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'am', 'start', '-W', '-n', (Get-DaLaunchComponent -Serial $s -Package $p)) -TimeoutMs 30000
-                Start-Sleep -Milliseconds 800
+                Wait-FmsFileDoDuration -Milliseconds 800
             }
             (Get-DaForeground -Serial $s -Package $p) -like "$p/*"
         }
     }
-    if ($QuietMs -gt 0) { Start-Sleep -Milliseconds $QuietMs }
+    if ($QuietMs -gt 0) { Wait-FmsFileDoDuration -Milliseconds $QuietMs }
     $id = Get-DaProcessIdentity -Serial $s -Package $p
     if (-not $id) { return [ordered]@{ point = $Point; reached = [bool]$reached; quietMs = $QuietMs; alive = $false; pid = $null; startTicks = $null; sample = $null } }
     $row = Get-DaSampleRow -Serial $s -ProcessId $id.pid -StartTicks $id.startTicks -Package $p -RunAs -WithMeminfo
@@ -341,7 +341,7 @@ function Wait-DaForegroundMatch {
     if ($FromMonoMs -le 0) { $FromMonoMs = Get-DaMonotonicMs }
     while ((Get-DaMonotonicMs) - $FromMonoMs -lt $TimeoutMs) {
         if ((Get-DaForeground -Serial $Serial -Package $Package) -match $Pattern) { return (Get-DaMonotonicMs) - $FromMonoMs }
-        Start-Sleep -Milliseconds 150
+        Wait-FmsFileDoDuration -Milliseconds 150
     }
     return $null
 }
@@ -387,7 +387,7 @@ function Invoke-DaSortStep {
             $names = @(Get-DaUiLabels -Tree $t -Id 'tvFileName')
             if ($names.Count -and [string]$names[0] -ne $first) { $after = [string]$names[0]; $ms = (Get-DaMonotonicMs) - $t0; break }
         }
-        Start-Sleep -Milliseconds 200
+        Wait-FmsFileDoDuration -Milliseconds 200
     }
     return [ordered]@{ ok = ($null -ne $ms); order = $Order; sortMs = $ms; firstBefore = $first; firstAfter = $after; options = $options; reason = if ($ms) { $null } else { 'the first name did not change within 20 s' } }
 }
@@ -424,21 +424,21 @@ function Invoke-DaSceneCycleC05 {
         while ((Get-DaMonotonicMs) - $t0 -lt 20000) {
             $t = Get-DaUiTree -Serial $s
             if ($t.Ok -and (@(Find-DaUiNode -Tree $t -Id 'tvEmptyStateMessage').Count -or -not @(Get-DaUiLabels -Tree $t -Id 'tvFileName').Count)) { $hideMs = (Get-DaMonotonicMs) - $t0; break }
-            Start-Sleep -Milliseconds 200
+            Wait-FmsFileDoDuration -Milliseconds 200
         }
         $null = Invoke-DaUiTap -Serial $s -Id 'btnFilter'
         $dlg2 = Wait-DaUiNode -Serial $s -Id 'btnClearFilter' -TimeoutMs 8000
         if (-not $dlg2) { throw 'filter dialog did not reopen' }
         $clear = @(Find-DaUiNode -Tree $dlg2 -Id 'btnClearFilter') | Select-Object -First 1
         $t1 = Invoke-DaTapNode -Serial $s -Node $clear
-        Start-Sleep -Milliseconds 600
+        Wait-FmsFileDoDuration -Milliseconds 600
         $still = Get-DaUiTree -Serial $s
         if ($still.Ok -and @(Find-DaUiNode -Tree $still -Id 'btnApplyFilter').Count) { $null = Invoke-DaUiTap -Serial $s -Id 'btnApplyFilter' }
         $showMs = $null; $count = $null
         while ((Get-DaMonotonicMs) - $t1 -lt 20000) {
             $t = Get-DaUiTree -Serial $s
             if ($t.Ok -and @(Get-DaUiLabels -Tree $t -Id 'tvFileName').Count) { $showMs = (Get-DaMonotonicMs) - $t1; $count = ConvertFrom-DaResourceHeader -Text ([string](@(Find-DaUiNode -Tree $t -Id 'tvResourceInfo') | Select-Object -First 1).label); break }
-            Start-Sleep -Milliseconds 200
+            Wait-FmsFileDoDuration -Milliseconds 200
         }
         [ordered]@{ hideMs = $hideMs; showMs = $showMs; countAfterClear = $count }
     }
@@ -456,10 +456,10 @@ function Invoke-DaSceneCycleC05 {
             $t = Get-DaUiTree -Serial $s
             $names = if ($t.Ok) { @(Get-DaUiLabels -Tree $t -Id 'tvFileName') } else { @() }
             if ($names.Count -and -not @($names | Where-Object { $_ -notlike '*tiny_0050*' }).Count) { $ms = (Get-DaMonotonicMs) - $t0; break }
-            Start-Sleep -Milliseconds 200
+            Wait-FmsFileDoDuration -Milliseconds 200
         }
         $null = Invoke-DaUiTap -Serial $s -Id 'btnSearchClose'
-        Start-Sleep -Milliseconds 600
+        Wait-FmsFileDoDuration -Milliseconds 600
         [ordered]@{ typed = $st.Ok; searchMs = $ms; shown = $names }
     }
     if ($search) {
@@ -523,11 +523,11 @@ function Invoke-DaSceneCycleC06 {
             $seen.Add([string]$img.overlay)
             foreach ($k in 1..2) {
                 $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'swipe', [string]$xa, [string]$y, [string]$xb, [string]$y, '250')
-                Start-Sleep -Milliseconds 1200
+                Wait-FmsFileDoDuration -Milliseconds 1200
                 $seen.Add((& $readPos).label)
             }
             $null = Invoke-DaUiTap -Serial $s -Id 'btnNextCmd'
-            Start-Sleep -Milliseconds 1200
+            Wait-FmsFileDoDuration -Milliseconds 1200
             $after = & $readPos
             $seen.Add($after.label)
             [ordered]@{ overlays = $seen.ToArray(); startPos = $start; endPos = $after.pos }
@@ -547,11 +547,11 @@ function Invoke-DaSceneCycleC06 {
         $o = Open-DaBrowseFile -Ctx $Ctx -FileName 'clip_play_10s.mp4'
         if (-not $o.ok) { throw $o.reason }
         $findAndOpenMs = (Get-DaMonotonicMs) - $m0
-        Start-Sleep -Milliseconds 2000
+        Wait-FmsFileDoDuration -Milliseconds 2000
         $states = [ordered]@{ playing = Get-DaMediaSessionState -Serial $s -Package $p }
         foreach ($step in @(@('pause', 'KEYCODE_MEDIA_PAUSE'), @('play', 'KEYCODE_MEDIA_PLAY'), @('fast-forward', 'KEYCODE_MEDIA_FAST_FORWARD'), @('rewind', 'KEYCODE_MEDIA_REWIND'), @('stop', 'KEYCODE_MEDIA_STOP'))) {
             $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', $step[1])
-            Start-Sleep -Milliseconds 1000
+            Wait-FmsFileDoDuration -Milliseconds 1000
             $states[$step[0]] = Get-DaMediaSessionState -Serial $s -Package $p
         }
         $frames = Get-DaFrameStats -Serial $s -Package $p -Reset
@@ -706,11 +706,11 @@ function Invoke-DaSpecialNamesCheck {
     $corrupt = Invoke-DaSceneAction -Ctx $Ctx -Name 'open-corrupt-image' -Atomic 'C14.corrupt-media' -Body {
         $before = Get-DaProcessIdentity -Serial $s -Package $p
         $o = Open-DaBrowseFile -Ctx $Ctx -FileName 'corrupt_garbage.png' -UiAfter
-        Start-Sleep -Milliseconds 1500
+        Wait-FmsFileDoDuration -Milliseconds 1500
         $shot = Save-DaUiShot -Serial $s -OutDir $Ctx.RunDir
         $after = Get-DaProcessIdentity -Serial $s -Package $p
         $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-        Start-Sleep -Milliseconds 1200
+        Wait-FmsFileDoDuration -Milliseconds 1200
         [ordered]@{ open = $o; shot = $shot; samePid = ($before -and $after -and $before.pid -eq $after.pid) }
     }
     if ($corrupt) { Add-DaInvariant -Ctx $Ctx -Id 'corrupt-image-open-keeps-the-process' -Atomic 'C14.corrupt-media' -Holds ([bool]$corrupt.samePid) -Detail "player focus: $($corrupt.open.ok) ($($corrupt.open.foreground)); screenshot $($corrupt.shot)" }
@@ -754,7 +754,7 @@ function Invoke-DaSceneCycleC14 {
         while ((Get-DaMonotonicMs) - $t0 -lt 30000) {
             $tt = Get-DaUiTree -Serial $s
             if ($tt.Ok -and (@(Get-DaUiLabels -Tree $tt -Id 'tvFileName') -contains $last)) { $ms = (Get-DaMonotonicMs) - $t0; break }
-            Start-Sleep -Milliseconds 200
+            Wait-FmsFileDoDuration -Milliseconds 200
         }
         [ordered]@{ lastName = $last; endMs = $ms }
     }
@@ -791,11 +791,11 @@ function Invoke-DaSceneCycleC16 {
     param([Parameter(Mandatory)][hashtable]$Ctx, [Parameter(Mandatory)][int]$Index, [string]$Segment)
     $s = $Ctx.Serial; $p = $Ctx.Package
     $fg = Get-DaForeground -Serial $s -Package $p
-    if ($Segment -eq 'background' -and $fg -like "$p/*") { $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_HOME'); Start-Sleep -Milliseconds 800 }
+    if ($Segment -eq 'background' -and $fg -like "$p/*") { $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'input', 'keyevent', 'KEYCODE_HOME'); Wait-FmsFileDoDuration -Milliseconds 800 }
     if ($Segment -eq 'foreground' -and $fg -notmatch 'BrowseActivity') { $Ctx.Notes.Add("cycle ${Index}: the browse list was not in front ($fg); reopened"); $null = Open-DaResource -Serial $s -Package $p -Name $Ctx.Resources.Src }
     $cpuA = Get-DaProcessIdentity -Serial $s -Package $p
     $ticksA = if ($cpuA) { (Get-DaDeviceCpuSnapshot -Serial $s -ProcessId $cpuA.pid).procTicks } else { $null }
-    Start-Sleep -Seconds ([int]$Ctx.CyclePlan.IdleSec)
+    Wait-FmsFileDoDuration -Seconds ([int]$Ctx.CyclePlan.IdleSec)
     $ticksB = if ($cpuA) { (Get-DaDeviceCpuSnapshot -Serial $s -ProcessId $cpuA.pid).procTicks } else { $null }
     $power = Get-DaPowerState -Serial $s
     return [ordered]@{ timings = [ordered]@{}; ok = $true; idleSec = [int]$Ctx.CyclePlan.IdleSec; cpuTicksIdle = if ($null -ne $ticksA -and $null -ne $ticksB) { $ticksB - $ticksA } else { $null }; foregroundAfter = Get-DaForeground -Serial $s -Package $p; wakefulness = $power.wakefulness }
@@ -820,7 +820,7 @@ function Invoke-DaCycleScene {
     $plan = $Ctx.CyclePlan
     $file = Join-Path $Ctx.RunDir 'cycles.jsonl'
     $utf8 = [System.Text.UTF8Encoding]::new($false)
-    $emit = { param($row) [System.IO.File]::AppendAllText($file, (($row | ConvertTo-Json -Compress -Depth 16) + "`n"), $utf8) }
+    $emit = { param($row) Add-FmsFileDoText -Path $file -Text (($row | ConvertTo-Json -Compress -Depth 16) + "`n") }
     $s = $Ctx.Serial; $p = $Ctx.Package
     $point = if ($Ctx.Watch) { 'watch' } else { [string]$entry.quiescence }
     $launch = Get-DaLaunchComponent -Serial $s -Package $p
@@ -867,7 +867,7 @@ function Invoke-DaCycleScene {
             if (-not $id) { throw 'no process for the heap snapshot' }
             $dev = "/data/local/tmp/da-$($Ctx.RunId).hprof"
             $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'am', 'dumpheap', [string]$id.pid, $dev) -TimeoutMs 120000
-            Start-Sleep -Seconds 5
+            Wait-FmsFileDoDuration -Seconds 5
             $privDir = (Get-DaPaths).Private
             Initialize-DaPrivateDir -Path $privDir
             $priv = Join-Path $privDir "heap-$($Ctx.RunId).hprof"

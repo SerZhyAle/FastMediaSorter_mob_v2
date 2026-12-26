@@ -47,13 +47,16 @@ param(
     [string] $Today = (Get-Date -Format 'yyyy-MM-dd')
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot 'lib/site-addresses.ps1')
 
 $root = [IO.Path]::GetFullPath($RepoRoot).TrimEnd('\', '/')
-if (-not (Test-Path -LiteralPath (Join-Path $root 'docs') -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $root 'docs') -PathType Container)) {
     Write-Host "migrate-locale-addresses: '$root' has no docs/ directory." -ForegroundColor Red
     exit 2
 }
@@ -155,7 +158,7 @@ $evaluator = [Text.RegularExpressions.MatchEvaluator] { param($m) $nameMap[$m.Va
 $referenceEdits = [System.Collections.Generic.List[object]]::new()
 foreach ($rel in ($candidates | Sort-Object -Unique)) {
     $path = Join-Path $root $rel
-    $bytes = [IO.File]::ReadAllBytes($path)
+    $bytes = (Get-FmsFileDoBytes $path)
     $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
     $text = [Text.UTF8Encoding]::new($false).GetString($bytes, $(if ($hasBom) { 3 } else { 0 }), $bytes.Length - $(if ($hasBom) { 3 } else { 0 }))
     if (-not $tokenRegex.IsMatch($text)) { continue }
@@ -175,7 +178,7 @@ $editByPath = @{}
 foreach ($edit in $referenceEdits) { $editByPath[$edit.Path] = $edit }
 foreach ($move in $moves) {
     $path = $move.Source
-    $bytes = [IO.File]::ReadAllBytes($path)
+    $bytes = (Get-FmsFileDoBytes $path)
     $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
     $text = if ($editByPath.ContainsKey($path)) { $editByPath[$path].Text }
     else { [Text.UTF8Encoding]::new($false).GetString($bytes, $(if ($hasBom) { 3 } else { 0 }), $bytes.Length - $(if ($hasBom) { 3 } else { 0 })) }
@@ -205,11 +208,11 @@ foreach ($move in ($moves | Sort-Object From)) {
 }
 if ($lines.Count -gt 0) {
     $prefix = ''
-    if ((Test-Path -LiteralPath $manifest) -and (Get-Item -LiteralPath $manifest).Length -gt 0) {
-        $tail = [IO.File]::ReadAllText($manifest)
+    if ((Test-FmsFileDoPath -LiteralPath $manifest) -and (Get-Item -LiteralPath $manifest).Length -gt 0) {
+        $tail = (Read-FmsFileDoText ($manifest))
         if (-not $tail.EndsWith("`n")) { $prefix = "`n" }
     }
-    [IO.File]::AppendAllText($manifest, $prefix + ($lines -join "`n") + "`n", $utf8NoBom)
+    Add-FmsFileDoText -Path $manifest -Text ($prefix + ($lines -join "`n") + "`n")
 }
 Write-Host "migrate-locale-addresses: moved $($moves.Count) permalink(s), repointed $($referenceEdits.Count) file(s), added $($lines.Count) redirect record(s)."
 Write-Host 'Next: scripts/docs/generate-site-redirects.ps1, the generators that emit moved addresses, scripts/document_registry/generate.ps1.'

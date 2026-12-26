@@ -128,7 +128,7 @@ function Start-DaEmulator {
     $serial = $null
     while (-not $serial -and (Get-DaMonotonicMs) -lt $deadline) {
         if ($proc.HasExited) { throw "emulator exited early with code $($proc.ExitCode); see $logErr" }
-        Start-Sleep -Milliseconds 1500
+        Wait-FmsFileDoDuration -Milliseconds 1500
         $raw = & $adb devices 2>$null
         foreach ($line in $raw) {
             if ($line -match '^(emulator-\d+)\s') {
@@ -151,7 +151,7 @@ function Start-DaEmulator {
             Write-DaJson -Path (Get-DaEmulatorRecordPath) -InputObject $record -Durable
             return [pscustomobject]@{ Serial = $serial; Pid = $proc.Id; BootMs = $record.bootMs }
         }
-        Start-Sleep -Seconds 2
+        Wait-FmsFileDoDuration -Seconds 2
     }
     throw "AVD '$Avd' ($serial) did not finish booting within $BootTimeoutSec s"
     }

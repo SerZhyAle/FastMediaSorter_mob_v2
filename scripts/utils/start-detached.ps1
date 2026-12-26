@@ -48,19 +48,22 @@ param(
     [string]$Status
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 
 if ($PSCmdlet.ParameterSetName -eq 'Status') {
     $logPath = if ([System.IO.Path]::IsPathRooted($Status)) { $Status } else { Join-Path $repoRoot $Status }
-    if (-not (Test-Path -LiteralPath $logPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $logPath -PathType Leaf)) {
         Write-Host "start-detached: no such log '$Status'." -ForegroundColor Red
         exit 1
     }
     $donePath = [System.IO.Path]::ChangeExtension($logPath, '.done')
-    if (Test-Path -LiteralPath $donePath -PathType Leaf) {
-        Write-Output ((Get-Content -LiteralPath $donePath -Raw).Trim())
+    if (Test-FmsFileDoPath -LiteralPath $donePath -PathType Leaf) {
+        Write-Output ((Get-FmsFileDoContent -LiteralPath $donePath -Raw).Trim())
     } else {
         Write-Output 'running'
     }
@@ -76,7 +79,7 @@ if (-not [string]::IsNullOrWhiteSpace($Ticket) -and -not (Test-TicketId -Id $Tic
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { (Get-Command pwsh).Source }
 
@@ -85,7 +88,7 @@ $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
 # report "not found" to.
 if ($Command -match '\.ps1$') {
     $scriptPath = if ([System.IO.Path]::IsPathRooted($Command)) { $Command } else { Join-Path $repoRoot $Command }
-    if (-not (Test-Path -LiteralPath $scriptPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $scriptPath -PathType Leaf)) {
         Write-Host "start-detached: script not found '$Command'." -ForegroundColor Red
         exit 2
     }
@@ -106,7 +109,7 @@ $outDir = if ($OutDir) {
 } else {
     Join-Path $repoRoot ("temp/" + $(if ($Ticket) { $Ticket } else { 'scratch' }))
 }
-if (-not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $outDir)) { New-FmsFileDoItem -ItemType Directory -Path $outDir -Force | Out-Null }
 $safeLabel = ($Label -replace '[^A-Za-z0-9_.-]', '-')
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $logPath = Join-Path $outDir "detached-$safeLabel-$stamp.log"
@@ -118,7 +121,7 @@ $donePath = [System.IO.Path]::ChangeExtension($logPath, '.done')
 # and no child ever launched. An empty file gives the same result (an immediate EOF) through a
 # path Start-Process accepts; one file is created once and every detached job reads it.
 $emptyStdinPath = Join-Path $repoRoot 'temp/EMPTY-STDIN.txt'
-if (-not (Test-Path -LiteralPath $emptyStdinPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $emptyStdinPath)) {
     New-Item -ItemType File -Path $emptyStdinPath -Force -ErrorAction SilentlyContinue | Out-Null
 }
 

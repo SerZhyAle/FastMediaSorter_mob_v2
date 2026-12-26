@@ -125,6 +125,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -213,7 +216,7 @@ function Read-AllowlistRow {
     param([Parameter(Mandatory)][string]$Path)
 
     $rows = [System.Collections.Generic.List[object]]::new()
-    if (-not (Test-Path -LiteralPath $Path)) { return $rows }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $rows }
 
     $lineNumber = 0
     foreach ($line in Get-Content -LiteralPath $Path) {
@@ -275,7 +278,7 @@ if ($UpdateBaseline) {
             '# only when a new destructive transport operation is deliberately admitted, naming the',
             '# registering caller in the same change. Read the gate header before you do.'
         ) + @(Get-BaselineReasonLine -Reason $Reason)
-        ($header + $frozen) | Set-Content -LiteralPath $BaselinePath -Encoding utf8NoBOM
+        ($header + $frozen) | Set-FmsFileDoContent -LiteralPath $BaselinePath -Encoding utf8NoBOM
     }
     finally { Exit-CodeLockScope -Scope $scope }
     Write-Host ("assert-fileop-journal-pairing: baseline rewritten - {0} unpaired operation(s) frozen." -f $frozen.Count)
@@ -287,8 +290,8 @@ $reasonless = @($allowlistRows | Where-Object { -not $_.Reason })
 $allowlist = @($allowlistRows | Where-Object { $_.Reason } | ForEach-Object { $_.Token })
 
 $baseline = @()
-if (Test-Path -LiteralPath $BaselinePath) {
-    $baseline = @(Get-Content -LiteralPath $BaselinePath |
+if (Test-FmsFileDoPath -LiteralPath $BaselinePath) {
+    $baseline = @(Get-FmsFileDoContent -LiteralPath $BaselinePath |
             ForEach-Object { $_.Trim() } |
             Where-Object { $_ -and -not $_.StartsWith('#') })
 }

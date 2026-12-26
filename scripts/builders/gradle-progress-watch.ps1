@@ -281,7 +281,7 @@ function Invoke-GradleWithProgress {
                 $lastHeartbeatAt = $now
             }
 
-            Start-Sleep -Seconds $PollSeconds
+            Wait-FmsFileDoDuration -Seconds $PollSeconds
         }
 
         if ($timedOut) {

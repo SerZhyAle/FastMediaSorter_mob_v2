@@ -30,6 +30,9 @@
     A caller that dot-sources it and passes an unreadable path gets a terminating error.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 # The runner that satisfies each placement class, in the order a gate's real placement is decided.
@@ -266,7 +269,7 @@ function Get-GatePlacementMembership {
     # The build scripts invoke a couple of gates directly rather than through any runner.
     if (-not $SourceOverride) {
         $buildersDir = Join-Path $RepoRoot 'scripts/builders'
-        if (Test-Path -LiteralPath $buildersDir) {
+        if (Test-FmsFileDoPath -LiteralPath $buildersDir) {
             foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $buildersDir -Filter '*.ps1' -File)) {
                 foreach ($n in (Get-GateReferenceNames $f.FullName)) { [void]$map['build'].Add($n) }
             }
@@ -307,7 +310,7 @@ function Get-GateStageParents {
 
     $parents = @{}
     $dir = Join-Path $RepoRoot 'scripts/quality'
-    if (-not (Test-Path -LiteralPath $dir)) { return $parents }
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { return $parents }
 
     foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'assert-*.ps1' -File -Depth 1 | Sort-Object Name)) {
         if ($script:GatePlacementRunnerFiles -contains $f.Name) { continue }
@@ -325,7 +328,7 @@ function Get-GateStageParents {
 function Get-GatePlacementRecords {
     param([Parameter(Mandatory)][string]$Path)
 
-    if (-not (Test-Path -LiteralPath $Path)) { throw "gate-placement registry not found: $Path" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { throw "gate-placement registry not found: $Path" }
 
     $records = [System.Collections.Generic.List[object]]::new()
     $n = 0
@@ -353,7 +356,7 @@ function Get-GatePlacementRecords {
 function Get-GatePlacementJournalStatuses {
     param([Parameter(Mandatory)][string]$Path)
 
-    if (-not (Test-Path -LiteralPath $Path)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $null }
 
     $map = @{}
     foreach ($line in (Get-Content -LiteralPath $Path)) {

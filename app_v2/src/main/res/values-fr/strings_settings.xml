@@ -138,7 +138,7 @@
     <string name="setting_confirm_delete_desc">Demander confirmation avant de supprimer des fichiers</string>
     <string name="setting_confirm_delete_player_desc">Demander confirmation avant de supprimer des fichiers dans le lecteur</string>
     <string name="setting_confirm_move_desc">Demander confirmation avant de déplacer des fichiers</string>
-    <string name="setting_crop_images_to_fullscreen_desc">Remplit tout l\'écran, mais rogne les bords de l\'image</string>
+    <string name="setting_crop_images_to_fullscreen_desc">Remplit tout l\'écran en rognant les bords de l\'image</string>
     <string name="setting_default_grid_mode_desc">L\'explorateur de fichiers s\'ouvre en mode grille plutôt qu\'en liste</string>
     <string name="setting_default_remember_file_list_desc">Mettre les listes de fichiers en cache local pour charger les nouvelles sources plus vite</string>
     <string name="setting_detailed_errors_desc">Afficher le détail complet des erreurs au lieu de messages simplifiés</string>

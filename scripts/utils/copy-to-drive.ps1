@@ -78,6 +78,9 @@ param(
     [switch] $NoZip
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . "$PSScriptRoot\project-paths.ps1"
 . "$PSScriptRoot\filedo-cli.ps1"
 
@@ -102,9 +105,9 @@ if (-not $explicitDir) {
     $DriveDir = Get-ArtifactSink -Kind Drive
     if (-not $DriveDir) { exit 0 }
 }
-elseif (-not (Test-Path -LiteralPath $DriveDir)) {
+elseif (-not (Test-FmsFileDoPath -LiteralPath $DriveDir)) {
     try {
-        New-Item -ItemType Directory -Path $DriveDir -ErrorAction Stop | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $DriveDir -ErrorAction Stop | Out-Null
     }
     catch {
         Write-Error "copy-to-drive: Drive folder unavailable ($DriveDir): $_" -ErrorAction Continue
@@ -144,7 +147,7 @@ if (-not $sevenZip) {
 $zipPath = Join-Path $DriveDir ([System.IO.Path]::ChangeExtension($zipBaseName, '.zip'))
 # 7-Zip appends to an existing archive, so a stale member of the same name would survive
 # a rebuild and the ZIP would disagree with the raw copy beside it.
-if (Test-Path -LiteralPath $zipPath) { Remove-FmsFileDoItem -Path $zipPath -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $zipPath) { Remove-FmsFileDoItem -Path $zipPath -Permanent }
 
 # Zip from inside the Drive folder with bare member names. Relying on 7-Zip to strip the root of an
 # absolute path would leave the archive's internal layout to a switch default that differs by
@@ -157,7 +160,7 @@ try {
 finally {
     Pop-Location
 }
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $zipPath)) {
+if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath -LiteralPath $zipPath)) {
     Write-Host "Drive: ZIP step failed (7z exit $LASTEXITCODE) - raw copy is in place." -ForegroundColor Yellow
     exit 0
 }

@@ -59,6 +59,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -67,12 +70,12 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $publisher = Join-Path $repoRoot 'scripts/release/publish-play-listing.py'
 $defaultLocaleImages = Join-Path $repoRoot 'play/listing/en-US/images'
 
-if (-not (Test-Path -LiteralPath $publisher)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $publisher)) {
     Write-Host "assert-play-listing-graphics: COULD NOT VERIFY - publisher not found: $publisher" -ForegroundColor Yellow
     exit 2
 }
 
-$declaration = (Get-Content -LiteralPath $publisher -Raw) -split "`n" |
+$declaration = (Get-FmsFileDoContent -LiteralPath $publisher -Raw) -split "`n" |
     Where-Object { $_ -match '^\s*SINGLE_IMAGES\s*=' } |
     Select-Object -First 1
 if (-not $declaration) {

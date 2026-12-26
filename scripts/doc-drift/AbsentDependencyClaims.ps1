@@ -7,6 +7,9 @@
 # EXISTENCE: the user documents described ML Kit text recognition for months after S0386 had removed
 # the artifact, in three locales, because nothing tied the sentence to the dependency set.
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 function Test-DependencyDeclared {
@@ -50,7 +53,7 @@ function Get-AbsentDependencyClaimDocPaths {
         [string] $ManifestPath = (Join-Path $RepoRoot 'scripts/doc-drift/absent-dependency-claims.psd1')
     )
 
-    if (-not (Test-Path -LiteralPath $ManifestPath)) { return @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $ManifestPath)) { return @() }
     $manifest = Import-PowerShellDataFile -LiteralPath $ManifestPath
     $paths = foreach ($claim in $manifest.Claims) {
         foreach ($doc in $claim.docs) { Join-Path $RepoRoot $doc }
@@ -67,7 +70,7 @@ function Get-AbsentDependencyClaimFindings {
         [string] $ManifestPath = (Join-Path $RepoRoot 'scripts/doc-drift/absent-dependency-claims.psd1')
     )
 
-    if (-not (Test-Path -LiteralPath $ManifestPath)) { return @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $ManifestPath)) { return @() }
     $manifest = Import-PowerShellDataFile -LiteralPath $ManifestPath
     $findings = [System.Collections.Generic.List[string]]::new()
 

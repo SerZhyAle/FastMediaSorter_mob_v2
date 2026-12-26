@@ -46,6 +46,9 @@ Exit codes (CLAUDE.md Rule 7):
   otherwise  pq's own exit code.
 #>
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -66,12 +69,12 @@ $portfolioRoot = if ($env:SZA_PORTFOLIO_ROOT) { $env:SZA_PORTFOLIO_ROOT }
                  elseif ($homeDir) { Join-Path $homeDir '.sza/portfolio' }
                  else { $null }
 $registryPath = if ($portfolioRoot) { Join-Path $portfolioRoot 'repos.json' } else { $null }
-if (-not $registryPath -or -not (Test-Path -LiteralPath $registryPath)) {
+if (-not $registryPath -or -not (Test-FmsFileDoPath -LiteralPath $registryPath)) {
     Write-Host "run-pq-queue: no portfolio registry at '$registryPath' - register this repository first: pq register -Path `"$repoRoot`" -Enable" -ForegroundColor Red
     exit 2
 }
 
-try { $registry = Get-Content -LiteralPath $registryPath -Raw -Encoding UTF8 | ConvertFrom-Json }
+try { $registry = Get-FmsFileDoContent -LiteralPath $registryPath -Raw -Encoding UTF8 | ConvertFrom-Json }
 catch {
     Write-Host "run-pq-queue: the registry '$registryPath' could not be read - $($_.Exception.Message)" -ForegroundColor Red
     exit 2
@@ -93,7 +96,7 @@ $repoKey = [string]$match[0].key
 $candidates = @()
 if ($env:SZA_HARNESS_ROOT) { $candidates += $env:SZA_HARNESS_ROOT }
 $cache = if ($homeDir) { Join-Path $homeDir '.claude/plugins/cache/sza-unified-rules/sza' } else { $null }
-if ($cache -and (Test-Path -LiteralPath $cache)) {
+if ($cache -and (Test-FmsFileDoPath -LiteralPath $cache)) {
     $candidates += @(Get-FmsFileDoChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
             ForEach-Object {
                 $parsed = $null

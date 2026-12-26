@@ -80,6 +80,9 @@ param(
     [string]$Reason
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -91,7 +94,7 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 
 $inventoryPath = Join-Path $repoRoot 'docs/ALL_FEATURES.jsonl'
 $registryPath = Join-Path $repoRoot 'dev/DOCUMENT_REGISTRY.jsonl'
-if (-not (Test-Path -LiteralPath $registryPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) {
     $registryPath = Join-Path $repoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
 }
 $baselinePath = Join-Path $PSScriptRoot 'guide-coverage-baseline.txt'
@@ -102,8 +105,8 @@ function Stop-CannotRun([string]$why) {
     exit 2
 }
 
-if (-not (Test-Path $inventoryPath)) { Stop-CannotRun "docs/ALL_FEATURES.jsonl not found" }
-if (-not (Test-Path $registryPath)) { Stop-CannotRun "dev/DOCUMENT_REGISTRY.jsonl (or docs/DOCUMENT_REGISTRY.jsonl) not found" }
+if (-not (Test-FmsFileDoPath $inventoryPath)) { Stop-CannotRun "docs/ALL_FEATURES.jsonl not found" }
+if (-not (Test-FmsFileDoPath $registryPath)) { Stop-CannotRun "dev/DOCUMENT_REGISTRY.jsonl (or docs/DOCUMENT_REGISTRY.jsonl) not found" }
 
 # Words that carry no capability meaning. Kept short on purpose: every word dropped here
 # is one the coverage test stops demanding, so a long list quietly weakens the signal.
@@ -151,13 +154,11 @@ foreach ($line in Get-Content $registryPath) {
 if (-not $registryRecord) { Stop-CannotRun "no 'user-guides' record in docs/DOCUMENT_REGISTRY.jsonl" }
 
 $guideFiles = [System.Collections.Generic.List[string]]::new()
-foreach ($glob in $registryRecord.paths) {
-    $full = Join-Path $repoRoot ($glob -replace '/', [IO.Path]::DirectorySeparatorChar)
-    foreach ($file in (Get-FmsFileDoChildItem -Path $full -File -ErrorAction SilentlyContinue)) {
-        # The inventory is EN-only; a translated guide would be matched against the wrong vocabulary.
-        if ($file.Name -match '-(ru|uk)\.md$') { continue }
-        $guideFiles.Add($file.FullName)
-    }
+$guidePatterns = @(foreach ($glob in $registryRecord.paths) { Join-Path $repoRoot ($glob -replace '/', [IO.Path]::DirectorySeparatorChar) })
+foreach ($file in (Get-FmsFileDoMatchedFile -Pattern $guidePatterns)) {
+    # The inventory is EN-only; a translated guide would be matched against the wrong vocabulary.
+    if ($file.Name -match '-(ru|uk)\.md$') { continue }
+    $guideFiles.Add($file.FullName)
 }
 if ($guideFiles.Count -eq 0) { Stop-CannotRun "the 'user-guides' globs matched no English file" }
 
@@ -216,14 +217,14 @@ if ($UpdateBaseline) {
     ) + @(Get-BaselineReasonLine -Reason $Reason)
     $body = @($uncovered | ForEach-Object { $_.id } | Sort-Object)
     $previous = @()
-    if (Test-Path $baselinePath) {
-        $previous = @(Get-Content $baselinePath | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+    if (Test-FmsFileDoPath $baselinePath) {
+        $previous = @(Get-FmsFileDoContent $baselinePath | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
     }
     if (-not (Test-BaselineWrite -Gate 'assert-guide-coverage' -Previous $previous -Current $body -Reason $Reason)) { Write-Host 'assert-guide-coverage: COULD NOT VERIFY (the baseline write was refused)'; exit 2 }
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselinePath -Reason 'assert-guide-coverage.ps1 -UpdateBaseline'
-        Set-Content -Path $baselinePath -Value ($header + $body) -Encoding utf8NoBOM
+        Set-FmsFileDoContent -Path $baselinePath -Value ($header + $body) -Encoding utf8NoBOM
     }
     finally { Exit-CodeLockScope -Scope $scope }
     Write-Output "assert-guide-coverage: baseline rewritten with $($body.Count) id(s)."
@@ -232,7 +233,7 @@ if ($UpdateBaseline) {
 }
 
 $baseline = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-if (Test-Path $baselinePath) {
+if (Test-FmsFileDoPath $baselinePath) {
     foreach ($line in Get-Content $baselinePath) {
         $trimmed = $line.Trim()
         if ($trimmed -and -not $trimmed.StartsWith('#')) { [void]$baseline.Add($trimmed) }

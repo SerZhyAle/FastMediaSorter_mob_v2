@@ -64,6 +64,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -80,7 +83,7 @@ function Stop-CannotRun([string]$reason) {
 }
 
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Stop-CannotRun "root not found: $Root" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Stop-CannotRun "root not found: $Root" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 . (Join-Path $PSScriptRoot '../docs/lib/site-base.ps1')
@@ -90,12 +93,12 @@ $handPages = [ordered]@{ en = 'Languages'; ru = 'Языки'; uk = 'Мови' }
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 $sourcePath = Join-Path $Root 'index.html'
 . (Join-Path $PSScriptRoot 'DownloadBindings.ps1')
-$downloadEditions = (Get-Content -LiteralPath (Join-Path $Root '_data/downloads.json') -Raw | ConvertFrom-Json -AsHashtable).editions
+$downloadEditions = (Get-FmsFileDoContent -LiteralPath (Join-Path $Root '_data/downloads.json') -Raw | ConvertFrom-Json -AsHashtable).editions
 $languagesPath = Join-Path $Root '_data/languages.yml'
 $dataDir = Join-Path $Root '_data/landing'
 
-if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) { Stop-CannotRun 'index.html not found' }
-if (-not (Test-Path -LiteralPath $languagesPath -PathType Leaf)) { Stop-CannotRun '_data/languages.yml not found' }
+if (-not (Test-FmsFileDoPath -LiteralPath $sourcePath -PathType Leaf)) { Stop-CannotRun 'index.html not found' }
+if (-not (Test-FmsFileDoPath -LiteralPath $languagesPath -PathType Leaf)) { Stop-CannotRun '_data/languages.yml not found' }
 
 # ---- languages -------------------------------------------------------------------------------
 
@@ -184,8 +187,8 @@ function Get-LangRowRegion([string]$indent, $pageLang, [string]$label) {
 
 $handOgLocales = @{ en = 'en_US'; ru = 'ru_RU'; uk = 'uk_UA' }
 $footerSourcePath = Join-Path $PSScriptRoot 'family-footer.json'
-$footerTools = if (Test-Path -LiteralPath $footerSourcePath -PathType Leaf) {
-    @(([System.IO.File]::ReadAllText($footerSourcePath, $utf8) | ConvertFrom-Json).tools)
+$footerTools = if (Test-FmsFileDoPath -LiteralPath $footerSourcePath -PathType Leaf) {
+    @(((Read-FmsFileDoText ($footerSourcePath) ($utf8)) | ConvertFrom-Json).tools)
 } else { @() }
 $footerBeginMarker = '<!-- family-footer:begin - rendered from scripts/site/family-footer.json by scripts/site/render-family-footer.ps1; edit the source, not this block -->'
 $footerEndMarker = '<!-- family-footer:end -->'
@@ -342,7 +345,7 @@ function Convert-Page([string]$html, [scriptblock]$onText, [scriptblock]$onAttr,
     return $out.ToString()
 }
 
-$source = [System.IO.File]::ReadAllText($sourcePath, $utf8)
+$source = (Read-FmsFileDoText ($sourcePath) ($utf8))
 $eol = if ($source.Contains("`r`n")) { "`r`n" } else { "`n" }
 $source = $source -replace "`r`n", "`n"
 $source = Set-EditionDownloads -Html $source -Editions $downloadEditions -Normalize
@@ -356,7 +359,7 @@ $catalogJs = [System.Collections.Generic.List[string]]::new()
 $seenText = [System.Collections.Generic.Dictionary[string, int]]::new([System.StringComparer]::Ordinal)
 $seenJs = [System.Collections.Generic.Dictionary[string, int]]::new([System.StringComparer]::Ordinal)
 $sourceRendered = Set-Regions $source $enLang 'Languages'
-$explorerSource = [System.IO.File]::ReadAllText((Join-Path $Root 'assets/feature-explorer-en.js'), $utf8) -replace "`r`n", "`n"
+$explorerSource = (Read-FmsFileDoText ((Join-Path $Root 'assets/feature-explorer-en.js')) ($utf8)) -replace "`r`n", "`n"
 $explorerWrapped = "<script>`n$explorerSource`n</script>"
 $null = Convert-Page $sourceRendered `
     { param($k) if (-not $seenText.ContainsKey($k)) { $seenText[$k] = 1; $catalogText.Add($k) }; $null } `
@@ -368,13 +371,13 @@ $null = Convert-Page $explorerWrapped `
     { param($v, $before) if ((Test-JsCandidate $before $v) -and -not $seenJs.ContainsKey($v)) { $seenJs[$v] = 1; $catalogJs.Add($v) }; $null }
 
 if ($Extract) {
-    if (-not (Test-Path -LiteralPath $dataDir)) { New-Item -ItemType Directory -Path $dataDir | Out-Null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $dataDir)) { New-FmsFileDoItem -ItemType Directory -Path $dataDir | Out-Null }
     $catalog = [ordered]@{
         '_comment' = 'GENERATED by scripts/site/generate-landing-pages.ps1 -Extract from index.html - the source catalog; a translation is _data/landing/<slug>.json with the same keys'
         text       = $catalogText
         js         = $catalogJs
     }
-    [System.IO.File]::WriteAllText((Join-Path $dataDir 'en.json'), (($catalog | ConvertTo-Json -Depth 5) -replace "`r`n", "`n") + "`n", $utf8)
+    (Write-FmsFileDoText ((Join-Path $dataDir 'en.json')) ((($catalog | ConvertTo-Json -Depth 5) -replace "`r`n", "`n") + "`n") ($utf8))
     Write-Host "generate-landing-pages: extracted $($catalogText.Count) text and $($catalogJs.Count) js segment(s) to _data/landing/en.json" -ForegroundColor Green
     exit 0
 }

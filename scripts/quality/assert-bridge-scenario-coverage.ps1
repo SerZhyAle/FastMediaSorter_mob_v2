@@ -68,6 +68,9 @@ param(
     [string]$BaselineFile
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -106,13 +109,13 @@ function Test-InScope {
 foreach ($catalog in @([pscustomobject]@{ Path = $catalogA; Side = 'phone' }, [pscustomobject]@{ Path = $catalogB; Side = 'watch' })) {
     if (-not (Test-Path -LiteralPath $catalog.Path)) { Stop-Unverifiable "$($catalog.Side) catalog not found: $($catalog.Path)" }
 }
-if (-not (Test-Path -LiteralPath $registryPath)) { Stop-Unverifiable "registry not found: $registryPath" }
+if (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) { Stop-Unverifiable "registry not found: $registryPath" }
 
 # Route constants only: `const val NAME = "<path>"`. A quoted /fms/... mention inside a KDoc is
 # documentation, not a declaration, and counting it made the catalog look bigger than it is.
 function Get-DeclaredRoutes {
     param([string]$CatalogPath)
-    $text = Get-Content -LiteralPath $CatalogPath -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $CatalogPath -Raw
     $routes = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($m in [regex]::Matches($text, 'const\s+val\s+[A-Z][A-Z0-9_]*\s*=\s*"(/[^"]+)"')) {
         [void]$routes.Add($m.Groups[1].Value)
@@ -125,7 +128,7 @@ $routesB = Get-DeclaredRoutes -CatalogPath $catalogB
 if ($routesA.Count -eq 0) { Stop-Unverifiable "phone catalog declares no route constant: $catalogA" }
 if ($routesB.Count -eq 0) { Stop-Unverifiable "watch catalog declares no route constant: $catalogB" }
 
-try { $registryData = Get-Content -LiteralPath $registryPath -Raw | ConvertFrom-Json }
+try { $registryData = Get-FmsFileDoContent -LiteralPath $registryPath -Raw | ConvertFrom-Json }
 catch { Stop-Unverifiable "registry is not readable JSON: $registryPath" }
 if (-not $registryData.PSObject.Properties.Name.Contains('scenarios')) { Stop-Unverifiable "registry declares no 'scenarios' array" }
 $scenarios = @($registryData.scenarios)
@@ -257,8 +260,8 @@ if ($scopeEnabled) {
 }
 
 $baseline = 0
-if (Test-Path -LiteralPath $baselineFile) {
-    $firstLine = (Get-Content -LiteralPath $baselineFile | Where-Object { $_ -match '^\s*\d+\s*$' } | Select-Object -First 1)
+if (Test-FmsFileDoPath -LiteralPath $baselineFile) {
+    $firstLine = (Get-FmsFileDoContent -LiteralPath $baselineFile | Where-Object { $_ -match '^\s*\d+\s*$' } | Select-Object -First 1)
     if ($null -ne $firstLine) { $baseline = [int]$firstLine.Trim() }
 }
 
@@ -274,7 +277,7 @@ if ($UpdateBaseline) {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-bridge-scenario-coverage.ps1 -UpdateBaseline'
-        Set-Content -LiteralPath $baselineFile -Value $count -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $baselineFile -Value $count -Encoding UTF8
     }
     finally { Exit-CodeLockScope -Scope $scope }
     Write-Host "assert-bridge-scenario-coverage: baseline lowered to $count." -ForegroundColor Green

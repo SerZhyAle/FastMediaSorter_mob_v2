@@ -69,6 +69,9 @@ param(
     [switch]$DryRun
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -106,7 +109,7 @@ function Resolve-PlannedLogPath {
     }
 
     $tempDir = Join-Path $projectRoot 'temp'
-    if (-not (Test-Path -Path $tempDir)) { return $null }
+    if (-not (Test-FmsFileDoPath -Path $tempDir)) { return $null }
 
     $latest = Get-FmsFileDoChildItem -Path $tempDir -Filter '*build*.log' -File -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending |
@@ -173,10 +176,10 @@ $digest.exitCode   = $verdictExit[$digest.verdict]
 
 # ---------- write artifact under temp/ ----------
 $tempDir = Join-Path $projectRoot 'temp'
-if (-not (Test-Path -Path $tempDir)) {
-    New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+if (-not (Test-FmsFileDoPath -Path $tempDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $tempDir -Force | Out-Null
 }
-$digest | ConvertTo-Json -Depth 5 | Set-Content -Path $artifactPath -Encoding UTF8
+$digest | ConvertTo-Json -Depth 5 | Set-FmsFileDoContent -Path $artifactPath -Encoding UTF8
 
 # ---------- emit ----------
 if ($Json) {

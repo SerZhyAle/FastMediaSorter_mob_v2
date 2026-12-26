@@ -57,6 +57,8 @@ param(
     [switch]$Json
 )
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $ErrorActionPreference = 'Stop'
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -319,7 +321,7 @@ $result.launchedPackage = 'com.sza.fastmediasorter'
 $power = Invoke-AdbVerb -Arguments @('shell', '-Cmd', 'dumpsys power', '-DeviceId', $id)
 if (-not (Test-WearDisplayUsable (Get-WearWakefulness $power.Output))) {
     Invoke-AdbVerb -Arguments @('key', '-Key', 'KEYCODE_WAKEUP', '-DeviceId', $id) | Out-Null
-    Start-Sleep -Milliseconds $ONBOARDING_SETTLE_MS
+    Wait-FmsFileDoDuration -Milliseconds $ONBOARDING_SETTLE_MS
     $power = Invoke-AdbVerb -Arguments @('shell', '-Cmd', 'dumpsys power', '-DeviceId', $id)
     if (-not (Test-WearDisplayUsable (Get-WearWakefulness $power.Output))) {
         Stop-Run 2 "the watch display on $id stays asleep after KEYCODE_WAKEUP - the first-run walk cannot be judged"
@@ -331,7 +333,7 @@ $scrolledSinceTap = $false
 $screen = Invoke-AdbVerb -Arguments @('shell', '-Cmd', 'wm size', '-DeviceId', $id)
 $side = if ($screen.Output -match '(\d+)x(\d+)') { [int]$Matches[1] } else { $WEAR_FALLBACK_SIDE_PX }
 for ($look = 0; $look -lt $ONBOARDING_MAX_LOOKS; $look++) {
-    Start-Sleep -Milliseconds $ONBOARDING_SETTLE_MS
+    Wait-FmsFileDoDuration -Milliseconds $ONBOARDING_SETTLE_MS
     $tap = Invoke-AdbVerb -Arguments @('tap-id', '-ResourceId', $ONBOARDING_FORWARD_ID, '-DeviceId', $id)
     if ($tap.Exit -eq 0) { $onboardingTaps++; $scrolledSinceTap = $false; continue }
     if ($tap.Exit -ne 8) { Stop-Run 1 "tap on the first-run walk failed: $($tap.Output)" }

@@ -116,6 +116,9 @@ param(
     [string]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -183,7 +186,7 @@ function Read-BaselineIdLine {
     param([string]$Path)
 
     $rx = [regex]'<ID>(?<id>.*?)</ID>'
-    $lines = [System.IO.File]::ReadAllLines($Path)
+    $lines = @(Read-FmsFileDoLines ($Path))
     $result = [System.Collections.Generic.List[object]]::new()
     for ($i = 0; $i -lt $lines.Length; $i++) {
         $m = $rx.Matches($lines[$i])
@@ -228,7 +231,7 @@ function Write-PrunedBaseline([object[]]$Dead, [string]$Scope) {
     try {
         $codeScope = Enter-CodeLockOrExit -Path $BaselinePath `
             -Reason "prune-detekt-baseline.ps1 -Apply ($Module baseline)"
-        $original = [System.IO.File]::ReadAllLines($BaselinePath)
+        $original = @(Read-FmsFileDoLines ($BaselinePath))
         $kept = [System.Collections.Generic.List[string]]::new()
         for ($i = 0; $i -lt $original.Length; $i++) {
             if ($deadIndex.Contains($i)) { continue }
@@ -238,7 +241,7 @@ function Write-PrunedBaseline([object[]]$Dead, [string]$Scope) {
         # The file detekt writes is LF-terminated with no BOM and ends in a newline; reproduce that
         # rather than letting the platform default turn a prune into a whole-file diff.
         $text = ($kept -join "`n") + "`n"
-        [System.IO.File]::WriteAllText($BaselinePath, $text, [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ($BaselinePath) ($text) ([System.Text.UTF8Encoding]::new($false)))
     }
     finally { Exit-CodeLockScope -Scope $codeScope }
 
@@ -252,8 +255,8 @@ function Write-JsonReport([object]$Report) {
     if (-not $Json) { return }
     $jsonPath = if ([System.IO.Path]::IsPathRooted($Json)) { $Json } else { Join-Path $RepoRoot $Json }
     $jsonDir = Split-Path -Parent $jsonPath
-    if ($jsonDir -and -not (Test-Path -LiteralPath $jsonDir)) { New-Item -ItemType Directory -Path $jsonDir -Force | Out-Null }
-    $Report | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $jsonPath -Encoding UTF8
+    if ($jsonDir -and -not (Test-FmsFileDoPath -LiteralPath $jsonDir)) { New-FmsFileDoItem -ItemType Directory -Path $jsonDir -Force | Out-Null }
+    $Report | ConvertTo-Json -Depth 4 | Set-FmsFileDoContent -LiteralPath $jsonPath -Encoding UTF8
 }
 
 # --- deleted mode (S3387) ----------------------------------------------------
@@ -314,16 +317,16 @@ $cli = Initialize-DetektCli -RepoRoot $RepoRoot -CacheRoot $CacheRoot
 if (-not $cli.Ok) { Exit-CannotVerify $cli.Reason }
 
 $workDir = Join-Path $RepoRoot 'temp/detekt-scoped'
-if (-not (Test-Path -LiteralPath $workDir)) { New-Item -ItemType Directory -Path $workDir -Force | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $workDir)) { New-FmsFileDoItem -ItemType Directory -Path $workDir -Force | Out-Null }
 $freshPath = Join-Path $workDir "prune-$Module-fresh.xml"
-if (Test-Path -LiteralPath $freshPath) { Remove-FmsFileDoItem -Path $freshPath -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $freshPath) { Remove-FmsFileDoItem -Path $freshPath -Permanent }
 # The report is the "did it run" observable, and it is load-bearing. detekt writes NO baseline file
 # at all when the input set has zero findings, so an absent baseline is ambiguous between "clean"
 # and "the analyser died in its rule-set wiring under the wrong Kotlin version" - and reading the
 # second as the first would delete every entry the baseline holds for these files. The Checkstyle
 # report is written either way, including as an empty <checkstyle/>, so its presence separates them.
 $freshReport = Join-Path $workDir "prune-$Module-report.xml"
-if (Test-Path -LiteralPath $freshReport) { Remove-FmsFileDoItem -Path $freshReport -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $freshReport) { Remove-FmsFileDoItem -Path $freshReport -Permanent }
 
 $argv = @(
     '--input', ($analysed -join ',')
@@ -359,7 +362,7 @@ try {
 finally { Pop-Location }
 $sw.Stop()
 
-if (-not (Test-Path -LiteralPath $freshReport)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $freshReport)) {
     $tail = (@($lastOutput) | Select-Object -Last 6) -join "`n  "
     Exit-CannotVerify ("the analyser produced no report for $Module under any cached Kotlin version " +
         "($($ordered -join ', ')). Its output was:`n  $tail")
@@ -371,7 +374,7 @@ if (-not (Test-Path -LiteralPath $freshReport)) {
 # is @() emits nothing, so the variable would be $null and the HashSet constructor below would throw
 # on exactly the clean-input case this branch exists to serve.
 $freshIds = @()
-if (Test-Path -LiteralPath $freshPath) {
+if (Test-FmsFileDoPath -LiteralPath $freshPath) {
     $freshIds = @((Read-BaselineIdLine -Path $freshPath) | ForEach-Object { $_.Id })
 }
 

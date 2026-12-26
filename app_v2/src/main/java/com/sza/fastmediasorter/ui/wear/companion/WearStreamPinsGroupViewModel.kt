@@ -54,6 +54,17 @@ class WearStreamPinsGroupViewModel @Inject constructor(
     /** The caption under the push-now button, or null before the first push of this window. */
     val pushOutcome: StateFlow<Int?> = _pushOutcome.asStateFlow()
 
+    private val _hasOwnSyncWatch = MutableStateFlow(false)
+
+    /** True when at least one connected watch syncs stream marks over its own server (rule 28). */
+    val hasOwnSyncWatch: StateFlow<Boolean> = _hasOwnSyncWatch.asStateFlow()
+
+    fun refreshOwnSyncState() {
+        viewModelScope.launch {
+            _hasOwnSyncWatch.value = pushWearStreamPins.hasOwnSyncConnectedWatch()
+        }
+    }
+
     fun pin(identityKey: String) {
         viewModelScope.launch { pinByIdentity(identityKey) }
     }
@@ -71,21 +82,40 @@ class WearStreamPinsGroupViewModel @Inject constructor(
         _pushInFlight.value = true
         _pushOutcome.value = null
         viewModelScope.launch {
-            val result = pushWearStreamPins()
+            val result = pushWearStreamPins.pushWithOutcome()
             result.exceptionOrNull()?.let { Timber.w(it, "Wear stream pins: push-now failed") }
             _pushOutcome.value = pushWording(result)
+            updateOwnSyncFromOutcome(result)
             _pushInFlight.value = false
+        }
+    }
+
+    private fun updateOwnSyncFromOutcome(result: Result<PushWearStreamPinsUseCase.PushOutcome>) {
+        when (result.getOrNull()) {
+            PushWearStreamPinsUseCase.PushOutcome.SENT -> _hasOwnSyncWatch.value = false
+            PushWearStreamPinsUseCase.PushOutcome.SENT_MIXED,
+            PushWearStreamPinsUseCase.PushOutcome.SKIPPED_OWN_SYNC -> _hasOwnSyncWatch.value = true
+            null -> if (result.exceptionOrNull() is IllegalStateException) {
+                _hasOwnSyncWatch.value = false
+            }
         }
     }
 
     // The use case reports a missing watch through check(), the only IllegalStateException it raises;
     // a Data Layer failure arrives as an ApiException or an IOException instead.
     @StringRes
-    private fun pushWording(result: Result<Unit>): Int = when (result.exceptionOrNull()) {
-        null -> R.string.wear_stream_pins_push_sent
-        is IllegalStateException -> R.string.wear_stream_pins_push_no_watch
-        else -> R.string.wear_stream_pins_push_failed
-    }
+    private fun pushWording(result: Result<PushWearStreamPinsUseCase.PushOutcome>): Int =
+        when (result.exceptionOrNull()) {
+            null -> when (result.getOrNull()) {
+                PushWearStreamPinsUseCase.PushOutcome.SKIPPED_OWN_SYNC ->
+                    R.string.wear_stream_pins_push_own_sync
+                PushWearStreamPinsUseCase.PushOutcome.SENT,
+                PushWearStreamPinsUseCase.PushOutcome.SENT_MIXED,
+                null -> R.string.wear_stream_pins_push_sent
+            }
+            is IllegalStateException -> R.string.wear_stream_pins_push_no_watch
+            else -> R.string.wear_stream_pins_push_failed
+        }
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

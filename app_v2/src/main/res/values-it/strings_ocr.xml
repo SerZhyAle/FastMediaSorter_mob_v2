@@ -25,7 +25,7 @@
     <string name="translation_model_prewarm_ready">Modello di traduzione pronto.</string>
     <string name="translation_model_prewarm_retry">Riprova</string>
     <string name="translation_no_text_found">Nessun testo trovato da tradurre</string>
-    <string name="translation_settings">Impostazioni di traduzione</string>
+    <string name="translation_settings">Impostazioni traduzione e OCR</string>
     <string name="translation_source_language">Lingua originale</string>
     <string name="translation_source_language_and_ocr">Lingua originale e OCR</string>
     <string name="translation_started">Traduzione iniziata.</string>
@@ -33,4 +33,6 @@
     <string name="ocr_language_assumed_unreadable">Il testo è in una scrittura per cui il riconoscitore non è stato configurato, quindi nessuna traduzione viene disegnata sull\'immagine. Scegli la lingua originale nelle impostazioni di traduzione.</string>
     <string name="translation_ocr_language">Lingua del riconoscimento del testo</string>
     <string name="translation_ocr_language_follow_source">Uguale alla lingua originale</string>
+    <string name="recognize_translate_text">Riconosci / Traduci testo</string>
+    <string name="camera_ocr_crop_hint">Trascina gli angoli della cornice, poi conferma</string>
 </resources>

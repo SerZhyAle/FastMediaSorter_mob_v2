@@ -28,6 +28,9 @@ a guess made for it here.
 # Resolved once at dot-source time, so the functions below do not depend on the caller's own depth
 # under the repository root. The prefix is S2441's: a dot-sourced assignment lands in the CALLER's
 # scope, where a plain name silently rebinds one of its variables.
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $szaFlavorMatrixLibDir = $PSScriptRoot
 
 function Get-FlavorMatrixPath {
@@ -54,7 +57,7 @@ function Get-FlavorMatrixTable {
 
     $flags = @{}
     $columns = @()
-    if (-not (Test-Path -LiteralPath $MatrixPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $MatrixPath)) {
         return [pscustomobject]@{ Flags = $flags; Flavors = $columns; Path = $MatrixPath }
     }
 

@@ -15,7 +15,7 @@
     <string name="exchange_devices_menu_make_outgoing">Zum Veröffentlichen verwenden</string>
     <string name="exchange_devices_menu_connect_watch">Uhr verbinden</string>
     <string name="exchange_devices_menu_share">Server weitergeben</string>
-    <string name="exchange_devices_menu_auto_attach">Alles automatisch einbinden</string>
+    <string name="exchange_devices_menu_auto_attach">Automatisch anhängen</string>
     <string name="exchange_devices_signin_title">Bei einem Austauschserver anmelden</string>
     <string name="exchange_devices_signin_address">Serveradresse</string>
     <string name="exchange_devices_signin_login">Benutzername</string>
@@ -361,7 +361,7 @@
     <string name="broadcast_exchange_line_failed">Austauschserver %1$s: %2$s</string>
     <string name="broadcast_exchange_line_local_only">Nur in diesem Netzwerk erreichbar. Füge unter Meine Geräte einen Austauschserver hinzu</string>
     <string name="broadcast_exchange_line_guest_only">Nur in diesem Netzwerk erreichbar: Ein Gastkonto kann nicht über den Austauschserver übertragen</string>
-    <string name="exchange_devices_menu_sync_notes">Notizen über den Austauschserver synchronisieren</string>
+    <string name="exchange_devices_menu_sync_notes">Notizen synchronisieren</string>
     <string name="exchange_sync_notes_consent_title">Notizen über diesen Server synchronisieren?</string>
     <string name="exchange_sync_notes_consent_message">Deine Notizen sind nur für deine eigenen Geräte verschlüsselt. Wer den Server betreibt, sieht nur, wie viele Notizen es gibt, ihre Größen und Zeiten. Beim Ausschalten wird nichts gelöscht.</string>
     <string name="exchange_sync_notes_consent_confirm">Notizen synchronisieren</string>

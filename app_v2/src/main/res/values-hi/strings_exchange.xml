@@ -15,7 +15,7 @@
     <string name="exchange_devices_menu_make_outgoing">प्रकाशन के लिए उपयोग करें</string>
     <string name="exchange_devices_menu_connect_watch">घड़ी कनेक्ट करें</string>
     <string name="exchange_devices_menu_share">सर्वर दूसरे डिवाइस को दें</string>
-    <string name="exchange_devices_menu_auto_attach">सब कुछ अपने आप अटैच करें</string>
+    <string name="exchange_devices_menu_auto_attach">अपने-आप संलग्न करें</string>
     <string name="exchange_devices_signin_title">एक्सचेंज सर्वर में साइन इन करें</string>
     <string name="exchange_devices_signin_address">सर्वर का पता</string>
     <string name="exchange_devices_signin_login">लॉगिन</string>
@@ -373,7 +373,7 @@
     <string name="broadcast_exchange_line_failed">एक्सचेंज सर्वर %1$s: %2$s</string>
     <string name="broadcast_exchange_line_local_only">केवल इसी नेटवर्क पर पहुँच योग्य। “मेरे डिवाइस” में एक एक्सचेंज सर्वर जोड़ें</string>
     <string name="broadcast_exchange_line_guest_only">केवल इसी नेटवर्क पर पहुँच योग्य: अतिथि खाता एक्सचेंज सर्वर के माध्यम से प्रसारण नहीं कर सकता</string>
-    <string name="exchange_devices_menu_sync_notes">एक्सचेंज सर्वर के ज़रिए नोट्स सिंक करें</string>
+    <string name="exchange_devices_menu_sync_notes">नोट्स सिंक करें</string>
     <string name="exchange_sync_notes_consent_title">इस सर्वर के ज़रिए नोट्स सिंक करें?</string>
     <string name="exchange_sync_notes_consent_message">आपके नोट्स केवल आपके अपने डिवाइस के लिए एन्क्रिप्ट किए जाते हैं। सर्वर चलाने वाला व्यक्ति सिर्फ़ यह देख पाता है कि कितने नोट्स हैं, उनका आकार और समय क्या है। इसे बंद करने से कुछ भी नहीं हटता।</string>
     <string name="exchange_sync_notes_consent_confirm">नोट्स सिंक करें</string>

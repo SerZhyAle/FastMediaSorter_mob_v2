@@ -87,6 +87,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/gate-telemetry.ps1')
@@ -119,11 +122,11 @@ function Get-Median([double[]]$Values) {
     return ([double]$sorted[$count / 2 - 1] + [double]$sorted[$count / 2]) / 2.0
 }
 
-if (-not (Test-Path -LiteralPath $claimsPath -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $claimsPath -PathType Leaf)) {
     Deny-Verify "the claims map is absent: $claimsPath"
 }
 try {
-    $claimSet = @((Get-Content -LiteralPath $claimsPath -Raw | ConvertFrom-Json).claims)
+    $claimSet = @((Get-FmsFileDoContent -LiteralPath $claimsPath -Raw | ConvertFrom-Json).claims)
 }
 catch {
     Deny-Verify "the claims map is not readable JSON: $($_.Exception.Message)"
@@ -136,7 +139,7 @@ if ($claimSet.Count -eq 0) {
 # journal that has grown for months costs one read rather than one per claim.
 $cutoffUtc = [DateTime]::UtcNow.AddDays(-$WindowDays)
 $byKey = @{}
-if (Test-Path -LiteralPath $journalPath -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $journalPath -PathType Leaf) {
     foreach ($line in [System.IO.File]::ReadLines($journalPath)) {
         if (-not $line) { continue }
         $record = try { $line | ConvertFrom-Json -ErrorAction Stop } catch { $null }

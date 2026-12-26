@@ -44,6 +44,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -78,7 +81,7 @@ if ($null -eq $lang -or $lang.code -eq 'en') {
     exit 1
 }
 
-$set = [System.IO.File]::ReadAllText($setPath, $utf8) | ConvertFrom-Json
+$set = (Read-FmsFileDoText ($setPath) ($utf8)) | ConvertFrom-Json
 $plan = [System.Collections.Generic.List[object]]::new()
 foreach ($rel in $set.documents) {
     $source = Join-Path $Root $rel

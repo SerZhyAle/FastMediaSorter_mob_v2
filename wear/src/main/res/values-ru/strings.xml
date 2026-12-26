@@ -1325,4 +1325,7 @@
     <string name="wear_marks_reason_not_supported">Этот сервер не умеет синхронизировать отметки каналов.</string>
     <string name="wear_marks_reason_too_long">Слишком много отмеченных каналов для синхронизации.</string>
     <string name="wear_marks_reason_other">Что-то пошло не так. Повторите позже.</string>
+    <string name="wear_marks_channels_added">Каналов добавлено на это устройство: %1$d.</string>
+    <string name="wear_marks_awaits_others">Списки придут, когда подключится другое ваше устройство.</string>
+    <string name="wear_marks_not_published">Изменения с этого устройства не отправлены. %1$s</string>
 </resources>

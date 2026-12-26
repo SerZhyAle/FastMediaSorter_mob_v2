@@ -180,6 +180,9 @@ param(
     [int]$ReasonBaseline = -1
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -205,9 +208,14 @@ $defaultRoots = @(
     (Join-Path $repoRoot 'dev/CATALOG/scripts'),
     (Join-Path $repoRoot 'dev/ACTIVITY_CATALOG/scripts')
 )
-$scanRoots = if ($Path) { @($Path) } else { $defaultRoots | Where-Object { Test-Path $_ } }
-if ($scanRoots.Count -eq 0) { Reject "No scan root found under: $repoRoot" }
-foreach ($r in $scanRoots) { if (-not (Test-Path $r)) { Reject "Scan root not found: $r" } }
+if ($Path) {
+    $scanRoots = @($Path)
+    if (-not (Test-FmsFileDoPath $Path)) { Reject "Scan root not found: $Path" }
+} else {
+    $defaultExists = @(Test-FmsFileDoPath -LiteralPath $defaultRoots)
+    $scanRoots = @(for ($i = 0; $i -lt $defaultRoots.Count; $i++) { if ($defaultExists[$i]) { $defaultRoots[$i] } })
+    if ($scanRoots.Count -eq 0) { Reject "No scan root found under: $repoRoot" }
+}
 
 # Rule B applies only where a caller reads the exit code in a loop. Repo-wide it would flag ~150
 # scripts whose callers rely on exceptions instead, which is a different (and legitimate) contract.
@@ -230,7 +238,7 @@ $reasonBaselineFile = Join-Path $PSScriptRoot 'exit-reason-baseline.txt'
 # empty residue so it can assert the refusal; it cannot know which of the repo's residue it is looking at.
 $verdictBaselineFile = Join-Path $PSScriptRoot 'verdict-line-baseline.txt'
 $verdictResidue = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-if (-not $Path -and (Test-Path -LiteralPath $verdictBaselineFile)) {
+if (-not $Path -and (Test-FmsFileDoPath -LiteralPath $verdictBaselineFile)) {
     foreach ($l in (Get-Content -LiteralPath $verdictBaselineFile)) {
         $t = $l.Trim()
         if ($t -and -not $t.StartsWith('#')) { [void]$verdictResidue.Add($t) }
@@ -242,7 +250,7 @@ if (-not $Path -and (Test-Path -LiteralPath $verdictBaselineFile)) {
 $emptySetExemptFile = Join-Path $PSScriptRoot 'empty-set-form-exempt.txt'
 $emptySetExempt = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $emptySetExemptMalformed = [System.Collections.Generic.List[string]]::new()
-if (-not $Path -and (Test-Path -LiteralPath $emptySetExemptFile)) {
+if (-not $Path -and (Test-FmsFileDoPath -LiteralPath $emptySetExemptFile)) {
     foreach ($l in (Get-Content -LiteralPath $emptySetExemptFile)) {
         $t = $l.Trim()
         if (-not $t -or $t.StartsWith('#')) { continue }
@@ -291,7 +299,7 @@ function Test-LibrarySetsStop([string]$path) {
     $key = $path.ToLowerInvariant()
     if ($script:stopModeMemo.ContainsKey($key)) { return $script:stopModeMemo[$key] }
     $verdict = $false
-    if (Test-Path -LiteralPath $path -PathType Leaf) {
+    if (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf) {
         $libLines = Get-Content -LiteralPath $path -ErrorAction SilentlyContinue
         if ($libLines) { $verdict = Test-SetsStopMode $libLines }
     }
@@ -404,8 +412,10 @@ function Get-RuleAFindingsByAst([string[]]$lines) {
     return , $found
 }
 
-$files = @(foreach ($root in $scanRoots) {
-    if (Test-Path $root -PathType Leaf) {
+$scanRootIsLeaf = if ($scanRoots.Count -gt 0) { @(Test-FmsFileDoPath -LiteralPath $scanRoots -PathType Leaf) } else { @() }
+$files = @(for ($ri = 0; $ri -lt $scanRoots.Count; $ri++) {
+    $root = $scanRoots[$ri]
+    if ($scanRootIsLeaf[$ri]) {
         Get-Item -LiteralPath $root
     } else {
         # Skip scripts/<subject>.tests/ - a regression suite for this very gate has to carry the defect
@@ -447,25 +457,30 @@ $oldSpellingPattern = '(?-i)CANNOT[ ]VERIFY|[A-Za-z0-9)-]: (cannot|could not)[ ]
 $naSpellingPattern = '(?-i)[A-Za-z0-9)-]: not[ ]applicable\b'
 $naSpelling = @()
 $testCountBaselineFile = Join-Path $PSScriptRoot 'test-count-baseline.txt'
-$testCountBaseline = if (-not $Path -and (Test-Path -LiteralPath $testCountBaselineFile)) {
-    @(Get-Content -LiteralPath $testCountBaselineFile)
+$testCountBaseline = if (-not $Path -and (Test-FmsFileDoPath -LiteralPath $testCountBaselineFile)) {
+    @(Get-FmsFileDoContent -LiteralPath $testCountBaselineFile)
 } else { @() }
 $runnerSkipBaselineFile = Join-Path $PSScriptRoot 'runner-skip-baseline.txt'
-$runnerSkipBaseline = if (-not $Path -and (Test-Path -LiteralPath $runnerSkipBaselineFile)) {
-    @(Get-Content -LiteralPath $runnerSkipBaselineFile)
+$runnerSkipBaseline = if (-not $Path -and (Test-FmsFileDoPath -LiteralPath $runnerSkipBaselineFile)) {
+    @(Get-FmsFileDoContent -LiteralPath $runnerSkipBaselineFile)
 } else { @() }
 $exitForwardBaselineFile = Join-Path $PSScriptRoot 'exit-forward-baseline.txt'
-$exitForwardBaseline = if (-not $Path -and (Test-Path -LiteralPath $exitForwardBaselineFile)) {
-    @(Get-Content -LiteralPath $exitForwardBaselineFile)
+$exitForwardBaseline = if (-not $Path -and (Test-FmsFileDoPath -LiteralPath $exitForwardBaselineFile)) {
+    @(Get-FmsFileDoContent -LiteralPath $exitForwardBaselineFile)
 } else { @() }
 # maestro/ is read by rules G, J and K only: its runners print flow counts and wrap the maestro CLI,
 # while rules A-F, H and I were never scoped to it and would report a finding class nobody measured
 # (S4894, S4923).
 $testCountRoots = @($scanRoots)
-if (-not $Path) { $testCountRoots += @((Join-Path $repoRoot 'maestro') | Where-Object { Test-Path -LiteralPath $_ }) }
+if (-not $Path) {
+    $maestroRoot = Join-Path $repoRoot 'maestro'
+    if (Test-FmsFileDoPath -LiteralPath $maestroRoot) { $testCountRoots += $maestroRoot }
+}
 try {
-    $testCountFiles = @(foreach ($root in $testCountRoots) {
-        if (Test-Path -LiteralPath $root -PathType Leaf) { Get-Item -LiteralPath $root }
+    $tcRootIsLeaf = if ($testCountRoots.Count -gt 0) { @(Test-FmsFileDoPath -LiteralPath $testCountRoots -PathType Leaf) } else { @() }
+    $testCountFiles = @(for ($ti = 0; $ti -lt $testCountRoots.Count; $ti++) {
+        $root = $testCountRoots[$ti]
+        if ($tcRootIsLeaf[$ti]) { Get-Item -LiteralPath $root }
         else { Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter *.ps1 }
     })
     $legacyTestCounts = @(Get-LegacyTestCountWriter -Files @($testCountFiles.FullName) -RepoRoot $repoRoot)
@@ -715,8 +730,8 @@ if (-not $Quiet) {
 # -ReasonBaseline 0 turns a fixture into an assertion.
 $reasonBaseline = if ($ReasonBaseline -ge 0) { $ReasonBaseline }
     elseif ($Path) { $reasonless.Count }
-    elseif (Test-Path -LiteralPath $reasonBaselineFile) {
-        [int]((Get-Content -LiteralPath $reasonBaselineFile -TotalCount 1).Trim())
+    elseif (Test-FmsFileDoPath -LiteralPath $reasonBaselineFile) {
+        [int]((Get-FmsFileDoContent -LiteralPath $reasonBaselineFile -TotalCount 1).Trim())
     } else { 0 }
 
 if (-not $Quiet -and $reasonless.Count -gt 0) {
@@ -790,12 +805,16 @@ Write-Host ("assert-exit-contract rule H: expected: 0 | actual: {0} exit site(s)
 
 # Rule I: checks in emptySetExempt that no longer exist
 if (-not $Path) {
-    foreach ($exName in $emptySetExempt) {
-        if (-not $seenChangeSetParamChecks.Contains($exName)) {
-            # Check if file exists at all
-            $exPath = Join-Path (Join-Path $repoRoot 'scripts/quality') "$exName.ps1"
-            if (-not (Test-Path -LiteralPath $exPath)) {
-                $staleExemptChecks.Add([pscustomobject]@{ Name = $exName; Reason = 'listed in exempt file but script does not exist' })
+    $missingCandidates = @(foreach ($exName in $emptySetExempt) {
+            if (-not $seenChangeSetParamChecks.Contains($exName)) {
+                [pscustomobject]@{ Name = $exName; Path = (Join-Path (Join-Path $repoRoot 'scripts/quality') "$exName.ps1") }
+            }
+        })
+    if ($missingCandidates.Count -gt 0) {
+        $mcExists = @(Test-FmsFileDoPath -LiteralPath @($missingCandidates.Path))
+        for ($i = 0; $i -lt $missingCandidates.Count; $i++) {
+            if (-not $mcExists[$i]) {
+                $staleExemptChecks.Add([pscustomobject]@{ Name = $missingCandidates[$i].Name; Reason = 'listed in exempt file but script does not exist' })
             }
         }
     }

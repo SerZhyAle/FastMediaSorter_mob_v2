@@ -255,4 +255,10 @@
     <string name="external_control_new_devices">Novos dispositivos (padrão)</string>
     <string name="external_control_bulk_all_to_all">Permitir tudo a todos os dispositivos</string>
     <string name="external_control_bulk_all_to_all_body">Todos os dispositivos listados e os novos dispositivos que entrarem nesta conta executarão estes comandos neste dispositivo sem perguntar a você: %1$s.</string>
+    <string name="external_control_summary_targets_of">%1$d on-line de %2$d</string>
+    <string name="external_control_list_not_permitted">Este programa não aceita comandos deste dispositivo. Ative a escuta e permita este dispositivo nas configurações do programa.</string>
+    <plurals name="external_control_summary_commands">
+        <item quantity="one">%1$d comando</item>
+        <item quantity="other">%1$d comandos</item>
+    </plurals>
 </resources>

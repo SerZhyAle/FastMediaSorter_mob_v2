@@ -59,11 +59,14 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
-if (-not (Test-Path -LiteralPath $RepoRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $RepoRoot)) {
     Write-Error "script-file-size: cannot run - repository root not found: $RepoRoot" -ErrorAction Continue
     Write-Host "assert-script-file-size: COULD NOT VERIFY (repository root not found: $RepoRoot)"
     exit 2

@@ -941,7 +941,7 @@ function Invoke-WalkAction {
         # One call per press: in a burst the second key arrives while the keyboard is still closing.
         $out = @()
         for ($rep = 1; $rep -le $Repeat; $rep++) {
-            if ($rep -gt 1) { Start-Sleep -Milliseconds 600 }
+            if ($rep -gt 1) { Wait-FmsFileDoDuration -Milliseconds 600 }
             $out = Invoke-Adb @('key', '-Key', $Key)
             if ($script:AdbExit -ne 0) { break }
         }
@@ -963,7 +963,7 @@ function Invoke-WalkAction {
         }
         $out = @()
         for ($rep = 1; $rep -le $Repeat; $rep++) {
-            if ($rep -gt 1) { Start-Sleep -Milliseconds 300 }
+            if ($rep -gt 1) { Wait-FmsFileDoDuration -Milliseconds 300 }
             $out = Invoke-Adb @('swipe', '-X', "$x1", '-Y', "$y1", '-X2', "$x2", '-Y2', "$y2", '-Duration', "$dur")
             if ($script:AdbExit -ne 0) { break }
         }
@@ -1136,7 +1136,7 @@ switch ($Verb) {
 
         $null = Invoke-Adb @('logcat-clear')
         $null = Invoke-Adb @('launch', '-Package', $Package)
-        Start-Sleep -Milliseconds 2500
+        Wait-FmsFileDoDuration -Milliseconds 2500
 
         Write-Host ("WALK BEGIN {0}  device {1} ({2}, API {3}, {4} @ {5}dpi)  app {6}" -f ($ids -join ' > '), $serial, $model, $sdk, $size, $density, $version) -ForegroundColor Green
         Write-Output "run: $runDir"
@@ -1156,7 +1156,7 @@ switch ($Verb) {
         $launchOut = Invoke-Adb @('launch', '-Package', $pkg)
         if ($script:AdbExit -ne 0) { Stop-Walk 7 "launch failed: $($launchOut -join ' ')" }
         $waitMs = if ($script:Bound.ContainsKey('Settle')) { $Settle } else { 2500 }
-        Start-Sleep -Milliseconds $waitMs
+        Wait-FmsFileDoDuration -Milliseconds $waitMs
         Write-Host "LAUNCHED $pkg on $($runInfo.Data.device)" -ForegroundColor Green
         exit 0
     }
@@ -1169,24 +1169,24 @@ switch ($Verb) {
         if (-not $oldPid) { Stop-Walk 5 "kill: $pkg is not running" }
         [void](Invoke-DeviceShell 'input keyevent KEYCODE_HOME')
         # am kill only takes a cached process, so the activity has to finish stopping first.
-        Start-Sleep -Milliseconds 2500
+        Wait-FmsFileDoDuration -Milliseconds 2500
         [void](Invoke-DeviceShell "am kill $pkg")
-        Start-Sleep -Milliseconds 1000
+        Wait-FmsFileDoDuration -Milliseconds 1000
         $how = 'am kill'
         if ((& $readPid) -eq $oldPid) {
             if (-not $Hard) { Stop-Walk 5 "kill: pid $oldPid survived am kill (foreground service?). Repeat with -Hard to force it." }
             [void](Invoke-DeviceShell "run-as $pkg kill -9 $oldPid")
-            Start-Sleep -Milliseconds 1000
+            Wait-FmsFileDoDuration -Milliseconds 1000
             $how = 'run-as kill -9'
             if ((& $readPid) -eq $oldPid) { Stop-Walk 7 "kill: pid $oldPid survived kill -9" }
         }
         # A sticky service or a worker may have restarted the process already; report it, do not hide it.
         $between = & $readPid
         [void](Invoke-DeviceShell 'input keyevent KEYCODE_APP_SWITCH')
-        Start-Sleep -Milliseconds 1500
+        Wait-FmsFileDoDuration -Milliseconds 1500
         [void](Invoke-DeviceShell 'input keyevent KEYCODE_APP_SWITCH')
         $waitMs = if ($script:Bound.ContainsKey('Settle')) { $Settle } else { 4000 }
-        Start-Sleep -Milliseconds $waitMs
+        Wait-FmsFileDoDuration -Milliseconds $waitMs
         $newPid = & $readPid
         if (-not $newPid) {
             # A system screen on top of the task (folder picker) keeps the process dead until it returns a result.
@@ -1226,7 +1226,7 @@ switch ($Verb) {
         $pkg = [string]$run.package
         $actionResult = Invoke-WalkAction
         $sinceAction = [System.Diagnostics.Stopwatch]::StartNew()
-        Start-Sleep -Milliseconds $Settle
+        Wait-FmsFileDoDuration -Milliseconds $Settle
 
         $n = [int]$run.steps + 1
         $run.steps = $n
@@ -1251,7 +1251,7 @@ switch ($Verb) {
         $timedNotes = @()
         foreach ($at in ($shotTimes | Sort-Object -Unique)) {
             $waitMs = [int]($at * 1000 - $sinceAction.ElapsedMilliseconds)
-            if ($waitMs -gt 0) { Start-Sleep -Milliseconds $waitMs }
+            if ($waitMs -gt 0) { Wait-FmsFileDoDuration -Milliseconds $waitMs }
             $takenAt = ($sinceAction.ElapsedMilliseconds / 1000).ToString('0.0', [cultureinfo]::InvariantCulture)
             $timed = Invoke-AdbJson @('shot', '-OutDir', $runInfo.Dir)
             $leaf = "$base.t$($at.ToString([cultureinfo]::InvariantCulture))s.png"
@@ -1273,7 +1273,7 @@ switch ($Verb) {
         }
         if (-not $Quick) {
             if ($System -or ($window -and $window -ne [string]$run.lastWindow)) {
-                Start-Sleep -Milliseconds 350
+                Wait-FmsFileDoDuration -Milliseconds 350
             }
         }
         elseif ($shot -and $shot.data.file -and (Test-Path -LiteralPath $shot.data.file)) {
@@ -1360,7 +1360,7 @@ switch ($Verb) {
         $noiseBad = @($badAll | Where-Object { Test-WalkLogNoiseLine $_ })
         $bad = @($badAll | Where-Object { -not (Test-WalkLogNoiseLine $_) })
         $warn = @($newLog | Where-Object { $_ -match '^\S+\s+\S+\s+\d+\s+\d+\s+W\s' })
-        if ($newLog.Count -gt 0) { Add-Content -LiteralPath (Join-Path $runInfo.Dir 'warnings.log') -Value (@("== step $n $Name") + $newLog) -Encoding UTF8 }
+        if ($newLog.Count -gt 0) { Add-FmsFileDoText -Path (Join-Path $runInfo.Dir 'warnings.log') -Value (@("== step $n $Name") + $newLog) }
         $noiseSuffix = if ($noiseBad.Count -gt 0) { " (+$($noiseBad.Count) filtered noise)" } else { '' }
         $lines.Add("log: $($bad.Count) new error(s), $($warn.Count) new warning(s)$noiseSuffix" + $(if ($newLog.Count -gt 0) { '  (warnings.log)' } else { '' }))
         foreach ($l in ($bad | Select-Object -First 8)) {
@@ -1381,7 +1381,7 @@ switch ($Verb) {
             nodes = $nodes.Count; flags = @($lines | Where-Object { $_ -like 'FLAG *' } | ForEach-Object { $_.Substring(5) }); frame = $(if ($frame) { Split-Path -Leaf $frame } else { $null })
             errors = $bad.Count; warnings = $warn.Count; note = $Note; exit = $exit
         }
-        Add-Content -LiteralPath (Join-Path $runInfo.Dir 'steps.jsonl') -Value ($record | ConvertTo-Json -Compress -Depth 4) -Encoding UTF8
+        Add-FmsFileDoText -Path (Join-Path $runInfo.Dir 'steps.jsonl') -Value ($record | ConvertTo-Json -Compress -Depth 4)
         Save-Run $runInfo
 
         foreach ($l in $lines) { Write-Output $l }

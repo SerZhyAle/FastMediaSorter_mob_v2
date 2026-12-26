@@ -81,6 +81,11 @@ param(
     [string] $Package = 'com.sza.fastmediasorter'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -98,7 +103,7 @@ $script:runVerdict = $null
 $script:runMeasured = $null
 $script:transcribing = $false
 if ($LogDir) {
-    $null = New-Item -ItemType Directory -Force -Path $LogDir
+    $null = New-FmsFileDoItem -ItemType Directory -Force -Path $LogDir
     $stamp = [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')
     Start-Transcript -Path (Join-Path $LogDir "run-$stamp.log") -Force | Out-Null
     $script:transcribing = $true
@@ -134,8 +139,8 @@ foreach ($required in @($stateDoc, $thresholdsDoc, $configPath)) {
 
 # --- 1. read ---------------------------------------------------------------------------------------
 if ($SnapshotPath) {
-    if (-not (Test-Path -LiteralPath $SnapshotPath)) { Stop-Run 2 "snapshot not found - $SnapshotPath" }
-    $snapshotText = Get-Content -LiteralPath $SnapshotPath -Raw
+    if (-not (Test-FmsFileDoPath -LiteralPath $SnapshotPath)) { Stop-Run 2 "snapshot not found - $SnapshotPath" }
+    $snapshotText = Get-FmsFileDoContent -LiteralPath $SnapshotPath -Raw
 } else {
     $readerArgs = @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'read-play-vitals.ps1'), '-Json', '-Package', $Package)
     if ($Fixture) { $readerArgs += @('-Fixture', $Fixture) }
@@ -274,7 +279,7 @@ if ($codes.Count -eq 0) {
 }
 
 function Get-DocUpdate([string] $Path, [string] $Begin, [string] $End, [System.Collections.Generic.List[string]] $Body) {
-    $bytes = [System.IO.File]::ReadAllBytes($Path)
+    $bytes = (Get-FmsFileDoBytes $Path)
     $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
     $text = [System.Text.UTF8Encoding]::new($false).GetString($bytes, ($(if ($hasBom) { 3 } else { 0 })), $bytes.Length - ($(if ($hasBom) { 3 } else { 0 })))
     $eol = if ($text -match "`r`n") { "`r`n" } else { "`n" }

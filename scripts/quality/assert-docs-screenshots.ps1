@@ -8,13 +8,16 @@ param (
     [string]$Path = "documentation"
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Resolve-Path "$PSScriptRoot/../.."
 $docRoot = Join-Path $repoRoot $Path
 
-if (-not (Test-Path $docRoot)) {
+if (-not (Test-FmsFileDoPath $docRoot)) {
     Write-Host "assert-docs-screenshots: Directory '$Path' not found. Skipping check." -ForegroundColor Yellow
     exit 0
 }

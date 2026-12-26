@@ -32,6 +32,9 @@ param(
     [switch]$SkipRetry
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = "Stop"
 
 $projectRoot = (Resolve-Path "$PSScriptRoot\..\..").Path
@@ -39,7 +42,7 @@ $gradleWrapper = Join-Path $projectRoot "gradlew.bat"
 . (Join-Path $projectRoot "scripts/utils/agent-lock.ps1")
 . (Join-Path $projectRoot "scripts/utils/filedo-cli.ps1")
 
-if (-not (Test-Path -Path $gradleWrapper)) {
+if (-not (Test-FmsFileDoPath -Path $gradleWrapper)) {
     Write-Host "Error: gradlew.bat not found at $gradleWrapper" -ForegroundColor Red
     exit 1
 }
@@ -64,7 +67,7 @@ function Remove-PathIfExists {
 
 function Get-LatestGradleVersionDir {
     $gradleDir = Join-Path $projectRoot ".gradle"
-    if (-not (Test-Path -Path $gradleDir)) { return $null }
+    if (-not (Test-FmsFileDoPath -Path $gradleDir)) { return $null }
 
     return Get-FmsFileDoChildItem -Path $gradleDir -Directory -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match '^\d+\.\d+(\.\d+)?$' } |

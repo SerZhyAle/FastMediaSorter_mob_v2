@@ -69,6 +69,7 @@
             android:clipToPadding="false"
             android:descendantFocusability="afterDescendants"
             android:focusable="true"
+            android:nextFocusDown="@id/rvPrimaryWindowChoices"
             android:nextFocusForward="@id/rvPrimaryWindowChoices"
             android:nextFocusRight="@id/rvPrimaryWindowChoices"
             android:paddingStart="2dp"
@@ -122,6 +123,7 @@
                 android:fadingEdgeLength="@dimen/welcome_body_fading_edge"
                 android:scrollbars="vertical"
                 android:nextFocusLeft="@id/rvProfiles"
+                android:nextFocusUp="@id/rvProfiles"
                 tools:listitem="@layout/item_welcome_primary_window_choice" />
 
         </LinearLayout>

@@ -61,6 +61,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -101,12 +104,12 @@ if ($Report) {
     exit 0
 }
 
-if (-not (Test-Path -LiteralPath $baselinePath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselinePath)) {
     Write-Host "assert-file-line-ceiling: COULD NOT VERIFY - baseline file missing: $baselinePath" -ForegroundColor Yellow
     Write-Host "  Create it with the current count from: assert-file-line-ceiling.ps1 -Report"
     exit 2
 }
-$baseline = [int](Get-Content -LiteralPath $baselinePath -Raw).Trim()
+$baseline = [int](Get-FmsFileDoContent -LiteralPath $baselinePath -Raw).Trim()
 
 if ($sorted.Count -gt $baseline) {
     Write-Host ("assert-file-line-ceiling: FAIL - {0} file(s) above {1} lines, baseline {2}." -f `

@@ -47,6 +47,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -71,13 +74,13 @@ function Stop-CannotRender([string]$reason) {
 }
 
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Stop-CannotRender "root not found: $Root" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Stop-CannotRender "root not found: $Root" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 $sourcePath = Join-Path $Root 'scripts/site/family-footer.json'
-if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) { Stop-CannotRender "source not found: $sourcePath" }
+if (-not (Test-FmsFileDoPath -LiteralPath $sourcePath -PathType Leaf)) { Stop-CannotRender "source not found: $sourcePath" }
 try {
-    $source = Get-Content -LiteralPath $sourcePath -Raw -Encoding utf8 | ConvertFrom-Json
+    $source = Get-FmsFileDoContent -LiteralPath $sourcePath -Raw -Encoding utf8 | ConvertFrom-Json
 } catch {
     Stop-CannotRender "source is not valid JSON: $($_.Exception.Message)"
 }

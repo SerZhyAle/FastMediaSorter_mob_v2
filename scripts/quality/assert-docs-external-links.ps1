@@ -47,6 +47,9 @@ param(
     [int] $TimeoutSec = 20
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -56,12 +59,12 @@ Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = 'docs-external-li
 
 $recipeRoot = Join-Path $RepoRoot 'docs/content/recipes'
 $pageRoot = Join-Path $RepoRoot 'documentation'
-if (-not (Test-Path -LiteralPath $recipeRoot) -or -not (Test-Path -LiteralPath $pageRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $recipeRoot) -or -not (Test-FmsFileDoPath -LiteralPath $pageRoot)) {
     Write-Host 'assert-docs-external-links: COULD NOT VERIFY (docs/content/recipes/ or documentation/ is missing)' -ForegroundColor Red
     exit 2
 }
 
-$siteBase = ([string]((Get-Content (Join-Path $RepoRoot '.sza-profile.json') -Raw | ConvertFrom-Json).site.baseUrl)).TrimEnd('/')
+$siteBase = ([string]((Get-FmsFileDoContent (Join-Path $RepoRoot '.sza-profile.json') -Raw | ConvertFrom-Json).site.baseUrl)).TrimEnd('/')
 $placeholder = '(?i)(user:password@|://host[/:]|example\.(com|org|net))'
 
 # url -> list of repo-relative files that carry it

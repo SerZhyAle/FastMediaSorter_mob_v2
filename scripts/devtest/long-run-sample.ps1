@@ -68,6 +68,8 @@ param(
     [string]$OutDir
 )
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -158,7 +160,7 @@ echo done >> __LOG__
     $first = @()
     $waited = 0
     while ($waited -lt 8) {
-        Start-Sleep -Seconds $initialWait
+        Wait-FmsFileDoDuration -Seconds $initialWait
         $waited += $initialWait
         $first = @(Invoke-Adb shell "cat $remoteLog 2>/dev/null") | Where-Object { $_ -like 't=*' }
         if ($first) { break }

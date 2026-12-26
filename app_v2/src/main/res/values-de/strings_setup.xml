@@ -275,4 +275,5 @@
     <string name="welcome_default_player_hint_tv">Wähle eine der Schaltflächen - ein Dialog erscheint. Wähle Fast Media Sorter &amp; Organizer und drücke <b>Immer</b>.</string>
     <string name="welcome_language_button_label">Sprache: %1$s</string>
     <string name="welcome_enable_all_hint">Schaltet alle Funktionen und Berechtigungen ein und schließt die Einrichtung ab</string>
+    <string name="profile_current_badge">Aktuell</string>
 </resources>

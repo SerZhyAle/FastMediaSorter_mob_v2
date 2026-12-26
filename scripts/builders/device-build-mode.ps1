@@ -28,6 +28,9 @@
     Dot-source this file; it defines functions and never exits.
 #>
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $script:DeviceBuildStateSchema = 1
@@ -118,7 +121,7 @@ function Get-DeviceBuildSourceSnapshot {
 
     $sources = [ordered]@{}
     $srcRoot = Join-Path $ProjectRoot 'app_v2/src'
-    if (Test-Path -LiteralPath $srcRoot) {
+    if (Test-FmsFileDoPath -LiteralPath $srcRoot) {
         $sets = Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory |
             Where-Object { $_.Name -notmatch $script:DeviceBuildExcludedSourceSetPattern }
         foreach ($set in $sets) {
@@ -149,9 +152,9 @@ function Read-DeviceBuildState {
     #>
     param([Parameter(Mandatory)][string]$Path)
 
-    if (-not (Test-Path -LiteralPath $Path)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $null }
     try {
-        return (Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json -AsHashtable)
+        return (Get-FmsFileDoContent -LiteralPath $Path -Raw | ConvertFrom-Json -AsHashtable)
     }
     catch {
         # A torn or hand-edited file is not a reason to fail the build: returning nothing forces
@@ -168,8 +171,8 @@ function Save-DeviceBuildState {
     )
 
     $parent = Split-Path -Parent $Path
-    if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
-    $Snapshot | ConvertTo-Json -Depth 5 -Compress | Set-Content -LiteralPath $Path -Encoding utf8
+    if (-not (Test-FmsFileDoPath -LiteralPath $parent)) { New-FmsFileDoItem -ItemType Directory -Path $parent -Force | Out-Null }
+    $Snapshot | ConvertTo-Json -Depth 5 -Compress | Set-FmsFileDoContent -LiteralPath $Path -Encoding utf8
 }
 
 function Format-DeviceBuildPathList {
@@ -268,7 +271,7 @@ function Wait-DeviceLaunchOutcome {
         $lines = @(& $ReadLog)
         if (Test-StaleHiltLaunchCrash -Lines $lines) { return 'StaleHiltCrash' }
         if (@($lines -match $displayed).Count -gt 0) { return 'Displayed' }
-        if ($PollSeconds -gt 0) { Start-Sleep -Milliseconds ([int]($PollSeconds * 1000)) }
+        if ($PollSeconds -gt 0) { Wait-FmsFileDoDuration -Milliseconds ([int]($PollSeconds * 1000)) }
     } while ([DateTime]::UtcNow -lt $deadline)
     return 'NoSignal'
 }

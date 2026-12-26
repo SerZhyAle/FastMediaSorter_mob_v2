@@ -55,6 +55,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -67,11 +70,11 @@ $manifestPath = Join-Path $PSScriptRoot 'code-domain-writers.manifest.txt'
 $baselineFile = Join-Path $PSScriptRoot 'code-domain-writers-baseline.txt'
 $helperRel = 'scripts/utils/code-lock-scope.ps1'
 
-if (-not (Test-Path -LiteralPath $manifestPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath)) {
     Write-Error "assert-code-domain-writers: COULD NOT VERIFY - the registry $manifestPath is missing." -ErrorAction Continue
     exit 2
 }
-if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $helperRel))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $helperRel))) {
     Write-Error "assert-code-domain-writers: COULD NOT VERIFY - the helper $helperRel is missing, so no script could adopt it." -ErrorAction Continue
     exit 2
 }
@@ -162,13 +165,13 @@ foreach ($file in (Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'scr
 
 $current = $unregistered.Count
 
-if (-not (Test-Path -LiteralPath $baselineFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
     Write-Host ("  new writers: NO BASELINE yet | actual {0} - run -UpdateBaseline to seed." -f $current)
     if ($UpdateBaseline) {
         $scope = $null
         try {
             $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-code-domain-writers.ps1 -UpdateBaseline'
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
         }
         finally { Exit-CodeLockScope -Scope $scope }
     }
@@ -179,7 +182,7 @@ if (-not (Test-Path -LiteralPath $baselineFile)) {
     exit 0
 }
 
-$baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+$baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
 
 if ($UpdateBaseline) {
     if ($current -gt $baseline) {
@@ -191,7 +194,7 @@ if ($UpdateBaseline) {
         $scope = $null
         try {
             $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-code-domain-writers.ps1 -UpdateBaseline'
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
         }
         finally { Exit-CodeLockScope -Scope $scope }
         Write-Host ("  baseline ratcheted DOWN: {0} -> {1}" -f $baseline, $current)

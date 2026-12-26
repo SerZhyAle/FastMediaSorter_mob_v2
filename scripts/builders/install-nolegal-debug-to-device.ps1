@@ -27,12 +27,15 @@ param(
     [string]$DeviceId = $env:ANDROID_SERIAL
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 . "$PSScriptRoot\..\utils\project-paths.ps1"
 . "$PSScriptRoot\..\utils\find-build-artifact.ps1"
 . "$PSScriptRoot\..\utils\get-device-abi.ps1"
 
 $adb = Get-ToolPath -Tool Adb
-if (-not (Test-Path -Path $adb)) {
+if (-not (Test-FmsFileDoPath -Path $adb)) {
     $adb = 'adb'
 }
 
@@ -83,7 +86,7 @@ if (-not $ApkPath) {
     }
 }
 
-if (-not $ApkPath -or -not (Test-Path -Path $ApkPath)) {
+if (-not $ApkPath -or -not (Test-FmsFileDoPath -Path $ApkPath)) {
     Write-Host "Error: noLegal debug APK not found." -ForegroundColor Red
     Write-Host "Expected directory: $projectRoot\app_v2\build\outputs\apk\noLegal\$variant" -ForegroundColor Red
     Write-Host "Build it first:  .\scripts\builders\build-nolegal-debug.ps1   (or: .\a.ps1 nd)" -ForegroundColor Gray

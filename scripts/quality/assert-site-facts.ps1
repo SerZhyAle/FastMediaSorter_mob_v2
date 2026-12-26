@@ -63,6 +63,9 @@ param(
     [string] $Root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -76,7 +79,7 @@ function Exit-CouldNotVerify([string]$Why) {
     exit 2
 }
 
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Exit-CouldNotVerify "root $Root does not exist" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Exit-CouldNotVerify "root $Root does not exist" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 try { $facts = Get-SiteFacts -RepoRoot $Root }
@@ -235,8 +238,8 @@ if ($wants.names) {
     $allowedKeys = @($publicKeys) + @($facts.Companions)
 
     $labelScript = if ($facts.LabelScript) { Join-Path $Root $facts.LabelScript } else { $null }
-    if ($labelScript -and (Test-Path -LiteralPath $labelScript -PathType Leaf)) {
-        $text = [IO.File]::ReadAllText($labelScript)
+    if ($labelScript -and (Test-FmsFileDoPath -LiteralPath $labelScript -PathType Leaf)) {
+        $text = (Read-FmsFileDoText ($labelScript))
         $block = [regex]::Match($text, '\blabels\s*=\s*\{(?<body>[^}]*)\}')
         if ($block.Success) {
             foreach ($entry in [regex]::Matches($block.Groups['body'].Value, "(?<k>\w+)\s*:\s*'(?<v>[^']*)'")) {

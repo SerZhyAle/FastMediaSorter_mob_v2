@@ -15,7 +15,7 @@
     <string name="exchange_devices_menu_make_outgoing">اشاعت کے لیے استعمال کریں</string>
     <string name="exchange_devices_menu_connect_watch">گھڑی منسلک کریں</string>
     <string name="exchange_devices_menu_share">سرور آگے بھیجیں</string>
-    <string name="exchange_devices_menu_auto_attach">سب کچھ خودکار طور پر جوڑیں</string>
+    <string name="exchange_devices_menu_auto_attach">خودکار طور پر منسلک کریں</string>
     <string name="exchange_devices_signin_title">تبادلہ سرور میں سائن ان کریں</string>
     <string name="exchange_devices_signin_address">سرور کا پتہ</string>
     <string name="exchange_devices_signin_login">لاگ ان</string>
@@ -373,7 +373,7 @@
     <string name="broadcast_exchange_line_failed">ایکسچینج سرور %1$s: %2$s</string>
     <string name="broadcast_exchange_line_local_only">صرف اسی نیٹ ورک پر قابلِ رسائی۔ “میرے آلات” میں ایک ایکسچینج سرور شامل کریں</string>
     <string name="broadcast_exchange_line_guest_only">صرف اسی نیٹ ورک پر قابلِ رسائی: مہمان اکاؤنٹ ایکسچینج سرور کے ذریعے نشر نہیں کر سکتا</string>
-    <string name="exchange_devices_menu_sync_notes">تبادلہ سرور کے ذریعے نوٹس سنک کریں</string>
+    <string name="exchange_devices_menu_sync_notes">نوٹس سنک کریں</string>
     <string name="exchange_sync_notes_consent_title">اس سرور کے ذریعے نوٹس سنک کریں؟</string>
     <string name="exchange_sync_notes_consent_message">آپ کے نوٹس صرف آپ کے اپنے آلات کے لیے انکرپٹ کیے جاتے ہیں۔ سرور چلانے والا صرف یہ دیکھتا ہے کہ کتنے نوٹس ہیں، ان کے سائز اور اوقات۔ اسے بند کرنے سے کچھ حذف نہیں ہوتا۔</string>
     <string name="exchange_sync_notes_consent_confirm">نوٹس سنک کریں</string>

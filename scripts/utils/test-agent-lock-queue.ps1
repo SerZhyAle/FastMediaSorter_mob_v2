@@ -38,6 +38,9 @@
           ends COULD NOT VERIFY (run=N skipped=M, only <groups>) per CHECK-VERDICT 0.14 item A.5.
 #>
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -48,7 +51,7 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $sandbox = Join-Path $repoRoot "temp/S1448/sandbox-$stamp"
 
 try {
-    New-Item -ItemType Directory -Force -Path (Join-Path $sandbox 'temp') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandbox 'temp') | Out-Null
 }
 catch {
     Write-Error "test-agent-lock-queue: cannot prepare sandbox at $sandbox - $($_.Exception.Message)" -ErrorAction Continue
@@ -69,13 +72,13 @@ function Restore-CallerProfilePath {
 # declares them, since they are part of what is under test.
 try {
     $repoProfilePath = Join-Path $repoRoot '.sza-profile.json'
-    $sandboxProfile = Get-Content -LiteralPath $repoProfilePath -Raw -Encoding utf8 | ConvertFrom-Json
+    $sandboxProfile = Get-FmsFileDoContent -LiteralPath $repoProfilePath -Raw -Encoding utf8 | ConvertFrom-Json
     foreach ($entry in $sandboxProfile.paths.PSObject.Properties) {
         if ([System.IO.Path]::IsPathRooted([string]$entry.Value)) { continue }
         $entry.Value = (Join-Path $sandbox ([string]$entry.Value)).Replace('/', [System.IO.Path]::DirectorySeparatorChar)
     }
     $sandboxProfilePath = Join-Path $sandbox 'sandbox-profile.json'
-    $sandboxProfile | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $sandboxProfilePath -Encoding utf8NoBOM
+    $sandboxProfile | ConvertTo-Json -Depth 20 | Set-FmsFileDoContent -LiteralPath $sandboxProfilePath -Encoding utf8NoBOM
 }
 catch {
     Write-Error "test-agent-lock-queue: cannot write the sandbox profile - $($_.Exception.Message)" -ErrorAction Continue
@@ -211,7 +214,7 @@ function New-SyntheticTicket {
 
     $queueDir = Get-AgentLockQueueDir -Name $domain
     $path = Join-Path $queueDir ('{0:0000}__{1}.json' -f $Seq, $SessionId)
-    Set-Content -LiteralPath $path -Value ($ticket | ConvertTo-Json -Compress) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $path -Value ($ticket | ConvertTo-Json -Compress) -Encoding utf8NoBOM
     return $path
 }
 
@@ -450,7 +453,7 @@ try {
         reason = 'pre-split holder'; host = $env:COMPUTERNAME
         sessionId = $sessionB; transcriptPath = $null
     } | ConvertTo-Json -Compress
-    Set-Content -LiteralPath $legacyLock -Value $legacyBody -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $legacyLock -Value $legacyBody -Encoding utf8NoBOM
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $againstLegacy = Enter-AgentLock -Name 'Code.Wear' -Reason 'A tries one domain under a legacy lock'
     Write-Verdict -Label 'legacy lock: a pre-split CODE.LOCK blocks an acquire of a single domain' `
@@ -464,10 +467,10 @@ try {
     #      behind it. Adoption that blocks without releasing converts every in-flight holder into a
     #      stall that only the staleness window ends.
     Reset-Sandbox
-    Set-Content -LiteralPath $legacyLock -Value ($legacyBody -replace [regex]::Escape($sessionB), $sessionA) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $legacyLock -Value ($legacyBody -replace [regex]::Escape($sessionB), $sessionA) -Encoding utf8NoBOM
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     Exit-AgentLock -Name 'Code'
-    $legacyGone = -not (Test-Path -LiteralPath $legacyLock)
+    $legacyGone = -not (Test-FmsFileDoPath -LiteralPath $legacyLock)
     Write-Verdict -Label 'legacy release: the owner of a pre-split CODE.LOCK can actually release it' `
         -Ok $legacyGone `
         -Detail "(file still present=$(-not $legacyGone) - a lock that blocks but cannot be released stalls everyone behind it)"
@@ -475,11 +478,11 @@ try {
     # 17 - ..and releasing ONE domain must not drop the pre-split file, which covers the other two.
     #      Dropping it there would hand two domains this caller never held to whoever polls next.
     Reset-Sandbox
-    Set-Content -LiteralPath $legacyLock -Value ($legacyBody -replace [regex]::Escape($sessionB), $sessionA) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $legacyLock -Value ($legacyBody -replace [regex]::Escape($sessionB), $sessionA) -Encoding utf8NoBOM
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     Exit-AgentLock -Name 'Code.Wear'
     Write-Verdict -Label 'legacy release boundary: releasing one domain leaves the pre-split lock covering the others' `
-        -Ok (Test-Path -LiteralPath $legacyLock) `
+        -Ok (Test-FmsFileDoPath -LiteralPath $legacyLock) `
         -Detail '(a single-domain release dropped a file that covers every domain of its type)'
 
     # ---- S2194: a head that was granted its turn and never took it ------------------------------
@@ -719,7 +722,7 @@ try {
         reason = 'unnamed holder, backdated acquire'; host = $env:COMPUTERNAME
         sessionId = "pid-$PID"; transcriptPath = $null
     } | ConvertTo-Json -Compress
-    Set-Content -LiteralPath $pidLockPath -Value $pidLockBody -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $pidLockPath -Value $pidLockBody -Encoding utf8NoBOM
     $ownBackdatedLock = Get-AgentLockStatus -Name $domain
     Write-Verdict -Label 'self-recognition: an unnamed caller own pid-owned lock stays live past LockStaleMinutes' `
         -Ok ($ownBackdatedLock.Exists -and -not $ownBackdatedLock.Stale) `
@@ -750,17 +753,17 @@ try {
         reason = 'foreign unnamed holder'; host = $env:COMPUTERNAME
         sessionId = 'pid-424242'; transcriptPath = $null
     } | ConvertTo-Json -Compress
-    Set-Content -LiteralPath $foreignPidLockPath -Value $foreignPidBody -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $foreignPidLockPath -Value $foreignPidBody -Encoding utf8NoBOM
     Exit-AgentLock -Name $domain
-    $unnamedReleaseWorked = -not (Test-Path -LiteralPath $foreignPidLockPath)
+    $unnamedReleaseWorked = -not (Test-FmsFileDoPath -LiteralPath $foreignPidLockPath)
     # Restore the holder only when the first half removed it, so the named-release half has a
     # live lock to be refused on; if the first half already failed the file is still there.
     if ($unnamedReleaseWorked) {
-        Set-Content -LiteralPath $foreignPidLockPath -Value $foreignPidBody -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $foreignPidLockPath -Value $foreignPidBody -Encoding utf8NoBOM
     }
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     Exit-AgentLock -Name $domain
-    $namedReleaseRefused = Test-Path -LiteralPath $foreignPidLockPath
+    $namedReleaseRefused = Test-FmsFileDoPath -LiteralPath $foreignPidLockPath
     Write-Verdict -Label 'release: an unnamed closure frees an unnamed owner, a named session leaves it held' `
         -Ok ($unnamedReleaseWorked -and $namedReleaseRefused) `
         -Detail "(unnamed released=$unnamedReleaseWorked, named left it in place=$namedReleaseRefused)"
@@ -804,9 +807,9 @@ try {
     $env:CLAUDE_CODE_SESSION_ID = $sessionA
     $expiredTickets = New-AgentLockTicketSet -Name $domain -Reason 'S2403 case 36 intent'
     $expiredPath = Save-AgentLockTicketHandoff -Tickets $expiredTickets -Reason 'S2403 case 36 intent'
-    $expiredRaw = Get-Content -LiteralPath $expiredPath -Raw | ConvertFrom-Json
+    $expiredRaw = Get-FmsFileDoContent -LiteralPath $expiredPath -Raw | ConvertFrom-Json
     $expiredRaw.createdAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - [int64](60 * 60000)
-    $expiredRaw | ConvertTo-Json -Compress -Depth 4 | Set-Content -LiteralPath $expiredPath -Encoding utf8NoBOM
+    $expiredRaw | ConvertTo-Json -Compress -Depth 4 | Set-FmsFileDoContent -LiteralPath $expiredPath -Encoding utf8NoBOM
     $expiredRead = Read-AgentLockTicketHandoff -Path $expiredPath -Domains @($domain)
     Write-Verdict -Label 'handoff: absent and expired files read as null (fresh-enqueue fallback)' `
         -Ok (($null -eq $missingRead) -and ($null -eq $expiredRead)) `

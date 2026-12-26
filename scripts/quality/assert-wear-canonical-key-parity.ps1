@@ -69,6 +69,9 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -88,8 +91,8 @@ foreach ($required in @($watchEnumPath, $phoneCatalogPath, $baselinePath)) {
     }
 }
 
-$watchSource = Get-Content -LiteralPath $watchEnumPath -Raw
-$phoneSource = Get-Content -LiteralPath $phoneCatalogPath -Raw
+$watchSource = Get-FmsFileDoContent -LiteralPath $watchEnumPath -Raw
+$phoneSource = Get-FmsFileDoContent -LiteralPath $phoneCatalogPath -Raw
 
 # The enum body only, so a key quoted in the class KDoc above it is not read as a declaration.
 $enumBody = [regex]::Match($watchSource, '(?s)enum\s+class\s+WearAppId\s*\([^)]*\)\s*\{(?<body>.*)')

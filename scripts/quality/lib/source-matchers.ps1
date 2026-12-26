@@ -23,6 +23,9 @@
                     $rules = Get-SourceRules
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot 'source-scan.ps1')
@@ -1678,11 +1681,11 @@ function Get-SourceRules {
                 $implFile = Join-Path $repoRoot 'app_v2/src/main/java/com/sza/fastmediasorter/data/repository/SettingsRepositoryImpl.kt'
                 
                 $storeTexts = @()
-                if (Test-Path $storesDir) {
+                if (Test-FmsFileDoPath $storesDir) {
                     $storeTexts += Get-FmsFileDoChildItem $storesDir -Filter *.kt -File | ForEach-Object { Get-Content $_.FullName -Raw }
                 }
-                if (Test-Path $implFile) {
-                    $storeTexts += Get-Content $implFile -Raw
+                if (Test-FmsFileDoPath $implFile) {
+                    $storeTexts += Get-FmsFileDoContent $implFile -Raw
                 }
                 $combinedText = $storeTexts -join "`n"
                 
@@ -1892,7 +1895,7 @@ function Get-SourceRules {
                 $portrait = ($path -replace '/res/layout-land/', '/res/layout/')
                 if ($portrait -eq $path) { return 0 }
                 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
-                if (Test-Path -LiteralPath (Join-Path $repoRoot $portrait)) { return 0 }
+                if (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $portrait)) { return 0 }
                 return 1
             }
             FailMessage  = 'a landscape layout with no portrait counterpart (S3255). Delete the orphan or restore the original - docs/ui/PHONE_UI_COMPONENT_PATTERNS.md section 5.1 prefers no counterpart to a stale one, and a counterpart that lost its original is the stale case by definition.'
@@ -1918,9 +1921,9 @@ function Get-SourceRules {
                 if ($landPath -eq $path) { return 0 }
                 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
                 $landFile = Join-Path $repoRoot $landPath
-                if (-not (Test-Path -LiteralPath $landFile)) { return 0 }
+                if (-not (Test-FmsFileDoPath -LiteralPath $landFile)) { return 0 }
                 $landText = ''
-                try { $landText = Get-Content -LiteralPath $landFile -Raw -ErrorAction Stop } catch { return 0 }
+                try { $landText = Get-FmsFileDoContent -LiteralPath $landFile -Raw -ErrorAction Stop } catch { return 0 }
                 $landAttrs = @($focusRx.Matches($landText) | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
                 return @($portraitAttrs | Where-Object { $_ -notin $landAttrs }).Count
             }

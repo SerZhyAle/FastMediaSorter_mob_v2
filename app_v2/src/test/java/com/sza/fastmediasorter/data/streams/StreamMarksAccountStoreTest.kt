@@ -1,19 +1,14 @@
 package com.sza.fastmediasorter.data.streams
 
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
-import com.sza.fastmediasorter.domain.streams.marks.ChannelDetails
-import com.sza.fastmediasorter.domain.streams.marks.MarkRegister
-import com.sza.fastmediasorter.domain.streams.marks.MarkedChannel
 import com.sza.fastmediasorter.domain.streams.marks.MarksAccountCursor
 import com.sza.fastmediasorter.domain.streams.marks.MarksFailure
 import com.sza.fastmediasorter.domain.streams.marks.MarksInbox
 import com.sza.fastmediasorter.domain.streams.marks.MarksSyncResult
 import com.sza.fastmediasorter.domain.streams.marks.ShownMarks
-import com.sza.fastmediasorter.domain.streams.marks.StreamMark
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarkAddress
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarksCarrier
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarksRecordFile
-import com.sza.fastmediasorter.domain.streams.marks.StreamMarksState
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarksSyncRecord
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -22,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -101,57 +97,38 @@ class StreamMarksAccountStoreTest {
     }
 
     @Test
-    fun turningAccountOffDropsJoinedMarkAndKeepsMergedState() = runTest {
+    fun turningAccountOffAndOnAgainIsNoNewJoin() = runTest {
         sources.driveEmail = DRIVE_EMAIL_ONE
         val store = newStore()
         val driveKey = StreamMarksAccountStore.driveKeyOf(DRIVE_EMAIL_ONE)
-        val otherKey = "exchange:other"
-
-        val base = records.read()
-        val pin = MarkRegister(on = true, at = 10L, by = base.installId)
-        val identity = StreamMarkAddress.identityOf(CHANNEL_URL)
-        val details = ChannelDetails(CHANNEL_URL, "One", "audio")
-        val state = StreamMarksState(
-            channels = mapOf(identity to MarkedChannel.of(StreamMark.PIN, pin, details)),
-            order = null,
-        )
-        val shown = ShownMarks(pins = listOf(CHANNEL_URL), favorites = emptyList())
         records.commit(
-            base.copy(
-                state = state,
-                shown = shown,
-                accounts = mapOf(
-                    driveKey to MarksAccountCursor(revision = 3L, published = "p1"),
-                    otherKey to MarksAccountCursor(revision = 5L, published = "p2"),
-                ),
+            records.read().copy(
+                shown = ShownMarks(pins = listOf(CHANNEL_URL), favorites = emptyList()),
+                accounts = mapOf(driveKey to MarksAccountCursor(revision = 3L, published = "p1")),
             ),
         )
+        val joined = records.read()
 
         store.setEnabled(driveKey, true)
         store.setEnabled(driveKey, false)
-
-        val after = records.read()
-        assertFalse(driveKey in after.accounts)
-        assertTrue(otherKey in after.accounts)
-        assertEquals(state, after.state)
-        assertEquals(shown, after.shown)
         assertFalse(store.accounts().single().enabled)
+        store.setEnabled(driveKey, true)
+
+        assertTrue(store.accounts().single().enabled)
+        assertEquals(joined, records.read())
     }
 
     @Test
-    fun withdrawDeletesRemoteDocumentAndDropsJoinedMark() = runTest {
+    fun carrierIsFoundForAnAccountThatIsOff() = runTest {
+        val entry = exchangeEntry(host = HOST_ONE, login = LOGIN_ONE, deviceId = "dev-original")
         sources.driveEmail = DRIVE_EMAIL_ONE
+        sources.entries.value = listOf(entry)
         val store = newStore()
-        val driveKey = StreamMarksAccountStore.driveKeyOf(DRIVE_EMAIL_ONE)
-        val base = records.read()
-        records.commit(base.copy(accounts = mapOf(driveKey to MarksAccountCursor(revision = 1L))))
-        store.setEnabled(driveKey, true)
+        val keys = listOf(StreamMarksAccountStore.driveKeyOf(DRIVE_EMAIL_ONE), sources.exchangeKeyOf(entry))
 
-        assertTrue(store.withdraw(driveKey))
-
-        assertEquals(listOf(driveKey), sources.withdrawnKeys)
-        assertFalse(driveKey in records.read().accounts)
-        assertFalse(store.accounts().single().enabled)
+        assertEquals(keys, keys.map { store.carrierOf(it)?.accountKey })
+        assertNull(store.carrierOf("exchange:gone"))
+        assertTrue(store.enabledCarriers().isEmpty())
     }
 
     @Test
@@ -272,31 +249,27 @@ class StreamMarksAccountStoreTest {
     private class FakeSources : StreamMarksAccountSources {
         val entries = MutableStateFlow<List<DeviceExchangeAccountEntry>>(emptyList())
         var driveEmail: String? = null
-        val withdrawnKeys = mutableListOf<String>()
 
         override val exchangeEntries: Flow<List<DeviceExchangeAccountEntry>> get() = entries
 
         override fun driveAccountEmail(): String? = driveEmail
 
-        override fun driveCarrier(accountKey: String): StreamMarksCarrier = StubCarrier(accountKey, withdrawnKeys)
+        override fun driveCarrier(accountKey: String): StreamMarksCarrier = StubCarrier(accountKey)
 
         override fun exchangeKeyOf(entry: DeviceExchangeAccountEntry): String =
             StreamMarksAccountStore.EXCHANGE_KEY_PREFIX + StreamMarkAddress.idOf(entry.identity)
 
         override fun exchangeCarrierOf(entry: DeviceExchangeAccountEntry): StreamMarksCarrier =
-            StubCarrier(exchangeKeyOf(entry), withdrawnKeys)
+            StubCarrier(exchangeKeyOf(entry))
     }
 
-    private class StubCarrier(
-        override val accountKey: String,
-        private val withdrawnKeys: MutableList<String>,
-    ) : StreamMarksCarrier {
+    private class StubCarrier(override val accountKey: String) : StreamMarksCarrier {
         override suspend fun read(record: StreamMarksSyncRecord, isPublished: (String) -> Boolean): MarksInbox {
             error("read not expected in StreamMarksAccountStoreTest")
         }
 
         override suspend fun withdraw(record: StreamMarksSyncRecord) {
-            withdrawnKeys += accountKey
+            error("withdraw not expected in StreamMarksAccountStoreTest")
         }
     }
 

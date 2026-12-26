@@ -43,6 +43,9 @@ param(
     [string] $WhatsNewPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = "Stop"
 
 if (-not $WhatsNewPath) {
@@ -50,13 +53,13 @@ if (-not $WhatsNewPath) {
     $WhatsNewPath = Join-Path $repoRoot "docs/WHATS_NEW.md"
 }
 
-if (-not (Test-Path -LiteralPath $WhatsNewPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $WhatsNewPath)) {
     [Console]::Error.WriteLine("extract-release-notes: WHATS_NEW.md not found at $WhatsNewPath")
     exit 2
 }
 
 $escapedVersion = [regex]::Escape($Version)
-$lines = Get-Content -LiteralPath $WhatsNewPath
+$lines = Get-FmsFileDoContent -LiteralPath $WhatsNewPath
 
 # Locate the marker line index (zero-based).
 $markerIndex = -1

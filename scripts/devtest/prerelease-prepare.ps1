@@ -338,7 +338,7 @@ function Wait-MediaIndexed {
     param([int]$Attempts = 4, [int]$DelaySeconds = 2)
     for ($i = 0; $i -lt $Attempts; $i++) {
         if (Test-MediaIndexed) { return $true }
-        Start-Sleep -Seconds $DelaySeconds
+        Wait-FmsFileDoDuration -Seconds $DelaySeconds
     }
     return (Test-MediaIndexed)
 }
@@ -370,7 +370,7 @@ if ($launchCode -ne 0) {
 }
 
 # Allow the cold start to settle before reading the launch-window log.
-Start-Sleep -Seconds 3
+Wait-FmsFileDoDuration -Seconds 3
 
 $logArgs = @('-NoProfile', '-File', "$RepoRoot/scripts/devtest/adb.ps1", 'log', '-Tail', '400', '-Grep', 'FATAL|beginning of crash|ANR in', '-DeviceId', $TargetDevice)
 $logOut = & pwsh @logArgs 2>$null

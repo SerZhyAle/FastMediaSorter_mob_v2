@@ -264,6 +264,16 @@ package com.sza.fastmediasorter.wear.domain.model
 enum class WearSettingsFieldIssue { UNKNOWN_KEY }
 '@ | Set-Content (Join-Path $watchModel 'WearSettingsDecodeResult.kt') -Encoding utf8NoBOM
 
+    @'
+package com.sza.fastmediasorter.domain.model
+enum class WearWatchFilesStatus { OK, ERROR }
+'@ | Set-Content (Join-Path $phoneModel 'WearWatchFilesPayload.kt') -Encoding utf8NoBOM
+
+    @'
+package com.sza.fastmediasorter.wear.domain.model
+enum class WearWatchFilesStatus { OK, ERROR }
+'@ | Set-Content (Join-Path $watchModel 'WearWatchFilesPayload.kt') -Encoding utf8NoBOM
+
     # S2641: the one pair whose sides are not same-named - a phone-side subset declaration against a
     # watch-side branch list. Both files must exist in every fixture, or the row reports "could not
     # check" (exit 2) and every case below reads as a failure of whatever it was actually testing.

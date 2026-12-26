@@ -55,6 +55,9 @@ param(
     [string]$Root
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -102,7 +105,7 @@ if ($List) {
     exit 0
 }
 
-if (-not (Test-Path -LiteralPath $baselinePath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselinePath)) {
     Write-Error "assert-check-subject: COULD NOT VERIFY - $baselineRel is missing." -ErrorAction Continue
     exit 2
 }

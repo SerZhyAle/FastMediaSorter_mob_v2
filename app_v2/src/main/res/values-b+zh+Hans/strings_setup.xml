@@ -275,4 +275,5 @@
     <string name="welcome_default_player_hint_tv">选择其中一个按钮 - 将出现一个对话框。选择 Fast Media Sorter &amp; Organizer，然后按<b>始终</b>。</string>
     <string name="welcome_language_button_label">语言：%1$s</string>
     <string name="welcome_enable_all_hint">开启所有功能和权限，并完成设置</string>
+    <string name="profile_current_badge">当前</string>
 </resources>

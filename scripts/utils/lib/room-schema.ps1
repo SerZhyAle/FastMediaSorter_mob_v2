@@ -28,6 +28,9 @@
     2 (this derivation cannot prove the answer).
 #>
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 . (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
 
 if ($MyInvocation.InvocationName -ne '.') {
@@ -293,7 +296,7 @@ function Read-RoomEntity([string]$ClassName, [string]$Text, [hashtable]$Converte
 
 function Read-RoomDatabaseSource($Database, [string]$RepoRoot) {
     $moduleSource = Join-Path $RepoRoot "$($Database.Module)/src/main/java"
-    $text = Remove-KotlinComment (Get-Content -LiteralPath $Database.DatabaseClassPath -Raw)
+    $text = Remove-KotlinComment (Get-FmsFileDoContent -LiteralPath $Database.DatabaseClassPath -Raw)
     $open = [regex]::Match($text, '@Database\s*\(')
     if (-not $open.Success) { Stop-RoomSchema 2 "$($Database.DatabaseClassFile) carries no @Database annotation" }
     $annotation = Get-BalancedBody $text ($open.Index + $open.Length - 1)
@@ -526,8 +529,8 @@ function Get-RoomDerivedSchema {
     )
 
     $catalog = Join-Path $RepoRoot 'gradle/libs.versions.toml'
-    if (-not (Test-Path -LiteralPath $catalog)) { Stop-RoomSchema 2 'gradle/libs.versions.toml is missing, so the Room version cannot be read' }
-    $room = [regex]::Match((Get-Content -LiteralPath $catalog -Raw), '(?m)^androidx-room-compiler\s*=\s*"(?<v>[^"]+)"')
+    if (-not (Test-FmsFileDoPath -LiteralPath $catalog)) { Stop-RoomSchema 2 'gradle/libs.versions.toml is missing, so the Room version cannot be read' }
+    $room = [regex]::Match((Get-FmsFileDoContent -LiteralPath $catalog -Raw), '(?m)^androidx-room-compiler\s*=\s*"(?<v>[^"]+)"')
     if (-not $room.Success -or -not $room.Groups['v'].Value.StartsWith($Script:RoomSchemaProvenLine)) {
         Stop-RoomSchema 2 "room-compiler '$($room.Groups['v'].Value)' is outside the proven $($Script:RoomSchemaProvenLine)x line - re-prove the identity hash first"
     }
@@ -535,8 +538,8 @@ function Get-RoomDerivedSchema {
     $source = Read-RoomDatabaseSource $Database $RepoRoot
     $version = $source.Version
     $basePath = Join-Path $Database.SchemaDir "$($version - 1).json"
-    if (-not (Test-Path -LiteralPath $basePath)) { Stop-RoomSchema 2 "the previous schema $($version - 1).json is missing" }
-    $baseText = Get-Content -LiteralPath $basePath -Raw
+    if (-not (Test-FmsFileDoPath -LiteralPath $basePath)) { Stop-RoomSchema 2 "the previous schema $($version - 1).json is missing" }
+    $baseText = Get-FmsFileDoContent -LiteralPath $basePath -Raw
     $baseHash = (ConvertFrom-RoomSchemaText $baseText).database.identityHash
     $recomputed = Get-RoomIdentityHash $baseText
     if ($recomputed -cne $baseHash) { Stop-RoomSchema 2 "the hash algorithm does not reproduce $($version - 1).json - expected: $baseHash | actual: $recomputed" }

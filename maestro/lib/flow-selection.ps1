@@ -14,6 +14,9 @@
   Exit codes: none - a library defines functions and returns to its caller.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../scripts/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 . (Join-Path $PSScriptRoot '..\..\scripts\utils\filedo-cli.ps1')
 
 # ---------- default suite flow discovery ----------
@@ -21,7 +24,7 @@
 # resolve the exact same emulator-default flow set (FMSAND-5703).
 function Get-DefaultSuiteFlowFiles {
     param([Parameter(Mandatory)][string]$MaestroDir)
-    if (-not (Test-Path -LiteralPath $MaestroDir -PathType Container)) { return , @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $MaestroDir -PathType Container)) { return , @() }
     $items = @(Get-FmsFileDoChildItem -Path $MaestroDir -Recurse -Filter '*.yaml' -File |
         Where-Object {
             $_.FullName -match '[\\/](smoke|critical|features)[\\/]' -and

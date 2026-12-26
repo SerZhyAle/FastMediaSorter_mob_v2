@@ -16,6 +16,9 @@ param(
     [switch]$PlayStore           # Format for Play Store (plain text, 500 char limit)
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 $ErrorActionPreference = "Stop"
 
 # Navigate to repo root
@@ -134,7 +137,7 @@ $output = $lines -join "`n"
 if ([string]::IsNullOrEmpty($OutputFile)) {
     Write-Output $output
 } else {
-    $output | Set-Content -Path $OutputFile -Encoding UTF8
+    $output | Set-FmsFileDoContent -Path $OutputFile -Encoding UTF8
     Write-Host "Changelog written to: $OutputFile" -ForegroundColor Green
 }
 

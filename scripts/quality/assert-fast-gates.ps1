@@ -188,6 +188,11 @@ param(
     [string]$Tier
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/gate-telemetry.ps1')
@@ -210,7 +215,7 @@ function Write-Protocol {
     try {
         $dir = Split-Path -Parent $protocolPath
         if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
-        Add-Content -LiteralPath $protocolPath -Value $Text -Encoding utf8
+        Add-FmsFileDoText -Path $protocolPath -Value $Text
     }
     catch {
         # The protocol is a convenience copy; the verdict and the telemetry journal do not depend on it.
@@ -223,7 +228,7 @@ function Write-Line {
     if ($Console) { Write-Host $Text -ForegroundColor $Color }
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else {

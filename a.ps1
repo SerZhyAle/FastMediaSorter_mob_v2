@@ -775,7 +775,7 @@ if ($releaseCommands -contains $Command) {
                 if (Test-Path $worktreeJournal) {
                     $lastEntry = Get-Content $worktreeJournal | Select-Object -Last 1
                     if ($lastEntry) {
-                        Add-Content -Path $localJournal -Value $lastEntry -Encoding UTF8
+                        Add-FmsFileDoText -Path $localJournal -Value $lastEntry
                     }
                 }
                 Write-Host ""

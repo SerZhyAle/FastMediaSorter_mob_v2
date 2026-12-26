@@ -72,7 +72,6 @@
     <string name="move_failed">Не вдалося перемістити файли.</string>
 
     <!-- Rename Dialog -->
-    <string name="renaming_files">Перейменовуємо..</string>
     <string name="renamed_n_files">Перейменували %1$d файлів.</string>
     <string name="rename_failed_generic">Не вдалося перейменувати файл.</string>
     <string name="rename_file_name_empty">Ім’я файлу не може бути порожнім.</string>
@@ -5641,4 +5640,7 @@
     <string name="stream_marks_row_summary">Синхронізовано %1$s\nЗакріплені: додано %2$d, прибрано %3$d.\nОбрані: додано %4$d, прибрано %5$d.</string>
     <string name="stream_marks_awaits_others">Списки надійдуть, коли під’єднається інший ваш пристрій.</string>
     <string name="stream_marks_reconnect">Цей сервер було під’єднано до появи синхронізації каналів. Під’єднайте той самий логін ще раз у розділі «Мої пристрої»: пристрій залишиться та отримає дозвіл.</string>
+    <string name="wear_stream_pins_push_own_sync">Не надіслано: годинник сам синхронізує мітки потоків через свій сервер.</string>
+    <string name="wear_stream_pins_description_own_sync">Годинник показує ці канали першими. Годинник зі своєю синхронізацією отримує зміни з телефона, лише поки синхронізація телефона з тим самим сервером увімкнена (Налаштування &gt; Потоки, «Закріплені та обрані канали»).</string>
+    <string name="notes_sync_status_synced_generic">Синхронізовано</string>
 </resources>

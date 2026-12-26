@@ -54,6 +54,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 trap { Write-Host "ERROR: $_" -ForegroundColor Red; exit 2 }
 
@@ -96,7 +99,7 @@ if (-not $SkipSmoke) {
 $align16kStatus = 'skipped'
 $align16kHardFail = $false
 $align16kGap = $false   # exit 2 = could not verify: a coverage gap, waiver-eligible like the smoke, never 'ok'
-if (Test-Path $align16kTool) {
+if (Test-FmsFileDoPath $align16kTool) {
     & pwsh -NoProfile -File $align16kTool *> $null
     switch ($LASTEXITCODE) {
         0 { $align16kStatus = 'ok' }
@@ -106,14 +109,14 @@ if (Test-Path $align16kTool) {
 }
 
 # 3. coverage manifest
-$matrix = Get-Content -Raw $matrixFile | ConvertFrom-Json
+$matrix = Get-FmsFileDoContent -Raw $matrixFile | ConvertFrom-Json
 $notCovered = @($matrix.groups | Where-Object { $_.coverage -eq 'not' })
 $partial    = @($matrix.groups | Where-Object { $_.coverage -eq 'partial' })
 $gaps       = @($matrix.coverageGaps)
 
 # 4. waiver file
 $waiverFile = if ($VersionName) { Join-Path $repoRoot "store_assets/release_waivers/$VersionName.md" } else { $null }
-$hasWaiver  = [bool]($waiverFile -and (Test-Path $waiverFile))
+$hasWaiver  = [bool]($waiverFile -and (Test-FmsFileDoPath $waiverFile))
 
 # ---- fold into verdict --------------------------------------------------
 $hardStop = $surfaceHardFail -or $smokeHardFail -or $align16kHardFail

@@ -275,4 +275,5 @@
     <string name="welcome_default_player_hint_tv">যেকোনো একটি বোতাম বেছে নিন - একটি ডায়ালগ আসবে। Fast Media Sorter &amp; Organizer বেছে নিয়ে <b>সবসময়</b> চাপুন।</string>
     <string name="welcome_language_button_label">ভাষা: %1$s</string>
     <string name="welcome_enable_all_hint">সব ফিচার ও অনুমতি চালু করে এবং সেটআপ শেষ করে</string>
+    <string name="profile_current_badge">বর্তমান</string>
 </resources>

@@ -34,6 +34,9 @@ param(
     [string[]] $Url
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '../docs/lib/site-base.ps1')
@@ -53,11 +56,11 @@ if ($Url) {
     }
 } else {
     $sitemapPath = Join-Path $repoRoot 'sitemap.xml'
-    if (-not (Test-Path -LiteralPath $sitemapPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $sitemapPath)) {
         Write-Error "sitemap.xml not found - run scripts/document_registry/generate.ps1 first." -ErrorAction Continue
         exit 2
     }
-    $sitemap = [xml](Get-Content -LiteralPath $sitemapPath -Raw -Encoding utf8)
+    $sitemap = [xml](Get-FmsFileDoContent -LiteralPath $sitemapPath -Raw -Encoding utf8)
     $urls = @($sitemap.urlset.url | ForEach-Object { $_.loc } | Where-Object { $_ })
     if (-not $urls) {
         Write-Error "sitemap.xml contains no <loc> entries." -ErrorAction Continue

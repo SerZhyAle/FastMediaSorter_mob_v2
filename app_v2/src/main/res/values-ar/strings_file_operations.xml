@@ -167,4 +167,11 @@
     <string name="file_info_type_binary">ملف آخر</string>
     <string name="file_info_type_office">مستند مكتبي</string>
     <string name="file_info_type_program">برنامج</string>
+    <string name="addresource_connection_refused">رفض الخادم الاتصال. تحقّق من رقم المنفذ ومن أن خدمة الملفات تعمل هناك.</string>
+    <string name="sftp_test_success_password">نجح اتصال SFTP بـ %1$s:%2$d. تم تسجيل الدخول بكلمة مرور.</string>
+    <string name="sftp_test_success_key">نجح اتصال SFTP بـ %1$s:%2$d. تم تسجيل الدخول بمفتاح خاص.</string>
+    <string name="ftp_test_success">نجح اتصال FTP بـ %1$s:%2$d (الوضع السلبي).</string>
+    <string name="import_fav_preview_new">مفضلة جديدة للإضافة: %1$d</string>
+    <string name="import_fav_preview_existing">موجودة في المفضلة: %1$d</string>
+    <string name="import_fav_preview_more">و%1$d أخرى..</string>
 </resources>

@@ -28,6 +28,9 @@
 # every consumer's whole scope - a side effect none of them asked for. Same reasoning as
 # gradle-run-verdict.ps1 next to it.
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 function Get-BuildOutputVariantDir {
@@ -57,7 +60,7 @@ function Get-BuildOutputRJarPath {
         [string] $VariantDir
     )
     $root = Join-Path $ProjectRoot "$Module\build\intermediates\compile_and_runtime_r_class_jar"
-    if (-not (Test-Path -LiteralPath $root)) { return @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $root)) { return @() }
     $found = @(Get-FmsFileDoChildItem -LiteralPath $root -Recurse -Filter 'R.jar' -File -ErrorAction SilentlyContinue)
     if ([string]::IsNullOrWhiteSpace($VariantDir)) {
         return @($found | ForEach-Object { $_.FullName })
@@ -76,7 +79,7 @@ function Test-BuildOutputLocked {
     #>
     param([Parameter(Mandatory)][string] $Path)
 
-    if (-not (Test-Path -LiteralPath $Path)) { return $false }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $false }
     try {
         $stream = [System.IO.File]::Open(
             $Path,
@@ -156,6 +159,6 @@ function Write-BuildOutputHolderDiagnosis {
 
     foreach ($line in $lines) { Write-Host $line -ForegroundColor Yellow }
     if ($LogPath) {
-        [System.IO.File]::AppendAllLines($LogPath, [string[]]$lines)
+        Add-FmsFileDoText -Path $LogPath -Value ([string[]]$lines)
     }
 }

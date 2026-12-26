@@ -204,7 +204,7 @@ internal object StreamMarksStateJson {
 
     fun write(channel: MarkedChannel): JsonObject = JsonObject().apply {
         addProperty(StreamMarksWire.KEY_URL, channel.details.url)
-        addProperty(StreamMarksWire.KEY_TITLE, channel.details.title)
+        addProperty(StreamMarksWire.KEY_TITLE, channel.details.title.take(StreamMarksWire.MAX_TITLE_LENGTH))
         channel.details.mediaKind?.let { addProperty(StreamMarksWire.KEY_MEDIA_KIND, it) }
         channel.pin?.let { add(StreamMarksWire.KEY_PIN, write(it)) }
         channel.favorite?.let { add(StreamMarksWire.KEY_FAVORITE, write(it)) }

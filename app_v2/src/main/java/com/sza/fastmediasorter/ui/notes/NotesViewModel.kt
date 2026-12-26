@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.exchange.NotesSyncTriggerManager
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.notes.NoteSummary
 import com.sza.fastmediasorter.domain.model.notes.NotesSyncOutcome
 import com.sza.fastmediasorter.domain.notes.ActiveNoteDraft
@@ -214,8 +215,12 @@ class NotesViewModel @Inject constructor(
         val status = when (outcome) {
             NotesSyncOutcome.Off -> NotesSyncStatus.Off
             NotesSyncOutcome.ServerNoE2e -> NotesSyncStatus.ServerNoE2e
-            is NotesSyncOutcome.Synced ->
-                if (outcome.limitReached) NotesSyncStatus.LimitReached else NotesSyncStatus.Synced(outcome.host)
+            is NotesSyncOutcome.Synced -> if (outcome.limitReached) {
+                NotesSyncStatus.LimitReached
+            } else {
+                val target = outcome.host.trim().takeUnless(DeviceExchangeAccountEntry::isIpLiteral).orEmpty()
+                NotesSyncStatus.Synced(target)
+            }
             else -> NotesSyncStatus.Failed
         }
         val synced = outcome as? NotesSyncOutcome.Synced

@@ -65,6 +65,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -74,7 +77,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $scriptsRoot = Join-Path $repoRoot 'scripts'
 $workflowsRoot = Join-Path $repoRoot '.github/workflows'
 
-if (-not (Test-Path -LiteralPath $scriptsRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $scriptsRoot)) {
     Write-Host "assert-qualified-gradle-tasks: COULD NOT VERIFY - scan root not found: $scriptsRoot" -ForegroundColor Yellow
     exit 2
 }
@@ -126,7 +129,7 @@ $files = if ($ChangedFiles) {
 }
 else {
     @(Get-FmsFileDoChildItem -LiteralPath $scriptsRoot -Recurse -Include '*.ps1' -File) +
-    @(if (Test-Path -LiteralPath $workflowsRoot) {
+    @(if (Test-FmsFileDoPath -LiteralPath $workflowsRoot) {
             Get-FmsFileDoChildItem -LiteralPath $workflowsRoot -Include '*.yml', '*.yaml' -File
         })
 }

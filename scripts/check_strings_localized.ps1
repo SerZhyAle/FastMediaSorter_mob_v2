@@ -59,6 +59,9 @@ param(
     [switch]$AllSourceSets
 )
 
+$fmsGuard = "$PSScriptRoot/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 . (Join-Path $PSScriptRoot 'utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot 'utils/locale-set.ps1')
@@ -73,7 +76,7 @@ function Get-StringOwningSourceSets {
     param([Parameter(Mandatory)][string]$ModuleName)
 
     $srcRoot = Join-Path $repoRoot "$ModuleName\src"
-    if (-not (Test-Path $srcRoot)) { return @() }
+    if (-not (Test-FmsFileDoPath $srcRoot)) { return @() }
 
     $cut = [System.IO.Path]::GetFullPath($srcRoot).Length + 1
     @(Get-FmsFileDoFilePath -Path $srcRoot -Filter 'strings*.xml' | ForEach-Object {

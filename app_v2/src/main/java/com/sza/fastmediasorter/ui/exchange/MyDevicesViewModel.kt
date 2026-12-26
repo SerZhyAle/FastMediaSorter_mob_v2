@@ -244,6 +244,7 @@ class MyDevicesViewModel @Inject constructor(
     private val statuses = MutableStateFlow<Map<String, ExchangeServerStatus>>(emptyMap())
     private val offlineFailures = mutableMapOf<String, ExchangeLocalFailure>()
     private val refreshJobs = mutableMapOf<String, Job>()
+    private var devicesJob: Job? = null
     private val messageChannel = Channel<MyDevicesMessage>(Channel.BUFFERED)
     private val failureChannel = Channel<ExchangeDiagnosis>(Channel.BUFFERED)
     private val signInState = MutableStateFlow<ExchangeSignInState>(ExchangeSignInState.Idle)
@@ -573,12 +574,23 @@ class MyDevicesViewModel @Inject constructor(
     }
 
     fun openDevices(entry: DeviceExchangeAccountEntry) {
+        devicesJob?.cancel()
         devicesState.value = ExchangeDevicesState.Loading
         pairingState.value = null
-        viewModelScope.launch { loadDevices(entry) }
+        devicesJob = viewModelScope.launch {
+            observeServerStatus.observeDirectory(entry).collect { call ->
+                devicesState.value = when (call) {
+                    is ExchangeServerCall.Done -> buildLoadedDevicesState(entry, call.value.devices)
+                    is ExchangeServerCall.Refused, is ExchangeServerCall.Unreachable ->
+                        ExchangeDevicesState.Failed(callFailure(call, entry))
+                }
+            }
+        }
     }
 
     fun closeDevices() {
+        devicesJob?.cancel()
+        devicesJob = null
         devicesState.value = ExchangeDevicesState.Closed
         pairingState.value = null
     }
@@ -715,22 +727,18 @@ class MyDevicesViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadDevices(entry: DeviceExchangeAccountEntry) {
-        devicesState.value = when (val call = accounts.directory(entry)) {
-            is ExchangeServerCall.Done -> {
-                statuses.update { it + (entry.identity to ExchangeServerStatus.Online(call.value.devices.size)) }
-                val devices = call.value.devices
-                val states = accounts.sealStates(entry, devices)
-                val notices = devices.mapNotNull { device ->
-                    val own = device.deviceId == entry.deviceId
-                    ExchangeSealState.noticeOf(states[device.deviceId], own, entry)?.let { device.deviceId to it }
-                }.toMap()
-                ExchangeDevicesState.Loaded(entry, devices, notices)
-            }
-            is ExchangeServerCall.Refused, is ExchangeServerCall.Unreachable -> {
-                ExchangeDevicesState.Failed(callFailure(call, entry))
-            }
-        }
+    private suspend fun buildLoadedDevicesState(
+        entry: DeviceExchangeAccountEntry,
+        devices: List<SftpRendezvousDevice>,
+    ): ExchangeDevicesState.Loaded {
+        offlineFailures.remove(entry.identity)
+        statuses.update { it + (entry.identity to ExchangeServerStatus.Online(devices.size)) }
+        val states = accounts.sealStates(entry, devices)
+        val notices = devices.mapNotNull { device ->
+            val own = device.deviceId == entry.deviceId
+            ExchangeSealState.noticeOf(states[device.deviceId], own, entry)?.let { device.deviceId to it }
+        }.toMap()
+        return ExchangeDevicesState.Loaded(entry, devices, notices)
     }
 
     private fun callFailure(call: ExchangeServerCall<*>, entry: DeviceExchangeAccountEntry): ExchangeDiagnosis {

@@ -200,7 +200,7 @@ function Find-PhoneIdScrolling([string]$Serial, [string]$Pkg, [string]$ViewId) {
     for ($i = 0; $i -lt 30; $i++) {
         if (@(Get-Nodes -Serial $Serial -Pkg $Pkg | Where-Object { $_.resIdShort -eq $ViewId }).Count -gt 0) { return $true }
         Invoke-DeviceShell -Serial $Serial -Pkg $Pkg -Command 'input swipe 540 1800 540 700 300' | Out-Null
-        if ($SettleSeconds -gt 0) { Start-Sleep -Milliseconds 350 }
+        if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Milliseconds 350 }
     }
     return $false
 }
@@ -266,14 +266,14 @@ if ($PhoneDeviceId) {
                 Invoke-DeviceShell -Serial $PhoneDeviceId -Pkg $PhonePackage -Command 'settings put system user_rotation 0' | Out-Null
                 Invoke-AdbVerb -Serial $PhoneDeviceId -Pkg $PhonePackage -Verb 'stop' -AllowFail | Out-Null
                 Invoke-DeviceShell -Serial $PhoneDeviceId -Pkg $PhonePackage -Command "am start -n $PhonePackage/com.sza.fastmediasorter.ui.settings.SettingsActivity --ei extra_initial_tab 0" | Out-Null
-                if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+                if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
 
                 if (-not (Find-PhoneIdScrolling -Serial $PhoneDeviceId -Pkg $PhonePackage -ViewId 'headerAboutApp')) {
                     throw 'headerAboutApp not found'
                 }
                 if (@(Get-Nodes -Serial $PhoneDeviceId -Pkg $PhonePackage | Where-Object { $_.resIdShort -eq 'tvAboutVersion' }).Count -eq 0) {
                     Invoke-AdbVerb -Serial $PhoneDeviceId -Pkg $PhonePackage -Verb 'tap-id' -VerbParams @{ ResourceId = 'headerAboutApp'; Exact = $true } | Out-Null
-                    if ($SettleSeconds -gt 0) { Start-Sleep -Seconds 1 }
+                    if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds 1 }
                     if (-not (Find-PhoneIdScrolling -Serial $PhoneDeviceId -Pkg $PhonePackage -ViewId 'tvAboutVersion')) {
                         throw 'tvAboutVersion not visible after expanding headerAboutApp'
                     }
@@ -287,7 +287,7 @@ if ($PhoneDeviceId) {
                 $landSha = ''
                 if (-not $SkipLandscape) {
                     Invoke-DeviceShell -Serial $PhoneDeviceId -Pkg $PhonePackage -Command 'settings put system user_rotation 1' | Out-Null
-                    if ($SettleSeconds -gt 0) { Start-Sleep -Seconds 1 }
+                    if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds 1 }
                     $null = Find-PhoneIdScrolling -Serial $PhoneDeviceId -Pkg $PhonePackage -ViewId 'tvAboutVersion'
                     $landFile = Join-Path $phoneOut "about-$loc-landscape.png"
                     $landSha = Save-Shot -Serial $PhoneDeviceId -Pkg $PhonePackage -DestPath $landFile
@@ -343,12 +343,12 @@ if ($WatchDeviceId) {
                 Invoke-DeviceShell -Serial $WatchDeviceId -Pkg $WatchPackage -Command "cmd locale set-app-locales $WatchPackage --locales $loc" | Out-Null
                 Invoke-AdbVerb -Serial $WatchDeviceId -Pkg $WatchPackage -Verb 'stop' -AllowFail | Out-Null
                 Invoke-DeviceShell -Serial $WatchDeviceId -Pkg $WatchPackage -Command "am start -n $WatchPackage/com.sza.fastmediasorter.wear.MainActivity" | Out-Null
-                if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+                if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
 
                 Invoke-AdbVerb -Serial $WatchDeviceId -Pkg $WatchPackage -Verb 'tap-label' -VerbParams @{ Label = $settingsLabel } | Out-Null
-                if ($SettleSeconds -gt 0) { Start-Sleep -Seconds 1 }
+                if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds 1 }
                 Invoke-AdbVerb -Serial $WatchDeviceId -Pkg $WatchPackage -Verb 'tap-label' -VerbParams @{ Label = $aboutLabel } | Out-Null
-                if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+                if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
 
                 $nodesW = Get-Nodes -Serial $WatchDeviceId -Pkg $WatchPackage
                 $checkW = Test-AboutCreditInNodes -Nodes $nodesW -ExpectedVersionBase $watchBuild.versionBase

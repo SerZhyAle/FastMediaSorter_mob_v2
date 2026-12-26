@@ -53,6 +53,9 @@ param(
     [switch]$DryRun
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -114,7 +117,7 @@ if ($CompressArchivesOlderThanDays -gt 0) {
     Write-Host ''
     Write-Host '== archive zip ==' -ForegroundColor Cyan
     $archiveRoot = Join-Path $repoRoot 'temp/archive'
-    if (-not (Test-Path -LiteralPath $archiveRoot)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $archiveRoot)) {
         Write-Host '  no temp/archive yet - nothing to compress.' -ForegroundColor DarkGray
     }
     else {

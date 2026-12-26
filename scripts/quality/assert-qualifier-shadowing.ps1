@@ -43,6 +43,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -51,7 +54,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $resRoot = Join-Path $repoRoot 'app_v2/src/main/res'
 
-if (-not (Test-Path $resRoot)) {
+if (-not (Test-FmsFileDoPath $resRoot)) {
     Write-Error "assert-qualifier-shadowing: cannot run - resource root missing: $resRoot" -ErrorAction Continue
     Write-Host 'assert-qualifier-shadowing: COULD NOT VERIFY (see the error above)'
     exit 2
@@ -66,8 +69,8 @@ $universalBuckets = @('values-sw320dp', 'values-sw320dp-land')
 
 $baselinePath = Join-Path $PSScriptRoot 'qualifier-shadowing-baseline.txt'
 $baseline = @()
-if (Test-Path $baselinePath) {
-    $baseline = @(Get-Content $baselinePath | ForEach-Object { $_.Trim() } |
+if (Test-FmsFileDoPath $baselinePath) {
+    $baseline = @(Get-FmsFileDoContent $baselinePath | ForEach-Object { $_.Trim() } |
         Where-Object { $_ -and -not $_.StartsWith('#') })
 }
 

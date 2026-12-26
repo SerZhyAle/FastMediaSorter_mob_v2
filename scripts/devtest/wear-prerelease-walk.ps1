@@ -318,7 +318,7 @@ function Assert-WalkDisplayAwake {
         }
         Invoke-AdbVerb -Arguments @('shell', '-Cmd', 'settings put global ambient_enabled 0') | Out-Null
         Invoke-AdbVerb -Arguments @('key', '-Key', 'KEYCODE_WAKEUP') | Out-Null
-        Start-Sleep -Milliseconds $SettleFor
+        Wait-FmsFileDoDuration -Milliseconds $SettleFor
     }
     return (Test-WalkDisplayAwake)
 }
@@ -464,7 +464,7 @@ function Invoke-ScrollUntilSettled {
     for ($step = 0; $step -lt $Cap; $step++) {
         if ($StopWhen -and (& $StopWhen $previous)) { return $previous }
         Invoke-AdbVerb -Arguments @('swipe', '-X', $Swipe.X1, '-Y', $Swipe.Y1, '-X2', $Swipe.X2, '-Y2', $Swipe.Y2, '-Duration', '400') | Out-Null
-        Start-Sleep -Milliseconds $SettleFor
+        Wait-FmsFileDoDuration -Milliseconds $SettleFor
         $current = Read-UiNodes
         # An unreadable dump is not "the list stopped": it is no information at all, so the loop keeps
         # its previous reading and spends another swipe rather than concluding from a failure.
@@ -538,7 +538,7 @@ function Invoke-ReachControl {
     $lastSeen = $null
     for ($try = 0; $try -lt $Cap -and $tap.Exit -ne 0; $try++) {
         Invoke-AdbVerb -Arguments @('swipe', '-X', $swipe.X1, '-Y', $swipe.Y1, '-X2', $swipe.X2, '-Y2', $swipe.Y2, '-Duration', '400') | Out-Null
-        Start-Sleep -Milliseconds $SettleFor
+        Wait-FmsFileDoDuration -Milliseconds $SettleFor
         $tap = & $reach
         if ($tap.Exit -eq 0) { break }
         # S2767: stop at the end of the list rather than at the end of the budget. Past the last row
@@ -591,9 +591,9 @@ function Restore-WalkPosition {
     # Named by id rather than `-Release`: the wrapper's own pick prefers one build and falls back to the
     # other, which is how a walk started after a debug install relaunched the store build (S4485).
     Invoke-AdbVerb -Arguments @('stop', '-Module', 'wear', '-Package', $walkPackage) | Out-Null
-    Start-Sleep -Milliseconds $SettleFor
+    Wait-FmsFileDoDuration -Milliseconds $SettleFor
     Invoke-AdbVerb -Arguments @('launch', '-Module', 'wear', '-Package', $walkPackage) | Out-Null
-    Start-Sleep -Milliseconds $SettleFor
+    Wait-FmsFileDoDuration -Milliseconds $SettleFor
 
     $restored = 0
     # Filtered, not merely wrapped: an empty [object[]] parameter binds as $null, and `@($null)` is a
@@ -605,7 +605,7 @@ function Restore-WalkPosition {
         # the level has one (CLAUDE.md section 9).
         $step = Invoke-ReachControl -ResourceId $level.resourceId -Label $level.label -Cap $Cap -SettleFor $SettleFor
         if ($step.Exit -ne 0) { break }
-        Start-Sleep -Milliseconds $SettleFor
+        Wait-FmsFileDoDuration -Milliseconds $SettleFor
         $restored++
     }
     return $restored
@@ -701,7 +701,7 @@ function Resolve-WalkPhonePairing {
     if ($tokens.Count -eq 0) {
         return [ordered]@{ paired = $null; evidence = 'no companion-hint token resolved from wear/src/main' }
     }
-    Start-Sleep -Milliseconds $SettleFor
+    Wait-FmsFileDoDuration -Milliseconds $SettleFor
     if (-not (Test-WalkDisplayAwake)) {
         return [ordered]@{ paired = $null; evidence = 'the display was not awake when Home was to be read' }
     }
@@ -782,7 +782,7 @@ foreach ($screen in $screens) {
     # this iteration starts, and a tap verb re-reads the tree itself, so it would search the screen
     # that is on its way out.
     $entrySettleMs = if ($null -ne $screen.settleMs) { [int]$screen.settleMs } else { $SettleMs }
-    Start-Sleep -Milliseconds $entrySettleMs
+    Wait-FmsFileDoDuration -Milliseconds $entrySettleMs
 
     # Is the display still awake? Checked BEFORE the app-in-front guard below, because that guard
     # relaunches the app and a relaunch under a dozing display satisfies it while every reading that
@@ -919,7 +919,7 @@ foreach ($screen in $screens) {
     $present = $false
 
     for ($attempt = 1; $attempt -le 2; $attempt++) {
-        Start-Sleep -Milliseconds $settleMs
+        Wait-FmsFileDoDuration -Milliseconds $settleMs
         $haystack = Read-UiNodes
         if ($null -eq $haystack) { continue }
         $tree = $haystack

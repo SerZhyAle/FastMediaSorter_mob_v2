@@ -15,7 +15,7 @@
     <string name="exchange_devices_menu_make_outgoing">প্রকাশনার জন্য ব্যবহার করুন</string>
     <string name="exchange_devices_menu_connect_watch">ঘড়ি সংযুক্ত করুন</string>
     <string name="exchange_devices_menu_share">সার্ভার অন্য ডিভাইসকে দিন</string>
-    <string name="exchange_devices_menu_auto_attach">সবকিছু স্বয়ংক্রিয়ভাবে যুক্ত করুন</string>
+    <string name="exchange_devices_menu_auto_attach">স্বয়ংক্রিয়ভাবে সংযুক্ত করুন</string>
     <string name="exchange_devices_signin_title">এক্সচেঞ্জ সার্ভারে সাইন ইন করুন</string>
     <string name="exchange_devices_signin_address">সার্ভারের ঠিকানা</string>
     <string name="exchange_devices_signin_login">লগইন</string>
@@ -373,7 +373,7 @@
     <string name="broadcast_exchange_line_failed">এক্সচেঞ্জ সার্ভার %1$s: %2$s</string>
     <string name="broadcast_exchange_line_local_only">শুধু এই নেটওয়ার্কে পৌঁছানো যায়। “আমার ডিভাইস”-এ একটি এক্সচেঞ্জ সার্ভার যোগ করুন</string>
     <string name="broadcast_exchange_line_guest_only">শুধু এই নেটওয়ার্কে পৌঁছানো যায়: অতিথি অ্যাকাউন্ট এক্সচেঞ্জ সার্ভারের মাধ্যমে সম্প্রচার করতে পারে না</string>
-    <string name="exchange_devices_menu_sync_notes">এক্সচেঞ্জ সার্ভারের মাধ্যমে নোট সিঙ্ক করুন</string>
+    <string name="exchange_devices_menu_sync_notes">নোট সিঙ্ক করুন</string>
     <string name="exchange_sync_notes_consent_title">এই সার্ভারের মাধ্যমে নোট সিঙ্ক করবেন?</string>
     <string name="exchange_sync_notes_consent_message">আপনার নোট শুধু আপনার নিজের ডিভাইসগুলোর জন্য এনক্রিপ্ট করা। যিনি সার্ভার চালান তিনি শুধু নোটের সংখ্যা, আকার ও সময় দেখতে পান। এটি বন্ধ করলে কিছুই মুছে যায় না।</string>
     <string name="exchange_sync_notes_consent_confirm">নোট সিঙ্ক করুন</string>

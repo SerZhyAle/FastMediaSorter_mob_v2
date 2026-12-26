@@ -1,6 +1,9 @@
 # Release build script
 # Version format: Y.YM.MDDH.Hmm (e.g., 2.62.0501.151)
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
 . "$PSScriptRoot\..\utils\filedo-cli.ps1"
 . "$PSScriptRoot\..\utils\project-paths.ps1"
@@ -45,7 +48,7 @@ $apkDir = Join-Path $projectRoot "app_v2\build\outputs\apk\standard\release"
 $resolvedArtifact = Find-BuildArtifact -Dir $apkDir
 $apkPath = if ($resolvedArtifact) { $resolvedArtifact.FullName } else { $null }
 
-if (-not $apkPath -or -not (Test-Path -Path $apkPath)) {
+if (-not $apkPath -or -not (Test-FmsFileDoPath -Path $apkPath)) {
     Write-Host "Error: APK not found in $apkDir" -ForegroundColor Red
     exit 1
 }
@@ -54,8 +57,8 @@ Write-Host "APK location: $apkPath" -ForegroundColor Cyan
 
 # Copy to DOWNLOADS folder
 $downloadsDir = "$projectRoot\DOWNLOADS"
-if (!(Test-Path -Path $downloadsDir)) {
-    New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+if (!(Test-FmsFileDoPath -Path $downloadsDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
 }
 $destName = "FastMediaSorter_standard_release.apk"
 Copy-FmsFileDoItem -Source $apkPath -Destination "$downloadsDir\$destName" -Replace -Permanent
@@ -65,7 +68,7 @@ Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 $journalPath = "$downloadsDir\builds_versions.lst"
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 $logEntry = "$timestamp | standard-release | $destName"
-Add-Content -Path $journalPath -Value $logEntry
+Add-FmsFileDoText -Path $journalPath -Value $logEntry
 Write-Host "Build logged to journal" -ForegroundColor Gray
 
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.

@@ -53,6 +53,9 @@ param(
     [string]$CsvPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = "Stop"
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -72,7 +75,7 @@ if ($forkValues.Count -eq 0) {
 
 $projectRoot = Resolve-Path "$PSScriptRoot\..\.."
 $checkScript = Join-Path $projectRoot "scripts\builders\check-standard-fast.ps1"
-if (-not (Test-Path -Path $checkScript)) {
+if (-not (Test-FmsFileDoPath -Path $checkScript)) {
     Write-Error "measure-unit-fork-parallelism: check-standard-fast.ps1 not found at $checkScript - nothing can be measured." -ErrorAction Continue
     exit 2
 }
@@ -81,8 +84,8 @@ if (-not $CsvPath) {
     $CsvPath = Join-Path $projectRoot "temp\S2851\fork-measurements.csv"
 }
 $csvDir = Split-Path -Parent $CsvPath
-if (-not (Test-Path -Path $csvDir)) {
-    New-Item -ItemType Directory -Path $csvDir -Force | Out-Null
+if (-not (Test-FmsFileDoPath -Path $csvDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $csvDir -Force | Out-Null
 }
 
 $logDir = Join-Path $projectRoot "temp"

@@ -1219,4 +1219,26 @@
     <string name="wear_hiking_trip_distance_a11y">Distanza del percorso %1$s</string>
     <string name="wear_hiking_no_fix_a11y">%1$s: ancora nessuna posizione. Tocca per aprire Turista.</string>
     <string name="wear_hiking_no_reading_a11y">%1$s: ancora nessuna lettura. Tocca per aprire Turista.</string>
+    <string name="wear_listen_close">Chiudi</string>
+    <string name="wear_marks_switch">Sincronizza canali fissati e preferiti</string>
+    <string name="wear_marks_ask_server">I nomi e gli indirizzi di questi canali, compresi i tuoi, vengono conservati sul tuo server di scambio, cifrati per i tuoi dispositivi. Chi gestisce il server vede solo dimensione e orario.</string>
+    <string name="wear_marks_ask_both">Un canale a cui togli il contrassegno resta lì come non contrassegnato, così il contrassegno sparisce anche sugli altri tuoi dispositivi. Il canale stesso non viene eliminato. Un canale il cui indirizzo contiene una password o un codice segreto resta su questo dispositivo.</string>
+    <string name="wear_marks_turn_on">Attiva</string>
+    <string name="wear_marks_delete_question">Eliminare dall\'account l\'elenco di questo orologio?</string>
+    <string name="wear_marks_delete">Elimina</string>
+    <string name="wear_marks_keep">Mantieni</string>
+    <string name="wear_marks_summary">Sincronizzato %1$s\nFissati: %2$d aggiunti, %3$d rimossi.\nPreferiti: %4$d aggiunti, %5$d rimossi.</string>
+    <string name="wear_marks_staying">Canali che restano solo su questo dispositivo: %1$d.</string>
+    <string name="wear_marks_newer_skipped">Le modifiche di una versione più recente dell\'app sono state ignorate. Aggiorna l\'app qui.</string>
+    <string name="wear_marks_reason_sign_in">Accedi di nuovo.</string>
+    <string name="wear_marks_reason_offline">Nessuna connessione.</string>
+    <string name="wear_marks_reason_busy">Il server è occupato. Riprova più tardi.</string>
+    <string name="wear_marks_reason_storage_full">Lo spazio dell\'account è esaurito.</string>
+    <string name="wear_marks_reason_not_permitted">Questo account non consente a questo dispositivo di partecipare.</string>
+    <string name="wear_marks_reason_not_supported">Questo server non può sincronizzare i contrassegni dei canali.</string>
+    <string name="wear_marks_reason_too_long">Troppi canali contrassegnati da sincronizzare.</string>
+    <string name="wear_marks_reason_other">Qualcosa è andato storto. Riprova più tardi.</string>
+    <string name="wear_marks_channels_added">Canali aggiunti a questo dispositivo: %1$d.</string>
+    <string name="wear_marks_awaits_others">Gli elenchi arriveranno quando sarà connesso un altro dei tuoi dispositivi.</string>
+    <string name="wear_marks_not_published">Le modifiche di questo dispositivo non sono state inviate. %1$s</string>
 </resources>

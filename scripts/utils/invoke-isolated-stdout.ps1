@@ -62,14 +62,17 @@ param(
     [string]$WorkingDirectory
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 if (-not $LogDirectory) { $LogDirectory = Join-Path $repoRoot 'temp\isolated-stdout' }
-if (-not (Test-Path -LiteralPath $LogDirectory)) {
-    New-Item -ItemType Directory -Path $LogDirectory -Force | Out-Null
+if (-not (Test-FmsFileDoPath -LiteralPath $LogDirectory)) {
+    New-FmsFileDoItem -ItemType Directory -Path $LogDirectory -Force | Out-Null
 }
 if (-not $WorkingDirectory) { $WorkingDirectory = (Get-Location).Path }
 
@@ -188,7 +191,7 @@ function Write-NewText {
 while (-not $proc.HasExited) {
     Write-NewText -Path $outPath
     Write-NewText -Path $errPath -ToErrorStream
-    Start-Sleep -Milliseconds 200
+    Wait-FmsFileDoDuration -Milliseconds 200
 }
 
 # The child can write between the last poll and its exit, so flush once more after the wait - that

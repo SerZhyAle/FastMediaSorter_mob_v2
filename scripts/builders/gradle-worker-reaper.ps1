@@ -96,7 +96,7 @@ function Stop-GradleWorkerOrphan {
     if (-not $proc) { return $false }
 
     try {
-        Stop-Process -Id $Id -Force -ErrorAction Stop
+        Stop-FmsFileDoProcess -ProcessId $Id -Name $proc.ProcessName
         Write-Host "Reaped orphaned Gradle test worker $Id - $Why" -ForegroundColor Yellow
         return $true
     }

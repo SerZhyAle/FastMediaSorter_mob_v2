@@ -86,6 +86,9 @@ param(
     [switch]$RecordBaseline
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -105,7 +108,7 @@ function Split-PathList([string]$Text) {
 }
 
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
-if (-not (Test-Path -LiteralPath $RepoRoot)) { Stop-BadInvocation "repo root '$RepoRoot' does not exist" }
+if (-not (Test-FmsFileDoPath -LiteralPath $RepoRoot)) { Stop-BadInvocation "repo root '$RepoRoot' does not exist" }
 
 & git -C $RepoRoot rev-parse --is-inside-work-tree *> $null
 if ($LASTEXITCODE -ne 0) { Stop-BadInvocation "'$RepoRoot' is not a git work tree" }
@@ -196,16 +199,16 @@ if ($RecordBaseline) {
     if (-not $head) { Stop-BadInvocation "'$RepoRoot' has no commit to use as a baseline" }
     $snapshot = New-WorkTreeSnapshot $head
     $basePath = Get-BaselinePath $Id
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $basePath) | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $basePath) | Out-Null
     if ($snapshot.Sha) {
-        Set-Content -LiteralPath $basePath -Value $snapshot.Sha -Encoding ascii
+        Set-FmsFileDoContent -LiteralPath $basePath -Value $snapshot.Sha -Encoding ascii
         Write-Host "trivial-scope: ${label}baseline $($snapshot.Sha)"
         if ($snapshot.Note) { Write-Host "trivial-scope: ${label}note - $($snapshot.Note)" }
         Write-Host "assert-trivial-scope: PASS (${label}baseline recorded)"
         exit 0
     }
     # The marker line lets the judging run repeat the warning instead of passing HEAD off as a snapshot.
-    Set-Content -LiteralPath $basePath -Value @($head, $HeadFallbackMarker) -Encoding ascii
+    Set-FmsFileDoContent -LiteralPath $basePath -Value @($head, $HeadFallbackMarker) -Encoding ascii
     Write-Host "trivial-scope: ${label}snapshot failed - $($snapshot.Reason)"
     Write-Host "trivial-scope: ${label}fallback to HEAD $head - uncommitted sibling lines will read as this ticket's"
     Write-Host "assert-trivial-scope: PASS (${label}baseline recorded from the HEAD fallback)"
@@ -218,7 +221,7 @@ if ($changed.Count -eq 0 -and $removed.Count -eq 0) { Stop-BadInvocation 'no -Fi
 
 $profilePath = Join-Path $RepoRoot '.sza-profile.json'
 $trivial = $null
-try { $trivial = (Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json).trivial }
+try { $trivial = (Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json).trivial }
 catch { Stop-BadInvocation "unreadable profile '$profilePath': $($_.Exception.Message)" }
 if ($null -eq $trivial) { Stop-BadInvocation "no 'trivial' key in $profilePath" }
 
@@ -226,10 +229,10 @@ $base = 'HEAD'
 $baseSource = 'HEAD (no snapshot)'
 if ($Id) {
     $basePath = Get-BaselinePath $Id
-    if (Test-Path -LiteralPath $basePath) {
+    if (Test-FmsFileDoPath -LiteralPath $basePath) {
         $candidate = ''
         $recordLines = @()
-        try { $recordLines = @(Get-Content -LiteralPath $basePath | ForEach-Object { "$_".Trim() } | Where-Object { $_ }) }
+        try { $recordLines = @(Get-FmsFileDoContent -LiteralPath $basePath | ForEach-Object { "$_".Trim() } | Where-Object { $_ }) }
         catch { $recordLines = @() }
         if ($recordLines.Count -gt 0) { $candidate = $recordLines[0] }
         if ($recordLines -contains $HeadFallbackMarker) {
@@ -250,10 +253,10 @@ Write-Host "trivial-scope: ${label}baseline: $baseSource"
 
 $generatedPatterns = [System.Collections.Generic.List[string]]::new()
 $registryPath = Join-Path $RepoRoot 'dev/DOCUMENT_REGISTRY.jsonl'
-if (-not (Test-Path -LiteralPath $registryPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) {
     $registryPath = Join-Path $RepoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
 }
-if (Test-Path -LiteralPath $registryPath) {
+if (Test-FmsFileDoPath -LiteralPath $registryPath) {
     foreach ($line in (Get-Content -LiteralPath $registryPath -Encoding UTF8)) {
         if (-not "$line".Trim()) { continue }
         # A malformed line is the registry validator's finding, not this gate's: skip it.

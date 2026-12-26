@@ -3,7 +3,7 @@ layout: doc
 title: "Use the App as Your Home Screen - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-launcher-mode.html
 ---
-<sub class="doc-stamp">26.12.16 10:58</sub>
+<sub class="doc-stamp">26.12.25 12:22</sub>
 
 <a id="️-use-the-app-as-your-home-screen"></a>
 
@@ -54,7 +54,7 @@ The desktop is not an empty grid on day one. It arrives holding about a dozen us
 
 The taskbar sits along the bottom edge. It holds the Start button, the apps you used recently, the ones you pinned, and a small tray with the clock, battery, network and SIM signal.
 
-- **Prefer it along the top?** **Settings → General → System launcher settings → Taskbar → Taskbar position (portrait)** switches between **Bottom** and **Top**. The Start menu follows the bar and drops down from above when the bar is up there.
+- **Prefer it along the top?** **Settings → General → Launcher settings → Taskbar → Taskbar position (portrait)** switches between **Bottom** and **Top**. The Start menu follows the bar and drops down from above when the bar is up there.
 - **The Start button** opens the menu: open Fast Media Sorter & Organizer, your resources, add a resource, Android settings, app settings, launcher settings, edit desktop contents, and at the end restart, power off and **Exit launcher mode**.
 - **Your apps** are grouped into sections with small headers. Tap a header to collapse a section you rarely open. A fresh desktop puts your Google apps in a **Google** section and your own installed apps - messengers, games and the rest - in an **Apps** section, so the same icon never shows up twice. Long-press any app for **Put on desktop** and **Pin to taskbar**.
 
@@ -86,9 +86,9 @@ Among the gadgets are the **now-playing card** - it shows whatever is playing on
 
 > **Portrait and landscape are two separate desktops.** What you arrange upright is not what you get when you turn the device sideways - each orientation keeps its own layout and its own collapsed sections. The settings themselves (taskbar position, density, wallpaper) are shared by both.
 
-**Want more, or fewer, cells on screen?** **Settings → General → System launcher settings → Desktop → Grid density** offers **Sparse**, **Standard**, **Dense** and **Very dense**.
+**Want more, or fewer, cells on screen?** **Settings → General → Launcher settings → Desktop → Grid density** offers **Sparse**, **Standard**, **Dense** and **Very dense**.
 
-**Want the wallpaper to show through?** **Settings → General → System launcher settings → Desktop → Widget backdrop opacity** sets how solid a gadget cell looks at rest - from fully transparent, so the wallpaper shows straight through, to an opaque card. Edit mode always draws the full card, so a cell stays easy to grab while you are arranging.
+**Want the wallpaper to show through?** **Settings → General → Launcher settings → Desktop → Widget backdrop opacity** sets how solid a gadget cell looks at rest - from fully transparent, so the wallpaper shows straight through, to an opaque card. Edit mode always draws the full card, so a cell stays easy to grab while you are arranging.
 
 ---
 
@@ -98,7 +98,7 @@ Any of these three works:
 
 - Open the Start menu and choose **Exit launcher mode**, then confirm
 - Turn **Make this app the home screen** off in **Settings → General**
-- Go straight to Android's own list of home apps: **Settings → General → System launcher settings → System → Change home screen**
+- Go straight to Android's own list of home apps: **Settings → General → Launcher settings → System → Change home screen**
 
 Your desktop layout is kept either way, so switching launcher mode back on brings it back exactly as you left it.
 
@@ -108,7 +108,7 @@ Your desktop layout is kept either way, so switching launcher mode back on bring
 
 > **Wall tablet or car head unit?** Pair launcher mode with **Prevent sleep** in **Settings → Management** so the desktop stays visible while the device is on a charger.
 
-> **Left on all day?** **Settings → General → System launcher settings → Desktop → Screen timeout** sets how long the desktop waits while nobody touches it. It does not go dark at once: first comes a slow dimming, then the blackout - an app-private black overlay rather than the device switching itself off, so any touch brings the desktop straight back. Set it to **Off (never)** to keep the desktop lit.
+> **Left on all day?** **Settings → General → Launcher settings → Desktop → Screen timeout** sets how long the desktop waits while nobody touches it. It does not go dark at once: first comes a slow dimming, then the blackout - an app-private black overlay rather than the device switching itself off, so any touch brings the desktop straight back. Set it to **Off (never)** to keep the desktop lit.
 
 > **On a charger?** The row right below it, **Screen timeout when on charge**, applies instead for as long as a wired or wireless charger is connected. It ships **Off (never)**, so a docked device keeps the desktop lit without touching the row above.
 
@@ -126,5 +126,5 @@ Your desktop layout is kept either way, so switching launcher mode back on bring
 | The device goes back to its own home screen after a restart | Some aftermarket car radios and built-in Android boxes force their factory home screen back on every start. That is the device's firmware overriding you, and no app can work around it - pick Fast Media Sorter & Organizer again after the restart, and if it still will not stick, that device does not allow it |
 | Android never asked which home app to use | Press **Home** once - on older Android versions the chooser appears then, not at the moment you flip the switch |
 | The desktop looks empty after turning it on | Press **Home** rather than staying inside the app - the pre-filled desktop is what Android shows as the home screen |
-| Cells move when you did not mean to move them | Turn on **Lock desktop** in **Settings → General → System launcher settings** |
+| Cells move when you did not mean to move them | Turn on **Lock desktop** in **Settings → General → Launcher settings** |
 | Rotating the device shows a different arrangement | Expected - portrait and landscape keep separate layouts. Arrange the one you use, or arrange both |

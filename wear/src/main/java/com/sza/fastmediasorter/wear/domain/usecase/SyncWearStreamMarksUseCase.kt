@@ -4,6 +4,7 @@ import com.sza.fastmediasorter.domain.streams.marks.MarksFailure
 import com.sza.fastmediasorter.domain.streams.marks.MarksSyncException
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarksRounds
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarksSyncRun
+import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEntry
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEntryStore
 import com.sza.fastmediasorter.wear.data.exchange.WearStreamMarksCarriers
 import com.sza.fastmediasorter.wear.domain.model.WearMarksReport
@@ -26,7 +27,7 @@ class SyncWearStreamMarksUseCase @Inject constructor(
 
     private val mutableFailures = MutableStateFlow<Map<String, MarksFailure>>(emptyMap())
 
-    /** Why the last sync of an entry, by its identity, did not do all of its work; an entry that did is absent. */
+    /** Why the last sync of an entry, by its identity, ended without a result; an entry that got one is absent. */
     val failures: StateFlow<Map<String, MarksFailure>> = mutableFailures.asStateFlow()
 
     private val mutableReports = MutableStateFlow<Map<String, WearMarksReport>>(emptyMap())
@@ -47,14 +48,18 @@ class SyncWearStreamMarksUseCase @Inject constructor(
             if (identity != null && result != null) identity to WearMarksReport(at, result) else null
         }
         mutableFailures.value = answers.mapNotNull { (key, answer) ->
+            val identity = byKey[key]?.identity
             val error = answer.exceptionOrNull()
-            val failure = if (error != null) {
-                (error as? MarksSyncException)?.failure ?: MarksFailure.OTHER
+            if (identity != null && error != null) {
+                identity to ((error as? MarksSyncException)?.failure ?: MarksFailure.OTHER)
             } else {
-                answer.getOrNull()?.refusal
+                null
             }
-            byKey[key]?.identity?.let { identity -> failure?.let { identity to it } }
         }.toMap()
-        mutableFailures.value.values.forEach { Timber.i("Watch marks: sync ended with %s", it.name) }
+        val refusals = answers.values.mapNotNull { it.getOrNull()?.refusal }
+        (mutableFailures.value.values + refusals).forEach { Timber.i("Watch marks: sync ended with %s", it.name) }
     }
+
+    /** Deletes what this watch published to the account of [entry], after the sync that may be running (rule 25). */
+    suspend fun withdraw(entry: WearExchangeEntry) = rounds.withdraw(carriers.carrierOf(entry))
 }

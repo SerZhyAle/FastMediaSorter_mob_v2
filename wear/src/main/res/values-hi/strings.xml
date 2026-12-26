@@ -1227,4 +1227,26 @@
     <string name="wear_hiking_trip_distance_a11y">यात्रा की दूरी %1$s</string>
     <string name="wear_hiking_no_fix_a11y">%1$s: अभी स्थान नहीं मिला। पर्यटक खोलने के लिए टैप करें।</string>
     <string name="wear_hiking_no_reading_a11y">%1$s: अभी कोई रीडिंग नहीं। पर्यटक खोलने के लिए टैप करें।</string>
+    <string name="wear_listen_close">बंद करें</string>
+    <string name="wear_marks_switch">पिन किए गए और पसंदीदा चैनल सिंक करें</string>
+    <string name="wear_marks_ask_server">इन चैनलों के नाम और पते, आपके अपने चैनलों सहित, आपके एक्सचेंज सर्वर पर आपके डिवाइसों के लिए एन्क्रिप्ट करके रखे जाते हैं। सर्वर चलाने वाले को केवल उनका आकार और समय दिखता है।</string>
+    <string name="wear_marks_ask_both">जिस चैनल का चिह्न आप हटाते हैं, वह वहाँ बिना चिह्न के रूप में बना रहता है, ताकि चिह्न आपके दूसरे डिवाइसों से भी हट जाए। चैनल खुद नहीं हटाया जाता। जिस चैनल के पते में पासवर्ड या गुप्त कोड है, वह इसी डिवाइस पर रहता है।</string>
+    <string name="wear_marks_turn_on">चालू करें</string>
+    <string name="wear_marks_delete_question">खाते से इस वॉच की सूची हटाएँ?</string>
+    <string name="wear_marks_delete">हटाएँ</string>
+    <string name="wear_marks_keep">रखें</string>
+    <string name="wear_marks_summary">सिंक हुआ %1$s\nपिन किए गए: %2$d जोड़े, %3$d हटाए।\nपसंदीदा: %4$d जोड़े, %5$d हटाए।</string>
+    <string name="wear_marks_staying">केवल इस डिवाइस पर रहने वाले चैनल: %1$d।</string>
+    <string name="wear_marks_newer_skipped">ऐप के नए संस्करण के बदलाव छोड़ दिए गए। यहाँ ऐप अपडेट करें।</string>
+    <string name="wear_marks_reason_sign_in">दोबारा साइन इन करें।</string>
+    <string name="wear_marks_reason_offline">कोई कनेक्शन नहीं।</string>
+    <string name="wear_marks_reason_busy">सर्वर व्यस्त है। बाद में कोशिश करें।</string>
+    <string name="wear_marks_reason_storage_full">खाते का स्टोरेज भर गया है।</string>
+    <string name="wear_marks_reason_not_permitted">यह खाता इस डिवाइस को भाग लेने नहीं देता।</string>
+    <string name="wear_marks_reason_not_supported">यह सर्वर चैनल चिह्न सिंक नहीं कर सकता।</string>
+    <string name="wear_marks_reason_too_long">सिंक करने के लिए बहुत अधिक चिह्नित चैनल।</string>
+    <string name="wear_marks_reason_other">कुछ गलत हो गया। बाद में कोशिश करें।</string>
+    <string name="wear_marks_channels_added">इस डिवाइस में जोड़े गए चैनल: %1$d।</string>
+    <string name="wear_marks_awaits_others">आपका कोई दूसरा डिवाइस कनेक्ट होने पर सूचियाँ आ जाएँगी।</string>
+    <string name="wear_marks_not_published">इस डिवाइस के बदलाव नहीं भेजे गए। %1$s</string>
 </resources>

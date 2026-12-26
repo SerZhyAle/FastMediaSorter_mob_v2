@@ -45,4 +45,11 @@ interface ActiveNoteDraftStore {
     fun clearAsync(expectedPath: String? = null)
 
     suspend fun clear(expectedPath: String? = null)
+
+    /**
+     * Clears the stored active draft and any per-file editor auto-save draft for [expectedPath]
+     * when their normalised content matches one of [matchingContents], preserving genuinely
+     * diverged unsaved user edits.
+     */
+    suspend fun clearIfContentMatches(expectedPath: String, matchingContents: Set<String>)
 }

@@ -83,6 +83,9 @@ param(
     [switch] $Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 if ($Help) {
     & (Join-Path $PSScriptRoot '..\utils\help.ps1') -Name 'scripts/quality/assert-deobfuscation-retained.ps1'
     exit $LASTEXITCODE
@@ -132,7 +135,7 @@ if (-not $ArchiveRoot) {
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $fetchScript = Join-Path $repoRoot 'scripts\release\fetch-deobfuscation.ps1'
-if (-not (Test-Path -LiteralPath $fetchScript)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $fetchScript)) {
     Exit-Gate -Message "fetch-deobfuscation.ps1 not found at $fetchScript - the gate cannot check anything." -Code 2
 }
 
@@ -189,17 +192,17 @@ if ($Watch) {
         Exit-Gate -Message '-Watch selects the release by its wear versionCode; it takes no -VersionName.' -Code 2
     }
     # Before the store read: without an archive there is nothing to compare its answer with.
-    if (-not (Test-Path -LiteralPath $ArchiveRoot)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $ArchiveRoot)) {
         Exit-Gate -Message "archive root not found: $ArchiveRoot - retention cannot be confirmed or denied." -Code 2
     }
 
     $watchName = ''
     if ($WearVersionCode -le 0) {
         if ($TracksFile) {
-            if (-not (Test-Path -LiteralPath $TracksFile -PathType Leaf)) {
+            if (-not (Test-FmsFileDoPath -LiteralPath $TracksFile -PathType Leaf)) {
                 Exit-Gate -Message "track state file not found: $TracksFile" -Code 2
             }
-            $rawTracks = Get-Content -LiteralPath $TracksFile -Raw
+            $rawTracks = Get-FmsFileDoContent -LiteralPath $TracksFile -Raw
         }
         else {
             $rawTracks = & (Join-Path $repoRoot 'scripts\release\read-play-tracks.ps1') -Json
@@ -294,7 +297,7 @@ if ($versionCode -lt $RetentionBaselineVersionCode) {
     exit 0
 }
 
-if (-not (Test-Path -LiteralPath $ArchiveRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $ArchiveRoot)) {
     # Exit 2, not 1: an unreachable archive is not evidence that the release was
     # left unretained, and the two call for different operator actions.
     Exit-Gate -Message "archive root not found: $ArchiveRoot - retention cannot be confirmed or denied." -Code 2

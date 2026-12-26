@@ -15,7 +15,7 @@
     <string name="exchange_devices_menu_make_outgoing">Usa per la pubblicazione</string>
     <string name="exchange_devices_menu_connect_watch">Collega orologio</string>
     <string name="exchange_devices_menu_share">Inoltra il server</string>
-    <string name="exchange_devices_menu_auto_attach">Collega tutto automaticamente</string>
+    <string name="exchange_devices_menu_auto_attach">Allega automaticamente</string>
     <string name="exchange_devices_signin_title">Accedi a un server di scambio</string>
     <string name="exchange_devices_signin_address">Indirizzo del server</string>
     <string name="exchange_devices_signin_login">Nome utente</string>
@@ -364,7 +364,7 @@
     <string name="broadcast_exchange_line_failed">Server di scambio %1$s: %2$s</string>
     <string name="broadcast_exchange_line_local_only">Raggiungibile solo su questa rete. Aggiungi un server di scambio in I miei dispositivi</string>
     <string name="broadcast_exchange_line_guest_only">Raggiungibile solo su questa rete: un account ospite non può trasmettere tramite il server di scambio</string>
-    <string name="exchange_devices_menu_sync_notes">Sincronizza le note tramite il server di scambio</string>
+    <string name="exchange_devices_menu_sync_notes">Sincronizza note</string>
     <string name="exchange_sync_notes_consent_title">Sincronizzare le note tramite questo server?</string>
     <string name="exchange_sync_notes_consent_message">Le tue note sono cifrate solo per i tuoi dispositivi. Chi gestisce il server vede soltanto quante note ci sono, le loro dimensioni e gli orari. Disattivando questa opzione non viene eliminato nulla.</string>
     <string name="exchange_sync_notes_consent_confirm">Sincronizza le note</string>

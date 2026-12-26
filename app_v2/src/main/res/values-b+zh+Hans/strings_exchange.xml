@@ -15,7 +15,7 @@
     <string name="exchange_devices_menu_make_outgoing">用于发布</string>
     <string name="exchange_devices_menu_connect_watch">连接手表</string>
     <string name="exchange_devices_menu_share">传递服务器</string>
-    <string name="exchange_devices_menu_auto_attach">自动关联全部</string>
+    <string name="exchange_devices_menu_auto_attach">自动附加</string>
     <string name="exchange_devices_signin_title">登录交换服务器</string>
     <string name="exchange_devices_signin_address">服务器地址</string>
     <string name="exchange_devices_signin_login">登录名</string>
@@ -373,7 +373,7 @@
     <string name="broadcast_exchange_line_failed">交换服务器 %1$s：%2$s</string>
     <string name="broadcast_exchange_line_local_only">仅限本网络访问。请在“我的设备”中添加交换服务器</string>
     <string name="broadcast_exchange_line_guest_only">仅限本网络访问：访客账户无法通过交换服务器广播</string>
-    <string name="exchange_devices_menu_sync_notes">通过交换服务器同步笔记</string>
+    <string name="exchange_devices_menu_sync_notes">同步笔记</string>
     <string name="exchange_sync_notes_consent_title">通过此服务器同步笔记？</string>
     <string name="exchange_sync_notes_consent_message">你的笔记仅为你自己的设备加密。运营服务器的人只能看到笔记的数量、大小和时间。关闭此功能不会删除任何内容。</string>
     <string name="exchange_sync_notes_consent_confirm">同步笔记</string>

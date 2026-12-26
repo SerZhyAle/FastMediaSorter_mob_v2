@@ -89,6 +89,9 @@ param(
     [string] $VersionStamp
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . "$PSScriptRoot\project-paths.ps1"
 . "$PSScriptRoot\filedo-cli.ps1"
 
@@ -155,9 +158,9 @@ if (-not $PSBoundParameters.ContainsKey('CommanderDir')) {
     $CommanderDir = Get-ArtifactSink -Kind Commander
     if (-not $CommanderDir) { exit 0 }
 }
-elseif (-not (Test-Path -LiteralPath $CommanderDir)) {
+elseif (-not (Test-FmsFileDoPath -LiteralPath $CommanderDir)) {
     try {
-        New-Item -ItemType Directory -Path $CommanderDir -ErrorAction Stop | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $CommanderDir -ErrorAction Stop | Out-Null
     }
     catch {
         Write-Error "publish-artifact: Commander folder unavailable ($CommanderDir): $_" -ErrorAction Continue
@@ -166,7 +169,7 @@ elseif (-not (Test-Path -LiteralPath $CommanderDir)) {
 }
 
 $commanderSource = if ([string]::IsNullOrWhiteSpace($CommanderPath)) { $Path[0] } else { $CommanderPath }
-if (-not (Test-Path -LiteralPath $commanderSource)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $commanderSource)) {
     Write-Error "publish-artifact: -CommanderPath does not exist: $commanderSource" -ErrorAction Continue
     exit 1
 }

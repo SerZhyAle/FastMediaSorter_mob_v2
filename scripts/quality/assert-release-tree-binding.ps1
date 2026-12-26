@@ -69,6 +69,9 @@ param(
     [string]$BundleDir
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -81,7 +84,7 @@ function Exit-CannotVerify([string]$Why) {
 if (-not $Worktree) {
     $Worktree = Join-Path (Split-Path -Parent (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path) 'FastMediaSorter_release'
 }
-if (-not (Test-Path -LiteralPath $Worktree)) { Exit-CannotVerify "worktree not found: $Worktree" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Worktree)) { Exit-CannotVerify "worktree not found: $Worktree" }
 
 function Get-TreeId([string]$Ref) {
     $out = & git -C $Worktree rev-parse --verify --quiet "$Ref^{tree}" 2>$null
@@ -141,7 +144,7 @@ if ($ExpectedVersionCode) {
         if ($meta) { break }
     }
     if (-not $meta) { Exit-CannotVerify "no output-metadata.json under $($searchDirs -join ' or ')" }
-    try { $element = @((Get-Content -LiteralPath $meta.FullName -Raw | ConvertFrom-Json).elements)[0] }
+    try { $element = @((Get-FmsFileDoContent -LiteralPath $meta.FullName -Raw | ConvertFrom-Json).elements)[0] }
     catch { Exit-CannotVerify "unreadable $($meta.FullName): $($_.Exception.Message)" }
     if (-not $element) { Exit-CannotVerify "$($meta.FullName) declares no elements" }
     if ("$($element.versionCode)" -ne "$ExpectedVersionCode") {

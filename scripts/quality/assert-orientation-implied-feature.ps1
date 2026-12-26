@@ -28,6 +28,9 @@
 #>
 param([switch]$Gate)
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -73,7 +76,7 @@ function Test-NotRequiredOverride {
     return $false
 }
 
-$mainText = if (Test-Path $mainManifest) { [System.IO.File]::ReadAllText($mainManifest) } else { '' }
+$mainText = if (Test-FmsFileDoPath $mainManifest) { (Read-FmsFileDoText ($mainManifest)) } else { '' }
 $hasPortraitOverride = Test-NotRequiredOverride -ManifestText $mainText -FeatureName 'android.hardware.screen.portrait'
 $hasLandscapeOverride = Test-NotRequiredOverride -ManifestText $mainText -FeatureName 'android.hardware.screen.landscape'
 

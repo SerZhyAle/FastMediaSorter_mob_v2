@@ -167,4 +167,11 @@
     <string name="file_info_type_binary">अन्य फ़ाइल</string>
     <string name="file_info_type_office">ऑफ़िस दस्तावेज़</string>
     <string name="file_info_type_program">प्रोग्राम</string>
+    <string name="addresource_connection_refused">सर्वर ने कनेक्शन अस्वीकार कर दिया। पोर्ट नंबर जाँचें और देखें कि वहाँ फ़ाइल सेवा चल रही है।</string>
+    <string name="sftp_test_success_password">%1$s:%2$d से SFTP कनेक्शन सफल। पासवर्ड से साइन इन किया गया।</string>
+    <string name="sftp_test_success_key">%1$s:%2$d से SFTP कनेक्शन सफल। निजी कुंजी से साइन इन किया गया।</string>
+    <string name="ftp_test_success">%1$s:%2$d से FTP कनेक्शन सफल (पैसिव मोड)।</string>
+    <string name="import_fav_preview_new">जोड़ने के लिए नए पसंदीदा: %1$d</string>
+    <string name="import_fav_preview_existing">पहले से पसंदीदा में: %1$d</string>
+    <string name="import_fav_preview_more">और %1$d अधिक..</string>
 </resources>

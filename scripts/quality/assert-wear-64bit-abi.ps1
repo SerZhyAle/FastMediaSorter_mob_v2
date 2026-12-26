@@ -39,6 +39,9 @@ param(
     [switch] $AllowMissingArtifact
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 function Write-FailLine([string] $m) { Write-Error $m -ErrorAction Continue }
@@ -68,7 +71,7 @@ if ($PSBoundParameters.ContainsKey('ApkPath')) {
     if ([string]::IsNullOrWhiteSpace($ApkPath)) {
         Stop-CouldNotVerify 'Usage error: -ApkPath was passed empty.'
     }
-    if (-not (Test-Path $ApkPath)) {
+    if (-not (Test-FmsFileDoPath $ApkPath)) {
         Stop-CouldNotVerify "Usage error: -ApkPath not found: $ApkPath"
     }
     $apk = (Resolve-Path $ApkPath).Path

@@ -38,6 +38,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
@@ -47,11 +50,11 @@ $modulePath = Join-Path $RepoRoot 'scripts/streams/modules/StreamPublisher.Facet
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'streams'; scope = 'catalog-facets'; files = 'delivery/stream-catalog/streams.csv' })
 
-if (-not (Test-Path -LiteralPath $CatalogPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $CatalogPath)) {
     Write-Host "assert-stream-facet-values: COULD NOT VERIFY - catalog not found at $CatalogPath"
     exit 3
 }
-if (-not (Test-Path -LiteralPath $modulePath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $modulePath)) {
     Write-Host "assert-stream-facet-values: COULD NOT VERIFY - facet module not found at $modulePath"
     exit 3
 }

@@ -1323,4 +1323,7 @@
     <string name="wear_marks_reason_not_supported">This server cannot sync channel marks.</string>
     <string name="wear_marks_reason_too_long">Too many marked channels to sync.</string>
     <string name="wear_marks_reason_other">Something went wrong. Try again later.</string>
+    <string name="wear_marks_channels_added">Channels added to this device: %1$d.</string>
+    <string name="wear_marks_awaits_others">The lists arrive when another of your devices is connected.</string>
+    <string name="wear_marks_not_published">Changes from this device were not sent. %1$s</string>
 </resources>

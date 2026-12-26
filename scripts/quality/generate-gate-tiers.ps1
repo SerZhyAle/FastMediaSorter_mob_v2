@@ -68,6 +68,9 @@ param(
     [string]$OnlyGate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -77,7 +80,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (-not $Telemetry) { $Telemetry = Join-Path $root 'temp/metrics/gate-executions.jsonl' }
 if (-not $Out) { $Out = Join-Path $root 'scripts/quality/gate-tiers.json' }
 
-if (-not (Test-Path -LiteralPath $Telemetry)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Telemetry)) {
     Write-Host "generate-gate-tiers: COULD NOT VERIFY (no journal at $Telemetry)" -ForegroundColor Red
     exit 2
 }
@@ -169,7 +172,7 @@ $gateTable = ConvertTo-TierTable $samples['post-change']
 # FMSAND-5704: pinned direct measurements (scripts/quality/gate-tier-pins.json). Applied only to a gate the
 # journal cannot yet judge by its own 'set' rows, and only when the pin itself is at or under the fast line.
 $pinsFile = Join-Path $PSScriptRoot 'gate-tier-pins.json'
-if (Test-Path -LiteralPath $pinsFile) {
+if (Test-FmsFileDoPath -LiteralPath $pinsFile) {
     foreach ($pin in @((Get-Content -LiteralPath $pinsFile -Raw | ConvertFrom-Json).pins)) {
         $scopedRuns = if ($scopedSamples.ContainsKey($pin.gate)) { $scopedSamples[$pin.gate].Count } else { 0 }
         if ($scopedRuns -ge $MinRuns -or [double]$pin.measuredSec -gt $FastSeconds) { continue }
@@ -234,7 +237,7 @@ $registry = [ordered]@{
 
 if ($OnlyGate) {
     try {
-        $existing = Get-Content -LiteralPath $Out -Raw | ConvertFrom-Json -AsHashtable
+        $existing = Get-FmsFileDoContent -LiteralPath $Out -Raw | ConvertFrom-Json -AsHashtable
         if ($existing.fastLineSeconds -ne $FastSeconds -or $existing.minRuns -ne $MinRuns -or
             $existing.windowDays -ne $WindowDays -or -not $gateTable.Contains($OnlyGate)) {
             throw 'The timing settings must match the registry and the gate must have executed samples.'
@@ -255,7 +258,7 @@ if ($OnlyGate) {
 $json = $registry | ConvertTo-Json -Depth 6
 
 if ($Check) {
-    $current = if (Test-Path -LiteralPath $Out) { Get-Content -LiteralPath $Out -Raw } else { '' }
+    $current = if (Test-FmsFileDoPath -LiteralPath $Out) { Get-FmsFileDoContent -LiteralPath $Out -Raw } else { '' }
     $strip = { param($t) ($t -replace '"measured":\s*"[^"]*",?', '') -replace '\s+', '' }
     if ((& $strip $current) -ne (& $strip $json)) {
         Write-Host 'generate-gate-tiers: FAIL (registry differs from the journal; re-run without -Check)' -ForegroundColor Red
@@ -265,7 +268,7 @@ if ($Check) {
     exit 0
 }
 
-[System.IO.File]::WriteAllText($Out, $json + [Environment]::NewLine, [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ($Out) ($json + [Environment]::NewLine) ([System.Text.UTF8Encoding]::new($false)))
 $fastGates = @($registry.gates.Values | Where-Object { $_.tier -eq 'fast' }).Count
 $fastScripts = @($registry.scripts.Values | Where-Object { $_.tier -eq 'fast' }).Count
 Write-Host ("generate-gate-tiers: PASS ({0} records read; gates {1} fast of {2}; scripts {3} fast of {4}; {5})" -f `

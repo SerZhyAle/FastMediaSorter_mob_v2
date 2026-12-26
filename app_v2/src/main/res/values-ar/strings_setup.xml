@@ -275,4 +275,5 @@
     <string name="welcome_default_player_hint_tv">اختر أحد الأزرار - ستظهر نافذة حوار. اختر Fast Media Sorter &amp; Organizer واضغط <b>دائمًا</b>.</string>
     <string name="welcome_language_button_label">اللغة: %1$s</string>
     <string name="welcome_enable_all_hint">يفعّل جميع الميزات والأذونات ويُنهي الإعداد</string>
+    <string name="profile_current_badge">الحالي</string>
 </resources>

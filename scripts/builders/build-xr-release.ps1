@@ -46,6 +46,9 @@ param(
     [int]    $VersionCode
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 if ([string]::IsNullOrWhiteSpace($VersionName) -ne ($VersionCode -le 0)) {
@@ -121,8 +124,8 @@ try {
     }
 
     $downloadsDir = Join-Path $projectRoot 'DOWNLOADS'
-    if (-not (Test-Path -LiteralPath $downloadsDir)) {
-        New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+    if (-not (Test-FmsFileDoPath -LiteralPath $downloadsDir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
     }
     $destName = 'FastMediaSorter_xr_release.aab'
     $destPath = Join-Path $downloadsDir $destName
@@ -130,7 +133,7 @@ try {
     Write-Host "AAB copied to $destPath" -ForegroundColor Green
 
     $timestamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
-    Add-Content -Path (Join-Path $downloadsDir 'builds_versions.lst') -Value "$timestamp | xr-release | $destName | $versionName"
+    Add-FmsFileDoText -Path (Join-Path $downloadsDir 'builds_versions.lst') -Value "$timestamp | xr-release | $destName | $versionName"
 
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.
 & "$PSScriptRoot\..\utils\log-release-ledger-build.ps1" -Package phone -Flavor xr -Kind release -Version $versionName -Artifact "$downloadsDir\$destName"

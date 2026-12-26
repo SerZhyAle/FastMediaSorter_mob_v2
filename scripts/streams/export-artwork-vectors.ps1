@@ -54,6 +54,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -93,7 +96,7 @@ else {
         Stop-VectorExport -Code 2 -Message 'COULD NOT VERIFY - FMS_CONTRACTS_ROOT is not set and -OutDir was not passed.'
     }
     $streamCatalogDir = Join-Path $CatalogRoot 'stream-catalog'
-    if (-not (Test-Path -LiteralPath $streamCatalogDir -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $streamCatalogDir -PathType Container)) {
         Stop-VectorExport -Code 2 -Message "COULD NOT VERIFY - stream-catalog folder not found under $CatalogRoot."
     }
     Join-Path $streamCatalogDir 'vectors/artwork'
@@ -235,7 +238,7 @@ function Write-Utf8LfFile {
         [Parameter(Mandatory = $true)][string]$Text
     )
     $normalized = ($Text -replace "`r`n", "`n").TrimEnd("`n") + "`n"
-    [System.IO.File]::WriteAllText($Path, $normalized, $utf8NoBom)
+    (Write-FmsFileDoText ($Path) ($normalized) ($utf8NoBom))
 }
 
 function Write-DeterministicZip {
@@ -244,7 +247,7 @@ function Write-DeterministicZip {
         [Parameter(Mandatory = $true)][object[]]$Entries,
         [System.IO.Compression.CompressionLevel]$CompressionLevel = [System.IO.Compression.CompressionLevel]::NoCompression
     )
-    if (Test-Path -LiteralPath $Path) { Remove-FmsFileDoItem -Path $Path -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath $Path) { Remove-FmsFileDoItem -Path $Path -Permanent }
     $fs = [System.IO.File]::Open($Path, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
     try {
         $zip = [System.IO.Compression.ZipArchive]::new($fs, [System.IO.Compression.ZipArchiveMode]::Create, $false)
@@ -311,7 +314,7 @@ function New-SyntheticBitmapFile {
 }
 
 $workDir = Join-Path ([System.IO.Path]::GetTempPath()) ("fms-artwork-vectors-" + [Guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $workDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $workDir -Force | Out-Null
 
 Push-Location $workDir
 try {
@@ -364,7 +367,7 @@ try {
         @([System.Drawing.Color]::FromArgb(255, 46, 125, 50), [System.Drawing.Color]::FromArgb(255, 255, 255, 255)),
         @([System.Drawing.Color]::FromArgb(255, 198, 40, 40), [System.Drawing.Color]::FromArgb(255, 255, 235, 59))
     )
-    New-Item -ItemType Directory -Path $LogoCacheDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $LogoCacheDir -Force | Out-Null
     for ($i = 0; $i -lt $logoRows.Count; $i++) {
         $logoCacheFile = Get-LogoCacheFile -homepage $logoRows[$i].homepage -dir $LogoCacheDir
         New-SyntheticBitmapFile -Path $logoCacheFile -Width 136 -Height 136 `
@@ -379,7 +382,7 @@ try {
         @([System.Drawing.Color]::FromArgb(255, 25, 25, 112), [System.Drawing.Color]::FromArgb(255, 0, 188, 212)),
         @([System.Drawing.Color]::FromArgb(255, 74, 20, 140), [System.Drawing.Color]::FromArgb(255, 255, 112, 67))
     )
-    New-Item -ItemType Directory -Path $PreviewFrameDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $PreviewFrameDir -Force | Out-Null
     for ($i = 0; $i -lt $previewRows.Count; $i++) {
         $frameFile = Get-PreviewFrameFile -Url $previewRows[$i].url -Dir $PreviewFrameDir
         New-SyntheticBitmapFile -Path $frameFile -Width 240 -Height 135 `
@@ -387,7 +390,7 @@ try {
     }
 
     $stagingOut = Join-Path $workDir 'out'
-    New-Item -ItemType Directory -Path $stagingOut -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $stagingOut -Force | Out-Null
 
     # 1. Valid sheets + sidecars + tile packs built by StreamPublisher.Artwork.ps1
     $null = Build-StreamLogoAtlas -Rows $logoRows -SheetPath $LogoAtlasPath -CoordsFile $LogoCoordsPath
@@ -401,8 +404,8 @@ try {
 
     Copy-FmsFileDoItem -Source $LogoAtlasPath -Destination (Join-Path $stagingOut 'stream-logo-sheet-valid.webp') -Replace -Permanent
     Copy-FmsFileDoItem -Source $PreviewAtlasPath -Destination (Join-Path $stagingOut 'channel-preview-sheet-valid.webp') -Replace -Permanent
-    Write-Utf8LfFile -Path (Join-Path $stagingOut 'stream-logo-coords-valid.json') -Text (Get-Content -LiteralPath $LogoCoordsPath -Raw)
-    Write-Utf8LfFile -Path (Join-Path $stagingOut 'channel-preview-coords-valid.json') -Text (Get-Content -LiteralPath $PreviewCoordsPath -Raw)
+    Write-Utf8LfFile -Path (Join-Path $stagingOut 'stream-logo-coords-valid.json') -Text (Get-FmsFileDoContent -LiteralPath $LogoCoordsPath -Raw)
+    Write-Utf8LfFile -Path (Join-Path $stagingOut 'channel-preview-coords-valid.json') -Text (Get-FmsFileDoContent -LiteralPath $PreviewCoordsPath -Raw)
 
     # Re-pack raw tile packs with fixed timestamps and sorted decimal names for byte determinism.
     $readPackEntries = {
@@ -438,7 +441,7 @@ try {
     $nonDecimalOut = Join-Path $stagingOut 'tile-pack-non-decimal-entry.zip'
     Write-DeterministicZip -Path $nonDecimalOut -Entries $nonDecimalEntries -CompressionLevel ([System.IO.Compression.CompressionLevel]::NoCompression)
 
-    $validPackBytes = [System.IO.File]::ReadAllBytes($logoPackOut)
+    $validPackBytes = (Get-FmsFileDoBytes $logoPackOut)
     $halfLen = [int][Math]::Floor($validPackBytes.Length / 2)
     $truncatedBytes = New-Object byte[] $halfLen
     [Array]::Copy($validPackBytes, 0, $truncatedBytes, 0, $halfLen)
@@ -464,7 +467,7 @@ try {
         channelPreview = @($previewPackOut, $previewCoordsValid)
         streamLogo     = @($logoPackOut, $logoCoordsValid)
     }
-    $manifestObj = Get-Content -LiteralPath $manifestValidRaw -Raw | ConvertFrom-Json -AsHashtable
+    $manifestObj = Get-FmsFileDoContent -LiteralPath $manifestValidRaw -Raw | ConvertFrom-Json -AsHashtable
     $manifestObj['generatedAt'] = '2026-12-01T00:00:00Z'
     $manifestValidOut = Join-Path $stagingOut 'manifest-valid.json'
     Write-Utf8LfFile -Path $manifestValidOut -Text ($manifestObj | ConvertTo-Json -Depth 6)
@@ -472,7 +475,7 @@ try {
     $manifestUnparseableOut = Join-Path $stagingOut 'manifest-unparseable.json'
     Write-Utf8LfFile -Path $manifestUnparseableOut -Text '{"schemaVersion": 1, "sets": {'
 
-    $higherSchemaObj = Get-Content -LiteralPath $manifestValidOut -Raw | ConvertFrom-Json -AsHashtable
+    $higherSchemaObj = Get-FmsFileDoContent -LiteralPath $manifestValidOut -Raw | ConvertFrom-Json -AsHashtable
     $higherSchemaObj['schemaVersion'] = 2
     $manifestHigherOut = Join-Path $stagingOut 'manifest-higher-schema.json'
     Write-Utf8LfFile -Path $manifestHigherOut -Text ($higherSchemaObj | ConvertTo-Json -Depth 6)
@@ -482,12 +485,12 @@ try {
         streamLogo    = @($logoPackOut, $logoCoordsValid)
         channelBanner = @($previewPackOut, $previewCoordsValid)
     }
-    $unknownSetObj = Get-Content -LiteralPath $unknownSetRaw -Raw | ConvertFrom-Json -AsHashtable
+    $unknownSetObj = Get-FmsFileDoContent -LiteralPath $unknownSetRaw -Raw | ConvertFrom-Json -AsHashtable
     $unknownSetObj['generatedAt'] = '2026-12-01T00:00:00Z'
     $manifestUnknownOut = Join-Path $stagingOut 'manifest-unknown-set.json'
     Write-Utf8LfFile -Path $manifestUnknownOut -Text ($unknownSetObj | ConvertTo-Json -Depth 6)
 
-    $overCapManifestObj = Get-Content -LiteralPath $manifestValidOut -Raw | ConvertFrom-Json -AsHashtable
+    $overCapManifestObj = Get-FmsFileDoContent -LiteralPath $manifestValidOut -Raw | ConvertFrom-Json -AsHashtable
     $overCapManifestObj['sets']['streamLogo']['files'][0]['size'] = 67108865L
     $overCapManifestObj['sets']['channelPreview']['files'][0]['size'] = 67108865L
     $manifestOverCapOut = Join-Path $stagingOut 'manifest-over-cap.json'
@@ -510,7 +513,7 @@ try {
     catch {
         $budgetThrew = $true
     }
-    if (-not $budgetThrew -or (Test-Path -LiteralPath $probePngCopy)) {
+    if (-not $budgetThrew -or (Test-FmsFileDoPath -LiteralPath $probePngCopy)) {
         Stop-VectorExport -Code 1 -Message 'FAIL - Assert-AtlasBudget did not reject and delete the over-cap favicon PNG.'
     }
 
@@ -519,7 +522,7 @@ try {
         'https://vector.example/radio-a,Vector Radio A,AUDIO,Radio,General,english,US,https://logo-a.vector.example/,true,,0'
     ) -join "`n"
     $csvBytes = $utf8NoBom.GetBytes($csvBody + "`n")
-    $overCapPngBytes = [System.IO.File]::ReadAllBytes($overCapPng)
+    $overCapPngBytes = (Get-FmsFileDoBytes $overCapPng)
     $catalogOverCapOut = Join-Path $stagingOut 'catalog-sheet-over-cap.zip'
     Write-DeterministicZip -Path $catalogOverCapOut -Entries @(
         [pscustomobject]@{ Name = 'streams.csv'; Bytes = $csvBytes },
@@ -534,7 +537,7 @@ try {
     if ($LASTEXITCODE -ne 0) {
         Stop-VectorExport -Code 1 -Message "FAIL - padded over-cap WebP failed ffmpeg decode check (exit $LASTEXITCODE)."
     }
-    $overCapWebpBytes = [System.IO.File]::ReadAllBytes($overCapWebp)
+    $overCapWebpBytes = (Get-FmsFileDoBytes $overCapWebp)
     $sheetOverCapOut = Join-Path $stagingOut 'sheet-over-cap-logo.webp.zip'
     Write-DeterministicZip -Path $sheetOverCapOut -Entries @(
         [pscustomobject]@{ Name = 'stream-logo-atlas-over-cap.webp'; Bytes = $overCapWebpBytes }
@@ -543,23 +546,23 @@ try {
     # 6. Self-verify every generated vector before writing vectors.json / PROVENANCE.txt
     $verifyFailures = [System.Collections.Generic.List[string]]::new()
 
-    $parsedValid = Get-Content -LiteralPath $manifestValidOut -Raw | ConvertFrom-Json
+    $parsedValid = Get-FmsFileDoContent -LiteralPath $manifestValidOut -Raw | ConvertFrom-Json
     if ($parsedValid.schemaVersion -ne 1 -or -not $parsedValid.sets.channelPreview.stamp -or -not $parsedValid.sets.streamLogo.stamp) {
         $verifyFailures.Add('manifest-valid.json missing schemaVersion=1 or artwork sets')
     }
     $unparseableFailed = $false
-    try { $null = Get-Content -LiteralPath $manifestUnparseableOut -Raw | ConvertFrom-Json } catch { $unparseableFailed = $true }
+    try { $null = Get-FmsFileDoContent -LiteralPath $manifestUnparseableOut -Raw | ConvertFrom-Json } catch { $unparseableFailed = $true }
     if (-not $unparseableFailed) { $verifyFailures.Add('manifest-unparseable.json parsed unexpectedly') }
 
-    $parsedHigher = Get-Content -LiteralPath $manifestHigherOut -Raw | ConvertFrom-Json
+    $parsedHigher = Get-FmsFileDoContent -LiteralPath $manifestHigherOut -Raw | ConvertFrom-Json
     if ($parsedHigher.schemaVersion -ne 2) { $verifyFailures.Add('manifest-higher-schema.json schemaVersion != 2') }
 
-    $parsedUnknown = Get-Content -LiteralPath $manifestUnknownOut -Raw | ConvertFrom-Json
+    $parsedUnknown = Get-FmsFileDoContent -LiteralPath $manifestUnknownOut -Raw | ConvertFrom-Json
     if (-not $parsedUnknown.sets.channelBanner -or -not $parsedUnknown.sets.streamLogo) {
         $verifyFailures.Add('manifest-unknown-set.json missing channelBanner or streamLogo')
     }
 
-    $parsedOverCap = Get-Content -LiteralPath $manifestOverCapOut -Raw | ConvertFrom-Json
+    $parsedOverCap = Get-FmsFileDoContent -LiteralPath $manifestOverCapOut -Raw | ConvertFrom-Json
     if ([long]$parsedOverCap.sets.streamLogo.files[0].size -le 67108864L) {
         $verifyFailures.Add('manifest-over-cap.json size is not over 64 MiB ceiling')
     }
@@ -677,8 +680,8 @@ try {
     $provOut = Join-Path $stagingOut 'PROVENANCE.txt'
     Write-Utf8LfFile -Path $provOut -Text ($provLines -join "`n")
 
-    if (-not (Test-Path -LiteralPath $targetDir)) {
-        New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+    if (-not (Test-FmsFileDoPath -LiteralPath $targetDir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $targetDir -Force | Out-Null
     }
     $written = 0
     foreach ($item in (Get-FmsFileDoChildItem -LiteralPath $stagingOut -File | Sort-Object Name)) {
@@ -691,7 +694,7 @@ try {
 }
 finally {
     Pop-Location
-    if (Test-Path -LiteralPath $workDir) {
+    if (Test-FmsFileDoPath -LiteralPath $workDir) {
         Remove-FmsFileDoItem -Path $workDir -Permanent -IgnoreErrors
     }
 }

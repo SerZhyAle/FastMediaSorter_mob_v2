@@ -47,6 +47,9 @@ param(
     [string] $Root
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -297,7 +300,7 @@ if ($Generate) {
     try {
         $codeScope = Enter-CodeLockOrExit -Path @($outPath) -Reason 'help.ps1 -Generate (docs/SCRIPT_CHEATSHEET.md)'
         $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-        [System.IO.File]::WriteAllText($outPath, (Build-CheatsheetText -Files $allFiles -RepoRoot $Root), $utf8NoBom)
+        (Write-FmsFileDoText ($outPath) ((Build-CheatsheetText -Files $allFiles -RepoRoot $Root)) ($utf8NoBom))
         Write-Host ("Wrote {0} ({1} scripts)" -f ($outPath.Substring($Root.Length).TrimStart('\','/')), @($allFiles).Count) -ForegroundColor Green
     }
     finally { Exit-CodeLockScope -Scope $codeScope }
@@ -306,12 +309,12 @@ if ($Generate) {
 
 if ($Check) {
     $outPath = Join-Path $Root 'docs\SCRIPT_CHEATSHEET.md'
-    if (-not (Test-Path $outPath)) {
+    if (-not (Test-FmsFileDoPath $outPath)) {
         Write-Error 'docs/SCRIPT_CHEATSHEET.md missing - run: help.ps1 -Generate' -ErrorAction Continue
         exit 1
     }
     $fresh     = (Build-CheatsheetText -Files $allFiles -RepoRoot $Root) -replace "`r`n", "`n"
-    $committed = ([System.IO.File]::ReadAllText($outPath)) -replace "`r`n", "`n"
+    $committed = ((Read-FmsFileDoText ($outPath))) -replace "`r`n", "`n"
     if ($committed -ne $fresh) {
         Write-Error 'docs/SCRIPT_CHEATSHEET.md is stale - run: pwsh -NoProfile -File scripts/utils/help.ps1 -Generate' -ErrorAction Continue
         exit 1

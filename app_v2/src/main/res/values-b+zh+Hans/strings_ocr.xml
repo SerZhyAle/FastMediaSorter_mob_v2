@@ -25,7 +25,7 @@
     <string name="translation_model_prewarm_ready">翻译模型已准备就绪。</string>
     <string name="translation_model_prewarm_retry">重试</string>
     <string name="translation_no_text_found">未找到要翻译的文本</string>
-    <string name="translation_settings">翻译设置</string>
+    <string name="translation_settings">翻译和 OCR 设置</string>
     <string name="translation_source_language">原文</string>
     <string name="translation_source_language_and_ocr">原始语言和OCR</string>
     <string name="translation_started">翻译开始..</string>
@@ -33,4 +33,7 @@
     <string name="ocr_language_assumed_unreadable">文本使用的文字系统未在识别器中设置，因此图片上不会绘制翻译。请在翻译设置中选择原始语言。</string>
     <string name="translation_ocr_language">文字识别语言</string>
     <string name="translation_ocr_language_follow_source">与原文语言相同</string>
+    <string name="recognize_translate_text">识别/翻译文字</string>
+    <string name="camera_ocr_crop_hint">拖动边框角点，然后确认</string>
+    <string name="language_auto_short">自动</string>
 </resources>

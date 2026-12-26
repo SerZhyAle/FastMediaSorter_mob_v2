@@ -86,6 +86,7 @@ try {
     # The script under test lists and deletes through this library, so the sandbox needs it beside the copy.
     New-Item -ItemType Directory -Path (Join-Path $tmp 'scripts/utils') -Force | Out-Null
     Copy-FmsFileDoItem -Source (Join-Path $PSScriptRoot '../../utils/filedo-cli.ps1') -Destination (Join-Path $tmp 'scripts/utils/filedo-cli.ps1') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $PSScriptRoot '../../utils/filedo-cli-steps.ps1') -Destination (Join-Path $tmp 'scripts/utils/filedo-cli-steps.ps1') -Replace -Permanent
     $runner = Join-Path $tmp 'scripts/docs/stamp-doc-dates.ps1'
 
     $bomFile = Join-Path $tmp 'docs/bom.md'

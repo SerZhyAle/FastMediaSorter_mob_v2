@@ -66,6 +66,9 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
@@ -251,10 +254,10 @@ function Get-FlavorSourceSetMounts([string[]] $Lines, [object] $Block, [hashtabl
 
 # ---------------------------------------------------------------- parse
 
-if (-not (Test-Path -LiteralPath $GradleFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $GradleFile)) {
     Fail-Unverifiable "build file not found: $GradleFile"
 }
-$lines = Get-Content -LiteralPath $GradleFile
+$lines = Get-FmsFileDoContent -LiteralPath $GradleFile
 
 $defaultBlock = Get-BlockRange -Lines $lines -HeaderPattern '^\s*defaultConfig\s*\{'
 if (-not $defaultBlock) { Fail-Unverifiable 'defaultConfig block not found.' }
@@ -482,7 +485,7 @@ $mdText = $md.ToString()
 # ---------------------------------------------------------------- write / check
 
 function Read-IfExists([string] $Path) {
-    if (Test-Path -LiteralPath $Path) { return (Get-Content -LiteralPath $Path -Raw) }
+    if (Test-FmsFileDoPath -LiteralPath $Path) { return (Get-FmsFileDoContent -LiteralPath $Path -Raw) }
     return $null
 }
 
@@ -581,10 +584,10 @@ try {
     $codeScope = Enter-CodeLockOrExit -Path @($Json, $Markdown) -Reason 'generate-flavor-matrix.ps1 (FLAVOR_MATRIX.md + snapshot)'
 
     $jsonDir = Split-Path -Parent $Json
-    if (-not (Test-Path -LiteralPath $jsonDir)) { New-Item -ItemType Directory -Force -Path $jsonDir | Out-Null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $jsonDir)) { New-FmsFileDoItem -ItemType Directory -Force -Path $jsonDir | Out-Null }
 
-    Set-Content -LiteralPath $Json     -Value $jsonText -Encoding utf8NoBOM
-    Set-Content -LiteralPath $Markdown -Value $mdText   -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $Json     -Value $jsonText -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $Markdown -Value $mdText   -Encoding utf8NoBOM
 }
 finally { Exit-CodeLockScope -Scope $codeScope }
 

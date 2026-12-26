@@ -47,6 +47,9 @@ param(
     [string]$LastFailedDir
 )
 
+$fmsGuard = "$PSScriptRoot/../scripts/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 $MaestroDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ProjectRoot = Split-Path -Parent $MaestroDir
@@ -77,10 +80,10 @@ try {
 }
 
 $outDir = Split-Path -Parent $Output
-if ($outDir -and -not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
+if ($outDir -and -not (Test-FmsFileDoPath -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
 Set-Content -LiteralPath $Output -Encoding utf8NoBOM -Value ($merged | ConvertTo-Json -Depth 6 -Compress)
 
-if (-not (Test-Path -LiteralPath $LastFailedDir)) { New-Item -ItemType Directory -Path $LastFailedDir -Force | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $LastFailedDir)) { New-Item -ItemType Directory -Path $LastFailedDir -Force | Out-Null }
 Set-Content -LiteralPath (Join-Path $LastFailedDir (Get-LastFailedFileName)) -Encoding utf8NoBOM `
     -Value (ConvertTo-Json -InputObject @(Get-FailedFlowNames -Flows $merged.flows) -Compress)
 

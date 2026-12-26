@@ -64,6 +64,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -71,13 +74,13 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $modulePath = Join-Path $repoRoot $Module
 
-if (-not (Test-Path -LiteralPath $modulePath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $modulePath)) {
     Write-Host "assert-no-orphan-merged-resources: COULD NOT VERIFY - no module at $modulePath" -ForegroundColor Yellow
     exit 2
 }
 
 $mergedRoot = Join-Path $modulePath 'build/intermediates/merged_res'
-if (-not (Test-Path -LiteralPath $mergedRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $mergedRoot)) {
     if (-not $Quiet) { Write-Host "assert-no-orphan-merged-resources: PASS - nothing built in $Module." -ForegroundColor Green }
     exit 0
 }

@@ -65,6 +65,9 @@ param (
     [switch]$Gate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -74,7 +77,7 @@ $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 } else {
-    if (-not (Test-Path -LiteralPath $RepoRoot -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $RepoRoot -PathType Container)) {
         Write-Error "assert-docs-screenshots-clean: COULD NOT VERIFY - RepoRoot not found: $RepoRoot" -ErrorAction Continue
         exit 2
     }
@@ -89,7 +92,7 @@ if ([string]::IsNullOrWhiteSpace($BaselinePath)) {
 }
 
 $detector = Join-Path $PSScriptRoot 'docs_screenshots_clean.py'
-if (-not (Test-Path -LiteralPath $detector -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $detector -PathType Leaf)) {
     Write-Error "assert-docs-screenshots-clean: COULD NOT VERIFY - detector missing: $detector" -ErrorAction Continue
     exit 2
 }
@@ -129,12 +132,12 @@ if ($hasFilesArg) {
     }
 } else {
     $imagesDir = Join-Path $RepoRoot $publishedRoot
-    if (-not (Test-Path -LiteralPath $imagesDir -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $imagesDir -PathType Container)) {
         Write-Error "assert-docs-screenshots-clean: COULD NOT VERIFY - directory missing: $imagesDir" -ErrorAction Continue
         exit 2
     }
     $scanRoots = @($publishedRoot)
-    if (Test-Path -LiteralPath (Join-Path $RepoRoot $howToRoot) -PathType Container) {
+    if (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $howToRoot) -PathType Container) {
         $scanRoots += $howToRoot
     }
     $scanPatterns = $scanRoots | ForEach-Object { "$_/**/*.png" }
@@ -143,7 +146,7 @@ if ($hasFilesArg) {
 
 $baselineSet = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 if (-not $IgnoreBaseline) {
-    if (-not (Test-Path -LiteralPath $BaselinePath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $BaselinePath -PathType Leaf)) {
         Write-Error "assert-docs-screenshots-clean: COULD NOT VERIFY - baseline missing: $BaselinePath" -ErrorAction Continue
         exit 2
     }

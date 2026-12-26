@@ -65,6 +65,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -79,7 +82,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $Root) { $Root = $repoRoot }
 if (-not $Declaration) { $Declaration = Join-Path $PSScriptRoot 'install-trust.psd1' }
 
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) {
     Write-Host "assert-install-trust: COULD NOT VERIFY - root not found: $Root" -ForegroundColor Yellow
     exit 2
 }
@@ -214,8 +217,8 @@ foreach ($file in $candidates) {
 # CODE - the manifest and the dependency set agree with the "never does" claims.
 $manifestDir = Join-Path $Root (Split-Path -Parent (Split-Path -Parent $decl.ManifestGlob))
 $manifests = @()
-if (Test-Path -LiteralPath $manifestDir) {
-    $manifests = @(Get-FmsFileDoChildItem -Path (Join-Path $Root $decl.ManifestGlob) -File -ErrorAction SilentlyContinue)
+if (Test-FmsFileDoPath -LiteralPath $manifestDir) {
+    $manifests = @(Get-FmsFileDoMatchedFile -Pattern (Join-Path $Root $decl.ManifestGlob))
 }
 foreach ($manifest in $manifests) {
     $text = Get-Content -LiteralPath $manifest.FullName -Raw -Encoding utf8

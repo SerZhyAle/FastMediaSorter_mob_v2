@@ -35,6 +35,9 @@ param(
     [string]$Path
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -43,10 +46,10 @@ $extraPaths = @()
 if (-not $Path) {
     $Path = Join-Path $repoRoot 'temp/gradle-tmp'
     $unitTestTmp = Join-Path ([IO.Path]::GetPathRoot($repoRoot)) 'fmsrt'
-    if (Test-Path -LiteralPath $unitTestTmp) { $extraPaths += $unitTestTmp }
+    if (Test-FmsFileDoPath -LiteralPath $unitTestTmp) { $extraPaths += $unitTestTmp }
 }
 
-if (-not (Test-Path $Path)) {
+if (-not (Test-FmsFileDoPath $Path)) {
     Write-Error "prune-gradle-tmp: no directory at $Path - nothing to prune, and nothing verified." -ErrorAction Continue
     exit 2
 }

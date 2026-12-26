@@ -422,10 +422,10 @@ class MyDevicesViewModelTest {
     fun `revokeDevice updates server card deviceCount immediately`() = runTest {
         val own = sampleDevice(deviceId = "dev-1", product = "fms-android")
         val other = sampleDevice(deviceId = "dev-2", product = "fms-wear")
+        val dir = DeviceExchangeDirectory(1L, listOf(own, other), emptyList(), emptyList())
         entries.value = listOf(ENTRY)
-        coEvery { accounts.directory(ENTRY) } returns ExchangeServerCall.Done(
-            DeviceExchangeDirectory(1L, listOf(own, other), emptyList(), emptyList()),
-        )
+        coEvery { accounts.directory(ENTRY) } returns ExchangeServerCall.Done(dir)
+        every { observeServerStatus.observeDirectory(ENTRY) } returns flowOf(ExchangeServerCall.Done(dir))
         coEvery { accounts.sealStates(ENTRY, any()) } returns emptyMap()
         coEvery { accounts.revokeDevice(ENTRY, other.deviceId) } returns ExchangeServerCall.Done(Unit)
         val model = createModel()
@@ -629,7 +629,9 @@ class MyDevicesViewModelTest {
                 presentedFingerprint = SERVER_PIN,
             )
             every { diagnose.fromLocal(failure, ENTRY.host) } returns expectedDiagnosis
-            coEvery { accounts.directory(ENTRY) } returns ExchangeServerCall.Unreachable(failure)
+            every { observeServerStatus.observeDirectory(ENTRY) } returns flowOf(
+                ExchangeServerCall.Unreachable(failure),
+            )
             val model = createModel()
 
             model.openDevices(ENTRY)

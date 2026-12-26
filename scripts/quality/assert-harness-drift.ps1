@@ -47,6 +47,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -75,7 +78,7 @@ catch {
     exit 2
 }
 
-if (-not (Test-Path -LiteralPath $canonHarness -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $canonHarness -PathType Container)) {
     Write-Host '  This is normal on any machine but the canon author its. Set SZA_CANON_ROOT to compare.' -ForegroundColor DarkGray
     Write-Host "assert-harness-drift: COULD NOT VERIFY (no canon checkout at $canonHarness)" -ForegroundColor DarkGray
     exit 2

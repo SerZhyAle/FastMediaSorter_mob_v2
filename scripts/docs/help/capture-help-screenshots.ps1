@@ -142,6 +142,9 @@ param(
     [switch]$ShowExchangeMark
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -254,7 +257,7 @@ function Invoke-AdbVerb {
         $out = & pwsh -NoProfile -File $adbScript @VerbArgs @deviceArgs -Package $Package -OutDir $workDir -Json 2>$null
         $code = $LASTEXITCODE
         if ($code -ne 7) { break }
-        Start-Sleep -Seconds 2
+        Wait-FmsFileDoDuration -Seconds 2
     }
     $parsed = $null
     $text = ($out | Out-String).Trim()
@@ -275,7 +278,7 @@ function Resolve-Ffmpeg {
     if ($cmd) { return $cmd.Source }
     # A winget install reaches PATH only in shells started after it.
     $candidate = Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Links/ffmpeg.exe'
-    if (Test-Path $candidate) { return $candidate }
+    if (Test-FmsFileDoPath $candidate) { return $candidate }
     return $null
 }
 
@@ -313,7 +316,7 @@ function Show-PlayerControls([string[]]$ViewIds) {
         $present = @(Get-FrameNodes | Where-Object { $ViewIds -contains $_.resIdShort } | ForEach-Object { $_.resIdShort } | Select-Object -Unique)
         if ($present.Count -ge $ViewIds.Count) { return }
         Invoke-AdbVerb @('tap-id', '-ResourceId', 'playerView', '-Exact') | Out-Null
-        Start-Sleep -Seconds 1
+        Wait-FmsFileDoDuration -Seconds 1
     }
 }
 
@@ -363,7 +366,7 @@ function Find-IdScrolling([string]$ViewId) {
     for ($i = 0; $i -lt 30; $i++) {
         if (@(Get-FrameNodes | Where-Object { $_.resIdShort -eq $ViewId }).Count -gt 0) { return $true }
         Invoke-DeviceShell 'input swipe 540 1800 540 700 300' | Out-Null
-        Start-Sleep -Milliseconds 700
+        Wait-FmsFileDoDuration -Milliseconds 700
     }
     return $false
 }
@@ -371,7 +374,7 @@ function Find-IdScrolling([string]$ViewId) {
 function Tap-IdScrolling([string]$HelpId, [string]$ViewId) {
     if (-not (Find-IdScrolling $ViewId)) { throw "help '$HelpId': '$ViewId' never scrolled into view" }
     Invoke-AdbVerb @('tap-id', '-ResourceId', $ViewId, '-Exact') | Out-Null
-    Start-Sleep -Seconds $SettleSeconds
+    Wait-FmsFileDoDuration -Seconds $SettleSeconds
 }
 
 # Opens a collapsed settings section by its header when the control the recipe needs is not on the tree yet;
@@ -380,7 +383,7 @@ function Expand-Section([string]$HelpId, [string]$HeaderId, [string]$RevealsId) 
     if (-not (Find-IdScrolling $HeaderId)) { throw "help '$HelpId': section header '$HeaderId' never scrolled into view" }
     if (@(Get-FrameNodes | Where-Object { $_.resIdShort -eq $RevealsId }).Count -eq 0) {
         Invoke-AdbVerb @('tap-id', '-ResourceId', $HeaderId, '-Exact') | Out-Null
-        Start-Sleep -Seconds 1
+        Wait-FmsFileDoDuration -Seconds 1
     }
 }
 
@@ -390,10 +393,10 @@ function Open-Surface([string]$HelpId, $Recipe, [string]$Locale) {
     $start = "am start -n $Package/$($Recipe.Component)"
     if ($null -ne $Recipe.Tab) { $start += " --ei extra_initial_tab $($Recipe.Tab)" }
     Invoke-DeviceShell $start | Out-Null
-    Start-Sleep -Seconds $SettleSeconds
+    Wait-FmsFileDoDuration -Seconds $SettleSeconds
     if ($Recipe.OpenResourceLabelKey) {
         Invoke-AdbVerb @('tap-label', '-Label', (Get-UiString $Recipe.OpenResourceLabelKey $Locale)) | Out-Null
-        Start-Sleep -Seconds $SettleSeconds
+        Wait-FmsFileDoDuration -Seconds $SettleSeconds
     }
     if ($Recipe.OpenFileLabel) {
         # The name text spans most of the row and the favorite star lies inside its bounds, so the centre of
@@ -401,7 +404,7 @@ function Open-Surface([string]$HelpId, $Recipe, [string]$Locale) {
         $row = @(Get-FrameNodes | Where-Object { $_.resIdShort -eq 'tvFileName' -and $_.text -eq $Recipe.OpenFileLabel }) | Select-Object -First 1
         if (-not $row) { throw "help '$HelpId': file '$($Recipe.OpenFileLabel)' is not on the list" }
         Invoke-AdbVerb @('tap', '-X', [string]([int]$row.x1 + 40), '-Y', [string][int]$row.tapY) | Out-Null
-        Start-Sleep -Seconds 2
+        Wait-FmsFileDoDuration -Seconds 2
         if ((Invoke-DeviceShell 'dumpsys activity activities | grep -m1 topResumedActivity') -notmatch 'PlayerActivity') {
             throw "help '$HelpId': tapping '$($Recipe.OpenFileLabel)' did not open the player"
         }
@@ -410,9 +413,9 @@ function Open-Surface([string]$HelpId, $Recipe, [string]$Locale) {
             # event, which needs no tree. It is sent once, after the controller has hidden itself: by then the
             # player is surely playing, and a pause sent before it is ready would do nothing. A second press
             # hides the controller again, so there is no retry.
-            Start-Sleep -Seconds 6
+            Wait-FmsFileDoDuration -Seconds 6
             Invoke-DeviceShell 'input keyevent 127' | Out-Null
-            Start-Sleep -Seconds 1
+            Wait-FmsFileDoDuration -Seconds 1
             # The command panel and the transport controls hide themselves while the clip plays, a pause brings
             # back only the transport controls, and the rewind can hide them again. A tap on the picture toggles
             # them, so it is repeated until the wanted ones are on the frame, looking first because a tap on
@@ -420,24 +423,24 @@ function Open-Surface([string]$HelpId, $Recipe, [string]$Locale) {
             Show-PlayerControls @('exo_progress')
             # The rewind puts every capture on the first frame of the clip.
             Invoke-AdbVerb @('tap-id', '-ResourceId', 'btnRewind10', '-Exact') -AllowFail | Out-Null
-            Start-Sleep -Seconds 1
+            Wait-FmsFileDoDuration -Seconds 1
             Show-PlayerControls @('btnBack', 'exo_progress')
         } else {
-            Start-Sleep -Seconds $SettleSeconds
+            Wait-FmsFileDoDuration -Seconds $SettleSeconds
         }
     }
     if ($Recipe.TapIdScrolling) { Tap-IdScrolling $HelpId $Recipe.TapIdScrolling }
     foreach ($step in @($Recipe.Steps | Where-Object { $_ })) {
         if ($step.TapId) {
             Invoke-AdbVerb @('tap-id', '-ResourceId', [string]$step.TapId, '-Exact') | Out-Null
-            Start-Sleep -Seconds $SettleSeconds
+            Wait-FmsFileDoDuration -Seconds $SettleSeconds
         } elseif ($step.ExpandSection) {
             Expand-Section $HelpId ([string]$step.ExpandSection) ([string]$step.Reveals)
         } elseif ($step.TapIdScrolling) {
             Tap-IdScrolling $HelpId ([string]$step.TapIdScrolling)
         } elseif ($step.TapLabelKey) {
             Invoke-AdbVerb @('tap-label', '-Label', (Get-UiString ([string]$step.TapLabelKey) $Locale)) | Out-Null
-            Start-Sleep -Seconds $SettleSeconds
+            Wait-FmsFileDoDuration -Seconds $SettleSeconds
         } else {
             throw "help '$HelpId': unknown recipe step"
         }
@@ -486,8 +489,8 @@ function Add-Markers([string]$RawPng, [string]$MarkedPng, $Markers, [int]$Publis
 }
 
 # --- preconditions --------------------------------------------------------------------------------
-if (-not (Test-Path $adbScript)) { Write-Fail "adb.ps1 not found at $adbScript"; exit 2 }
-if (-not (Test-Path $mapPath)) { Write-Fail "help map not found at $mapPath"; exit 2 }
+if (-not (Test-FmsFileDoPath $adbScript)) { Write-Fail "adb.ps1 not found at $adbScript"; exit 2 }
+if (-not (Test-FmsFileDoPath $mapPath)) { Write-Fail "help map not found at $mapPath"; exit 2 }
 $ffmpeg = Resolve-Ffmpeg
 if (-not $ffmpeg) { Write-Fail 'ffmpeg not found'; exit 2 }
 if (-not ((& $ffmpeg -hide_banner -encoders 2>$null | Out-String) -match 'libwebp')) { Write-Fail 'ffmpeg has no libwebp encoder'; exit 2 }
@@ -520,7 +523,7 @@ if (-not $F1Proof -and -not $WalkMatrix) {
     }
 }
 
-$map =Get-Content -Raw $mapPath | ConvertFrom-Json
+$map =Get-FmsFileDoContent -Raw $mapPath | ConvertFrom-Json
 $pageIds = @(Get-PageIds $map)
 if ($Help) {
     $wanted = @($Help -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -542,7 +545,7 @@ foreach ($id in $pageIds) {
     $sources[$id] = Get-Content -Raw $path | ConvertFrom-Json
 }
 
-New-Item -ItemType Directory -Force $workDir, $OutRoot | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force $workDir, $OutRoot | Out-Null
 
 # --- device state, read once and restored in finally ----------------------------------------------
 $saved = @{
@@ -597,7 +600,7 @@ try {
                     Open-Surface $id $recipe $locale
                     if ($F1Proof) {
                         Invoke-DeviceShell 'input keyevent 131' | Out-Null
-                        Start-Sleep -Seconds $SettleSeconds
+                        Wait-FmsFileDoDuration -Seconds $SettleSeconds
                         $top = Invoke-DeviceShell 'dumpsys activity activities | grep -m1 topResumedActivity'
                         if ($top -notmatch 'HelpPageActivity') { throw "F1 did not open the help viewer, foreground: $top" }
                         Write-Host "F1 OK $label" -ForegroundColor Green
@@ -611,12 +614,12 @@ try {
                         $detailParts = [System.Collections.Generic.List[string]]::new()
 
                         Invoke-DeviceShell 'input keyevent 131' | Out-Null
-                        Start-Sleep -Seconds $SettleSeconds
+                        Wait-FmsFileDoDuration -Seconds $SettleSeconds
                         $topF1 = Invoke-DeviceShell 'dumpsys activity activities | grep -m1 topResumedActivity'
                         if ($topF1 -match 'HelpPageActivity') {
                             $f1Ok = $true
                             Invoke-DeviceShell 'input keyevent 4' | Out-Null
-                            Start-Sleep -Seconds 1
+                            Wait-FmsFileDoDuration -Seconds 1
                         } else {
                             $detailParts.Add("F1 foreground=$topF1")
                         }
@@ -629,12 +632,12 @@ try {
                             $tapArgs = @('tap-id', '-ResourceId', $btnId, '-Exact')
                             if ($recipe.NoIdle) { $tapArgs += '-NoIdle' }
                             Invoke-AdbVerb $tapArgs | Out-Null
-                            Start-Sleep -Seconds $SettleSeconds
+                            Wait-FmsFileDoDuration -Seconds $SettleSeconds
                             $topBtn = Invoke-DeviceShell 'dumpsys activity activities | grep -m1 topResumedActivity'
                             if ($topBtn -match 'HelpPageActivity') {
                                 $btnOk = $true
                                 Invoke-DeviceShell 'input keyevent 4' | Out-Null
-                                Start-Sleep -Seconds 1
+                                Wait-FmsFileDoDuration -Seconds 1
                             } else {
                                 $detailParts.Add("button($btnId) foreground=$topBtn")
                             }
@@ -737,7 +740,7 @@ try {
 }
 
 if ($WalkMatrix) {
-    New-Item -ItemType Directory -Force -Path $WalkOutDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $WalkOutDir | Out-Null
     $matrixPayload = [ordered]@{
         schemaVersion = 1
         contract      = 'CONTEXT-HELP 0.8 rung 3'
@@ -747,7 +750,7 @@ if ($WalkMatrix) {
         rows          = @($walkRows)
     }
     $matrixJson = ($matrixPayload | ConvertTo-Json -Depth 6).Replace("`r`n", "`n") + "`n"
-    [System.IO.File]::WriteAllText((Join-Path $WalkOutDir 'walk-matrix.json'), $matrixJson, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $WalkOutDir 'walk-matrix.json')) ($matrixJson) ([System.Text.UTF8Encoding]::new($false)))
     $md = [System.Collections.Generic.List[string]]::new()
     $md.Add('# CONTEXT-HELP rung 3 walk matrix')
     $md.Add('')
@@ -760,7 +763,7 @@ if ($WalkMatrix) {
     foreach ($r in $walkRows) {
         $md.Add("| $($r.surface) | $($r.locale) | $($r.theme) | $($r.f1) | $($r.button) ($($r.buttonId)) | $($r.status) | $($r.detail) |")
     }
-    [System.IO.File]::WriteAllText((Join-Path $WalkOutDir 'walk-matrix.md'), (($md -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $WalkOutDir 'walk-matrix.md')) ((($md -join "`n") + "`n")) ([System.Text.UTF8Encoding]::new($false)))
     Write-Host "capture-help-screenshots: walk matrix wrote $($walkRows.Count) row(s) to $WalkOutDir ($written PASS, $($failures.Count) failure(s))"
 } elseif ($F1Proof) {
     Write-Host "capture-help-screenshots: $written screen(s) answered F1 with the help viewer, $($failures.Count) failure(s)"

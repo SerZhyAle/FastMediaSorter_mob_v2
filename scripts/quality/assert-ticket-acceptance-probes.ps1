@@ -28,6 +28,9 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -44,7 +47,7 @@ $helperPath = Join-Path $PSScriptRoot 'lib/ticket-acceptance-probes.ps1'
 # S3075: the journal is the one input whose absence is published - PLAN/ is gitignored, so a fresh
 # clone, a release worktree and a CI runner all lack it legitimately. The helper and the two source
 # roots are tracked, so their absence stays exit 2: that is a broken checkout, not a runner.
-if (-not (Test-Path -LiteralPath $catalogPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $catalogPath)) {
     Exit-InputAbsent -Gate 'assert-ticket-acceptance-probes' -Path 'PLAN/spec-catalog.jsonl' `
         -Reason 'PLAN/ is gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput
 }

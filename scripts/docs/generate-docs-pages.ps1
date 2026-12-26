@@ -11,6 +11,9 @@ param (
     [string]$OutputDir = "documentation"
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if (-not $ContentDir) {
@@ -36,7 +39,7 @@ $script:AvailabilityByPage = Get-RecipeAvailabilityMap -RepoRoot $repoRoot.Path
 $contentRoot = Join-Path $repoRoot $ContentDir
 $outputRoot = Join-Path $repoRoot $OutputDir
 
-if (-not (Test-Path $contentRoot)) {
+if (-not (Test-FmsFileDoPath $contentRoot)) {
     Write-Error "generate-docs-pages: Content directory not found at $contentRoot"
     exit 1
 }
@@ -1037,16 +1040,16 @@ $script:DefaultOgImage = "$script:SiteBase/assets/og/og-image.png"
 
 $script:ManifestPages = @{}
 $pageManifestPath = Join-Path $repoRoot 'docs/docs-pages-manifest.jsonl'
-if (Test-Path $pageManifestPath) {
-    Get-Content $pageManifestPath -Encoding utf8 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object {
+if (Test-FmsFileDoPath $pageManifestPath) {
+    Get-FmsFileDoContent $pageManifestPath -Encoding utf8 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object {
         $pageRecord = ConvertFrom-Json $_
         $script:ManifestPages[$pageRecord.page_id] = $pageRecord
     }
 }
 $script:TermIds = [System.Collections.Generic.HashSet[string]]::new()
 $termbasePath = Join-Path $repoRoot 'docs/termbase.jsonl'
-if (Test-Path $termbasePath) {
-    Get-Content $termbasePath -Encoding utf8 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object {
+if (Test-FmsFileDoPath $termbasePath) {
+    Get-FmsFileDoContent $termbasePath -Encoding utf8 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object {
         $null = $script:TermIds.Add((ConvertFrom-Json $_).id)
     }
 }
@@ -1054,8 +1057,8 @@ if (Test-Path $termbasePath) {
 # shot_id -> image path relative to documentation/, only for frames that exist on disk.
 $script:CapturedShots = @{}
 $shotManifestPath = Join-Path $repoRoot 'docs/docs-screenshots-manifest.jsonl'
-if (Test-Path $shotManifestPath) {
-    Get-Content $shotManifestPath -Encoding utf8 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object {
+if (Test-FmsFileDoPath $shotManifestPath) {
+    Get-FmsFileDoContent $shotManifestPath -Encoding utf8 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object {
         $shotRecord = ConvertFrom-Json $_
         if ($shotRecord.expected_path -like 'documentation/*' -and (Test-Path (Join-Path $repoRoot $shotRecord.expected_path))) {
             $script:CapturedShots[$shotRecord.shot_id] = $shotRecord.expected_path.Substring('documentation/'.Length)

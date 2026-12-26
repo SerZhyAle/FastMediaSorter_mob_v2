@@ -117,8 +117,8 @@ function Test-InScope([string]$Rel) {
 
 function Get-ScopeFiles {
     $found = [System.Collections.Generic.List[string]]::new()
-    foreach ($f in (Get-FmsFileDoChildItem -Path (Join-Path $repoRoot *) -File -Include '*.md', '*.html', '*.htm' -ErrorAction SilentlyContinue)) {
-        $found.Add($f.FullName)
+    foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $repoRoot -File -ErrorAction SilentlyContinue)) {
+        if ($f.Extension -in '.md', '.html', '.htm') { $found.Add($f.FullName) }
     }
     foreach ($root in $includeRoots) {
         $dir = Join-Path $repoRoot $root

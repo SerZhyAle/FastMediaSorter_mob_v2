@@ -65,6 +65,9 @@ param(
     [string]$OutDir = 'temp/monitor'
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -77,12 +80,12 @@ if ($modes -gt 1) {
 if ($IntervalSeconds -lt 1) { $IntervalSeconds = 1 }
 
 $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path.TrimEnd('\', '/')
-if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot 'temp'))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot 'temp'))) {
     Write-Host "dev-monitor-writer: temp/ not found under $RepoRoot." -ForegroundColor Red
     exit 2
 }
 $outDirFull = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $RepoRoot $OutDir }
-if (-not (Test-Path -LiteralPath $outDirFull)) { New-Item -ItemType Directory -Path $outDirFull -Force | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $outDirFull)) { New-FmsFileDoItem -ItemType Directory -Path $outDirFull -Force | Out-Null }
 $outDirFull = (Resolve-Path -LiteralPath $outDirFull).Path.TrimEnd('\', '/')
 
 $pagePath = Join-Path $outDirFull 'index.html'
@@ -199,7 +202,7 @@ function Write-Data {
 }
 
 function Get-SnapshotAgeSeconds {
-    if (-not (Test-Path -LiteralPath $dataPath)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $dataPath)) { return $null }
     return [math]::Round(((Get-Date) - (Get-Item -LiteralPath $dataPath).LastWriteTime).TotalSeconds)
 }
 
@@ -230,16 +233,16 @@ if ($Stop) {
         Remove-FmsFileDoItem -Path $pidPath -Permanent -IgnoreErrors
         exit 0
     }
-    [System.IO.File]::WriteAllText($stopPath, 'stop', $utf8NoBom)
+    (Write-FmsFileDoText ($stopPath) ('stop') ($utf8NoBom))
     # A tick was measured at 5 s on a loaded tree; a shorter floor kills a healthy writer mid-tick and
     # loses its final 'stopped' snapshot.
     $wait = [math]::Max(15, 3 * [int]$info.intervalSeconds)
     $deadline = (Get-Date).AddSeconds($wait)
-    while ((Get-Date) -lt $deadline -and (Test-WriterAlive -Info $info)) { Start-Sleep -Milliseconds 250 }
+    while ((Get-Date) -lt $deadline -and (Test-WriterAlive -Info $info)) { Wait-FmsFileDoDuration -Milliseconds 250 }
     if (Test-WriterAlive -Info $info) {
         # The loop reads the flag between ticks; a writer that did not leave in three intervals is
         # stuck inside a tick, and the process is the only thing left to stop.
-        Stop-Process -Id ([int]$info.pid) -Force -ErrorAction SilentlyContinue
+        Stop-FmsFileDoProcess -ProcessId ([int]$info.pid) -Name ([string](Get-Process -Id ([int]$info.pid) -ErrorAction SilentlyContinue).ProcessName) -Quiet
         Write-Host ("dev-monitor-writer: stopped pid {0} (did not leave on its own within {1} s)." -f $info.pid, $wait) -ForegroundColor DarkYellow
     }
     else {
@@ -283,7 +286,7 @@ if ($Loop) {
             Write-Host ("tick {0} failed: {1}" -f $tick, $_) -ForegroundColor DarkYellow
         }
         $remaining = ($IntervalSeconds * 1000) - [int]$sw.ElapsedMilliseconds
-        if ($remaining -gt 0) { Start-Sleep -Milliseconds $remaining }
+        if ($remaining -gt 0) { Wait-FmsFileDoDuration -Milliseconds $remaining }
     }
     try { [void](Write-Data -State 'stopped' -Tick $tick -StartedAtUtc $startedAt) } catch { Write-Host ("final snapshot failed: {0}" -f $_) -ForegroundColor DarkYellow }
     Remove-FmsFileDoItem -Path $pidPath, $stopPath -Permanent -IgnoreErrors
@@ -312,7 +315,7 @@ $deadline = (Get-Date).AddSeconds(15)
 $seen = $false
 while ((Get-Date) -lt $deadline) {
     if ((Test-Path -LiteralPath $dataPath) -and (Test-WriterAlive -Info (Read-WriterPid))) { $seen = $true; break }
-    Start-Sleep -Milliseconds 250
+    Wait-FmsFileDoDuration -Milliseconds 250
 }
 if (-not $seen) {
     Write-Host ("dev-monitor-writer: the writer did not produce a first snapshot within 15 s. Launcher said:`n{0}" -f $launch.Trim()) -ForegroundColor Red

@@ -275,4 +275,5 @@
     <string name="welcome_default_player_hint_tv">किसी एक बटन को चुनें - एक डायलॉग दिखेगा। Fast Media Sorter &amp; Organizer चुनें और <b>हमेशा</b> दबाएँ।</string>
     <string name="welcome_language_button_label">भाषा: %1$s</string>
     <string name="welcome_enable_all_hint">सभी सुविधाएँ और अनुमतियाँ चालू करता है और सेटअप पूरा करता है</string>
+    <string name="profile_current_badge">वर्तमान</string>
 </resources>

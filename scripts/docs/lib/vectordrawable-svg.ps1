@@ -14,6 +14,9 @@
     pages. A file with no group converts to the same bytes as before.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $script:ANDROID_NS = 'http://schemas.android.com/apk/res/android'
 
 # Map an android fill/stroke colour token to its SVG paint value.
@@ -113,7 +116,7 @@ function Add-SvgChildTags([System.Xml.XmlElement] $parent, [string] $indent, [Sy
 # Convert one VectorDrawable file to SVG text.
 # Returns @{ Svg = <string>; Skip = $null } on success, or @{ Svg = $null; Skip = <reason> }.
 function Convert-VectorToSvg([string] $srcPath) {
-    $raw = Get-Content -LiteralPath $srcPath -Raw
+    $raw = Get-FmsFileDoContent -LiteralPath $srcPath -Raw
     if ($raw -match '<gradient|<clip-path|aapt:attr') {
         return @{ Svg = $null; Skip = 'uses <gradient>/<clip-path>/aapt:attr (not translated)' }
     }

@@ -369,9 +369,9 @@ foreach ($case in $cases) {
     Invoke-Device $prepare | Out-Null
     # CLEAR_TASK gives every activity case a fresh instance inside the warm process.
     $output = Invoke-Device ($case.Command -replace '^am start -W ', 'am start -W -f 0x10008000 ')
-    Start-Sleep -Milliseconds $SettleMs
+    Wait-FmsFileDoDuration -Milliseconds $SettleMs
     # A 500-item batch outlasts the plain settle on a loaded host.
-    if ($case.Id -match 'multiple') { Start-Sleep -Milliseconds ($SettleMs * 2) }
+    if ($case.Id -match 'multiple') { Wait-FmsFileDoDuration -Milliseconds ($SettleMs * 2) }
 
     $probe = Invoke-Device ("logcat -d -b crash; echo '#FUZZ#'; " +
         "logcat -d -b main,system,events | grep -E 'ANR in $Package|am_anr.*$Package'; echo '#FUZZ#'; " +

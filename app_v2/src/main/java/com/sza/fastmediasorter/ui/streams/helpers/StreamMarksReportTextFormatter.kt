@@ -1,14 +1,32 @@
 package com.sza.fastmediasorter.ui.streams.helpers
 
 import android.content.Context
-import android.text.format.DateUtils
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.format.QuantityFormatter
+import com.sza.fastmediasorter.domain.model.Quantity
 import com.sza.fastmediasorter.domain.streams.StreamMarksAccountReport
 import com.sza.fastmediasorter.domain.streams.StreamMarksAccountSyncState
 import com.sza.fastmediasorter.domain.streams.marks.MarksFailure
+import com.sza.fastmediasorter.domain.unit.UnitSystemProvider
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 
 /** Turns the per-account answers of one "Sync now" into dialog text (STREAM-MARKS-SYNC rules 26 and 27). */
 class StreamMarksReportTextFormatter(private val context: Context) {
+
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface FormatEntryPoint {
+        fun quantityFormatter(): QuantityFormatter
+        fun unitSystemProvider(): UnitSystemProvider
+    }
+
+    // Reached through an entry point: StreamsActivity is at the file size limit, so nothing is threaded through it.
+    private val format by lazy {
+        EntryPointAccessors.fromApplication(context.applicationContext, FormatEntryPoint::class.java)
+    }
 
     fun format(reports: List<StreamMarksAccountReport>): String =
         reports.joinToString(separator = "\n\n") { formatAccount(it) }
@@ -55,11 +73,8 @@ class StreamMarksReportTextFormatter(private val context: Context) {
         return (listOf(summary) + detailLines(state)).joinToString(separator = "\n")
     }
 
-    private fun timeOf(state: StreamMarksAccountSyncState.Synced): String = DateUtils.formatDateTime(
-        context,
-        state.syncedAtMs,
-        DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
-    )
+    private fun timeOf(state: StreamMarksAccountSyncState.Synced): String = format.quantityFormatter()
+        .format(Quantity.DateTime(state.syncedAtMs), format.unitSystemProvider().value)
 
     private fun detailLines(state: StreamMarksAccountSyncState.Synced): List<String> {
         val outcome = state.outcome

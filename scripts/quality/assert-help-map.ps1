@@ -81,6 +81,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -100,7 +103,7 @@ function Stop-CannotVerify([string]$reason) {
 }
 
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 . (Join-Path $PSScriptRoot 'lib/fixed-input-scope.ps1')
@@ -108,33 +111,33 @@ $Root = (Resolve-Path -LiteralPath $Root).Path
 # The enumerator is the gate's own code, not an input of the judged tree, so it is loaded from this repository
 # even when -Root points at a fixture.
 $enumerator = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/docs/help/list-help-surfaces.ps1'
-if (-not (Test-Path -LiteralPath $enumerator -PathType Leaf)) { Stop-CannotVerify "enumerator not found: $enumerator" }
+if (-not (Test-FmsFileDoPath -LiteralPath $enumerator -PathType Leaf)) { Stop-CannotVerify "enumerator not found: $enumerator" }
 . $enumerator
 
 $helpRoot = Join-Path $Root 'app_v2/src/main/assets/help'
 $mapPath = Join-Path $helpRoot 'help-map.json'
 $baselinePath = Join-Path $Root 'scripts/quality/help-map-baseline.txt'
 $manifestPath = Join-Path $Root 'app_v2/src/main/AndroidManifest.xml'
-if (-not (Test-Path -LiteralPath $mapPath -PathType Leaf)) { Stop-CannotVerify "help map not found: $mapPath" }
-if (-not (Test-Path -LiteralPath $baselinePath -PathType Leaf)) { Stop-CannotVerify "baseline not found: $baselinePath" }
+if (-not (Test-FmsFileDoPath -LiteralPath $mapPath -PathType Leaf)) { Stop-CannotVerify "help map not found: $mapPath" }
+if (-not (Test-FmsFileDoPath -LiteralPath $baselinePath -PathType Leaf)) { Stop-CannotVerify "baseline not found: $baselinePath" }
 
-try { $map = Get-Content -LiteralPath $mapPath -Raw -Encoding utf8 | ConvertFrom-Json } catch { Stop-CannotVerify "help map is not JSON: $($_.Exception.Message)" }
+try { $map = Get-FmsFileDoContent -LiteralPath $mapPath -Raw -Encoding utf8 | ConvertFrom-Json } catch { Stop-CannotVerify "help map is not JSON: $($_.Exception.Message)" }
 try { $surfaces = @(Get-HelpSurfaces -Root $Root) } catch { Stop-CannotVerify $_.Exception.Message }
 if ($surfaces.Count -eq 0) { Stop-CannotVerify 'the enumerator found no surface' }
 
-$baseline = @(Get-Content -LiteralPath $baselinePath -Encoding utf8 |
+$baseline = @(Get-FmsFileDoContent -LiteralPath $baselinePath -Encoding utf8 |
         ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
 $rows = @($map.surfaces)
 
 # A tree with no watch module (a fixture, a trimmed checkout) has no watch half to judge; a tree with the
 # watch sources and no watch map cannot be verified, because the map is the half's whole input.
 $wearMapPath = Join-Path $Root 'wear/help-map.json'
-$judgeWear = Test-Path -LiteralPath (Join-Path $Root 'wear/src/main/java') -PathType Container
+$judgeWear = Test-FmsFileDoPath -LiteralPath (Join-Path $Root 'wear/src/main/java') -PathType Container
 $wearSurfaces = @()
 $wearRows = @()
 if ($judgeWear) {
-    if (-not (Test-Path -LiteralPath $wearMapPath -PathType Leaf)) { Stop-CannotVerify "watch help map not found: $wearMapPath" }
-    try { $wearMap = Get-Content -LiteralPath $wearMapPath -Raw -Encoding utf8 | ConvertFrom-Json } catch { Stop-CannotVerify "watch help map is not JSON: $($_.Exception.Message)" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $wearMapPath -PathType Leaf)) { Stop-CannotVerify "watch help map not found: $wearMapPath" }
+    try { $wearMap = Get-FmsFileDoContent -LiteralPath $wearMapPath -Raw -Encoding utf8 | ConvertFrom-Json } catch { Stop-CannotVerify "watch help map is not JSON: $($_.Exception.Message)" }
     try { $wearSurfaces = @(Get-WearHelpSurfaces -Root $Root) } catch { Stop-CannotVerify $_.Exception.Message }
     if ($wearSurfaces.Count -eq 0) { Stop-CannotVerify 'the enumerator found no watch route' }
     $wearRows = @($wearMap.surfaces)
@@ -228,7 +231,7 @@ foreach ($pageHelp in $helpIds) {
 }
 
 $pageFiles = @()
-if (Test-Path -LiteralPath $helpRoot -PathType Container) {
+if (Test-FmsFileDoPath -LiteralPath $helpRoot -PathType Container) {
     $pageFiles = @(Get-FmsFileDoChildItem -LiteralPath $helpRoot -Recurse -File -Filter '*.html')
 }
 $idCache = @{}

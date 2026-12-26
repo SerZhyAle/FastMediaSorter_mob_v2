@@ -67,6 +67,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -158,7 +161,7 @@ $zip = $null
 $archiveFile = $null
 
 if ($ArchivePath) {
-    if (-not (Test-Path -LiteralPath $ArchivePath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $ArchivePath -PathType Leaf)) {
         Fail 2 "ArchivePath not found: $ArchivePath"
     }
     $archiveFile = Get-Item -LiteralPath $ArchivePath
@@ -171,7 +174,7 @@ if ($ArchivePath) {
         . "$PSScriptRoot\project-paths.ps1"
         $SourceDir = Get-ArtifactSink -Kind RemoteLogs -Quiet
     }
-    if (-not $SourceDir -or -not (Test-Path -LiteralPath $SourceDir -PathType Container)) {
+    if (-not $SourceDir -or -not (Test-FmsFileDoPath -LiteralPath $SourceDir -PathType Container)) {
         Fail 1 ("SourceDir not found: " +
             $(if ($SourceDir) { $SourceDir } else { 'the RemoteLogs sink (set FMS_SINK_REMOTE_LOGS)' }))
     }
@@ -195,8 +198,8 @@ $script:result.archiveModified = $archiveFile.LastWriteTime.ToString('o')
 
 # ---------- extract new/updated entries ----------
 
-if (-not (Test-Path -LiteralPath $DestDir)) {
-    New-Item -ItemType Directory -Path $DestDir -Force | Out-Null
+if (-not (Test-FmsFileDoPath -LiteralPath $DestDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $DestDir -Force | Out-Null
 }
 $destFull = (Get-Item -LiteralPath $DestDir).FullName
 $script:result.destDir = $destFull
@@ -214,7 +217,7 @@ $updatedFiles = @()
 $unchangedFiles = @()
 
 $logStaging = Join-Path $destFull ('.import-staging-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-[void][IO.Directory]::CreateDirectory($logStaging)
+[void](New-FmsFileDoItem -ItemType Directory -Force -Path ($logStaging))
 try {
     foreach ($entry in $zip.Entries) {
         if ($entry.Name -notlike '*.log') { continue }

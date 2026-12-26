@@ -10,6 +10,9 @@ param (
     [string]$OutputPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 if (-not $OutputPath) {
     if ($Lang -eq 'ru') {
         $OutputPath = "documentation/general/glossary-ru.html"
@@ -29,7 +32,7 @@ $siteEditionCount = (Get-SiteFacts -RepoRoot $repoRoot.Path).Count
 $termbaseFile = Join-Path $repoRoot $TermbasePath
 $outFile = Join-Path $repoRoot $OutputPath
 
-if (-not (Test-Path $termbaseFile)) {
+if (-not (Test-FmsFileDoPath $termbaseFile)) {
     Write-Error "generate-glossary: Termbase file not found at $termbaseFile"
     exit 1
 }
@@ -38,7 +41,7 @@ if (-not (Test-Path $termbaseFile)) {
 $siteBase = Get-SiteBaseUrl
 
 # Parse termbase JSONL
-$rawLines = Get-Content $termbaseFile -Encoding utf8 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+$rawLines = Get-FmsFileDoContent $termbaseFile -Encoding utf8 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
 $terms = [System.Collections.Generic.List[object]]::new()
 $termsById = @{}
 
@@ -52,8 +55,8 @@ foreach ($line in $rawLines) {
 $ruDefs = $null
 if ($Lang -eq 'ru') {
     $ruDefsPath = Join-Path $repoRoot "scripts/docs/lib/termbase-definitions-ru.json"
-    if (Test-Path $ruDefsPath) {
-        $ruDefs = Get-Content $ruDefsPath -Raw -Encoding utf8 | ConvertFrom-Json
+    if (Test-FmsFileDoPath $ruDefsPath) {
+        $ruDefs = Get-FmsFileDoContent $ruDefsPath -Raw -Encoding utf8 | ConvertFrom-Json
     }
 }
 
@@ -822,16 +825,16 @@ if ($html -match '\{\{|\{%') {
 }
 
 $outDir = Split-Path $outFile -Parent
-if (-not $Check -and -not (Test-Path $outDir)) {
-    $null = New-Item -ItemType Directory -Force $outDir
+if (-not $Check -and -not (Test-FmsFileDoPath $outDir)) {
+    $null = New-FmsFileDoItem -ItemType Directory -Force $outDir
 }
 
 if ($Check) {
-    if (-not (Test-Path $outFile)) {
+    if (-not (Test-FmsFileDoPath $outFile)) {
         Write-Error "generate-glossary: Target file $OutputPath does not exist."
         exit 1
     }
-    $existing = Get-Content $outFile -Raw -Encoding utf8
+    $existing = Get-FmsFileDoContent $outFile -Raw -Encoding utf8
     # S4105: the page's line endings follow core.autocrlf, not the generator; compare content only.
     if (($existing -replace "`r`n", "`n") -cne ($html -replace "`r`n", "`n")) {
         Write-Error "generate-glossary: Target file $OutputPath is outdated compared to termbase source."
@@ -841,6 +844,6 @@ if ($Check) {
     exit 0
 }
 
-[System.IO.File]::WriteAllText($outFile, $html, [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ($outFile) ($html) ([System.Text.UTF8Encoding]::new($false)))
 Write-Host "generate-glossary: Successfully compiled $($terms.Count) terms -> $OutputPath" -ForegroundColor Green
 exit 0

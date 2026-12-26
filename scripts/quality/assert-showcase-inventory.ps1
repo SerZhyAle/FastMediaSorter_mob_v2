@@ -59,6 +59,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -73,7 +76,7 @@ function Stop-CannotVerify([string]$reason) {
 }
 
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 function Get-Prop($obj, [string]$name) {
@@ -90,7 +93,7 @@ function Test-NoLegalOnly($values) {
 function Read-Inventory([string]$rel) {
     $full = Join-Path $Root $rel
     $map = @{}
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) {
         Stop-CannotVerify "inventory not found: $rel"
     }
     $n = 0

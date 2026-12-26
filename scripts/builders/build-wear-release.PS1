@@ -47,6 +47,9 @@ param(
     [string] $Flavor = 'standard'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 if ([string]::IsNullOrWhiteSpace($VersionName) -xor ($VersionCode -le 0)) {
     Write-Host "Error: -VersionName and -VersionCode must be supplied together." -ForegroundColor Red
     exit 1
@@ -99,8 +102,8 @@ Write-Host "`nBuild Successful!" -ForegroundColor Green
 # Copy to DOWNLOADS folder
 $projectRoot = Resolve-Path "$PSScriptRoot\..\..\"
 $downloadsDir = "$projectRoot\DOWNLOADS"
-if (-not $NoDistribute -and !(Test-Path -Path $downloadsDir)) {
-    New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+if (-not $NoDistribute -and !(Test-FmsFileDoPath -Path $downloadsDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
 }
 
 if ($buildAab) {
@@ -133,7 +136,7 @@ $apkDir = Join-Path $projectRoot "wear\build\outputs\apk\$Flavor\release"
 $resolvedArtifact = Find-BuildArtifact -Dir $apkDir
 $apkPath = if ($resolvedArtifact) { $resolvedArtifact.FullName } else { $null }
 
-if (-not $apkPath -or -not (Test-Path -Path $apkPath)) {
+if (-not $apkPath -or -not (Test-FmsFileDoPath -Path $apkPath)) {
     Write-Host "Error: APK not found in $apkDir" -ForegroundColor Red
     exit 1
 }
@@ -153,7 +156,7 @@ Write-Host "APK copied to $downloadsDir\$destName" -ForegroundColor Green
 $journalPath = "$downloadsDir\builds_versions.lst"
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
 $logEntry = "$timestamp | wear-release | $destName"
-Add-Content -Path $journalPath -Value $logEntry
+Add-FmsFileDoText -Path $journalPath -Value $logEntry
 Write-Host "Build logged to journal" -ForegroundColor Gray
 
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.

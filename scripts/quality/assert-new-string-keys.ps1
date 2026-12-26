@@ -51,6 +51,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -76,7 +79,7 @@ Assert-GitHeadResolvable -GateName $gateName -RepoRoot $repoRoot
 
 # Same shape as assert-unreferenced-strings.ps1: the name is the first token, '#' starts the reason.
 $baseline = [System.Collections.Generic.HashSet[string]]::new()
-if (Test-Path -LiteralPath $baselineFile) {
+if (Test-FmsFileDoPath -LiteralPath $baselineFile) {
     foreach ($line in [System.IO.File]::ReadAllLines($baselineFile)) {
         $trimmed = $line.Trim()
         if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }

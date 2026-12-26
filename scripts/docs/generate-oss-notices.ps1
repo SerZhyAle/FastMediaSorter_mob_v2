@@ -58,18 +58,21 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 
 $parserPath = Join-Path $PSScriptRoot 'OssDependencyParser.ps1'
-if (-not (Test-Path -LiteralPath $parserPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $parserPath)) {
     Write-Error "parser not found: $parserPath" -ErrorAction Continue
     exit 2
 }
 . $parserPath
 
 if (-not $Manifest) { $Manifest = Join-Path $PSScriptRoot 'oss-licenses.psd1' }
-if (-not (Test-Path -LiteralPath $Manifest)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Manifest)) {
     Write-Error "licence manifest not found: $Manifest" -ErrorAction Continue
     exit 2
 }

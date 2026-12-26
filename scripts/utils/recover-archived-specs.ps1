@@ -50,12 +50,15 @@ param(
     [string]$StagingDir
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $journal = Join-Path $repoRoot 'PLAN\spec-catalog-archive.jsonl'
-if (-not (Test-Path -LiteralPath $journal)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $journal)) {
     Write-Error "recover-archived-specs: archive journal not found - $journal" -ErrorAction Continue
     exit 2
 }
@@ -68,7 +71,7 @@ if (-not $StagingDir) { $StagingDir = Join-Path $repoRoot 'temp\S2592\restore' }
 
 Push-Location -LiteralPath $repoRoot
 try {
-    $records = @(Get-Content -LiteralPath $journal -Encoding utf8 |
+    $records = @(Get-FmsFileDoContent -LiteralPath $journal -Encoding utf8 |
         Where-Object { $_.Trim() -ne '' } | ForEach-Object { $_ | ConvertFrom-Json })
 
     $missingRecords = @($records | Where-Object {
@@ -124,8 +127,8 @@ try {
     }
 
     # ---- extract, then copy only what is absent -------------------------------------------
-    if (Test-Path -LiteralPath $StagingDir) { Remove-FmsFileDoItem -Path $StagingDir -Permanent }
-    New-Item -ItemType Directory -Path $StagingDir -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $StagingDir) { Remove-FmsFileDoItem -Path $StagingDir -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $StagingDir -Force | Out-Null
 
     $byCommit = $needed | Group-Object { $sourceOf[$_] }
     $written = 0

@@ -30,6 +30,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -49,7 +52,7 @@ foreach ($path in @($phonePath, $watchPath)) {
 function Get-ComparableLines {
     param([string]$Path)
     return @(
-        Get-Content -LiteralPath $Path |
+        Get-FmsFileDoContent -LiteralPath $Path |
             Where-Object { $_ -notmatch '^\s*package\s' -and $_.Trim() -ne '' }
     )
 }

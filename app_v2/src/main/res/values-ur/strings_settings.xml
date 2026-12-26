@@ -137,7 +137,7 @@
     <string name="setting_confirm_delete_desc">فائلیں حذف کرنے سے پہلے تصدیق مانگیں</string>
     <string name="setting_confirm_delete_player_desc">پلیئر میں فائلیں حذف کرنے سے پہلے تصدیق مانگیں</string>
     <string name="setting_confirm_move_desc">فائلیں منتقل کرنے سے پہلے تصدیق مانگیں</string>
-    <string name="setting_crop_images_to_fullscreen_desc">پوری اسکرین بھرتا ہے، مگر تصویر کے کنارے کاٹ دیتا ہے</string>
+    <string name="setting_crop_images_to_fullscreen_desc">تصویر کے کنارے کاٹ کر پوری اسکرین بھرتا ہے</string>
     <string name="setting_default_grid_mode_desc">فائل براؤزر فہرست کے بجائے گرڈ موڈ میں کھلتا ہے</string>
     <string name="setting_default_remember_file_list_desc">فائلوں کی فہرستیں مقامی طور پر رکھیں تاکہ نئے ذرائع جلد لوڈ ہوں</string>
     <string name="setting_detailed_errors_desc">سادہ پیغامات کے بجائے خرابی کی مکمل تفصیل دکھائیں</string>

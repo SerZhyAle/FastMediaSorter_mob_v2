@@ -42,6 +42,9 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 . (Join-Path $PSScriptRoot '../docs/lib/site-addresses.ps1')
@@ -55,7 +58,7 @@ function Stop-CouldNotVerify([string]$Message) {
 }
 
 $recordPath = Join-Path $RepoRoot $script:ReleasedRecordPath
-if (-not (Test-Path -LiteralPath $recordPath -PathType Leaf)) { Stop-CouldNotVerify "$($script:ReleasedRecordPath) not found" }
+if (-not (Test-FmsFileDoPath -LiteralPath $recordPath -PathType Leaf)) { Stop-CouldNotVerify "$($script:ReleasedRecordPath) not found" }
 try { $records = Read-JsonlRecords -Path $recordPath }
 catch { Stop-CouldNotVerify "$($script:ReleasedRecordPath) is unreadable - $($_.Exception.Message)" }
 $number = 0

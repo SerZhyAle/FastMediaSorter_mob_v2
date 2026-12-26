@@ -12,6 +12,9 @@
     Requires scripts/docs/lib/site-addresses.ps1 to be dot-sourced first (Get-PublishedAddresses,
     Read-JsonlRecords, $script:ForwarderMarkerRegex). Returns values and never exits.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 
 $script:ReleasedRecordPath = 'docs/site-released-addresses.jsonl'
@@ -77,7 +80,7 @@ function Get-PageAnchors {
 function Get-SitemapAddresses {
     param([Parameter(Mandatory)][string]$RepoRoot)
     $path = Join-Path $RepoRoot 'sitemap.xml'
-    if (-not (Test-Path -LiteralPath $path)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return $null }
     $set = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($m in [regex]::Matches([IO.File]::ReadAllText($path), '<loc>\s*([^<\s]+)\s*</loc>')) {
         $loc = [Net.WebUtility]::HtmlDecode($m.Groups[1].Value)

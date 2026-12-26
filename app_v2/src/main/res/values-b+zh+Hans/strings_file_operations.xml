@@ -167,4 +167,11 @@
     <string name="file_info_type_binary">其他文件</string>
     <string name="file_info_type_office">办公文档</string>
     <string name="file_info_type_program">程序</string>
+    <string name="addresource_connection_refused">服务器拒绝了连接。请检查端口号，并确认那里的文件服务正在运行。</string>
+    <string name="sftp_test_success_password">已成功通过 SFTP 连接到 %1$s:%2$d。使用密码登录。</string>
+    <string name="sftp_test_success_key">已成功通过 SFTP 连接到 %1$s:%2$d。使用私钥登录。</string>
+    <string name="ftp_test_success">已成功通过 FTP 连接到 %1$s:%2$d（被动模式）。</string>
+    <string name="import_fav_preview_new">待添加的新收藏：%1$d</string>
+    <string name="import_fav_preview_existing">已在收藏中：%1$d</string>
+    <string name="import_fav_preview_more">另有 %1$d 项..</string>
 </resources>

@@ -75,6 +75,9 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -96,7 +99,7 @@ $modules = @('app_v2', 'wear')
 # --- inputs ------------------------------------------------------------------------------------
 
 if (-not (Test-TicketId -Id $Parent -RepoRoot $RepoRoot)) { Write-Refusal ("-Parent '$Parent' is not a ticket id ({0})." -f (Get-TicketIdDisplay -RepoRoot $RepoRoot)); exit 2 }
-if (-not (Test-Path -LiteralPath $RepoRoot -PathType Container)) { Write-Refusal "repo root '$RepoRoot' does not exist."; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $RepoRoot -PathType Container)) { Write-Refusal "repo root '$RepoRoot' does not exist."; exit 2 }
 # A comma-joined value arrives as one string when the script is run through -File.
 $manifestPaths = @($Manifest | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $manifestObjs = [System.Collections.Generic.List[object]]::new()
@@ -118,8 +121,8 @@ $includeTests = [bool]$manifestObj.params.includeTests
 $includeDebug = [bool]$manifestObj.params.includeDebug
 
 $selectScript = Join-Path $RepoRoot 'scripts/spec_catalog/select.ps1'
-if (-not (Test-Path -LiteralPath $selectScript -PathType Leaf)) { Write-Refusal "catalog script '$selectScript' is missing."; exit 2 }
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+if (-not (Test-FmsFileDoPath -LiteralPath $selectScript -PathType Leaf)) { Write-Refusal "catalog script '$selectScript' is missing."; exit 2 }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 # --- catalog, read once ------------------------------------------------------------------------
 
@@ -336,8 +339,8 @@ if ($OutMarkdown) {
     $md.Add('')
     foreach ($l in $report) { $md.Add($l) }
     $mdDir = Split-Path -Parent $OutMarkdown
-    if ($mdDir -and -not (Test-Path -LiteralPath $mdDir)) { New-Item -ItemType Directory -Force -Path $mdDir | Out-Null }
-    [IO.File]::WriteAllText($OutMarkdown, (($md -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+    if ($mdDir -and -not (Test-FmsFileDoPath -LiteralPath $mdDir)) { New-FmsFileDoItem -ItemType Directory -Force -Path $mdDir | Out-Null }
+    (Write-FmsFileDoText ($OutMarkdown) ((($md -join "`n") + "`n")) ([System.Text.UTF8Encoding]::new($false)))
 }
 
 if ($Json) {

@@ -62,6 +62,9 @@ param(
     [int] $TimeoutSeconds = 600
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $RepoRoot "scripts/utils/agent-lock.ps1")
 . (Join-Path $RepoRoot "scripts/utils/filedo-cli.ps1")
@@ -154,7 +157,7 @@ $manifestCounts = ''
 if (-not $SkipManifestTest -and $manifestAffected -and -not $manifestDeferred) {
     $reportFileFiltered = Join-Path $RepoRoot 'app_v2/build/test-results/testStandardDebugUnitTest-filtered/TEST-com.sza.fastmediasorter.ui.settings.search.SettingsManifestExportTest.xml'
     $reportFileStandard = Join-Path $RepoRoot 'app_v2/build/test-results/testStandardDebugUnitTest/TEST-com.sza.fastmediasorter.ui.settings.search.SettingsManifestExportTest.xml'
-    $reportFile = if (Test-Path $reportFileFiltered) { $reportFileFiltered } else { $reportFileStandard }
+    $reportFile = if (Test-FmsFileDoPath $reportFileFiltered) { $reportFileFiltered } else { $reportFileStandard }
     $runStart = Get-Date
     # S1349: post-change.ps1 starts detekt-gate as a backgrounded Start-ThreadJob that holds
     # BUILD.LOCK for the full run; this stage lands only ~10s later in the pipeline, well before
@@ -188,7 +191,7 @@ if (-not $SkipManifestTest -and $manifestAffected -and -not $manifestDeferred) {
         if (Test-GradleWorkerDeath -Lines $manifestOutput) {
             CannotVerify 'manifest-fresh' "the Gradle test worker died, so SettingsManifestExportTest never judged anything (see PLAN/S1463). No claim is made about settings-manifest.json freshness."
         }
-        $fresh = (Test-Path $reportFile) -and ((Get-Item $reportFile).LastWriteTime -ge $runStart)
+        $fresh = (Test-FmsFileDoPath $reportFile) -and ((Get-Item $reportFile).LastWriteTime -ge $runStart)
         if (-not $fresh) {
             CannotVerify 'manifest-fresh' "the SettingsManifestExportTest never ran - app_v2 failed to build. Fix the build, then re-run; no claim is made about settings-manifest.json freshness."
         }
@@ -239,8 +242,8 @@ if ($annotationsExit -ne 0) {
 
 # Stage 4 - reference freshness (re-render + diff) ------------------------------
 $tmp = Join-Path $RepoRoot 'temp/_settings_ref_gate'
-if (Test-Path $tmp) { Remove-FmsFileDoItem -Path $tmp -Permanent }
-New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+if (Test-FmsFileDoPath $tmp) { Remove-FmsFileDoItem -Path $tmp -Permanent }
+New-FmsFileDoItem -ItemType Directory -Force -Path $tmp | Out-Null
 try {
     & (Join-Path $RepoRoot 'scripts/docs/render-settings-reference.ps1') -RepoRoot $RepoRoot -OutDir $tmp | Out-Null
     if ($LASTEXITCODE -ne 0) { Fail 'reference-render' 'renderer returned non-zero' }
@@ -259,7 +262,7 @@ try {
         }
     }
 } finally {
-    if (Test-Path $tmp) { Remove-FmsFileDoItem -Path $tmp -Permanent }
+    if (Test-FmsFileDoPath $tmp) { Remove-FmsFileDoItem -Path $tmp -Permanent }
 }
 
 # Stage 5 - HOW_TO settings-path freshness (S0558) ------------------------------

@@ -4,6 +4,9 @@
 #>
 
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . "$PSScriptRoot\..\..\utils\project-paths.ps1"
 . "$PSScriptRoot\..\..\utils\filedo-cli.ps1"
 
@@ -233,7 +236,7 @@ function Invoke-ArtworkCacheFetch {
     #    and a silent hour is indistinguishable from a hang.
     $faviconFn = ${function:Get-FaviconBytes}.ToString()
     $cacheFn = ${function:Get-LogoCacheFile}.ToString()
-    if (-not (Test-Path $LogoCacheDir)) { New-Item -ItemType Directory -Path $LogoCacheDir -Force | Out-Null }
+    if (-not (Test-FmsFileDoPath $LogoCacheDir)) { New-FmsFileDoItem -ItemType Directory -Path $LogoCacheDir -Force | Out-Null }
     $cacheDir = (Resolve-Path $LogoCacheDir).Path
     $fetched = @{}
     $fromCache = 0
@@ -250,7 +253,7 @@ function Invoke-ArtworkCacheFetch {
         $cacheFile = Get-LogoCacheFile -homepage $hp -dir $cacheDir
         if (-not $RefreshLogoCache -and (Test-Path $cacheFile)) {
             try {
-                $bytes = [System.IO.File]::ReadAllBytes($cacheFile)
+                $bytes = (Get-FmsFileDoBytes $cacheFile)
                 if ($bytes -and $bytes.Length -gt 0) {
                     $fetched[$hp] = $bytes
                     $fromCache++
@@ -373,11 +376,11 @@ function Assert-AtlasBudget {
 
     if ($bytes -le $MaxAtlasBytes) { return }
 
-    if ($RestoreFrom -and (Test-Path $RestoreFrom)) {
+    if ($RestoreFrom -and (Test-FmsFileDoPath $RestoreFrom)) {
         Copy-FmsFileDoItem -Source $RestoreFrom -Destination $Path -Replace -Permanent
         Write-Warning ("Restored the previous atlas from {0}; the over-cap sheet was discarded." -f $RestoreFrom)
     }
-    elseif (Test-Path $Path) {
+    elseif (Test-FmsFileDoPath $Path) {
         Remove-FmsFileDoItem -Path $Path -Permanent
     }
 
@@ -451,7 +454,7 @@ function Build-FaviconAtlas {
     }
 
     $parent = Split-Path -Parent $AtlasPath
-    if ($parent -and -not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+    if ($parent -and -not (Test-FmsFileDoPath $parent)) { New-FmsFileDoItem -ItemType Directory -Path $parent -Force | Out-Null }
     $atlasBackup = Backup-IfExists -Path $AtlasPath
     $atlas.Save($AtlasPath, [System.Drawing.Imaging.ImageFormat]::Png)
     $atlas.Dispose()
@@ -506,7 +509,7 @@ function Get-FfmpegExe {
     # -FfmpegPath still wins over everything; past that, discovery is shared with every other tool
     # in the repository (S2326), including the Virtual Desktop Streamer and chocolatey locations
     # that used to be known only here.
-    if ($FfmpegPath -and (Test-Path $FfmpegPath)) {
+    if ($FfmpegPath -and (Test-FmsFileDoPath $FfmpegPath)) {
         $script:FfmpegExe = (Resolve-Path $FfmpegPath).Path
         return $script:FfmpegExe
     }
@@ -549,7 +552,7 @@ function Invoke-ChannelPreviewCapture {
     param([Parameter(Mandatory = $true)][object[]]$Rows)
 
     $ffmpeg = Get-FfmpegExe
-    if (-not (Test-Path $PreviewFrameDir)) { New-Item -ItemType Directory -Path $PreviewFrameDir -Force | Out-Null }
+    if (-not (Test-FmsFileDoPath $PreviewFrameDir)) { New-FmsFileDoItem -ItemType Directory -Path $PreviewFrameDir -Force | Out-Null }
     # Absolute: a -Parallel runspace does NOT inherit the caller's working directory, so a relative
     # output path would make ffmpeg write somewhere else entirely (and every capture look failed).
     $frameDir = (Resolve-Path $PreviewFrameDir).Path
@@ -673,7 +676,7 @@ function Build-ChannelPreviewAtlas {
     }
     $pngPath = [System.IO.Path]::ChangeExtension($SheetPath, '.png')
     $parent = Split-Path -Parent $SheetPath
-    if ($parent -and -not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+    if ($parent -and -not (Test-FmsFileDoPath $parent)) { New-FmsFileDoItem -ItemType Directory -Path $parent -Force | Out-Null }
 
     # The whole sheet is one 32bpp Bitmap before it is encoded, and it now grows with the channel count
     # instead of stopping at 60 rows - 264 MiB at the old cap, 353 MiB measured at 2830 tiles, 532 MiB at
@@ -717,8 +720,8 @@ function Build-ChannelPreviewAtlas {
     & $ffmpeg -hide_banner -loglevel error -y -i $pngPath -c:v libwebp -preset picture -quality 80 -compression_level 6 $SheetPath
     # Both halves of this condition are load-bearing: an over-size encode exits non-zero AND still leaves a
     # 0-byte file behind, so a Test-Path on its own reads the failure as a success (measured, S1831).
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $SheetPath)) {
-        if (Test-Path $SheetPath) { Remove-FmsFileDoItem -Path $SheetPath -Permanent -IgnoreErrors }
+    if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath $SheetPath)) {
+        if (Test-FmsFileDoPath $SheetPath) { Remove-FmsFileDoItem -Path $SheetPath -Permanent -IgnoreErrors }
         throw "ffmpeg WebP encode failed (exit $LASTEXITCODE)"
     }
 
@@ -737,7 +740,7 @@ function Build-ChannelPreviewAtlas {
 
     Backup-IfExists -Path $CoordsFile | Out-Null
     # -Compress keeps the sidecar small; the app parses it as a flat url -> index JSON object.
-    ($map | ConvertTo-Json -Compress -Depth 2) | Set-Content -Path $CoordsFile -Encoding utf8NoBOM
+    ($map | ConvertTo-Json -Compress -Depth 2) | Set-FmsFileDoContent -Path $CoordsFile -Encoding utf8NoBOM
 
     $sheetBytes = (Get-Item $SheetPath).Length
     $coordsBytes = (Get-Item $CoordsFile).Length
@@ -765,8 +768,8 @@ function Invoke-PublishChannelPreviewAtlas {
     # The remote asset name carries the element revision (-v1), matching DeliverableDescriptorCatalog's
     # withRev(); the on-device file name stays unversioned.
     $stageDir = 'temp/channel-preview-publish'
-    if (Test-Path $stageDir) { Remove-FmsFileDoItem -Path $stageDir -Permanent }
-    New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+    if (Test-FmsFileDoPath $stageDir) { Remove-FmsFileDoItem -Path $stageDir -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $stageDir -Force | Out-Null
     $sheetAsset = Join-Path $stageDir ("channel-preview-atlas-{0}.webp" -f $SheetRev)
     $coordsAsset = Join-Path $stageDir ("channel-preview-coords-{0}.json" -f $CoordsRev)
     Copy-FmsFileDoItem -Source $SheetPath -Destination $sheetAsset -Replace -Permanent
@@ -784,7 +787,7 @@ function Invoke-PublishChannelPreviewAtlas {
 
 # Entry point for -WithChannelPreviews: VIDEO rows of the shipped catalog, in catalog order.
 function Invoke-BuildChannelPreviewAtlasRun {
-    if (-not (Test-Path $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
+    if (-not (Test-FmsFileDoPath $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
     $videoRows = @(Import-Csv -Path $ExistingCsv | Where-Object { [string]$_.media_kind -eq 'VIDEO' })
     if ($videoRows.Count -eq 0) { throw "No VIDEO rows in $ExistingCsv - nothing to preview." }
     if ($PreviewLimit -gt 0 -and $videoRows.Count -gt $PreviewLimit) {
@@ -840,7 +843,7 @@ function Get-ImageSize {
     $ms = $null
     $img = $null
     try {
-        $ms = [System.IO.MemoryStream]::new([System.IO.File]::ReadAllBytes($path))
+        $ms = [System.IO.MemoryStream]::new((Get-FmsFileDoBytes $path))
         $img = [System.Drawing.Image]::FromStream($ms)
         return [pscustomobject]@{ Width = [int]$img.Width; Height = [int]$img.Height }
     }
@@ -950,7 +953,7 @@ function Build-StreamLogoAtlas {
     }
     $pngPath = [System.IO.Path]::ChangeExtension($SheetPath, '.png')
     $parent = Split-Path -Parent $SheetPath
-    if ($parent -and -not (Test-Path $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+    if ($parent -and -not (Test-FmsFileDoPath $parent)) { New-FmsFileDoItem -ItemType Directory -Path $parent -Force | Out-Null }
 
     # The whole sheet is one 32bpp Bitmap before it is encoded, and it grows with the station count now
     # instead of stopping at 60 rows - 250 MiB at the old cap, 296 MiB measured at today's 4148 tiles,
@@ -1003,7 +1006,7 @@ function Build-StreamLogoAtlas {
     # would otherwise cause between tiles is handled by the even tile size, not by the quality knob.
     Write-Host 'Stream logos: encoding WebP sheet (alpha preserved) ..' -ForegroundColor Yellow
     & $ffmpeg -hide_banner -loglevel error -y -i $pngPath -c:v libwebp -preset picture -quality 90 -compression_level 6 $SheetPath
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $SheetPath)) { throw "ffmpeg WebP encode failed (exit $LASTEXITCODE)" }
+    if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath $SheetPath)) { throw "ffmpeg WebP encode failed (exit $LASTEXITCODE)" }
 
     # The logo sheet's own ceiling, checked before anything is published. Until this existed the sheet was
     # measured against nothing at all (S1841): Assert-AtlasBudget guards the favicon atlas at its single
@@ -1017,7 +1020,7 @@ function Build-StreamLogoAtlas {
     }
 
     Backup-IfExists -Path $CoordsFile | Out-Null
-    ($map | ConvertTo-Json -Compress -Depth 2) | Set-Content -Path $CoordsFile -Encoding utf8NoBOM
+    ($map | ConvertTo-Json -Compress -Depth 2) | Set-FmsFileDoContent -Path $CoordsFile -Encoding utf8NoBOM
 
     $sheetBytes = (Get-Item $SheetPath).Length
     $coordsBytes = (Get-Item $CoordsFile).Length
@@ -1052,8 +1055,8 @@ function Invoke-PublishStreamLogoAtlas {
     }
     $ghExe = Get-GhExe
     $stageDir = 'temp/stream-logo-publish'
-    if (Test-Path $stageDir) { Remove-FmsFileDoItem -Path $stageDir -Permanent }
-    New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+    if (Test-FmsFileDoPath $stageDir) { Remove-FmsFileDoItem -Path $stageDir -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $stageDir -Force | Out-Null
     # The remote asset name carries the element revision (-v1), matching DeliverableDescriptorCatalog's
     # withRev(); the on-device file name stays unversioned.
     $sheetAsset = Join-Path $stageDir ("stream-logo-atlas-{0}.webp" -f $SheetRev)
@@ -1072,7 +1075,7 @@ function Invoke-PublishStreamLogoAtlas {
 # Entry point for -WithStreamLogos: every catalog row with a homepage, in catalog order. Deliberately
 # not AUDIO-only - a video channel whose frame capture failed benefits from the same fallback.
 function Invoke-BuildStreamLogoAtlasRun {
-    if (-not (Test-Path $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
+    if (-not (Test-FmsFileDoPath $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
     # AUDIO first: if the sheet ever overflows, the dropped rows should be video channels, which have
     # the preview atlas to fall back on. Radio has nothing else, so it gets the slots first.
     $rows = @(Import-Csv -Path $ExistingCsv |
@@ -1134,15 +1137,15 @@ function Build-TilePackFromSheet {
     $rows = [int]($sheetH / $TileH)
 
     $wanted = [System.Collections.Generic.HashSet[int]]::new()
-    $coords = Get-Content $CoordsFile -Raw | ConvertFrom-Json
+    $coords = Get-FmsFileDoContent $CoordsFile -Raw | ConvertFrom-Json
     foreach ($prop in $coords.PSObject.Properties) { $null = $wanted.Add([int]$prop.Value) }
 
     $stage = Join-Path 'temp' ('tile-pack-' + [System.IO.Path]::GetFileNameWithoutExtension($OutZip))
-    if (Test-Path $stage) { Remove-FmsFileDoItem -Path $stage -Permanent }
+    if (Test-FmsFileDoPath $stage) { Remove-FmsFileDoItem -Path $stage -Permanent }
     $cutDir = Join-Path $stage 'cut'
     $packDir = Join-Path $stage 'pack'
-    New-Item -ItemType Directory -Path $cutDir -Force | Out-Null
-    New-Item -ItemType Directory -Path $packDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $cutDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $packDir -Force | Out-Null
 
     Write-Host ("Tile pack: cutting {0}x{1} into {2}x{3} tiles ({4} slot(s), {5} wanted) .." -f `
             $sheetW, $sheetH, $Cols, $rows, ($Cols * $rows), $wanted.Count) -ForegroundColor Yellow
@@ -1165,7 +1168,7 @@ function Build-TilePackFromSheet {
     if ($kept -eq 0) { throw 'Tile pack: no tiles survived the cut - refusing to write an empty pack.' }
 
     Backup-IfExists -Path $OutZip | Out-Null
-    if (Test-Path $OutZip) { Remove-FmsFileDoItem -Path $OutZip -Permanent }
+    if (Test-FmsFileDoPath $OutZip) { Remove-FmsFileDoItem -Path $OutZip -Permanent }
     New-FmsFileDoZip -Source $packDir -Destination $OutZip -Level 0
     Remove-FmsFileDoItem -Path $cutDir -Permanent
 
@@ -1202,11 +1205,11 @@ function Assert-PreviewTilePackBudget {
 
     if ($bytes -le $MaxBytes) { return }
 
-    if ($RestoreFrom -and (Test-Path -LiteralPath $RestoreFrom)) {
+    if ($RestoreFrom -and (Test-FmsFileDoPath -LiteralPath $RestoreFrom)) {
         Copy-FmsFileDoItem -Source $RestoreFrom -Destination $Path -Replace -Permanent
         Write-Warning ("Restored the previous preview tile pack from {0}; the over-cap pack was discarded." -f $RestoreFrom)
     }
-    elseif (Test-Path -LiteralPath $Path) {
+    elseif (Test-FmsFileDoPath -LiteralPath $Path) {
         Remove-FmsFileDoItem -Path $Path -Permanent
     }
 
@@ -1236,11 +1239,11 @@ function Build-ChannelPreviewTilePackFromFrames {
 
     $ffmpeg = Get-FfmpegExe
     $outParent = Split-Path -Parent $OutZip
-    if ($outParent -and -not (Test-Path -LiteralPath $outParent)) {
-        New-Item -ItemType Directory -Path $outParent -Force | Out-Null
+    if ($outParent -and -not (Test-FmsFileDoPath -LiteralPath $outParent)) {
+        New-FmsFileDoItem -ItemType Directory -Path $outParent -Force | Out-Null
     }
     $stageDir = Join-Path $(if ($outParent) { $outParent } else { 'temp' }) ('tile-pack-preview-direct-' + [Guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $stageDir -Force | Out-Null
 
     try {
         $workItems = [System.Collections.Generic.List[object]]::new()
@@ -1281,7 +1284,7 @@ function Build-ChannelPreviewTilePackFromFrames {
         Add-Type -AssemblyName System.IO.Compression
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $tmpZip = $OutZip + '.tmp'
-        if (Test-Path -LiteralPath $tmpZip) { Remove-FmsFileDoItem -Path $tmpZip -Permanent }
+        if (Test-FmsFileDoPath -LiteralPath $tmpZip) { Remove-FmsFileDoItem -Path $tmpZip -Permanent }
         $fs = [System.IO.File]::Open($tmpZip, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
         try {
             $zip = [System.IO.Compression.ZipArchive]::new($fs, [System.IO.Compression.ZipArchiveMode]::Create, $false)
@@ -1290,7 +1293,7 @@ function Build-ChannelPreviewTilePackFromFrames {
                     $entry = $zip.CreateEntry([string]$p.Index, [System.IO.Compression.CompressionLevel]::NoCompression)
                     $es = $entry.Open()
                     try {
-                        $bytes = [System.IO.File]::ReadAllBytes($p.WebpPath)
+                        $bytes = (Get-FmsFileDoBytes $p.WebpPath)
                         $es.Write($bytes, 0, $bytes.Length)
                     }
                     finally { $es.Dispose() }
@@ -1304,11 +1307,11 @@ function Build-ChannelPreviewTilePackFromFrames {
         Assert-PreviewTilePackBudget -Path $OutZip -Tiles $nextIdx -RestoreFrom $zipBackup
 
         $coordsParent = Split-Path -Parent $CoordsFile
-        if ($coordsParent -and -not (Test-Path -LiteralPath $coordsParent)) {
-            New-Item -ItemType Directory -Path $coordsParent -Force | Out-Null
+        if ($coordsParent -and -not (Test-FmsFileDoPath -LiteralPath $coordsParent)) {
+            New-FmsFileDoItem -ItemType Directory -Path $coordsParent -Force | Out-Null
         }
         Backup-IfExists -Path $CoordsFile | Out-Null
-        ($map | ConvertTo-Json -Compress -Depth 2) | Set-Content -Path $CoordsFile -Encoding utf8NoBOM
+        ($map | ConvertTo-Json -Compress -Depth 2) | Set-FmsFileDoContent -Path $CoordsFile -Encoding utf8NoBOM
 
         $packBytes = (Get-Item -LiteralPath $OutZip).Length
         $hash = Get-FmsFileDoSha256 -Path $OutZip
@@ -1319,12 +1322,12 @@ function Build-ChannelPreviewTilePackFromFrames {
         return $nextIdx
     }
     finally {
-        if (Test-Path -LiteralPath $stageDir) { Remove-FmsFileDoItem -Path $stageDir -Permanent -IgnoreErrors }
+        if (Test-FmsFileDoPath -LiteralPath $stageDir) { Remove-FmsFileDoItem -Path $stageDir -Permanent -IgnoreErrors }
     }
 }
 
 function Invoke-BuildPreviewTilePackRun {
-    if (-not (Test-Path $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
+    if (-not (Test-FmsFileDoPath $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
     $videoRows = @(Import-Csv -Path $ExistingCsv | Where-Object { [string]$_.media_kind -eq 'VIDEO' })
     if ($videoRows.Count -eq 0) { throw "No VIDEO rows in $ExistingCsv - nothing to preview." }
     if ($PreviewLimit -gt 0 -and $videoRows.Count -gt $PreviewLimit) {
@@ -1379,7 +1382,7 @@ function Write-ArtworkManifest {
             files = $files
         }
     }
-    ($manifest | ConvertTo-Json -Depth 6) | Set-Content -Path $Path -Encoding utf8NoBOM
+    ($manifest | ConvertTo-Json -Depth 6) | Set-FmsFileDoContent -Path $Path -Encoding utf8NoBOM
     Write-Host ("Artwork manifest: {0} set(s) -> {1}" -f $manifest.sets.Count, $Path) -ForegroundColor Green
     return $Path
 }
@@ -1393,8 +1396,8 @@ function Invoke-PublishTilePacks {
     }
     $ghExe = Get-GhExe
     $stageDir = 'temp/tile-pack-publish'
-    if (Test-Path $stageDir) { Remove-FmsFileDoItem -Path $stageDir -Permanent }
-    New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+    if (Test-FmsFileDoPath $stageDir) { Remove-FmsFileDoItem -Path $stageDir -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $stageDir -Force | Out-Null
     # The remote asset name carries the element revision, matching DeliverableDescriptorCatalog's
     # withRev(); the on-device file name stays unversioned.
     # S1483: the app fetches STABLE names - a revision in the name is what stranded a rebuilt payload
@@ -1425,7 +1428,7 @@ function Invoke-PublishTilePacks {
         $keptSet = if ($ArtworkPayload -eq 'logo') { 'channelPreview' } else { 'streamLogo' }
         $keptPack = if ($ArtworkPayload -eq 'logo') { $PreviewPack } else { $LogoPack }
         $keptCoords = if ($ArtworkPayload -eq 'logo') { $PreviewCoordsPath } else { $LogoCoordsPath }
-        if ((Test-Path $keptPack) -and (Test-Path $keptCoords)) {
+        if ((Test-FmsFileDoPath $keptPack) -and (Test-FmsFileDoPath $keptCoords)) {
             $manifestSets[$keptSet] = @($keptPack, $keptCoords)
         }
     }

@@ -46,6 +46,9 @@ param(
     [string] $Preview
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -90,7 +93,7 @@ foreach ($code in $sets.Keys) {
 $allLanguages = -not $Lang
 $languages = if ($Lang) { $Lang } else { @($sets.Keys) }
 $outRoot = Join-Path $repoRoot $OutDir
-if (-not $Check -and -not (Test-Path $outRoot)) { New-Item -ItemType Directory -Force -Path $outRoot | Out-Null }
+if (-not $Check -and -not (Test-FmsFileDoPath $outRoot)) { New-FmsFileDoItem -ItemType Directory -Force -Path $outRoot | Out-Null }
 
 $stale = [System.Collections.Generic.List[string]]::new()
 $written = 0
@@ -147,7 +150,7 @@ if ($Preview) {
         "<figure><img src=`"$rel/$($r.file)`" loading=`"lazy`"><figcaption>$($r.file) - $($r.style)</figcaption></figure>"
     }
     $html = "<!doctype html><meta charset=`"utf-8`"><title>Usage schemes</title><style>body{background:#777;font:14px sans-serif;margin:16px}figure{margin:0 0 24px}img{width:100%;max-width:1600px;display:block}</style>$($cards -join "`n")"
-    [System.IO.File]::WriteAllText([System.IO.Path]::GetFullPath($Preview), $html, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ([System.IO.Path]::GetFullPath($Preview)) ($html) ([System.Text.UTF8Encoding]::new($false)))
 }
 Write-Host "render-usage-schemes: wrote $written picture(s) to $OutDir"
 exit 0

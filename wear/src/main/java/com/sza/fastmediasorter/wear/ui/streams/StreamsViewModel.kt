@@ -250,8 +250,9 @@ class StreamsViewModel @Inject constructor(
                 it.copy(channels = channels, catalogLoaded = true, pinnedIdentities = pinned, usageByIdentity = usage)
             }
             dropVanishedLanguageSelection(languages)
-            if (firstEmission && channels.isEmpty()) {
-                refreshCatalog(isInitial = true)
+            // A channel synced from another device or sent by the phone can be here before any catalogue is.
+            if (firstEmission && channels.none { it.origin == null }) {
+                refreshCatalog(isInitial = channels.isEmpty())
             }
         }
     }

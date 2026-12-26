@@ -92,6 +92,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -234,7 +237,7 @@ function Read-RegistryRow {
     param([Parameter(Mandatory)][string]$Path)
 
     $rows = [System.Collections.Generic.List[object]]::new()
-    if (-not (Test-Path -LiteralPath $Path)) { return $rows }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $rows }
 
     $lineNumber = 0
     foreach ($line in Get-Content -LiteralPath $Path) {
@@ -293,7 +296,7 @@ function Test-RefreshRow {
 }
 
 $treeFull = Join-Path $RepoRoot $script:ScanTree
-if (-not (Test-Path -LiteralPath $treeFull)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $treeFull)) {
     [Console]::Error.WriteLine("assert-mutation-producer-registration: COULD NOT VERIFY - the scanned tree does not exist under '$RepoRoot' (looked for: $($script:ScanTree)).")
     exit 2
 }

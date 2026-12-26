@@ -45,6 +45,14 @@ class StreamMarksSyncRun(
         throw MarksSyncException(MarksFailure.BUSY)
     }
 
+    /** Deletes the own document from the account and leaves it: a later sync joins it again and removes nothing. */
+    suspend fun withdraw(carrier: StreamMarksCarrier) {
+        carrier.withdraw(records.read())
+        // Read again: the library may have been cleared while the account answered (rule 18).
+        val record = records.read()
+        records.commit(record.copy(accounts = record.accounts - carrier.accountKey))
+    }
+
     /** Null when the person touched the marks or cleared the library meanwhile: then the sync looks again. */
     private suspend fun attempt(carrier: StreamMarksCarrier): MarksSyncResult? {
         val marks = library.read()

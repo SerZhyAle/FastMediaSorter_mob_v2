@@ -1,13 +1,11 @@
 package com.sza.fastmediasorter.wear.ui.exchange
 
-import android.text.format.DateUtils
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -19,6 +17,8 @@ import com.sza.fastmediasorter.domain.streams.marks.MarksFailure
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeEntry
 import com.sza.fastmediasorter.wear.domain.model.WearMarksReport
+import com.sza.fastmediasorter.wear.ui.common.LocalWearDateTimeFormatter
+import com.sza.fastmediasorter.wear.ui.common.LocalWearUnitSystem
 import com.sza.fastmediasorter.wear.ui.common.StandardWearAlertDialog
 import com.sza.fastmediasorter.wear.ui.common.StandardWearToggleChip
 
@@ -117,11 +117,7 @@ private fun resultText(report: WearMarksReport?, failure: MarksFailure?): String
     val lines = mutableListOf<String>()
     if (report != null) {
         val result = report.result
-        val time = DateUtils.formatDateTime(
-            LocalContext.current,
-            report.atMillis,
-            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL,
-        )
+        val time = LocalWearDateTimeFormatter.current.formatDateTime(report.atMillis, LocalWearUnitSystem.current)
         lines += stringResource(
             R.string.wear_marks_summary,
             time,
@@ -130,8 +126,16 @@ private fun resultText(report: WearMarksReport?, failure: MarksFailure?): String
             result.favoritesAdded,
             result.favoritesRemoved,
         )
+        if (result.channelsAdded > 0) {
+            lines += stringResource(R.string.wear_marks_channels_added, result.channelsAdded)
+        }
         if (result.staying > 0) lines += stringResource(R.string.wear_marks_staying, result.staying)
         if (result.hasNewer) lines += stringResource(R.string.wear_marks_newer_skipped)
+        if (result.awaitsOthers) lines += stringResource(R.string.wear_marks_awaits_others)
+        val refusal = result.refusal
+        if (refusal != null) {
+            lines += stringResource(R.string.wear_marks_not_published, stringResource(reasonOf(refusal)))
+        }
     }
     if (failure != null) lines += stringResource(reasonOf(failure))
     return lines.takeIf { it.isNotEmpty() }?.joinToString("\n")

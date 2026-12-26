@@ -95,6 +95,9 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -205,7 +208,7 @@ foreach ($module in $script:modules) {
 }
 
 if ($FileList) {
-    if (-not (Test-Path -LiteralPath $FileList -PathType Leaf)) { Write-Refusal "-FileList '$FileList' does not exist."; exit 2 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $FileList -PathType Leaf)) { Write-Refusal "-FileList '$FileList' does not exist."; exit 2 }
     $pathRx = [regex]'^(app_v2|wear)/src/([^/]+)/(?:java|kotlin)/(?:(.+)/)?[^/]+\.kt$'
     foreach ($raw in [IO.File]::ReadAllLines($FileList)) {
         $rel = $raw.Trim() -replace '\\', '/'
@@ -222,8 +225,8 @@ if ($records.Count -eq 0) { Write-Refusal 'no Kotlin file enumerated - nothing t
 # --- profile and baselines ---------------------------------------------------------------------
 
 $profilePath = Join-Path $RepoRoot '.sza-profile.json'
-if (-not (Test-Path -LiteralPath $profilePath -PathType Leaf)) { Write-Refusal ".sza-profile.json is missing under $RepoRoot."; exit 2 }
-try { $profile = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json }
+if (-not (Test-FmsFileDoPath -LiteralPath $profilePath -PathType Leaf)) { Write-Refusal ".sza-profile.json is missing under $RepoRoot."; exit 2 }
+try { $profile = Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json }
 catch { Write-Refusal ".sza-profile.json cannot be parsed: $($_.Exception.Message)"; exit 2 }
 $tempDir = if ($profile.paths -and $profile.paths.tempDir) { [string]$profile.paths.tempDir } else { 'temp' }
 if (-not $OutJson) { $OutJson = Join-Path $RepoRoot "$tempDir/$Id/audit-slices.json" }
@@ -592,8 +595,8 @@ $manifest = [ordered]@{
 
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 $jsonDir = Split-Path -Parent $OutJson
-if ($jsonDir -and -not (Test-Path -LiteralPath $jsonDir)) { New-Item -ItemType Directory -Force -Path $jsonDir | Out-Null }
-[IO.File]::WriteAllText($OutJson, ($manifest | ConvertTo-Json -Depth 8), $utf8)
+if ($jsonDir -and -not (Test-FmsFileDoPath -LiteralPath $jsonDir)) { New-FmsFileDoItem -ItemType Directory -Force -Path $jsonDir | Out-Null }
+(Write-FmsFileDoText ($OutJson) (($manifest | ConvertTo-Json -Depth 8)) ($utf8))
 
 if ($OutMarkdown) {
     $md = [System.Collections.Generic.List[string]]::new()
@@ -615,8 +618,8 @@ if ($OutMarkdown) {
     $md.Add('')
     $md.Add($coverageLine)
     $mdDir = Split-Path -Parent $OutMarkdown
-    if ($mdDir -and -not (Test-Path -LiteralPath $mdDir)) { New-Item -ItemType Directory -Force -Path $mdDir | Out-Null }
-    [IO.File]::WriteAllText($OutMarkdown, (($md -join "`n") + "`n"), $utf8)
+    if ($mdDir -and -not (Test-FmsFileDoPath -LiteralPath $mdDir)) { New-FmsFileDoItem -ItemType Directory -Force -Path $mdDir | Out-Null }
+    (Write-FmsFileDoText ($OutMarkdown) ((($md -join "`n") + "`n")) ($utf8))
 }
 
 if (-not $Quiet) {

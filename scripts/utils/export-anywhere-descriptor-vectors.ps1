@@ -61,6 +61,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -333,7 +336,7 @@ else {
             Stop-VectorExport -Code 2 -Message 'FMS_CONTRACTS_ROOT is not set and neither -NoCatalog nor -OutPath was passed.'
         }
         $catalogVectorsDir = Join-Path $CatalogRoot 'anywhere-access/vectors'
-        if (-not (Test-Path -LiteralPath $catalogVectorsDir -PathType Container)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $catalogVectorsDir -PathType Container)) {
             Stop-VectorExport -Code 2 -Message "anywhere-access/vectors folder not found under $CatalogRoot."
         }
         $targets.Add((Join-Path $catalogVectorsDir 'descriptor-v2.json'))
@@ -345,7 +348,7 @@ if ($Check) {
         if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
             Stop-VectorExport -Code 2 -Message "target file missing: $target"
         }
-        $existingBytes = [System.IO.File]::ReadAllBytes($target)
+        $existingBytes = (Get-FmsFileDoBytes $target)
         if (-not [System.Linq.Enumerable]::SequenceEqual($existingBytes, $renderedBytes)) {
             Stop-VectorExport -Code 1 -Message "target differs from generated vectors: $target"
         }

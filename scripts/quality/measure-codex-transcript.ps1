@@ -78,6 +78,9 @@ param(
     [switch]$StageCheck
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -102,7 +105,7 @@ function ConvertFrom-RolloutLine {
 $resolvedPath = $null
 if (-not [string]::IsNullOrWhiteSpace($Path)) {
     $candidate = if ([System.IO.Path]::IsPathRooted($Path)) { $Path } else { Join-Path $repoRoot $Path }
-    if (-not (Test-Path -LiteralPath $candidate)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $candidate)) {
         Write-Host "measure-codex-transcript: not found - $Path" -ForegroundColor Red
         exit 2
     }
@@ -115,7 +118,7 @@ if (-not [string]::IsNullOrWhiteSpace($Path)) {
         exit 2
     }
     $sessionsRoot = Join-Path $homeDir '.codex/sessions'
-    if (Test-Path -LiteralPath $sessionsRoot) {
+    if (Test-FmsFileDoPath -LiteralPath $sessionsRoot) {
         # Fast prefilter: any file whose raw text names the id at all. Narrows before the
         # per-file JSON parse below, which confirms the id is a real user_message, not an
         # incidental mention elsewhere in the transcript.
@@ -158,7 +161,7 @@ if (-not $resolvedPath) {
 }
 
 # --- Parse --------------------------------------------------------------------------------
-$rawLines = Get-Content -LiteralPath $resolvedPath
+$rawLines = Get-FmsFileDoContent -LiteralPath $resolvedPath
 $records = foreach ($l in $rawLines) { ConvertFrom-RolloutLine $l }
 $records = @($records | Where-Object { $_ })
 if ($records.Count -eq 0) {
@@ -196,7 +199,7 @@ if ($tokenCounts.Count -eq 0 -and $callOrder.Count -eq 0) {
     exit 2
 }
 
-$szaProfile = Get-Content -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
+$szaProfile = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
 $maxInlineChars = [int]$szaProfile.codexContext.maxInlineChars
 $codexContextProps = $szaProfile.codexContext.PSObject.Properties.Name
 $maxOutputTokens = if ($codexContextProps -contains 'maxOutputTokens') { [int]$szaProfile.codexContext.maxOutputTokens } else { 2000 }
@@ -216,7 +219,7 @@ if (-not [string]::IsNullOrWhiteSpace($Id)) {
     $activeSpec = @(foreach ($dir in @('PLAN', 'PLAN/DONE', 'PLAN/archive')) {
         Get-FmsFileDoChildItem -Path (Join-Path $repoRoot $dir) -Filter "${Id}_*.md" -File -ErrorAction SilentlyContinue
     })
-    if ($activeSpec.Count -ge 1) { $linkedSpecText = Get-Content -LiteralPath $activeSpec[0].FullName -Raw }
+    if ($activeSpec.Count -ge 1) { $linkedSpecText = Get-FmsFileDoContent -LiteralPath $activeSpec[0].FullName -Raw }
 }
 
 $sleepStreak = 0

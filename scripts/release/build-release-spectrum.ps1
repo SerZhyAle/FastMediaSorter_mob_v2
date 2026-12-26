@@ -60,6 +60,9 @@ param(
     [string]   $WearFlavor = 'standard'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = "Stop"
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -272,7 +275,7 @@ foreach ($flavor in $apkRoots.Keys) {
 # by write time - guessing when the choice is real is what S1972 removed from the builders.
 if ($buildWear) {
     $bundleDir = Join-Path $projectRoot "wear\build\outputs\bundle\${WearFlavor}Release"
-    if (-not (Test-Path $bundleDir)) {
+    if (-not (Test-FmsFileDoPath $bundleDir)) {
         $bundleDir = Join-Path $projectRoot "wear\build\outputs\bundle\$WearFlavor\release"
     }
     $wearAabs  = @(Get-FmsFileDoChildItem -Path $bundleDir -Filter *.aab -File -ErrorAction SilentlyContinue)
@@ -360,7 +363,7 @@ $mappingRoots = [ordered]@{
     wear    = "wear\build\outputs\mapping\${WearFlavor}Release\mapping.txt"
 }
 
-if (Test-Path -LiteralPath $retainScript) {
+if (Test-FmsFileDoPath -LiteralPath $retainScript) {
     Write-Host "`nRetaining deobfuscation artifacts:" -ForegroundColor Cyan
     foreach ($flavor in $mappingRoots.Keys) {
         if ($flavor -notin $selected) { continue }

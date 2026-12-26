@@ -66,6 +66,9 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -77,7 +80,7 @@ $templateRoot = Join-Path $repoRoot '.claude/templates'
 
 . (Join-Path $PSScriptRoot 'lib/absent-input.ps1')
 
-if (-not (Test-Path -LiteralPath $planRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $planRoot)) {
     # S3075: PLAN/ is gitignored, so its absence is a property of the checkout, not a finding.
     Exit-InputAbsent -Gate 'assert-no-line-budget' -Path 'PLAN/' `
         -Reason 'gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput

@@ -194,4 +194,5 @@
     <string name="remote_schedule_outcome_cancelled">Cancelada</string>
     <string name="remote_schedule_outcome_none">Ainda não executada</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (%4$d arquivos, %5$d com falha)</string>
+    <string name="scheduled_ops_repeat_every">Repetir a cada</string>
 </resources>

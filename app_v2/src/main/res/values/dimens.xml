@@ -503,6 +503,8 @@
     <dimen name="dialog_list_max_height">300dp</dimen>
     <!-- FMSAND-5755: dedicated height cap for "From my devices" so tablet overrides do not alter other dialogs. -->
     <dimen name="exchange_directory_list_max_height">300dp</dimen>
+    <!-- Dedicated height cap for My Devices server-devices list so pairing and sign-in actions stay visible. -->
+    <dimen name="exchange_devices_list_max_height">300dp</dimen>
     <dimen name="dialog_icon_button_min_width">48dp</dimen>
     <dimen name="dialog_button_icon_padding">0dp</dimen>
     <dimen name="dialog_button_inset">0dp</dimen>

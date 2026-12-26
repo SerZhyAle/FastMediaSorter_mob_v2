@@ -93,7 +93,7 @@ function Wait-VirtualHidPresence {
     param([string]$Id, [string]$Name, [bool]$Present)
     foreach ($attempt in 1..20) {
         if ((Test-VirtualHidPresent -Id $Id -Name $Name) -eq $Present) { return $true }
-        Start-Sleep -Milliseconds 250
+        Wait-FmsFileDoDuration -Milliseconds 250
     }
     return $false
 }
@@ -171,7 +171,7 @@ function Wait-DeviceKeyboardConfig {
     param([string]$Id, [string]$Expected)
     foreach ($attempt in 1..30) {
         if ((Get-DeviceKeyboardConfig $Id) -eq $Expected) { return $true }
-        Start-Sleep -Seconds 1
+        Wait-FmsFileDoDuration -Seconds 1
     }
     return $false
 }
@@ -184,7 +184,7 @@ function Wait-DeviceBoot {
     param([string]$Id, [string]$PreviousBootId, [int]$TimeoutSeconds = 180)
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
-        Start-Sleep -Seconds 2
+        Wait-FmsFileDoDuration -Seconds 2
         $state = Invoke-AdbBounded -Id $Id -TimeoutMs 5000 -AdbArgs @(
             'shell', 'getprop sys.boot_completed; cat /proc/sys/kernel/random/boot_id')
         $parts = @("$state" -split "`r?`n" | Where-Object { $_ })
@@ -254,7 +254,7 @@ function Invoke-VirtualHidVerb {
             $kinds = if ($Kind) { @($Kind) } else { @('gamepad', 'keyboard', 'mouse') }
             $names = @($kinds | ForEach-Object { Disconnect-VirtualHid -Id $Id -Kind $_ })
             # The configuration follows a keyboard removal a moment after the device leaves the input list.
-            if ($kinds -contains 'keyboard') { Start-Sleep -Seconds 2 }
+            if ($kinds -contains 'keyboard') { Wait-FmsFileDoDuration -Seconds 2 }
             $config = Get-DeviceKeyboardConfig $Id
             return @{ data = @{ id = $Id; detached = $names; keyboard = $config }
                 line = "HID DETACHED $($names -join ', ') on $Id (keyboard config: $config)" }

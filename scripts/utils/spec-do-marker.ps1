@@ -55,6 +55,9 @@ param(
     [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -63,8 +66,8 @@ $tempDir = Join-Path $RepoRoot 'temp'
 $pattern = 'SPEC-DO.ACTIVE-*.json'
 
 try {
-    if (-not (Test-Path -LiteralPath $tempDir)) {
-        New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+    if (-not (Test-FmsFileDoPath -LiteralPath $tempDir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $tempDir -Force | Out-Null
     }
 }
 catch {
@@ -100,7 +103,7 @@ switch ($Action) {
             lastBlockAt = $null
         }
         try {
-            $body | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $path -Encoding UTF8
+            $body | ConvertTo-Json -Depth 4 | Set-FmsFileDoContent -LiteralPath $path -Encoding UTF8
         }
         catch {
             Write-Error "spec-do-marker: could not write $path - $($_.Exception.Message)" -ErrorAction Continue

@@ -51,17 +51,20 @@ param(
     [string] $Package = 'com.sza.fastmediasorter'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $venvPython = Join-Path $repoRoot '.venv\Scripts\python.exe'
 $pyScript = Join-Path $PSScriptRoot 'read-play-tracks.py'
 
-if (-not (Test-Path -LiteralPath $venvPython)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $venvPython)) {
     Write-Error "read-play-tracks: virtual environment not found at $venvPython." -ErrorAction Continue
     exit 2
 }
-if (-not (Test-Path -LiteralPath $pyScript)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $pyScript)) {
     Write-Error "read-play-tracks: reader not found at $pyScript." -ErrorAction Continue
     exit 2
 }

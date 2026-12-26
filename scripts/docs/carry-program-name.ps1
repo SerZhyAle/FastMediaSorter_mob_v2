@@ -50,6 +50,9 @@ param(
     [string] $ReportPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -144,7 +147,7 @@ $reportLines = [System.Collections.Generic.List[string]]::new()
 $rewritableTotal = 0
 
 foreach ($file in ($files | Sort-Object -Unique)) {
-    $bytes = [System.IO.File]::ReadAllBytes($file)
+    $bytes = (Get-FmsFileDoBytes $file)
     $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
     $offset = if ($hasBom) { 3 } else { 0 }
     $text = $utf8.GetString($bytes, $offset, $bytes.Length - $offset)
@@ -180,7 +183,7 @@ foreach ($file in ($files | Sort-Object -Unique)) {
 
 if ($ReportPath) {
     $dir = Split-Path -Parent $ReportPath
-    if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
     [System.IO.File]::WriteAllLines($ReportPath, [string[]]$reportLines, $utf8)
 }
 

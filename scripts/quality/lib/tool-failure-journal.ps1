@@ -31,6 +31,9 @@
     Exit codes: none of its own. Dot-sourcing defines the functions and returns.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Add-FmsFileDoAppendedText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::AppendAllText($Path,$Content,$Encoding) } else { [IO.File]::AppendAllText($Path,$Content) } } }
+
 function Get-ToolFailureJournalPath {
     <#
     .SYNOPSIS
@@ -81,7 +84,7 @@ function Write-ToolFailureRecord {
     try {
         $path = Get-ToolFailureJournalPath
         $directory = Split-Path -Parent $path
-        [System.IO.Directory]::CreateDirectory($directory) | Out-Null
+        (New-FmsFileDoItem -ItemType Directory -Force -Path ($directory)) | Out-Null
 
         $tail = if ($OutputTail) { $OutputTail } else { '' }
         if ($tail.Length -gt $maxOutputChars) {
@@ -98,12 +101,9 @@ function Write-ToolFailureRecord {
             cwd          = [string]$WorkingDirectory
         }
 
-        [System.IO.File]::AppendAllText(
-            $path,
-            (($record | ConvertTo-Json -Compress) + [Environment]::NewLine)
-        )
+        (Add-FmsFileDoAppendedText ($path) ((($record | ConvertTo-Json -Compress) + [Environment]::NewLine)))
 
-        $lines = [System.IO.File]::ReadAllLines($path)
+        $lines = @(Read-FmsFileDoLines ($path))
         if ($lines.Length -gt $maxRows) {
             [System.IO.File]::WriteAllLines($path, $lines[($lines.Length - $maxRows)..($lines.Length - 1)])
         }

@@ -138,7 +138,7 @@
     <string name="setting_confirm_delete_desc">Pedir confirmação antes de excluir arquivos</string>
     <string name="setting_confirm_delete_player_desc">Pedir confirmação antes de excluir arquivos no leitor</string>
     <string name="setting_confirm_move_desc">Pedir confirmação antes de mover arquivos</string>
-    <string name="setting_crop_images_to_fullscreen_desc">Preenche a tela inteira, mas corta as bordas da imagem</string>
+    <string name="setting_crop_images_to_fullscreen_desc">Preenche a tela inteira cortando as bordas da imagem</string>
     <string name="setting_default_grid_mode_desc">O navegador de arquivos abre em modo grade em vez de lista</string>
     <string name="setting_default_remember_file_list_desc">Guardar as listas de arquivos localmente para carregar fontes novas mais rápido</string>
     <string name="setting_detailed_errors_desc">Mostrar todos os detalhes do erro em vez de mensagens simplificadas</string>

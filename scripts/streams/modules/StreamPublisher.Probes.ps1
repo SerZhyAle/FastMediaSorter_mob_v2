@@ -4,6 +4,9 @@
 #>
 
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 function Invoke-LivenessProbe {
@@ -152,7 +155,7 @@ function Invoke-LivenessProbe {
         }
 
         Write-Progress -Activity $Activity -Status $statusText -PercentComplete $percent
-        Start-Sleep -Milliseconds 500
+        Wait-FmsFileDoDuration -Milliseconds 500
     }
     Write-Progress -Activity $Activity -Completed
 
@@ -499,7 +502,7 @@ function Invoke-SignalProbePass {
     if (-not $SkipCaptureFirst) {
         try {
             $captureExe = Get-FfmpegExe
-            if (-not (Test-Path $PreviewFrameDir)) { New-Item -ItemType Directory -Path $PreviewFrameDir -Force | Out-Null }
+            if (-not (Test-FmsFileDoPath $PreviewFrameDir)) { New-FmsFileDoItem -ItemType Directory -Path $PreviewFrameDir -Force | Out-Null }
             # Absolute: a -Parallel runspace does not inherit the caller's working directory, so a relative
             # path would make ffmpeg write somewhere else entirely and every capture would look failed.
             $captureDir = (Resolve-Path $PreviewFrameDir).Path
@@ -799,7 +802,7 @@ function Invoke-SignalProbePass {
             $statusText = "{0}/{1} done | elapsed {2} | finishing results.." -f $done, $total, $elapsedText
         }
         Write-Progress -Activity $Activity -Status $statusText -PercentComplete $percent
-        Start-Sleep -Milliseconds 500
+        Wait-FmsFileDoDuration -Milliseconds 500
     }
     Write-Progress -Activity $Activity -Completed
 

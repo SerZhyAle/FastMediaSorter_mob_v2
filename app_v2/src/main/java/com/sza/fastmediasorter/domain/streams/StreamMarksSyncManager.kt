@@ -16,6 +16,7 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.streams.marks.MarksFailure
 import com.sza.fastmediasorter.domain.streams.marks.MarksSyncException
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarkAddress
+import com.sza.fastmediasorter.domain.streams.marks.StreamMarksCarrier
 import com.sza.fastmediasorter.domain.streams.marks.StreamMarksRecordStore
 import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObservePinnedStreamSourcesUseCase
@@ -86,7 +87,8 @@ data class StreamMarksAccountReport(
  * Modeled after [com.sza.fastmediasorter.domain.exchange.NotesSyncTriggerManager]: one conflated queue runs one sync
  * at a time on [ioDispatcher], triggered by opening the channel list, debounced local pin/star changes, exchange
  * `welcome` / `marks_changed` control frames, and explicit [syncNow]. While no account is enabled, no trigger flow
- * is collected and no carrier is called; turning the last account off cancels any running sync immediately.
+ * is collected and no carrier is called. An account that goes off stops a running sync it takes part in, and the
+ * accounts that are still on start over.
  */
 @Singleton
 class StreamMarksSyncManager @Inject constructor(
@@ -190,24 +192,25 @@ class StreamMarksSyncManager @Inject constructor(
         synchronized(stateLock) {
             latestItems = items
             currentEnabledKeys = enabledKeys
-            if (enabledKeys.isEmpty()) {
+            val isSyncStopped = !enabledKeys.containsAll(activeSyncKeys)
+            if (isSyncStopped || enabledKeys.isEmpty()) {
                 activeJob?.cancel()
-                activeJob = null
                 activeQueue = null
                 activeSyncKeys = emptySet()
-            } else {
-                activeSyncKeys = activeSyncKeys.intersect(enabledKeys)
-                if (activeJob == null || activeJob?.isActive != true) {
-                    val queue = Channel<Unit>(Channel.CONFLATED)
-                    activeQueue = queue
-                    activeJob = launchCollectors(queue)
-                }
+            }
+            if (enabledKeys.isNotEmpty() && activeJob?.isActive != true) {
+                val queue = Channel<Unit>(Channel.CONFLATED)
+                activeQueue = queue
+                activeJob = launchCollectors(queue, previous = activeJob)
+                if (isSyncStopped) queue.trySend(Unit)
             }
             _accountStates.value = buildStatesLocked()
         }
     }
 
-    private fun launchCollectors(queue: Channel<Unit>): Job = scope.launch(ioDispatcher) {
+    private fun launchCollectors(queue: Channel<Unit>, previous: Job?): Job = scope.launch(ioDispatcher) {
+        // A stopped sync ends the request it is in first, and then clears the states the next one would set.
+        previous?.join()
         launch { collectLocalMarks(queue) }
         launch { tunnel.controlEvents.collect { onControl(null, it, queue) } }
         launch { receivers.events.collect { onControl(it.entry, it.envelope, queue) } }
@@ -286,15 +289,14 @@ class StreamMarksSyncManager @Inject constructor(
     }
 
     private suspend fun runSync() {
-        val carriers = try {
+        val enabled = try {
             accountStore.enabledCarriers()
         } catch (error: IOException) {
             Timber.w("StreamMarksSyncManager: carrier lookup failed (%s)", error.javaClass.simpleName)
             return
         }
+        val carriers = startSyncing(enabled)
         if (carriers.isEmpty()) return
-        val keys = carriers.mapTo(HashSet()) { it.accountKey }
-        setSyncing(keys)
         try {
             val answers = sync(carriers)
             val now = config.clock()
@@ -319,16 +321,21 @@ class StreamMarksSyncManager @Inject constructor(
             }
             Timber.d("StreamMarksSyncManager: sync done accounts=%d failed=%d", answers.size, failed)
         } finally {
-            setSyncing(emptySet())
+            startSyncing(emptyList())
         }
     }
 
-    private fun setSyncing(keys: Set<String>) {
+    /**
+     * Marks the accounts of [carriers] as syncing and returns them, without one that went off since they were read:
+     * from here on [onAccountsChanged] stops the run for it.
+     */
+    private fun startSyncing(carriers: List<StreamMarksCarrier>): List<StreamMarksCarrier> =
         synchronized(stateLock) {
-            activeSyncKeys = keys.intersect(currentEnabledKeys)
+            val running = carriers.filter { it.accountKey in currentEnabledKeys }
+            activeSyncKeys = running.mapTo(HashSet()) { it.accountKey }
             _accountStates.value = buildStatesLocked()
+            running
         }
-    }
 
     private fun buildStatesLocked(): Map<String, StreamMarksAccountSyncState> =
         latestItems.associate { item ->

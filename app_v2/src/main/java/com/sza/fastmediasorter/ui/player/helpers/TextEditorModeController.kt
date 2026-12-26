@@ -107,9 +107,20 @@ internal class TextEditorModeController(
                     ioDispatcher = ioDispatcher,
                 )
                 val activeDraft = activeNoteDraftStore?.read()?.takeIf { it.filePath == filePath }
+                val rawFileDraft = resolved.restoreDraft(filePath)
+                // An orphaned per-file draft older than the synced note file must never overwrite newer content.
+                val orphanedStaleNoteDraft = activeNoteDraftStore != null &&
+                    activeDraft == null &&
+                    rawFileDraft != null &&
+                    NotesFolderPolicy.isNotePath(filePath) &&
+                    resolved.isDraftOlderThanSource(filePath)
+                if (orphanedStaleNoteDraft) {
+                    resolved.deleteDraft(filePath)
+                }
+                val fileDraft = if (orphanedStaleNoteDraft) null else rawFileDraft
                 EditorOpenPayload(
                     manager = resolved,
-                    fileDraft = resolved.restoreDraft(filePath),
+                    fileDraft = fileDraft,
                     activeDraft = activeDraft,
                     rememberedFontSize = TextFontScalePrefs.get(context, filePath, ioDispatcher),
                 )
@@ -195,13 +206,11 @@ internal class TextEditorModeController(
         if (newPath != oldPath) {
             activeNoteDraftStore?.clearAsync(newPath)
         }
-        coroutineScope.launch {
-            getAutoSaveManager()?.let { autoSave ->
-                autoSave.deleteDraft(oldPath)
-                if (newPath != oldPath) autoSave.deleteDraft(newPath)
-                if (safeViews.textEditContainer.isVisible && getCurrentFile()?.path == newPath) {
-                    autoSave.startAutoSave(safeViews.etTextContent, newPath)
-                }
+        getAutoSaveManager()?.let { autoSave ->
+            autoSave.deleteDraftAsync(oldPath)
+            if (newPath != oldPath) autoSave.deleteDraftAsync(newPath)
+            if (safeViews.textEditContainer.isVisible && getCurrentFile()?.path == newPath) {
+                autoSave.startAutoSave(safeViews.etTextContent, newPath)
             }
         }
     }
@@ -213,9 +222,7 @@ internal class TextEditorModeController(
         val filePath = getCurrentFile()?.path.orEmpty()
         if (filePath.isBlank()) return
         activeNoteDraftStore?.clearAsync(filePath)
-        coroutineScope.launch {
-            getAutoSaveManager()?.deleteDraft(filePath)
-        }
+        getAutoSaveManager()?.deleteDraftAsync(filePath)
     }
 
     private fun persistActiveNoteDraftSnapshot(filePath: String, text: String) {

@@ -7,6 +7,9 @@ param(
     [string]$PackageName = "com.sza.fastmediasorter"
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -69,8 +72,8 @@ Write-Host "Package: $PackageName"
 Write-Host ""
 
 # Create output directory
-if (-not (Test-Path $OutputDir)) {
-    New-Item -ItemType Directory -Path $OutputDir | Out-Null
+if (-not (Test-FmsFileDoPath $OutputDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $OutputDir | Out-Null
 }
 
 # Extract logcat

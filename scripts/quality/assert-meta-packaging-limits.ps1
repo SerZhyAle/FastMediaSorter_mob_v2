@@ -55,6 +55,9 @@ param(
     [switch] $AllowMissingArtifact
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 function Write-FailLine([string] $m) { Write-Error $m -ErrorAction Continue }
@@ -94,14 +97,14 @@ if ($PSBoundParameters.ContainsKey('ApkPath')) {
     if ([string]::IsNullOrWhiteSpace($ApkPath)) {
         Stop-CouldNotVerify 'Usage error: -ApkPath was passed empty.'
     }
-    if (-not (Test-Path $ApkPath)) {
+    if (-not (Test-FmsFileDoPath $ApkPath)) {
         Stop-CouldNotVerify "Usage error: -ApkPath not found: $ApkPath"
     }
     if ($PSBoundParameters.ContainsKey('ObbPath')) {
         if ([string]::IsNullOrWhiteSpace($ObbPath)) {
             Stop-CouldNotVerify 'Usage error: -ObbPath was passed empty.'
         }
-        if (-not (Test-Path $ObbPath)) {
+        if (-not (Test-FmsFileDoPath $ObbPath)) {
             Stop-CouldNotVerify "Usage error: -ObbPath not found: $ObbPath"
         }
     }
@@ -155,7 +158,7 @@ function Resolve-BuildTool([string] $FileName, [string] $CommandName) {
     if (-not $sdk) { $sdk = $env:ANDROID_SDK_ROOT }
     if (-not $sdk) {
         $lp = Join-Path $repoRoot 'local.properties'
-        if (Test-Path $lp) {
+        if (Test-FmsFileDoPath $lp) {
             $line = Select-String -Path $lp -Pattern '^\s*sdk\.dir\s*=\s*(.+)$' | Select-Object -First 1
             if ($line) {
                 # Java .properties escaping: '\\' -> '\', '\:' -> ':'

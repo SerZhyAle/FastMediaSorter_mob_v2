@@ -62,6 +62,9 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -75,7 +78,7 @@ $catalog = Join-Path $repoRoot 'PLAN/spec-catalog.jsonl'
 . (Join-Path $PSScriptRoot 'lib/changed-files.ps1')
 . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 
-if (-not (Test-Path $catalog)) {
+if (-not (Test-FmsFileDoPath $catalog)) {
     # S3075: PLAN/ is gitignored, so a fresh clone, a release worktree and a CI runner all lack the
     # journal legitimately. That is "cannot verify", never "violation" - see lib/absent-input.ps1.
     Exit-InputAbsent -Gate 'assert-no-ticket-logs' -Path 'PLAN/spec-catalog.jsonl' `

@@ -53,6 +53,9 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -66,7 +69,7 @@ $docsCssPath = Join-Path $docRoot 'assets/docs.css'
 $searchJsPath = Join-Path $docRoot 'assets/search.js'
 $searchIndexPath = Join-Path $docRoot 'assets/search-index.json'
 
-if (-not (Test-Path -LiteralPath $docRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $docRoot)) {
     Write-Host "assert-docs-portal-ui-ux: FAIL - documentation directory missing at $docRoot" -ForegroundColor Red
     exit 1
 }
@@ -120,10 +123,10 @@ foreach ($mdPage in (Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'd
 # -------------------------------------------------------------------------
 # 1. CSS Design Tokens & Mobile Responsive Styles
 # -------------------------------------------------------------------------
-if (-not (Test-Path -LiteralPath $docsCssPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $docsCssPath)) {
     $errors.Add("Docs CSS missing at $docsCssPath")
 } else {
-    $css = Get-Content -LiteralPath $docsCssPath -Raw -Encoding utf8
+    $css = Get-FmsFileDoContent -LiteralPath $docsCssPath -Raw -Encoding utf8
 
     $requiredDarkTokens = @('--doc-bg:', '--doc-text:', '--doc-accent:', '--doc-gold:', '--doc-border:')
     foreach ($token in $requiredDarkTokens) {
@@ -166,15 +169,15 @@ if (-not (Test-Path -LiteralPath $docsCssPath)) {
     # Paper colours of the print rules are outside the theme and are not judged.
     # Prefer the vendored assets/sza-kit.css when present; fall back to styles.css for fixtures.
     $vendoredKitPath = Join-Path $RepoRoot 'assets/sza-kit.css'
-    $kitPath = if (Test-Path -LiteralPath $vendoredKitPath -PathType Leaf) { $vendoredKitPath } else { Join-Path $RepoRoot 'styles.css' }
-    if (-not (Test-Path -LiteralPath $kitPath)) {
+    $kitPath = if (Test-FmsFileDoPath -LiteralPath $vendoredKitPath -PathType Leaf) { $vendoredKitPath } else { Join-Path $RepoRoot 'styles.css' }
+    if (-not (Test-FmsFileDoPath -LiteralPath $kitPath)) {
         $errors.Add("sza-kit.css / styles.css missing at $kitPath - the kit tokens the portal layer references (SITE-EXPERIENCE rule 2)")
     } else {
         $kitNames = @('bg', 'bg-2', 'bg-3', 'card', 'card-hover', 'border', 'border-hover', 'text', 'text-2', 'muted',
             'acc', 'acc-strong', 'acc-ink', 'gold', 'gold-strong', 'gold-ink', 'code-bg', 'code-ink', 'ok', 'warn',
             'danger', 'blob-1', 'blob-2', 'blob-3')
         $kitValues = @{}
-        $kitText = Remove-CssPrintRules ([regex]::Replace((Get-Content -LiteralPath $kitPath -Raw -Encoding utf8), '(?s)/\*.*?\*/', ''))
+        $kitText = Remove-CssPrintRules ([regex]::Replace((Get-FmsFileDoContent -LiteralPath $kitPath -Raw -Encoding utf8), '(?s)/\*.*?\*/', ''))
         foreach ($m in [regex]::Matches($kitText, '--([a-z0-9-]+)\s*:\s*([^;}]+)')) {
             $value = $m.Groups[2].Value
             if ($kitNames -contains $m.Groups[1].Value -and $value -notmatch 'var\(') {
@@ -194,10 +197,10 @@ if (-not (Test-Path -LiteralPath $docsCssPath)) {
 # -------------------------------------------------------------------------
 # 2. Client Search Engine JS Asset & Scoring Logic
 # -------------------------------------------------------------------------
-if (-not (Test-Path -LiteralPath $searchJsPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $searchJsPath)) {
     $errors.Add("Search JS asset missing at $searchJsPath")
 } else {
-    $js = Get-Content -LiteralPath $searchJsPath -Raw -Encoding utf8
+    $js = Get-FmsFileDoContent -LiteralPath $searchJsPath -Raw -Encoding utf8
 
     $hasDialogRole = ($js -match 'role=["'']dialog["'']' -or $js -match "['""]role['""],\s*['""]dialog['""]")
     $hasAriaModal = ($js -match 'aria-modal=["'']true["'']' -or $js -match "['""]aria-modal['""],\s*['""]true['""]")
@@ -234,7 +237,7 @@ $htmlFiles = @(Get-FmsFileDoChildItem -LiteralPath $docRoot -Recurse -Filter *.h
 # The docs/ pages render through this layout, so the portal checks judge their chrome here; its own
 # hrefs are Liquid expressions, which the link check below already skips.
 $docLayoutPath = Join-Path $RepoRoot '_layouts/doc.html'
-if (Test-Path -LiteralPath $docLayoutPath -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $docLayoutPath -PathType Leaf) {
     $htmlFiles += Get-Item -LiteralPath $docLayoutPath
 }
 
@@ -255,7 +258,7 @@ function Get-FooterContactGap([string]$Html) {
 
 # The not-found page is a child page outside the portal tree: its footer is judged, nothing else here.
 $notFoundPath = Join-Path $RepoRoot '404.html'
-if (Test-Path -LiteralPath $notFoundPath -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $notFoundPath -PathType Leaf) {
     foreach ($missing in (Get-FooterContactGap (Get-Content -LiteralPath $notFoundPath -Raw -Encoding utf8))) {
         $errors.Add("404.html - footer lacks $missing")
     }
@@ -385,7 +388,7 @@ foreach ($file in $htmlFiles) {
 $docsSourceRoot = Join-Path $RepoRoot 'docs'
 $includesRoot = Join-Path $RepoRoot '_includes'
 $checkedDocsPages = 0
-if (Test-Path -LiteralPath $docsSourceRoot) {
+if (Test-FmsFileDoPath -LiteralPath $docsSourceRoot) {
     foreach ($mdPage in (Get-FmsFileDoChildItem -LiteralPath $docsSourceRoot -Recurse -Filter *.md -File)) {
         $mdText = Get-Content -LiteralPath $mdPage.FullName -Raw -Encoding utf8
         if ([string]::IsNullOrEmpty($mdText)) { continue }
@@ -414,9 +417,9 @@ if (Test-Path -LiteralPath $docsSourceRoot) {
 # -------------------------------------------------------------------------
 # 4. Search Simulation: Unmatched Query Scoring Verification
 # -------------------------------------------------------------------------
-if (Test-Path -LiteralPath $searchIndexPath) {
+if (Test-FmsFileDoPath -LiteralPath $searchIndexPath) {
     try {
-        $indexData = Get-Content -LiteralPath $searchIndexPath -Raw -Encoding utf8 | ConvertFrom-Json
+        $indexData = Get-FmsFileDoContent -LiteralPath $searchIndexPath -Raw -Encoding utf8 | ConvertFrom-Json
         $pages = @(Read-DocumentationSearchIndex -Path $searchIndexPath)
 
         # Verify that an unindexed random term matches 0 documents

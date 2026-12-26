@@ -89,6 +89,9 @@ param(
     [string]$CampaignId
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
@@ -106,14 +109,14 @@ Write-CheckSubject ([ordered]@{ scope = 'release-diff'; tier = 'Release'; mode =
 
 $closureScript = if ($PostChangeScript) {
     if ([System.IO.Path]::IsPathRooted($PostChangeScript)) { $PostChangeScript }
-    elseif (Test-Path -LiteralPath $PostChangeScript -PathType Leaf) { (Resolve-Path -LiteralPath $PostChangeScript).Path }
+    elseif (Test-FmsFileDoPath -LiteralPath $PostChangeScript -PathType Leaf) { (Resolve-Path -LiteralPath $PostChangeScript).Path }
     else { Join-Path $root $PostChangeScript }
 }
 else {
     Join-Path $root 'scripts/post-change.ps1'
 }
 
-if (-not (Test-Path -LiteralPath $closureScript -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $closureScript -PathType Leaf)) {
     Write-Host "assert-release-tier-closure: COULD NOT VERIFY (closure script not found: $closureScript)" -ForegroundColor Red
     exit 2
 }
@@ -137,7 +140,7 @@ elseif ($PSBoundParameters.ContainsKey('RepoRoot')) {
 else {
     $id = ''
     $campaignLib = Join-Path $root 'scripts/release/lib/release-campaign.ps1'
-    if (Test-Path -LiteralPath $campaignLib -PathType Leaf) {
+    if (Test-FmsFileDoPath -LiteralPath $campaignLib -PathType Leaf) {
         try {
             . $campaignLib
             $openCampaign = Get-ActiveReleaseCampaign
@@ -157,7 +160,7 @@ function Get-FileContentStamp {
     )
     $full = if ([System.IO.Path]::IsPathRooted($RelativePath)) { $RelativePath } else { Join-Path $BaseDir $RelativePath }
     if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return $null }
-    $bytes = [System.IO.File]::ReadAllBytes($full)
+    $bytes = (Get-FmsFileDoBytes $full)
     $digest = [System.Security.Cryptography.SHA256]::HashData($bytes)
     return [ordered]@{
         len    = [long]$bytes.Length
@@ -235,9 +238,9 @@ function Get-GateScriptsFingerprint {
 
 function Read-ClosurePassCache {
     param([Parameter(Mandatory)][string]$Path)
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) { return $null }
     try {
-        return (Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable -ErrorAction Stop)
+        return (Get-FmsFileDoContent -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable -ErrorAction Stop)
     }
     catch {
         return $null

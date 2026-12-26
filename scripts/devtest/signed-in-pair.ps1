@@ -129,13 +129,13 @@ function Stop-Pair {
                 $launcher = @(Get-AvdProcess $avd 'emulator*')
                 foreach ($process in $launcher + $guest) {
                     # Already gone between the listing and the stop is the outcome wanted.
-                    Stop-Process -Id $process.ProcessId -Force -ErrorAction SilentlyContinue
+                    Stop-FmsFileDoProcess -ProcessId $process.ProcessId -Name $process.Name -Quiet
                 }
                 Write-Host "forced stop of $($avd.Name) after 60 s"
                 $forced = $true
                 $deadline = (Get-Date).AddSeconds(15)
             }
-            Start-Sleep -Seconds 1
+            Wait-FmsFileDoDuration -Seconds 1
         }
         Write-Host "stopped $($avd.Name)"
     }
@@ -155,7 +155,7 @@ function Start-Pair([switch]$FromSnapshot, [int]$TimeoutSec) {
         $deadline = (Get-Date).AddSeconds($TimeoutSec)
         while (-not (Test-Booted $avd)) {
             if ((Get-Date) -gt $deadline) { return $avd.Name }
-            Start-Sleep -Seconds 3
+            Wait-FmsFileDoDuration -Seconds 3
         }
         Write-Host "booted $($avd.Name) as $(Get-Serial $avd)"
     }
@@ -169,7 +169,7 @@ function Wait-PairReady([int]$TimeoutSec = 120) {
     $deadline = (Get-Date).AddSeconds($TimeoutSec)
     while (-not (Test-PairReady (Get-PairState))) {
         if ((Get-Date) -gt $deadline) { return $false }
-        Start-Sleep -Seconds 5
+        Wait-FmsFileDoDuration -Seconds 5
     }
     $true
 }
@@ -264,7 +264,7 @@ switch ($Verb) {
         # restore proves it. Trial saves that hung: 3 of 5 with the watch tunnel open, 1 of 25 without.
         foreach ($attempt in 1..$saveAttempts) {
             & $adb -s (Get-Serial $phone) forward --remove tcp:5601 2>$null
-            Start-Sleep -Seconds 5
+            Wait-FmsFileDoDuration -Seconds 5
             foreach ($avd in $pair) {
                 $reply = & $adb -s (Get-Serial $avd) emu avd snapshot save $snapshot
                 if ($LASTEXITCODE -ne 0 -or $reply -match '^KO') { Stop-Unverified "snapshot save failed on $($avd.Name): $reply" }

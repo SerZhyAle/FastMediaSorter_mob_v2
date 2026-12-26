@@ -63,6 +63,9 @@ param(
     [string]$BuildFile
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -72,7 +75,7 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $buildFile = if ($BuildFile) { $BuildFile } else { Join-Path $repoRoot 'app_v2\build.gradle.kts' }
 $srcRoot = Join-Path $repoRoot 'app_v2\src'
 
-if (-not (Test-Path -LiteralPath $buildFile) -or -not (Test-Path -LiteralPath $srcRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $buildFile) -or -not (Test-FmsFileDoPath -LiteralPath $srcRoot)) {
     Write-Host "assert-flavor-binding-coverage: COULD NOT VERIFY - app_v2/build.gradle.kts or app_v2/src not found." -ForegroundColor Red
     exit 2
 }
@@ -81,7 +84,7 @@ if (-not (Test-Path -LiteralPath $buildFile) -or -not (Test-Path -LiteralPath $s
 # commented-out `kotlin.directories.add(..)` and reported the flavor as covered - measured on this
 # ticket's own negative test, where dropping lite's mount left the gate green. `//` preceded by a
 # colon is left alone so a URL inside a string is not mistaken for a comment.
-$lines = Get-Content -LiteralPath $buildFile | ForEach-Object { $_ -replace '(?<!:)//.*$', '' }
+$lines = Get-FmsFileDoContent -LiteralPath $buildFile | ForEach-Object { $_ -replace '(?<!:)//.*$', '' }
 
 function Get-BlockRange {
     <#

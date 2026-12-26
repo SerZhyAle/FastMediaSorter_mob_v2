@@ -38,11 +38,14 @@ param(
     [switch]   $Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $log = Join-Path $RepoRoot 'dev/CHANGELOG.md'
-if (-not (Test-Path -LiteralPath $log)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $log)) {
     Write-Error "measure-file-touch-frequency: COULD NOT VERIFY - dev/CHANGELOG.md not found at $log." -ErrorAction Continue
     exit 2
 }

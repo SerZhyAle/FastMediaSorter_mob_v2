@@ -17,6 +17,9 @@ param(
     [switch]$Push
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -26,7 +29,7 @@ $gradlew = "$projectRoot\gradlew.bat"
 $downloadsDir = "$projectRoot\DOWNLOADS"
 # Rule 1: no root writes, so the build log goes to the scratch root rather than the checkout root.
 $buildLog = "$projectRoot\temp\scratch\build_all_log.txt"
-New-Item -ItemType Directory -Path (Split-Path -Parent $buildLog) -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $buildLog) -Force | Out-Null
 
 # 1. Clean and Build All
 Write-Host "=== Starting Full Build: Standard / Lite / Photos / Legacy / VR / NoLegal + Wear OS - Debug + Release ===" -ForegroundColor Cyan
@@ -55,7 +58,7 @@ while (-not $buildSuccess -and $retryCount -lt $maxRetries) {
     try {
         if ($retryCount -gt 0) {
             Write-Host "`nRetry $retryCount of $maxRetries... Waiting 5 seconds for file locks to release" -ForegroundColor Yellow
-            Start-Sleep -Seconds 5
+            Wait-FmsFileDoDuration -Seconds 5
             # Force delete again before retry
             Remove-FmsFileDoItem -Path "$projectRoot\wear\build" -Permanent -IgnoreErrors
         }
@@ -147,8 +150,8 @@ if (-not $buildSuccess) {
 Write-Host "`nBuild Successful! Processing Artifacts..." -ForegroundColor Green
 
 # 2. Copy Artifacts
-if (!(Test-Path -Path $downloadsDir)) {
-    New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+if (!(Test-FmsFileDoPath -Path $downloadsDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
 }
 
 $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
@@ -193,7 +196,7 @@ foreach ($variant in $builtVariants) {
 
     # Log to journal
     $logEntry = "$timestamp | $flavor-$buildType-batch | $newName"
-    Add-Content -Path $journalPath -Value $logEntry
+    Add-FmsFileDoText -Path $journalPath -Value $logEntry
 
     # S4679: record the build in the release ledger; the wrapper reports and never fails the build.
     & "$PSScriptRoot\..\utils\log-release-ledger-build.ps1" -Package phone -Flavor $flavor -Kind $buildType -Version $($stamp.VersionName) -Artifact $destPath
@@ -206,7 +209,7 @@ Write-Host "`nArtifacts copied to $downloadsDir" -ForegroundColor Green
 # 2b. Copy Wear OS APKs
 Write-Host "`nProcessing Wear OS artifacts..." -ForegroundColor Cyan
 $wearApkRoot = "$projectRoot\wear\build\outputs\apk"
-if (Test-Path $wearApkRoot) {
+if (Test-FmsFileDoPath $wearApkRoot) {
     # S2090: the watch grew a flavor dimension, so its outputs sit one directory deeper. The store
     # variant keeps the historic destination name - callers and the Drive mirror address it by that
     # name - and only the sideload variant carries a flavor segment in what it is copied to.
@@ -233,7 +236,7 @@ if (Test-Path $wearApkRoot) {
         Write-Host "Copied: $wearBaseName.apk" -ForegroundColor Gray
 
         $logEntry = "$timestamp | wear-$wearFlavor-$buildType-batch | $wearBaseName.apk"
-        Add-Content -Path $journalPath -Value $logEntry
+        Add-FmsFileDoText -Path $journalPath -Value $logEntry
 
         # S4679: record the build in the release ledger; the wrapper reports and never fails the build.
         & "$PSScriptRoot\..\utils\log-release-ledger-build.ps1" -Package wear -Flavor $wearFlavor -Kind $buildType -Version $($stamp.VersionName) -Artifact $wearDest

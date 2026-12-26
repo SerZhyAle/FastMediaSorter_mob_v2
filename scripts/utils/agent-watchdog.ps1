@@ -73,6 +73,9 @@ param(
     [switch] $WhatIf
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -85,7 +88,7 @@ if ($IntervalSeconds -lt 15 -or $SampleSeconds -lt 2 -or $StallMinutes -lt 2) {
 }
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-if (-not (Test-Path -LiteralPath (Join-Path $repoRoot 'a.ps1'))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot 'a.ps1'))) {
     [Console]::Error.WriteLine("agent-watchdog: cannot resolve the repository root from $PSScriptRoot.")
     exit 2
 }
@@ -101,7 +104,7 @@ $Instances = @($Instances |
 
 $tempDir = Join-Path $repoRoot 'temp'
 $logDir = Join-Path $tempDir 'scratch/watchdog'
-$null = New-Item -ItemType Directory -Force -Path $logDir
+$null = New-FmsFileDoItem -ItemType Directory -Force -Path $logDir
 $logFile = Join-Path $logDir 'watchdog.log'
 $stopFile = Join-Path $tempDir 'STOP-AGENT-WATCHDOG'
 
@@ -113,7 +116,7 @@ function Write-WatchdogLine {
     # logging through it made every reaper return its log lines alongside its count, and the caller's
     # `$acted += ..` then tried to add an object array to an int. Caught by the first live dry run.
     [Console]::Out.WriteLine($line)
-    Add-Content -LiteralPath $logFile -Value $line -Encoding utf8
+    Add-FmsFileDoText -Path $logFile -Value $line
 }
 
 # Every process below this one, breadth first. A gradle build is a wrapper, a launcher JVM and one
@@ -147,7 +150,7 @@ function Measure-CpuDelta {
     $before = @{}
     foreach ($p in @(Get-FmsFileDoProcesses -Details | Where-Object { $_.ProcessId -in $Ids })) { $before[$p.ProcessId] = $p.CpuSeconds }
     if ($before.Count -eq 0) { return 0.0 }
-    Start-Sleep -Seconds $Seconds
+    Wait-FmsFileDoDuration -Seconds $Seconds
     $delta = 0.0
     foreach ($p in @(Get-FmsFileDoProcesses -Details | Where-Object { $before.ContainsKey($_.ProcessId) })) { $delta += ($p.CpuSeconds - $before[$p.ProcessId]) }
     return [math]::Round($delta, 2)
@@ -169,7 +172,7 @@ function Stop-Candidate {
     if (-not $p) { return $false }
     if ($WhatIf) { Write-WatchdogLine "WOULD KILL $Id ($($p.ProcessName)) - $Why"; return $false }
     try {
-        Stop-Process -Id $Id -Force -ErrorAction Stop
+        Stop-FmsFileDoProcess -ProcessId $Id -Name $p.ProcessName
         Write-WatchdogLine "KILLED $Id ($($p.ProcessName)) - $Why"
         return $true
     } catch {
@@ -371,7 +374,7 @@ while ($true) {
     if ($acted -gt 0) { Write-WatchdogLine "pass $pass - $acted action(s)" }
 
     if ($MaxPasses -gt 0 -and $pass -ge $MaxPasses) { break }
-    Start-Sleep -Seconds $IntervalSeconds
+    Wait-FmsFileDoDuration -Seconds $IntervalSeconds
 }
 
 exit 0

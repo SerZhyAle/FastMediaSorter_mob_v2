@@ -49,7 +49,7 @@ function New-TempDir {
 }
 
 try {
-    # AST check: parses cleanly and covers all 9 declared places in docs/EXCHANGE_MARK_PLACES.md
+    # AST check: parses cleanly and covers all 10 declared places in docs/EXCHANGE_MARK_PLACES.md
     $tokens = $null; $errs = $null
     $ast = [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$errs)
     Assert-Case 'capture-exchange-mark.ps1 parses with zero errors' ($errs.Count -eq 0)
@@ -57,8 +57,8 @@ try {
     . ([scriptblock]::Create($fn.Extent.Text))
     $declared = @(Get-DeclaredExchangePlaces -DocPath $placesDoc)
     $rawText = [System.IO.File]::ReadAllText($scriptPath)
-    $allMapped = ($declared.Count -eq 9) -and (@($declared | Where-Object { $rawText -notmatch "'$([regex]::Escape($_))'\s*=" }).Count -eq 0)
-    Assert-Case 'all 9 declared places in docs/EXCHANGE_MARK_PLACES.md have recipes' $allMapped
+    $allMapped = ($declared.Count -eq 10) -and (@($declared | Where-Object { $rawText -notmatch "'$([regex]::Escape($_))'\s*=" }).Count -eq 0)
+    Assert-Case 'all 10 declared places in docs/EXCHANGE_MARK_PLACES.md have recipes' $allMapped
 
     $work = New-TempDir
     $stubPath = Join-Path $work 'fake-adb.ps1'

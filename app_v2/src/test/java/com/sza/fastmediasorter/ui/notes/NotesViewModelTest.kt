@@ -233,6 +233,49 @@ class NotesViewModelTest {
         assertNull(store.read())
     }
 
+    @Test
+    fun `syncNow keeps friendly target in synced status`() = runTest {
+        coEvery { syncNotes(any(), any()) } returns NotesSyncOutcome.Synced(
+            host = "lab-main",
+            received = 0,
+            sent = 0,
+            conflicts = 0,
+            skipped = 0,
+            refused = 0,
+            tooLarge = emptyList(),
+            limitReached = false,
+        )
+        val viewModel = viewModel()
+
+        viewModel.syncNow()
+        advanceUntilIdle()
+
+        assertEquals(NotesSyncStatus.Synced("lab-main"), viewModel.state.value.sync)
+    }
+
+    @Test
+    fun `syncNow strips raw ipv4 ipv4-port and ipv6 literals from synced status`() = runTest {
+        val rawTargets = listOf("193.178.50.43", "193.178.50.43:22022", "2001:db8::7")
+        rawTargets.forEach { rawTarget ->
+            coEvery { syncNotes(any(), any()) } returns NotesSyncOutcome.Synced(
+                host = rawTarget,
+                received = 0,
+                sent = 0,
+                conflicts = 0,
+                skipped = 0,
+                refused = 0,
+                tooLarge = emptyList(),
+                limitReached = false,
+            )
+            val viewModel = viewModel()
+
+            viewModel.syncNow()
+            advanceUntilIdle()
+
+            assertEquals(rawTarget, NotesSyncStatus.Synced(""), viewModel.state.value.sync)
+        }
+    }
+
     private fun viewModel(
         store: ActiveNoteDraftStore = draftStore,
         dispatcher: CoroutineDispatcher = defaultDispatcher,

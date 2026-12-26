@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "utils"))
-from filedo_cli import list_files  # noqa: E402
+from filedo_cli import list_files, which  # noqa: E402
 
 try:
     from PIL import Image, ImageOps, ImageStat
@@ -59,7 +59,7 @@ BLANK_FRAME_MIN_VISIBLE_RATIO = 0.0005
 def find_tesseract(explicit: str | None) -> str | None:
     if explicit:
         return explicit if Path(explicit).is_file() else None
-    found = shutil.which("tesseract")
+    found = which("tesseract")
     if found:
         return found
     for candidate in DEFAULT_TESSERACT_CANDIDATES:

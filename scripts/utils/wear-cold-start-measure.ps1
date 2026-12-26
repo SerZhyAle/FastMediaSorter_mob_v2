@@ -27,6 +27,11 @@ param(
     [switch]$SystemOnly
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 $ErrorActionPreference = 'Stop'
 
 if (-not $DeviceId) {
@@ -50,7 +55,7 @@ if ($deviceList -notmatch [regex]::Escape($DeviceId)) {
     exit 2
 }
 
-if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
+if (-not (Test-FmsFileDoPath $OutDir)) { New-FmsFileDoItem -ItemType Directory -Path $OutDir -Force | Out-Null }
 
 # Marker regexes over logcat -v threadtime. 'displayed' carries the system-computed launch time.
 $markers = [ordered]@{
@@ -109,7 +114,7 @@ $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 
 for ($i = 1; $i -le $Runs; $i++) {
     [void](Invoke-AdbVerb 'stop' @('-Package', $Package))
-    Start-Sleep -Seconds 2
+    Wait-FmsFileDoDuration -Seconds 2
     # S3368: empty the buffer so the poll below can only match THIS run's Displayed line - without
     # this, a poll that fires before the new launch finishes re-reads the previous run's markers.
     [void](Invoke-AdbVerb 'logcat-clear')
@@ -118,7 +123,7 @@ for ($i = 1; $i -le $Runs; $i++) {
     # Poll until the system reports the first frame, bounded at ~40 s.
     $displayedLine = $null
     for ($poll = 0; $poll -lt 20; $poll++) {
-        Start-Sleep -Milliseconds 2000
+        Wait-FmsFileDoDuration -Milliseconds 2000
         $tail = (Invoke-AdbVerb 'shell' @('-Cmd', 'logcat -d -v threadtime -t 900')) -split "`r?`n"
         $hit = $tail | Where-Object { $_ -match $displayedRegex } | Select-Object -Last 1
         if ($hit) { $displayedLine = $hit; break }

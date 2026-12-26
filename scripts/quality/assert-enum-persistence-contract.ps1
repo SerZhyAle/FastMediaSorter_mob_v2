@@ -57,6 +57,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -473,7 +476,7 @@ if (-not $Mapping) {
 # -Mapping demanded -Module above, so exactly one module was scanned.
 $durableEnums = $results[0].DurableEnums
 
-if (-not (Test-Path -LiteralPath $Mapping)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Mapping)) {
     Write-Error "assert-enum-persistence-contract: mapping file not found at $Mapping." -ErrorAction Continue
     Write-Host "assert-enum-persistence-contract: COULD NOT VERIFY (mapping file not found at $Mapping)"
     exit 2

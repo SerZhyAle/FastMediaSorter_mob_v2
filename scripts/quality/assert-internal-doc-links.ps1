@@ -51,13 +51,16 @@ param(
     [switch] $Gate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'docs'; scope = 'internal-doc-links'; files = $(if ($Files) { $Files } else { 'docs/**/*.md,dev/**/*.md' }) })
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
-if (-not (Test-Path -LiteralPath $RepoRoot -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $RepoRoot -PathType Container)) {
     Write-Host "assert-internal-doc-links: COULD NOT VERIFY - no such directory: $RepoRoot" -ForegroundColor Yellow
     exit 2
 }
@@ -123,8 +126,8 @@ function Get-LinkBaseDirectory([string] $FullPath) {
     return Join-Path $RepoRoot 'documentation'
 }
 
-function Get-BrokenLinks([string] $FullPath) {
-    $broken = [System.Collections.Generic.List[string]]::new()
+function Get-LinkCandidates([string] $FullPath) {
+    $candidates = [System.Collections.Generic.List[object]]::new()
     $directory = Get-LinkBaseDirectory $FullPath
     $inFence = $false
     foreach ($line in [IO.File]::ReadAllLines($FullPath)) {
@@ -137,29 +140,26 @@ function Get-BrokenLinks([string] $FullPath) {
             $pathPart, $fragment = $target -split '#', 2
             $pathPart = [Uri]::UnescapeDataString($pathPart)
             $resolved = if ($pathPart) { Join-Path $directory ($pathPart -replace '/', [IO.Path]::DirectorySeparatorChar) } else { $FullPath }
-            # A published page links its sibling as `.html` - Jekyll renders `<name>.md` to `<name>.html`.
-            if (-not (Test-Path -LiteralPath $resolved) -and $resolved -like '*.html') {
-                $source = $resolved.Substring(0, $resolved.Length - 5) + '.md'
-                if (Test-Path -LiteralPath $source) { $resolved = $source }
-            }
-            if (-not (Test-Path -LiteralPath $resolved)) { $broken.Add($target); continue }
-            if ($fragment -and $resolved -like '*.md' -and (Test-Path -LiteralPath $resolved -PathType Leaf)) {
-                if (-not (Get-Slugs $resolved).Contains([Uri]::UnescapeDataString($fragment).ToLowerInvariant())) { $broken.Add($target) }
-            }
+            $source = if ($resolved -like '*.html') { $resolved.Substring(0, $resolved.Length - 5) + '.md' } else { '' }
+            $candidates.Add([pscustomobject]@{ Target = $target; Resolved = $resolved; Source = $source; Fragment = $fragment })
         }
     }
-    return $broken
+    return , $candidates
 }
 
 # --- the judged set ------------------------------------------------------------------------------
 $scoped = [bool]$Files
 $judged = [System.Collections.Generic.List[string]]::new()
 if ($scoped) {
-    foreach ($name in @($Files -split ',' | ForEach-Object { $_.Trim().Replace('\', '/') } | Where-Object { $_ -like '*.md' })) {
-        if (-not (Test-InCorpus $name)) { continue }
-        $full = Join-Path $RepoRoot $name
-        if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { continue }
-        $judged.Add($name)
+    $scopedCandidates = @(foreach ($name in @($Files -split ',' | ForEach-Object { $_.Trim().Replace('\', '/') } | Where-Object { $_ -like '*.md' })) {
+            if (-not (Test-InCorpus $name)) { continue }
+            [pscustomobject]@{ Name = $name; Full = (Join-Path $RepoRoot $name) }
+        })
+    if ($scopedCandidates.Count -gt 0) {
+        $scopedExists = @(Test-FmsFileDoPath -LiteralPath @($scopedCandidates.Full) -PathType Leaf)
+        for ($i = 0; $i -lt $scopedCandidates.Count; $i++) {
+            if ($scopedExists[$i]) { $judged.Add($scopedCandidates[$i].Name) }
+        }
     }
     # CHECK-VERDICT rule 2.12: a declared set with no corpus Markdown is the empty set, never a fall back to the tree.
     if ($judged.Count -eq 0) {
@@ -168,10 +168,11 @@ if ($scoped) {
         exit 0
     }
 } else {
-    foreach ($root in $corpusRoots) {
-        $rootFull = Join-Path $RepoRoot $root
-        if (-not (Test-Path -LiteralPath $rootFull)) { continue }
-        foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $rootFull -Recurse -File -Filter *.md -ErrorAction SilentlyContinue)) {
+    $rootFulls = @($corpusRoots | ForEach-Object { Join-Path $RepoRoot $_ })
+    $rootExists = @(Test-FmsFileDoPath -LiteralPath $rootFulls)
+    for ($i = 0; $i -lt $corpusRoots.Count; $i++) {
+        if (-not $rootExists[$i]) { continue }
+        foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $rootFulls[$i] -Recurse -File -Filter *.md -ErrorAction SilentlyContinue)) {
             $relative = Get-Relative $file.FullName
             if (Test-InCorpus $relative) { $judged.Add($relative) }
         }
@@ -180,7 +181,7 @@ if ($scoped) {
 
 # --- baseline ------------------------------------------------------------------------------------
 $baseline = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-if (Test-Path -LiteralPath $BaselinePath) {
+if (Test-FmsFileDoPath -LiteralPath $BaselinePath) {
     foreach ($line in [IO.File]::ReadAllLines($BaselinePath)) {
         $row = $line.Trim()
         if ($row -and -not $row.StartsWith('#')) { [void]$baseline.Add($row) }
@@ -189,9 +190,48 @@ if (Test-Path -LiteralPath $BaselinePath) {
 
 $findings = [System.Collections.Generic.List[string]]::new()
 $brokenRows = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+$allChecks = [System.Collections.Generic.List[object]]::new()
+$allCheckPaths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+$allFragmentMdPaths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($relative in $judged) {
-    foreach ($target in (Get-BrokenLinks (Join-Path $RepoRoot $relative))) {
-        $row = "$relative -> $target"
+    $candidates = Get-LinkCandidates (Join-Path $RepoRoot $relative)
+    foreach ($cand in $candidates) {
+        $allChecks.Add([pscustomobject]@{ Relative = $relative; Target = $cand.Target; Resolved = $cand.Resolved; Source = $cand.Source; Fragment = $cand.Fragment })
+        [void]$allCheckPaths.Add($cand.Resolved)
+        if ($cand.Source) { [void]$allCheckPaths.Add($cand.Source) }
+        if ($cand.Fragment) {
+            if ($cand.Resolved -like '*.md') { [void]$allFragmentMdPaths.Add($cand.Resolved) }
+            if ($cand.Source) { [void]$allFragmentMdPaths.Add($cand.Source) }
+        }
+    }
+}
+$anyExistsMap = @{}
+if ($allCheckPaths.Count -gt 0) {
+    $arr = @($allCheckPaths)
+    $verdicts = @(Test-FmsFileDoPath -LiteralPath $arr)
+    for ($i = 0; $i -lt $arr.Count; $i++) { $anyExistsMap[$arr[$i]] = $verdicts[$i] }
+}
+$leafExistsMap = @{}
+if ($allFragmentMdPaths.Count -gt 0) {
+    $arr = @($allFragmentMdPaths)
+    $verdicts = @(Test-FmsFileDoPath -LiteralPath $arr -PathType Leaf)
+    for ($i = 0; $i -lt $arr.Count; $i++) { $leafExistsMap[$arr[$i]] = $verdicts[$i] }
+}
+foreach ($c in $allChecks) {
+    $resolved = $c.Resolved
+    # A published page links its sibling as `.html` - Jekyll renders `<name>.md` to `<name>.html`.
+    if (-not $anyExistsMap[$resolved] -and $c.Source -and $anyExistsMap[$c.Source]) {
+        $resolved = $c.Source
+    }
+    $isBroken = $false
+    if (-not $anyExistsMap[$resolved]) {
+        $isBroken = $true
+    }
+    elseif ($c.Fragment -and $resolved -like '*.md' -and $leafExistsMap[$resolved]) {
+        if (-not (Get-Slugs $resolved).Contains([Uri]::UnescapeDataString($c.Fragment).ToLowerInvariant())) { $isBroken = $true }
+    }
+    if ($isBroken) {
+        $row = "$($c.Relative) -> $($c.Target)"
         [void]$brokenRows.Add($row)
         if (-not $baseline.Contains($row)) {
             $findings.Add("$row does not resolve - fix the link, or the heading it names, in the same change")

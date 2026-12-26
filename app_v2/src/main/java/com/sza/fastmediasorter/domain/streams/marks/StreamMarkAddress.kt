@@ -104,7 +104,9 @@ object StreamMarkAddress {
 
     private fun isPrivate(parts: Parts): Boolean {
         val exchangeBroadcast = parts.scheme == SCHEME_HTTPS && parts.path.startsWith(EXCHANGE_BROADCAST_PATH)
-        val credential = parts.userInfo != null || CREDENTIAL_PATH.matches(parts.path)
+        // A "/" inside a password cuts the authority early and leaves "name:pa" as the host.
+        val cutLogin = ':' in parts.host && !parts.host.startsWith('[')
+        val credential = parts.userInfo != null || cutLogin || CREDENTIAL_PATH.matches(parts.path)
         return exchangeBroadcast || credential || hasSecretParameter(parts.tail)
     }
 

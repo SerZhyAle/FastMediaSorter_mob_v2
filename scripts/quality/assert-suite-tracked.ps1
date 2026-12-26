@@ -81,6 +81,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -104,14 +107,14 @@ $workTree = if ($GitRoot) { $GitRoot } else { $repoRoot }
 $script:listPath = $null
 
 function Deny-Verify([string]$Message) {
-    if ($script:listPath -and (Test-Path -LiteralPath $script:listPath)) {
+    if ($script:listPath -and (Test-FmsFileDoPath -LiteralPath $script:listPath)) {
         Remove-FmsFileDoItem -Path $script:listPath -Permanent -IgnoreErrors
     }
     Write-Error "assert-suite-tracked: COULD NOT VERIFY - $Message" -ErrorAction Continue
     exit 2
 }
 
-if (-not (Test-Path -LiteralPath $runner -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $runner -PathType Leaf)) {
     Deny-Verify "the suite runner is absent: $runner"
 }
 # Asked before the runner is spawned, and unconditionally: a discovery that selects nothing never
@@ -124,9 +127,9 @@ catch {
     Deny-Verify $_.Exception.Message
 }
 # --- the selection, taken from the runner ------------------------------------------------------
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $listDir = Join-Path $repoRoot 'temp/scratch'
-New-Item -ItemType Directory -Force -Path $listDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $listDir | Out-Null
 $script:listPath = Join-Path $listDir ("suite-tracked-list-{0}.json" -f $PID)
 
 $argv = @('-NoProfile', '-File', $runner, '-ListOnly', '-Json', $script:listPath)
@@ -141,12 +144,12 @@ if ($normalizedChanged.Count -gt 0) { $argv += @('-ChangedFiles', ($normalizedCh
 
 $listOutput = & $pwshExe @argv 2>&1
 $listCode = [int]$LASTEXITCODE
-if ($listCode -ne 0 -or -not (Test-Path -LiteralPath $script:listPath)) {
+if ($listCode -ne 0 -or -not (Test-FmsFileDoPath -LiteralPath $script:listPath)) {
     Deny-Verify "the suite runner produced no list (exit ${listCode}): $((($listOutput | ForEach-Object { [string]$_ }) -join ' ').Trim())"
 }
 
 try {
-    $records = @(Get-Content -LiteralPath $script:listPath -Raw | ConvertFrom-Json)
+    $records = @(Get-FmsFileDoContent -LiteralPath $script:listPath -Raw | ConvertFrom-Json)
 }
 catch {
     Deny-Verify "the suite list is not readable JSON: $($_.Exception.Message)"

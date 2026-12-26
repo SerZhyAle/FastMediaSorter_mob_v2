@@ -73,6 +73,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -226,8 +229,8 @@ $outcomeRows = @($outcomeRows | Sort-Object -Property Tier, Model)
 $policyWarnings = @()
 $profileJson = $null
 $profilePath = Join-Path $Root '.sza-profile.json'
-if (Test-Path -LiteralPath $profilePath) {
-    try { $profileJson = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json } catch { $profileJson = $null }
+if (Test-FmsFileDoPath -LiteralPath $profilePath) {
+    try { $profileJson = Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json } catch { $profileJson = $null }
     $instances = $profileJson.runner.instances
     if ($instances) {
         $observed = @($runRows | ForEach-Object { $_.Policy } | Sort-Object -Unique)
@@ -335,7 +338,7 @@ foreach ($line in (Get-Content -LiteralPath $gateJournal)) {
 # --- fast check logs: lag against the documented figure --------------------------------------
 
 $documentedSeconds = $null
-$datasheetRow = @(Get-Content -LiteralPath $datasheet | Where-Object { $_ -match '^\|\s*`a\.ps1 fk`\s*\|\s*([0-9.]+)\s*s\s*\|' })
+$datasheetRow = @(Get-FmsFileDoContent -LiteralPath $datasheet | Where-Object { $_ -match '^\|\s*`a\.ps1 fk`\s*\|\s*([0-9.]+)\s*s\s*\|' })
 if ($datasheetRow.Count -eq 1 -and $datasheetRow[0] -match '^\|\s*`a\.ps1 fk`\s*\|\s*([0-9.]+)\s*s\s*\|') {
     $documentedSeconds = [double]$Matches[1]
 }

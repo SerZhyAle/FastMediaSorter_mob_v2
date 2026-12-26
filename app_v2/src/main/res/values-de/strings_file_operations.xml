@@ -167,4 +167,11 @@
     <string name="file_info_type_binary">Sonstige Datei</string>
     <string name="file_info_type_office">Office-Dokument</string>
     <string name="file_info_type_program">Programm</string>
+    <string name="addresource_connection_refused">Der Server hat die Verbindung abgelehnt. Prüfe die Portnummer und ob der Dateidienst dort läuft.</string>
+    <string name="sftp_test_success_password">SFTP-Verbindung zu %1$s:%2$d erfolgreich. Mit Passwort angemeldet.</string>
+    <string name="sftp_test_success_key">SFTP-Verbindung zu %1$s:%2$d erfolgreich. Mit privatem Schlüssel angemeldet.</string>
+    <string name="ftp_test_success">FTP-Verbindung zu %1$s:%2$d erfolgreich (passiver Modus).</string>
+    <string name="import_fav_preview_new">Neue Favoriten zum Hinzufügen: %1$d</string>
+    <string name="import_fav_preview_existing">Bereits in den Favoriten: %1$d</string>
+    <string name="import_fav_preview_more">Und %1$d weitere..</string>
 </resources>

@@ -26,7 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 _UTILS_DIR = str(Path(__file__).resolve().parents[1] / "utils")
 if _UTILS_DIR not in sys.path:
     sys.path.insert(0, _UTILS_DIR)
-from filedo_cli import list_files  # noqa: E402
+from filedo_cli import list_files, wait_for  # noqa: E402
 from ticket_id_grammar import get_ticket_id_exact_regex  # noqa: E402
 
 GO_TICKET = get_ticket_id_exact_regex(REPO_ROOT)
@@ -168,7 +168,7 @@ def app_lock(package, wait=0.0):
                 lock.close()
             if time.monotonic() >= deadline:
                 raise PlayStop(describe_lock_refusal(root, package, lock_path)) from exc
-        time.sleep(LOCK_POLL_SECONDS)
+        wait_for(LOCK_POLL_SECONDS)
     with lock:
         # The record sits beside the lock, never inside it: a Windows byte-range lock makes that byte unreadable.
         record_holder(holder)
@@ -474,7 +474,7 @@ def read_answer_file(path, challenge):
         if time.monotonic() >= deadline:
             raise PlayStop(f"No Publishing overview confirmation arrived in {path} within "
                            f"{format_age(CONFIRM_WAIT_SECONDS)}. This commit request was not sent.")
-        time.sleep(LOCK_POLL_SECONDS)
+        wait_for(LOCK_POLL_SECONDS)
 
 
 def confirm_overview(package, edit_id, mode, evidence):

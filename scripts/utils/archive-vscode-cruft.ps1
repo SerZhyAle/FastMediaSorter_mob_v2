@@ -78,6 +78,9 @@ param(
     [switch]$Force
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -246,7 +249,7 @@ if ($Tier -ge 2) {
 $vacuumTargets = @()
 if ($Tier -ge 3) {
     $claudeProjects = Join-Path $env:USERPROFILE '.claude\projects'
-    if (Test-Path -LiteralPath $claudeProjects) {
+    if (Test-FmsFileDoPath -LiteralPath $claudeProjects) {
         $claudeCutoff = (Get-Date).AddDays(-$ClaudeOlderThanDays)
         foreach ($project in Get-FmsFileDoChildItem -LiteralPath $claudeProjects -Directory -Force -ErrorAction SilentlyContinue) {
             # A session is a pair: <id>.jsonl plus an optional <id>/ directory holding

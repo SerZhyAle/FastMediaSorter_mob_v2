@@ -202,7 +202,7 @@ function Get-DaLfNormalisedSha256 {
     #>
     [CmdletBinding()]
     param([Parameter(Mandatory)][string] $Path)
-    $bytes = [System.IO.File]::ReadAllBytes($Path)
+    $bytes = (Get-FmsFileDoBytes $Path)
     # Latin1 maps every byte to one char, so the round trip cannot alter anything but the CR of CRLF.
     $latin = [System.Text.Encoding]::Latin1
     $text = $latin.GetString($bytes).Replace("`r`n", "`n")

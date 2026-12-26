@@ -39,6 +39,9 @@ param(
     [string]$OutFile
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -47,8 +50,8 @@ $ErrorActionPreference = 'Stop'
 $Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $TempRoot = Join-Path $Root 'temp'
 
-if (-not (Test-Path $TempRoot)) {
-    New-Item -ItemType Directory -Path $TempRoot -Force | Out-Null
+if (-not (Test-FmsFileDoPath $TempRoot)) {
+    New-FmsFileDoItem -ItemType Directory -Path $TempRoot -Force | Out-Null
 }
 
 function Get-TopicTokens {
@@ -87,8 +90,8 @@ function Resolve-DossierOutputPath {
         }
         # No-ticket scratch convention (CLAUDE.md Rule 10.1): dossiers land under temp/scratch/.
         $scratchRoot = Join-Path $TempRoot 'scratch'
-        if (-not (Test-Path $scratchRoot)) {
-            New-Item -ItemType Directory -Path $scratchRoot -Force | Out-Null
+        if (-not (Test-FmsFileDoPath $scratchRoot)) {
+            New-FmsFileDoItem -ItemType Directory -Path $scratchRoot -Force | Out-Null
         }
         return Join-Path $scratchRoot ("research_dossier_{0}_{1}.md" -f $slug, (Get-Date -Format 'yyyyMMdd_HHmmss'))
     }
@@ -107,8 +110,8 @@ function Resolve-DossierOutputPath {
     }
 
     $parent = Split-Path -Path $resolved -Parent
-    if ($parent -and -not (Test-Path $parent)) {
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    if ($parent -and -not (Test-FmsFileDoPath $parent)) {
+        New-FmsFileDoItem -ItemType Directory -Path $parent -Force | Out-Null
     }
 
     return $resolved
@@ -645,5 +648,5 @@ else {
     $lines.Add('- None')
 }
 
-Set-Content -Path $outputPath -Value $lines -Encoding UTF8
+Set-FmsFileDoContent -Path $outputPath -Value $lines -Encoding UTF8
 Write-Host "Research dossier written: $outputPath" -ForegroundColor Green

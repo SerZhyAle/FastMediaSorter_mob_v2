@@ -43,6 +43,9 @@ param(
     [switch]$NoLegal
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -155,15 +158,15 @@ $areaMap = [ordered]@{
     'Distribution'              = 'General'
 }
 
-if (-not (Test-Path -LiteralPath $schemaPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $schemaPath)) {
     Write-Error "Schema not found at $schemaPath" -ErrorAction Continue; exit 2
 }
-$schema = Get-Content -LiteralPath $schemaPath -Raw -Encoding UTF8 | ConvertFrom-Json
+$schema = Get-FmsFileDoContent -LiteralPath $schemaPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $canonical = @($schema.properties.area.enum)
 if ($canonical.Count -eq 0) {
     Write-Error "docs/ALL_FEATURES.schema.json declares no 'area' enum - nothing to migrate onto." -ErrorAction Continue; exit 2
 }
-if (-not (Test-Path -LiteralPath $ledgerPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $ledgerPath)) {
     Write-Error "Ledger not found at $ledgerPath" -ErrorAction Continue; exit 2
 }
 
@@ -175,7 +178,7 @@ if (-not (Test-Path -LiteralPath $ledgerPath)) {
 $canonLookup = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
 foreach ($a in $canonical) { $canonLookup[[string]$a] = [string]$a }
 
-$lines = @(Get-Content -LiteralPath $ledgerPath -Encoding UTF8)
+$lines = @(Get-FmsFileDoContent -LiteralPath $ledgerPath -Encoding UTF8)
 $unmapped = [System.Collections.Generic.List[string]]::new()
 $changes = [System.Collections.Generic.List[string]]::new()
 $out = [System.Collections.Generic.List[string]]::new()
@@ -253,7 +256,7 @@ if (-not $Apply) {
 # The field's previous content is not recoverable from the migrated file, so the copy is
 # taken before the write and not after it (strategic spec section 3.2).
 $backupDir = Join-Path $repoRoot 'temp/S2842'
-if (-not (Test-Path -LiteralPath $backupDir)) { New-Item -ItemType Directory -Path $backupDir -Force | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $backupDir)) { New-FmsFileDoItem -ItemType Directory -Path $backupDir -Force | Out-Null }
 $backup = Join-Path $backupDir "$ledgerName.pre-S2842"
 Copy-FmsFileDoItem -Source $ledgerPath -Destination $backup -Replace -Permanent
 
@@ -263,7 +266,7 @@ $tmp = "$ledgerPath.tmp"
 $scope = $null
 try {
     $scope = Enter-CodeLockOrExit -Path @($ledgerPath, $tmp) -Reason 'normalize-all-features-areas.ps1 -Apply'
-    [System.IO.File]::WriteAllText($tmp, $payload, (New-Object System.Text.UTF8Encoding($false)))
+    (Write-FmsFileDoText ($tmp) ($payload) ((New-Object System.Text.UTF8Encoding($false))))
     Move-FmsFileDoItem -Source $tmp -Destination $ledgerPath -Replace -Permanent
 }
 finally { Exit-CodeLockScope -Scope $scope }

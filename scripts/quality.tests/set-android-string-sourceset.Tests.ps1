@@ -1,4 +1,4 @@
-# set-android-string-sourceset.Tests.ps1 (S3315) - regression tests for -SourceSet addressing.
+﻿# set-android-string-sourceset.Tests.ps1 (S3315) - regression tests for -SourceSet addressing.
 #
 # The setter is the only byte-preserving string writer the rules allow, and until S3314/S3315 every
 # path it built went through the hard-coded 'main' source set - so the ~946 (key, locale) pairs under
@@ -61,6 +61,7 @@ function New-Sandbox {
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/set-android-string.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/locale-set.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli-steps.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
     Copy-Item (Join-Path $repoRoot 'scripts/quality/lib/*.ps1') (Join-Path $sandbox 'scripts/quality/lib/')
 
     $main = Join-Path $sandbox 'app_v2/src/main/res'

@@ -106,6 +106,11 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $ErrorActionPreference = 'Stop'
 
 # `pwsh -File` hands a comma list over as one string, so a release can write -Required 'A','B' or 'A,B'.
@@ -143,7 +148,7 @@ $gh = $null
 if (-not $RunsJsonPath) {
     $found = Get-Command gh -ErrorAction SilentlyContinue
     if ($found) { $gh = $found.Source }
-    elseif (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe')) { $gh = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe' }
+    elseif (Test-FmsFileDoPath -LiteralPath (Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe')) { $gh = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe' }
     else { Stop-Unverified 'gh (GitHub CLI) is not on PATH and not in its default install folder' }
 }
 
@@ -272,7 +277,7 @@ while ($true) {
     if ([datetime]::UtcNow -ge $deadline) { break }
     $pendingNames = @($waiting | ForEach-Object { $_.Name }) + @($verdict.Missing)
     Write-Host ("assert-ci-verdict: waiting for {0}" -f ($pendingNames -join ', '))
-    Start-Sleep -Seconds $PollSeconds
+    Wait-FmsFileDoDuration -Seconds $PollSeconds
 }
 
 $short = $fullSha.Substring(0, 7)

@@ -53,6 +53,9 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -77,7 +80,7 @@ function Test-BaselineName([string]$Rel) {
     return ($name -match 'baseline' -and $name -match '\.(txt|ids|xml)$' -and $Rel -notmatch $notABaseline)
 }
 
-if (-not (Test-Path -LiteralPath $inventoryPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $inventoryPath)) {
     Write-Error "assert-baseline-inventory: COULD NOT VERIFY - $inventoryRel is missing." -ErrorAction Continue
     exit 2
 }

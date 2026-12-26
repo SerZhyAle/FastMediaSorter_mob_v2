@@ -40,6 +40,9 @@
 # every consumer's whole scope - a side effect none of them asked for. Same reasoning as
 # build-output-holder.ps1 and gradle-run-verdict.ps1 next to it.
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 function Get-FilteredTestReportCandidateDir {
@@ -101,7 +104,7 @@ function Remove-StaleFilteredTestReport {
         [Parameter(Mandatory)][string] $Root,
         [int] $RetentionDays = 7
     )
-    if (-not (Test-Path -LiteralPath $Root)) { return 0 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Root)) { return 0 }
     $cutoff = (Get-Date).AddDays(-$RetentionDays)
     $removed = 0
     foreach ($dir in @(Get-FmsFileDoChildItem -LiteralPath $Root -Directory -ErrorAction SilentlyContinue)) {
@@ -211,8 +214,8 @@ function Copy-TestReportFile {
         $harvestRoot = Join-Path $ProjectRoot 'temp\TEST-REPORTS'
         $null = Remove-StaleFilteredTestReport -Root $harvestRoot -RetentionDays $RetentionDays
         $destination = Join-Path $harvestRoot $RunId
-        if (-not (Test-Path -LiteralPath $destination)) {
-            $null = New-Item -ItemType Directory -Path $destination -Force
+        if (-not (Test-FmsFileDoPath -LiteralPath $destination)) {
+            $null = New-FmsFileDoItem -ItemType Directory -Path $destination -Force
         }
         foreach ($file in $Files) {
             Copy-FmsFileDoItem -Source $file.FullName -Destination (Join-Path $destination $file.Name) -Replace -Permanent

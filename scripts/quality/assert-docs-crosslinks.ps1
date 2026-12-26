@@ -28,6 +28,9 @@ param (
     [string]$BaselinePath = (Join-Path $PSScriptRoot 'docs-crosslinks-baseline.txt')
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -41,11 +44,11 @@ $absoluteSitePrefix = '^(?:' + [regex]::Escape($siteBaseUrl) + '|' +
 $siteBasePathPrefix = '^' + [regex]::Escape($siteBasePath) + '(?=/|$)'
 
 $pageManifestPath = Join-Path $repoRoot 'docs/docs-pages-manifest.jsonl'
-if (-not (Test-Path $pageManifestPath)) {
+if (-not (Test-FmsFileDoPath $pageManifestPath)) {
     Write-Host "assert-docs-crosslinks: FAIL - page manifest missing at $pageManifestPath" -ForegroundColor Red
     exit 1
 }
-if (-not (Test-Path $docRoot)) {
+if (-not (Test-FmsFileDoPath $docRoot)) {
     Write-Host "assert-docs-crosslinks: Directory '$Path' not found. Skipping check." -ForegroundColor Yellow
     exit 0
 }
@@ -64,7 +67,7 @@ foreach ($line in Get-Content $pageManifestPath) {
 $exclude = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($n in 'node_modules', 'vendor', 'Gemfile', 'Gemfile.lock') { [void]$exclude.Add($n) }
 $configPath = Join-Path $repoRoot '_config.yml'
-if (Test-Path $configPath) {
+if (Test-FmsFileDoPath $configPath) {
     $inExclude = $false
     foreach ($line in Get-Content $configPath) {
         if ($line -match '^exclude:\s*$') { $inExclude = $true; continue }
@@ -221,7 +224,7 @@ foreach ($file in $docFiles) {
 
 # 3. Judge broken targets against the shrink-only baseline.
 $baseline = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-if (Test-Path $BaselinePath) {
+if (Test-FmsFileDoPath $BaselinePath) {
     foreach ($line in Get-Content $BaselinePath) {
         $entry = ($line -replace '#.*$', '').Trim()
         if ($entry) { [void]$baseline.Add($entry.TrimStart('/')) }

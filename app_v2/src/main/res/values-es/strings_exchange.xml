@@ -15,7 +15,7 @@
     <string name="exchange_devices_menu_make_outgoing">Usar para publicar</string>
     <string name="exchange_devices_menu_connect_watch">Conectar reloj</string>
     <string name="exchange_devices_menu_share">Pasar el servidor</string>
-    <string name="exchange_devices_menu_auto_attach">Vincular todo automáticamente</string>
+    <string name="exchange_devices_menu_auto_attach">Adjuntar automáticamente</string>
     <string name="exchange_devices_signin_title">Iniciar sesión en un servidor de intercambio</string>
     <string name="exchange_devices_signin_address">Dirección del servidor</string>
     <string name="exchange_devices_signin_login">Usuario</string>
@@ -373,7 +373,7 @@
     <string name="broadcast_exchange_line_failed">Servidor de intercambio %1$s: %2$s</string>
     <string name="broadcast_exchange_line_local_only">Accesible solo en esta red. Añade un servidor de intercambio en Mis dispositivos</string>
     <string name="broadcast_exchange_line_guest_only">Accesible solo en esta red: una cuenta de invitado no puede emitir a través del servidor de intercambio</string>
-    <string name="exchange_devices_menu_sync_notes">Sincronizar notas mediante el servidor de intercambio</string>
+    <string name="exchange_devices_menu_sync_notes">Sincronizar notas</string>
     <string name="exchange_sync_notes_consent_title">¿Sincronizar las notas mediante este servidor?</string>
     <string name="exchange_sync_notes_consent_message">Tus notas se cifran solo para tus propios dispositivos. Quien administre el servidor solo ve cuántas notas hay, su tamaño y su fecha. Desactivar esto no borra nada.</string>
     <string name="exchange_sync_notes_consent_confirm">Sincronizar notas</string>

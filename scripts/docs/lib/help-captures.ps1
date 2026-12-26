@@ -42,6 +42,9 @@
     carry-forward attestation).
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $script:HelpCaptureFileName = 'captures.json'
 if (-not (Get-Command Get-FmsFileDoSha256 -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -58,7 +61,7 @@ function ConvertTo-HelpCaptureVersion {
 
 function Get-HelpSentinelVersion {
     param([Parameter(Mandatory)][string]$GradlePath)
-    $match = [regex]::Match([System.IO.File]::ReadAllText($GradlePath), '(?m)^val\s+defaultAppVersionName\s*=\s*"([^"]+)"')
+    $match = [regex]::Match((Read-FmsFileDoText ($GradlePath)), '(?m)^val\s+defaultAppVersionName\s*=\s*"([^"]+)"')
     if (-not $match.Success) { throw "defaultAppVersionName not found in $GradlePath" }
     return $match.Groups[1].Value
 }
@@ -182,11 +185,11 @@ function Read-HelpCaptureManifest {
     $records = @{}
     $carryForward = [System.Collections.Generic.List[object]]::new()
     $path = Join-Path $ImageRoot $script:HelpCaptureFileName
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) {
         return [pscustomobject]@{ Records = $records; CarryForward = @() }
     }
     # Hashtables, so a missing member reads as nothing under a strict-mode caller and reaches the message below.
-    $json = [System.IO.File]::ReadAllText($path) | ConvertFrom-Json -AsHashtable
+    $json = (Read-FmsFileDoText ($path)) | ConvertFrom-Json -AsHashtable
     if ($null -eq $json -or $json['schemaVersion'] -ne 1 -or $json['captures'] -isnot [System.Collections.IDictionary]) {
         throw "${path}: expected schemaVersion 1 with a captures object"
     }
@@ -267,7 +270,7 @@ function Set-HelpCaptureRecord {
         [string]$InputsHash = ''
     )
     $image = Join-Path $ImageRoot $ImageName
-    if (-not (Test-Path -LiteralPath $image -PathType Leaf)) { throw "no image to record: $image" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $image -PathType Leaf)) { throw "no image to record: $image" }
     if ($Version -notmatch $script:HelpVersionPattern) { throw "not a recordable version: '$Version'" }
     if ($Date -notmatch $script:HelpDatePattern) { throw "not a yyyy-MM-dd date: '$Date'" }
     if ($InputsHash -and $InputsHash -notmatch $script:HelpSha256Pattern) { throw "not a valid inputsHash: '$InputsHash'" }
@@ -310,7 +313,7 @@ function Set-HelpCaptureRecord {
     }
     $text = ($rootObj | ConvertTo-Json -Depth 6).Replace("`r`n", "`n") + "`n"
     $path = Join-Path $ImageRoot $script:HelpCaptureFileName
-    [System.IO.File]::WriteAllText($path, $text, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($path) ($text) ([System.Text.UTF8Encoding]::new($false)))
 }
 
 function Get-HelpPageCapture {

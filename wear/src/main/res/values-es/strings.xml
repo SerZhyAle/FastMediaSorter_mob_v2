@@ -1224,4 +1224,26 @@
     <string name="wear_hiking_trip_distance_a11y">Distancia del trayecto %1$s</string>
     <string name="wear_hiking_no_fix_a11y">%1$s: aún sin posición. Toca para abrir Turista.</string>
     <string name="wear_hiking_no_reading_a11y">%1$s: aún sin lectura. Toca para abrir Turista.</string>
+    <string name="wear_listen_close">Cerrar</string>
+    <string name="wear_marks_switch">Sincronizar canales fijados y favoritos</string>
+    <string name="wear_marks_ask_server">Los nombres y las direcciones de estos canales, incluidos los tuyos, se guardan en tu servidor de intercambio, cifrados para tus dispositivos. Quien administra el servidor solo ve su tamaño y hora.</string>
+    <string name="wear_marks_ask_both">Un canal que desmarques permanece allí como desmarcado, para que la marca desaparezca también en tus otros dispositivos. El canal en sí no se elimina. Un canal cuya dirección contiene una contraseña o un código secreto se queda en este dispositivo.</string>
+    <string name="wear_marks_turn_on">Activar</string>
+    <string name="wear_marks_delete_question">¿Eliminar de la cuenta la lista de este reloj?</string>
+    <string name="wear_marks_delete">Eliminar</string>
+    <string name="wear_marks_keep">Conservar</string>
+    <string name="wear_marks_summary">Sincronizado %1$s\nFijados: %2$d añadidos, %3$d eliminados.\nFavoritos: %4$d añadidos, %5$d eliminados.</string>
+    <string name="wear_marks_staying">Canales que se quedan solo en este dispositivo: %1$d.</string>
+    <string name="wear_marks_newer_skipped">Se omitieron los cambios de una versión más reciente de la app. Actualiza la app aquí.</string>
+    <string name="wear_marks_reason_sign_in">Vuelve a iniciar sesión.</string>
+    <string name="wear_marks_reason_offline">Sin conexión.</string>
+    <string name="wear_marks_reason_busy">El servidor está ocupado. Inténtalo más tarde.</string>
+    <string name="wear_marks_reason_storage_full">El almacenamiento de la cuenta está lleno.</string>
+    <string name="wear_marks_reason_not_permitted">Esta cuenta no permite que este dispositivo participe.</string>
+    <string name="wear_marks_reason_not_supported">Este servidor no puede sincronizar las marcas de canales.</string>
+    <string name="wear_marks_reason_too_long">Demasiados canales marcados para sincronizar.</string>
+    <string name="wear_marks_reason_other">Algo salió mal. Inténtalo más tarde.</string>
+    <string name="wear_marks_channels_added">Canales añadidos a este dispositivo: %1$d.</string>
+    <string name="wear_marks_awaits_others">Las listas llegarán cuando se conecte otro de tus dispositivos.</string>
+    <string name="wear_marks_not_published">Los cambios de este dispositivo no se enviaron. %1$s</string>
 </resources>

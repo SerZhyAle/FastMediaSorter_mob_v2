@@ -136,6 +136,9 @@ param(
     [string]$Wave = 'All'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/gate-telemetry.ps1')
@@ -149,7 +152,7 @@ $env:FMS_TIER = 'Release'
 # so its absence or a load failure leaves every verdict exactly as before.
 $campaignLibLoaded = $false
 $campaignLib = Join-Path $PSScriptRoot '../release/lib/release-campaign.ps1'
-if (Test-Path -LiteralPath $campaignLib) {
+if (Test-FmsFileDoPath -LiteralPath $campaignLib) {
     try {
         . $campaignLib
         $campaignLibLoaded = $true
@@ -165,7 +168,7 @@ if ($Help) {
 if ($ReuseFinding) {
     try {
         $chatStore = Join-Path $PSScriptRoot '../utils/agent-chat-store.ps1'
-        if (Test-Path -LiteralPath $chatStore) {
+        if (Test-FmsFileDoPath -LiteralPath $chatStore) {
             . $chatStore
             $match = Get-AgentChatCoveringFinding -Topic 'gates:release-scope' -Request 'assert-release-scope-gates.ps1' -OwnAgentOnly
             if ($null -ne $match) {
@@ -196,7 +199,7 @@ if ($ReuseFinding) {
 # median of the very figure the timing gate judges toward zero.
 $batchStopwatch = [System.Diagnostics.Stopwatch]::StartNew()
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else {
@@ -506,8 +509,8 @@ $gateInputGroups = @{
 $OnlyGroups = @($OnlyGroups | ForEach-Object { ([string]$_) -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if ($OnlyGroups.Count -gt 0) {
     $groupsFile = Join-Path $PSScriptRoot 'release-scope-fingerprint.groups.json'
-    if (Test-Path -LiteralPath $groupsFile) {
-        $knownGroups = @((Get-Content -LiteralPath $groupsFile -Raw -Encoding UTF8 |
+    if (Test-FmsFileDoPath -LiteralPath $groupsFile) {
+        $knownGroups = @((Get-FmsFileDoContent -LiteralPath $groupsFile -Raw -Encoding UTF8 |
                 ConvertFrom-Json).groups.PSObject.Properties.Name)
         $unknownGroups = @($OnlyGroups | Where-Object { $knownGroups -notcontains $_ })
         if ($unknownGroups.Count -gt 0) {
@@ -712,7 +715,7 @@ if ($Wave -ne 'All') {
 # S2409: post a best-effort finding on a clean run.
 try {
     $chatStore = Join-Path $PSScriptRoot '../utils/agent-chat-store.ps1'
-    if (Test-Path -LiteralPath $chatStore) {
+    if (Test-FmsFileDoPath -LiteralPath $chatStore) {
         . $chatStore
         $candidateScopes = @('app_v2/src', 'wear/src', 'scripts', 'docs', 'fastlane', 'store_assets')
         $repoRoot = Join-Path $PSScriptRoot '../..'

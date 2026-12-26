@@ -11,6 +11,9 @@
     Queries and fragments are removed, and the root is written '/'. URLs of sibling GitHub Pages
     sites retain their full address.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -109,7 +112,7 @@ function Get-HeldAddressLiterals {
 # What the help-link resolver declares: the (page_id, slug) pairs it builds and its translated languages.
 function Get-ResolverFacts {
     param([Parameter(Mandatory)][string]$RepoRoot, [Parameter(Mandatory)][string]$HolderPath)
-    $text = [IO.File]::ReadAllText((Join-Path $RepoRoot $HolderPath))
+    $text = (Read-FmsFileDoText ((Join-Path $RepoRoot $HolderPath)))
     $pages = [System.Collections.Generic.List[object]]::new()
     foreach ($m in [regex]::Matches($text, 'page\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)')) {
         $pages.Add([pscustomobject]@{ PageId = $m.Groups[1].Value; Slug = $m.Groups[2].Value })

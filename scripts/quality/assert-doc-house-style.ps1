@@ -49,6 +49,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -131,7 +134,7 @@ if ($normChanged.Count -gt 0) {
 }
 else {
     $docsRoot = Join-Path $RepoRoot 'docs'
-    if (-not (Test-Path -LiteralPath $docsRoot -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $docsRoot -PathType Container)) {
         Write-Host "assert-doc-house-style: COULD NOT VERIFY - docs directory missing: $docsRoot" -ForegroundColor Yellow
         exit 2
     }

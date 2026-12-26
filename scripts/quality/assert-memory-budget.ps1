@@ -107,6 +107,9 @@ param(
     [switch]$AllowAbsentInput
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -126,12 +129,12 @@ elseif (-not [System.IO.Path]::IsPathRooted($Path)) {
 
 # S3075: only when the whole gitignored root is missing. A memory index absent while .claude/ is
 # present is a real finding - somebody deleted it - and must stay exit 2.
-if (-not (Test-Path -LiteralPath (Join-Path $repoRoot '.claude'))) {
+if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot '.claude'))) {
     Exit-InputAbsent -Gate 'assert-memory-budget' -Path '.claude/' `
         -Reason 'gitignored - the agent memory it judges is not published' -Allow:$AllowAbsentInput
 }
 
-if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) {
     Write-Error "assert-memory-budget: memory index not found at $Path - nothing was judged." -ErrorAction Continue
     Write-Host 'assert-memory-budget: COULD NOT VERIFY (see the error above)'
     exit 2
@@ -142,8 +145,8 @@ $bytes = (Get-Item -LiteralPath $Path).Length
 
 $baselineFile = Join-Path $PSScriptRoot 'memory-budget-baseline.txt'
 if ($MaxBytes -le 0) {
-    $MaxBytes = if (Test-Path -LiteralPath $baselineFile) {
-        [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+    $MaxBytes = if (Test-FmsFileDoPath -LiteralPath $baselineFile) {
+        [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
     }
     else { $TargetBytes }
 }
@@ -164,7 +167,7 @@ if ($UpdateBaseline) {
         $scope = $null
         try {
             $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-memory-budget.ps1 -UpdateBaseline'
-            Set-Content -LiteralPath $baselineFile -Value "$target"
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$target"
         }
         finally { Exit-CodeLockScope -Scope $scope }
         Write-Host ("memory budget ratcheted DOWN: {0} -> {1} B ({2} B measured + {3} B slack, target {4})" -f $MaxBytes, $target, $bytes, $SlackBytes, $TargetBytes)

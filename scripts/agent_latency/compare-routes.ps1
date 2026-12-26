@@ -33,6 +33,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -48,7 +51,7 @@ if (-not [System.IO.Path]::IsPathRooted($recordDir)) {
     $recordDir = Join-Path $repoRoot $Path
 }
 
-if (-not (Test-Path -LiteralPath $recordDir)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $recordDir)) {
     Write-Fail "compare-routes: record directory not found: $recordDir"
     exit 3
 }

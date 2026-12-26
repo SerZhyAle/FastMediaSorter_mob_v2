@@ -4,7 +4,7 @@ title: "How-To Guides"
 description: "Step-by-step guides for everyday tasks in Fast Media Sorter & Organizer: real-life scenarios first, then a reference of single-feature recipes."
 permalink: /docs/HOW_TO.html
 ---
-<sub class="doc-stamp">26.12.20 01:20</sub>
+<sub class="doc-stamp">26.12.25 12:22</sub>
 
 <a id="-how-to-guides"></a>
 
@@ -1195,7 +1195,7 @@ On a brand-new install there is a shortcut: tick **Use as home screen** on the f
 **The taskbar and the Start menu:**
 
 - The taskbar sits along the bottom edge and holds the Start button, the apps you used recently, the ones you pinned, and a small tray with the clock, battery, network and SIM signal.
-- Prefer it along the top? **Settings → General → System launcher settings → Taskbar → Taskbar position (portrait)** switches between **Bottom** and **Top**. The Start menu follows the bar and drops down from above when the bar is up there.
+- Prefer it along the top? **Settings → General → Launcher settings → Taskbar → Taskbar position (portrait)** switches between **Bottom** and **Top**. The Start menu follows the bar and drops down from above when the bar is up there.
 - The Start button opens the menu: open Fast Media Sorter & Organizer, your resources, add a resource, Android settings, app settings, launcher settings, edit desktop contents, and at the end restart, power off and **Exit launcher mode**. Restart and power off only work if your device lets an ordinary app do that - on most phones they will simply do nothing.
 
 **Your apps:** the app grid groups apps into sections, each with a small header. Tap a header to collapse a section you rarely open; collapsed headers tuck in next to each other, so the desktop gets shorter instead of leaving gaps. A fresh desktop splits the apps it seeds in two: a **Google** section for the Google apps you already have installed, and an **Apps** section for your own - messengers, games and whatever else you put on the device. No app lands in both. Long-press any app in the list for **Put on desktop** and **Pin to taskbar**.
@@ -1210,13 +1210,13 @@ On a brand-new install there is a shortcut: tick **Use as home screen** on the f
 
 **Portrait and landscape are two separate desktops.** What you arrange upright is not what you get when you turn the device sideways - each orientation keeps its own layout and its own collapsed sections. The app mentions this once, the first time you rotate a desktop you have arranged. The settings themselves - taskbar position, density, wallpaper - are shared by both.
 
-**Fitting more, or less, on the screen:** **Settings → General → System launcher settings → Desktop → Grid density** offers **Sparse**, **Standard**, **Dense** and **Very dense** - roomier cells, or more shortcuts per screen.
+**Fitting more, or less, on the screen:** **Settings → General → Launcher settings → Desktop → Grid density** offers **Sparse**, **Standard**, **Dense** and **Very dense** - roomier cells, or more shortcuts per screen.
 
 **Going back to your old home screen** - any of these three:
 
 - Open the Start menu, choose **Exit launcher mode**, and confirm.
 - Turn **Make this app the home screen** off in **Settings → General**.
-- Go straight to Android's own list of home apps: **Settings → General → System launcher settings → System → Change home screen**.
+- Go straight to Android's own list of home apps: **Settings → General → Launcher settings → System → Change home screen**.
 
 Your desktop layout is kept either way, so switching the mode back on brings it back exactly as you left it.
 

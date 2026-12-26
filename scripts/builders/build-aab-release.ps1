@@ -3,6 +3,9 @@ param(
     [int] $VersionCode
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 # Release build of the phone listing: the standard AAB + APK and the legacy AAB.
 # Version format: Y.YM.MDDH.Hmm (e.g., 2.62.0501.151)
 #
@@ -159,8 +162,8 @@ Write-Host "Legacy AAB location: $($legacyAabPath.FullName)" -ForegroundColor Gr
 
 # Copy AAB to DOWNLOADS folder
 $downloadsDir = Join-Path $projectRoot "DOWNLOADS"
-if (-not (Test-Path -Path $downloadsDir)) {
-    New-Item -Path $downloadsDir -ItemType Directory | Out-Null
+if (-not (Test-FmsFileDoPath -Path $downloadsDir)) {
+    New-FmsFileDoItem -Path $downloadsDir -ItemType Directory | Out-Null
 }
 
 $destAabPath = Join-Path $downloadsDir "FastMediaSorter_standard_release.aab"
@@ -198,7 +201,7 @@ if (-not $apkPath) {
 # an archive problem must not destroy a valid release. The pre-release gate
 # (assert-deobfuscation-retained.ps1) catches a miss before the next release.
 $retainScript = Join-Path $projectRoot "scripts\release\retain-deobfuscation.ps1"
-if (Test-Path $retainScript) {
+if (Test-FmsFileDoPath $retainScript) {
     foreach ($retained in @(
             @{ Variant = 'standard'; Code = $versionCodeInt; Bundle = $aabPath.FullName },
             @{ Variant = 'legacy'; Code = $legacyVersionCodeInt; Bundle = $legacyAabPath.FullName })) {
@@ -216,7 +219,7 @@ if (Test-Path $retainScript) {
 
 # The APK is optional here - an AAB-only run still has to deliver - and only the APK is sideloadable,
 # so it is the one that goes to the Commander folder and the Commander half is skipped without it.
-$hasApk = $destApkPath -and (Test-Path -Path $destApkPath)
+$hasApk = $destApkPath -and (Test-FmsFileDoPath -Path $destApkPath)
 $deliverables = @($destAabPath, $destLegacyAabPath)
 if ($hasApk) { $deliverables += $destApkPath }
 
@@ -226,7 +229,7 @@ if ($hasApk) { $deliverables += $destApkPath }
 # Generate fastlane changelogs for IzzyOnDroid / F-Droid (S0215 Phase 04).
 # Non-blocking - warnings on failure; does not abort the release flow.
 $changelogScript = Join-Path $projectRoot "scripts\release\gen_fastlane_changelog.ps1"
-if (Test-Path $changelogScript) {
+if (Test-FmsFileDoPath $changelogScript) {
     Write-Host "Generating fastlane changelogs (versionCode=$versionCodeInt)..." -ForegroundColor Yellow
     & $changelogScript -VersionCode $versionCodeInt 2>&1 | ForEach-Object { Write-Host $_ }
     if ($LASTEXITCODE -ne 0) {
@@ -242,7 +245,7 @@ if (Test-Path $changelogScript) {
 $journalPath = Join-Path $downloadsDir "builds_versions.lst"
 $apkSizeStr = if ($apkPath) { ", APK: $apkSize MB" } else { "" }
 $buildInfo = "AAB+APK Release - $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') - AAB: $aabSize MB, legacy AAB: $legacyAabSize MB$apkSizeStr - Version: $versionName"
-Add-Content -Path $journalPath -Value $buildInfo
+Add-FmsFileDoText -Path $journalPath -Value $buildInfo
 Write-Host "Build logged to journal" -ForegroundColor Cyan
 
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.

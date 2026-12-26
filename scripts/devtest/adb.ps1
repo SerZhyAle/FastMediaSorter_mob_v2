@@ -1584,12 +1584,12 @@ switch ($Verb.ToLowerInvariant()) {
         }
         $hit = $hits[$Index - 1]
         Invoke-Adb $id @('shell', 'input', 'tap', "$($hit.tapX)", "$($hit.tapY)") | Out-Null
-        Start-Sleep -Milliseconds 450
+        Wait-FmsFileDoDuration -Milliseconds 450
         # An empty field hands erase keys on to the screen's shortcuts (select all, then "Delete 9 files?"),
         # and the tree reads a hint as if it were the value. A typed marker settles both: once it is in,
         # the field holds exactly what it reads, so every delete that follows has a character to consume.
         Invoke-Adb $id @('shell', 'input', 'text', '0') | Out-Null
-        Start-Sleep -Milliseconds 350
+        Wait-FmsFileDoDuration -Milliseconds 350
         $probeFile = Join-Path (Get-TempDir) ("uitree_$($id -replace '[^A-Za-z0-9_.-]', '_')_$(Get-Stamp)_probe.xml")
         $probeNodes = @(Get-UiNodes (Get-UiTree $id $probeFile -Stable))
         $probed = @(Select-UiNodesById $probeNodes $ResourceId -Exact:$Exact)
@@ -1608,12 +1608,12 @@ switch ($Verb.ToLowerInvariant()) {
             Invoke-Adb $id $eraseArgs | Out-Null
         }
         $erased = [Math]::Max($held.Length - 1, 0)
-        Start-Sleep -Milliseconds 150
+        Wait-FmsFileDoDuration -Milliseconds 150
         # adb joins its arguments into one device-shell command line, so the value is single-quoted for
         # that shell; `input text` itself reads %s as a space.
         $quoted = "'" + (($Text -replace ' ', '%s') -replace "'", "'\''") + "'"
         Invoke-Adb $id @('shell', 'input', 'text', $quoted) | Out-Null
-        Start-Sleep -Milliseconds 350
+        Wait-FmsFileDoDuration -Milliseconds 350
         $readFile = Join-Path (Get-TempDir) ("uitree_$($id -replace '[^A-Za-z0-9_.-]', '_')_$(Get-Stamp)_readback.xml")
         $afterNodes = @(Get-UiNodes (Get-UiTree $id $readFile -Stable))
         $after = @(Select-UiNodesById $afterNodes $ResourceId -Exact:$Exact)

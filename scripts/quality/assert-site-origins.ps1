@@ -68,6 +68,9 @@ param(
     [string] $TrustDeclaration
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -83,7 +86,7 @@ function Exit-CouldNotVerify([string]$Why) {
     exit 2
 }
 
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Exit-CouldNotVerify "root $Root does not exist" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Exit-CouldNotVerify "root $Root does not exist" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 try {
@@ -95,8 +98,8 @@ catch {
 }
 
 $configPath = Join-Path $Root '_config.yml'
-if (-not (Test-Path -LiteralPath $configPath)) { Exit-CouldNotVerify '_config.yml is missing - the published set cannot be derived' }
-$configLines = [IO.File]::ReadAllLines($configPath)
+if (-not (Test-FmsFileDoPath -LiteralPath $configPath)) { Exit-CouldNotVerify '_config.yml is missing - the published set cannot be derived' }
+$configLines = @(Read-FmsFileDoLines ($configPath))
 
 $declared = @{}
 foreach ($origin in @($decl.Origins)) { $declared[([string]$origin.Host).ToLowerInvariant()] = $origin }

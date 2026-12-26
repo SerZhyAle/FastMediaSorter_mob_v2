@@ -77,6 +77,9 @@ param(
     [string]$RepoRoot
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -92,8 +95,8 @@ $modules = @('app_v2', 'wear')
 
 $profilePath = Join-Path $root '.sza-profile.json'
 $runnerProfile = $null
-if (Test-Path -LiteralPath $profilePath) {
-    try { $runnerProfile = (Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json).runner } catch { $runnerProfile = $null }
+if (Test-FmsFileDoPath -LiteralPath $profilePath) {
+    try { $runnerProfile = (Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json).runner } catch { $runnerProfile = $null }
 }
 if (-not $TranslateCommand) {
     $TranslateCommand = if ($runnerProfile -and $runnerProfile.PSObject.Properties.Name -contains 'command' -and $runnerProfile.command) { [string]$runnerProfile.command } else { 'claude' }
@@ -145,7 +148,7 @@ function Exit-Readiness([string]$Status, [int]$ExitCode, [string]$Note = '') {
     exit $ExitCode
 }
 
-[System.IO.Directory]::CreateDirectory($readinessDir) | Out-Null
+(New-FmsFileDoItem -ItemType Directory -Force -Path ($readinessDir)) | Out-Null
 
 foreach ($scope in @('phone', 'wear')) {
     $freezeScript = Join-Path $root 'scripts/utils/release-freeze.ps1'
@@ -166,7 +169,7 @@ catch [System.IO.IOException] {
 }
 
 $env:FMS_TIER = 'Release'
-[System.IO.Directory]::CreateDirectory($runDir) | Out-Null
+(New-FmsFileDoItem -ItemType Directory -Force -Path ($runDir)) | Out-Null
 
 function Invoke-ReadinessStep([string]$Name, [string]$Script, [string[]]$Arguments = @(), [string]$LogName = $Name) {
     $log = Join-Path $runDir "$LogName.log"
@@ -261,7 +264,7 @@ if ([int]$content.exitCode -eq 1) {
             $translateExit = [int]$LASTEXITCODE
         }
         catch {
-            Add-Content -LiteralPath $log -Value "run-readiness-pass: could not start $TranslateCommand - $($_.Exception.Message)"
+            Add-FmsFileDoText -Path $log -Value "run-readiness-pass: could not start $TranslateCommand - $($_.Exception.Message)"
         }
         $sw.Stop()
         $translate = [ordered]@{

@@ -29,6 +29,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -40,7 +43,7 @@ $proguard = Join-Path $repoRoot 'app_v2/proguard-rules.pro'
 $hints = @('password', 'secret', 'token', 'apikey', 'credential')
 $problems = [System.Collections.Generic.List[string]]::new()
 
-$settingsLines = Get-Content $appSettings
+$settingsLines = Get-FmsFileDoContent $appSettings
 for ($i = 0; $i -lt $settingsLines.Count; $i++) {
     $m = [regex]::Match($settingsLines[$i], '^\s*val\s+(\w+)\s*:')
     if (-not $m.Success) { continue }
@@ -57,12 +60,12 @@ for ($i = 0; $i -lt $settingsLines.Count; $i++) {
     }
 }
 
-$appText = Get-Content $appClass -Raw
+$appText = Get-FmsFileDoContent $appClass -Raw
 if ($appText -notmatch 'isAnnotationPresent\(SensitiveSetting') {
     $problems.Add('FastMediaSorterApp no longer checks isAnnotationPresent(SensitiveSetting..) in the dump')
 }
 
-$proText = Get-Content $proguard -Raw
+$proText = Get-FmsFileDoContent $proguard -Raw
 if ($proText -notmatch '(?s)-keepclassmembernames\s+class\s+com\.sza\.fastmediasorter\.domain\.model\.AppSettings\s*\{\s*<fields>;') {
     $problems.Add('proguard-rules.pro lost the S1187 keepclassmembernames rule for AppSettings fields')
 }

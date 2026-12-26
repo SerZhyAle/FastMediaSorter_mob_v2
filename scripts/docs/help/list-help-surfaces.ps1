@@ -45,6 +45,9 @@ param(
     [string]$Module = 'phone'
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 # Not surfaces: third-party sign-in receivers, and trampolines that finish before drawing anything.
@@ -76,14 +79,14 @@ function Get-HelpSurfaces {
     $manifest = Join-Path $Root 'app_v2/src/main/AndroidManifest.xml'
     $javaRoot = Join-Path $Root 'app_v2/src/main/java'
     $resRoot = Join-Path $Root 'app_v2/src/main/res'
-    if (-not (Test-Path -LiteralPath $manifest) -or -not (Test-Path -LiteralPath $javaRoot)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $manifest) -or -not (Test-FmsFileDoPath -LiteralPath $javaRoot)) {
         throw "help surfaces: source not found under $Root"
     }
 
     $surfaces = [System.Collections.Generic.List[object]]::new()
     $seen = [System.Collections.Generic.HashSet[string]]::new()
 
-    $manifestText = [IO.File]::ReadAllText($manifest)
+    $manifestText = (Read-FmsFileDoText ($manifest))
     foreach ($m in [regex]::Matches($manifestText, '<activity\s+android:name="([^"]+)"(?![^>]*\btools:node="remove")')) {
         $id = ($m.Groups[1].Value -split '\.')[-1]
         if ($script:HelpSurfaceExclusions -contains $id) { continue }
@@ -110,7 +113,7 @@ function Get-HelpSurfaces {
         if ($declares) { $classTexts.Add($text) }
     }
 
-    if (Test-Path -LiteralPath $resRoot -PathType Container) {
+    if (Test-FmsFileDoPath -LiteralPath $resRoot -PathType Container) {
         # layout-land and the other qualifiers repeat a name; the first folder in name order is the source.
         $layoutDirs = @(Get-FmsFileDoChildItem -LiteralPath $resRoot -Directory -Filter 'layout*' | Sort-Object Name | ForEach-Object FullName)
         $layoutFiles = @(if ($layoutDirs.Count) { Get-FmsFileDoChildItem -LiteralPath $layoutDirs -Filter '*.xml' -File }) |
@@ -137,7 +140,7 @@ function Get-WearHelpSurfaces {
     param([Parameter(Mandatory)][string]$Root)
 
     $javaRoot = Join-Path $Root 'wear/src/main/java'
-    if (-not (Test-Path -LiteralPath $javaRoot -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $javaRoot -PathType Container)) {
         throw "wear help surfaces: source not found under $Root"
     }
 

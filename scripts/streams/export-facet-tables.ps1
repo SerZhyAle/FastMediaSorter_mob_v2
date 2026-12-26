@@ -51,6 +51,9 @@ param(
     [string]$RepoRoot
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
@@ -67,7 +70,7 @@ function Stop-Verdict {
 
 if (-not $CatalogRoot) { Stop-Verdict 2 'COULD NOT VERIFY - no contracts root (FMS_CONTRACTS_ROOT is not set).' @() }
 $outDir = Join-Path $CatalogRoot 'stream-catalog'
-if (-not (Test-Path -LiteralPath $outDir -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $outDir -PathType Container)) {
     Stop-Verdict 2 "COULD NOT VERIFY - no stream-catalog folder under $CatalogRoot." @()
 }
 foreach ($path in @($modulePath, $goldenPath)) {
@@ -146,7 +149,7 @@ $utf8 = [System.Text.UTF8Encoding]::new($false)
 function Write-Artifact {
     param([string]$Name, [string[]]$Header, [string[]]$Rows)
     $text = (($banner + $Header + $Rows) -join "`n") + "`n"
-    [System.IO.File]::WriteAllText((Join-Path $outDir $Name), $text, $utf8)
+    (Write-FmsFileDoText ((Join-Path $outDir $Name)) ($text) ($utf8))
     Write-Host ("  wrote {0} ({1} row(s))" -f $Name, $Rows.Count)
 }
 
@@ -180,8 +183,8 @@ Write-Artifact 'facet-country-names.tsv' @(
     "name`tcode") (Sort-Ordinal @($countries.PlatformNames.GetEnumerator() |
         ForEach-Object { "{0}`t{1}" -f $_.Key, $_.Value }))
 
-$golden = [System.IO.File]::ReadAllText($goldenPath, $utf8).Replace("`r`n", "`n")
-[System.IO.File]::WriteAllText((Join-Path $outDir 'facet-golden.tsv'), $golden, $utf8)
+$golden = (Read-FmsFileDoText ($goldenPath) ($utf8)).Replace("`r`n", "`n")
+(Write-FmsFileDoText ((Join-Path $outDir 'facet-golden.tsv')) ($golden) ($utf8))
 Write-Host ("  wrote facet-golden.tsv ({0} line(s))" -f ($golden -split "`n").Count)
 Write-Host 'export-facet-tables: PASS - 6 file(s) written.'
 exit 0

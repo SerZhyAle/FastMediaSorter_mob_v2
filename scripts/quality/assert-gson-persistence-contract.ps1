@@ -66,6 +66,9 @@ param(
     [string]$RepoRoot
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -566,7 +569,7 @@ function Get-ModelProperty {
 # full tree walk, and so no run can report green off a file it failed to parse.
 $exemptionPath = Join-Path $PSScriptRoot 'gson-persistence-exemptions-baseline.txt'
 $exemptions = [ordered]@{}
-if (Test-Path -LiteralPath $exemptionPath) {
+if (Test-FmsFileDoPath -LiteralPath $exemptionPath) {
     $lineNumber = 0
     foreach ($line in (Get-Content -LiteralPath $exemptionPath)) {
         $lineNumber++

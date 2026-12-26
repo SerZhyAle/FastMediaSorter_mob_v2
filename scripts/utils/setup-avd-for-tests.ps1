@@ -6,6 +6,8 @@ param(
     [switch]$SkipPermissions
 )
 
+. (Join-Path $PSScriptRoot 'filedo-cli.ps1')
+
 $ErrorActionPreference = "Continue"
 
 function Get-AdbPath {
@@ -48,7 +50,7 @@ Write-Host "⏳ Waiting for device..." -ForegroundColor Yellow
 $bootCheck = & $adb shell getprop sys.boot_completed 2>$null
 if ($bootCheck -ne "1") {
     Write-Host "⚠ Device is booting, waiting 10 seconds..." -ForegroundColor Yellow
-    Start-Sleep -Seconds 10
+    Wait-FmsFileDoDuration -Seconds 10
 }
 
 Write-Host "✓ Device ready" -ForegroundColor Green

@@ -60,6 +60,9 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -68,7 +71,7 @@ $defaultRelative = 'app_v2/src/xr/AndroidManifest.xml'
 if (-not $ManifestPath) { $ManifestPath = Join-Path $repoRoot $defaultRelative }
 elseif (-not [IO.Path]::IsPathRooted($ManifestPath)) { $ManifestPath = Join-Path $repoRoot $ManifestPath }
 
-if (-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $ManifestPath -PathType Leaf)) {
     Write-Error "assert-android-xr-manifest: manifest not found: $ManifestPath" -ErrorAction Continue
     Write-Host 'assert-android-xr-manifest: COULD NOT VERIFY (see the error above)'
     exit 2
@@ -76,7 +79,7 @@ if (-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) {
 
 $androidNs = 'http://schemas.android.com/apk/res/android'
 try {
-    [xml]$doc = Get-Content -LiteralPath $ManifestPath -Raw
+    [xml]$doc = Get-FmsFileDoContent -LiteralPath $ManifestPath -Raw
 }
 catch {
     Write-Error "assert-android-xr-manifest: not well-formed XML: $ManifestPath - $($_.Exception.Message)" -ErrorAction Continue

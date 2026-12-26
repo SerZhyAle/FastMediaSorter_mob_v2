@@ -24,6 +24,9 @@
 
 # Strip a line comment without touching a "//" inside a quoted string - source-set paths are
 # quoted and the surrounding comments carry ticket ids and URLs.
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 function Remove-GradleLineComment([string]$Line) {
     $inString = $false
     for ($i = 0; $i -lt $Line.Length; $i++) {
@@ -213,7 +216,7 @@ function Get-EffectiveTestSourceRoots {
     if ([string]::IsNullOrEmpty($Flavor) -or $Map.FlavorNames.Count -eq 0) {
         $roots = [System.Collections.Generic.List[string]]::new()
         $relative = "$($Map.Module)/src/test"
-        if (Test-Path -LiteralPath (Join-Path $Map.RepoRoot $relative)) {
+        if (Test-FmsFileDoPath -LiteralPath (Join-Path $Map.RepoRoot $relative)) {
             $roots.Add($relative)
         }
         return $roots.ToArray()
@@ -248,11 +251,11 @@ function Get-FlavorSourceMap {
     )
 
     $gradleFile = Join-Path $RepoRoot "$Module/build.gradle.kts"
-    if (-not (Test-Path -LiteralPath $gradleFile)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $gradleFile)) {
         throw "flavor-source-map: build file not found: $gradleFile"
     }
 
-    $lines = @(Get-Content -LiteralPath $gradleFile)
+    $lines = @(Get-FmsFileDoContent -LiteralPath $gradleFile)
 
     $flavorsBlock = Get-GradleBlockRange -Lines $lines -HeaderPattern '^\s*productFlavors\s*\{'
     $sourceSetsBlock = Get-GradleBlockRange -Lines $lines -HeaderPattern '^\s*sourceSets\s*\{'

@@ -42,6 +42,9 @@ param(
     [switch] $Gate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 function Write-FailLine([string] $m) { Write-Error $m -ErrorAction Continue }
@@ -60,11 +63,11 @@ foreach ($name in @('PhoneApplicationIdOverride', 'WearApplicationIdOverride', '
 function Get-ModuleIdentity {
     param([string] $Label, [string] $GradlePath)
 
-    if (-not (Test-Path $GradlePath)) {
+    if (-not (Test-FmsFileDoPath $GradlePath)) {
         Write-Host "[identity] $Label build config not found at $GradlePath - identity unresolvable."
         return $null
     }
-    $text = Get-Content -Path $GradlePath -Raw
+    $text = Get-FmsFileDoContent -Path $GradlePath -Raw
 
     # First `applicationId = "..."` is the base id; applicationIdSuffix lines never match this shape.
     $appId = $null

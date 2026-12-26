@@ -104,6 +104,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -166,14 +169,14 @@ function New-SynonymRegex([string] $Synonym) {
 # ---------------------------------------------------------------- inputs
 
 $termbasePath = Resolve-RepoPath $Termbase
-if (-not (Test-Path -LiteralPath $termbasePath -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $termbasePath -PathType Leaf)) {
     Exit-CannotVerify "termbase missing: $Termbase"
 }
 $termbaseRel = Get-Relative $termbasePath
 
 $matrixPath = Join-Path $RepoRoot 'docs/flavors/flavor-matrix.json'
 try {
-    $knownFlavors = @((Get-Content -LiteralPath $matrixPath -Raw -Encoding UTF8 | ConvertFrom-Json).flavors)
+    $knownFlavors = @((Get-FmsFileDoContent -LiteralPath $matrixPath -Raw -Encoding UTF8 | ConvertFrom-Json).flavors)
 }
 catch {
     Exit-CannotVerify "flavor matrix unreadable: docs/flavors/flavor-matrix.json ($($_.Exception.Message))"
@@ -189,7 +192,7 @@ $categories = @('entity', 'navigation_surface', 'ui_component', 'distribution_ed
 $platforms = @('phone', 'wear', 'vr')
 
 $records = New-Object System.Collections.Generic.List[object]
-$rawLines = [IO.File]::ReadAllLines($termbasePath, [Text.Encoding]::UTF8)
+$rawLines = @(Read-FmsFileDoLines ($termbasePath) ([Text.Encoding]::UTF8))
 for ($i = 0; $i -lt $rawLines.Count; $i++) {
     $text = $rawLines[$i]
     if ([string]::IsNullOrWhiteSpace($text)) { continue }
@@ -214,6 +217,7 @@ function Add-SchemaFinding([int] $Line, [string] $Message) {
 
 $byId = @{}
 $byCanonical = @{}
+$refVisualChecks = New-Object System.Collections.Generic.List[object]
 foreach ($rec in $records) {
     $d = $rec.Data
     $ln = $rec.Line
@@ -305,8 +309,16 @@ foreach ($rec in $records) {
         if (-not (Test-IsText $rv)) {
             Add-SchemaFinding $ln 'reference_visual must be a non-empty string when present'
         }
-        elseif ($rv -match '(?i)\.(png|jpe?g|webp|gif|svg)$' -and -not (Test-Path -LiteralPath (Resolve-RepoPath $rv) -PathType Leaf)) {
-            Add-SchemaFinding $ln "reference_visual names a missing file: $rv"
+        elseif ($rv -match '(?i)\.(png|jpe?g|webp|gif|svg)$') {
+            $null = $refVisualChecks.Add([pscustomobject]@{ Line = $ln; Value = $rv; Full = (Resolve-RepoPath $rv) })
+        }
+    }
+}
+if ($refVisualChecks.Count -gt 0) {
+    $rvExists = @(Test-FmsFileDoPath -LiteralPath @($refVisualChecks.Full) -PathType Leaf)
+    for ($i = 0; $i -lt $refVisualChecks.Count; $i++) {
+        if (-not $rvExists[$i]) {
+            Add-SchemaFinding $refVisualChecks[$i].Line "reference_visual names a missing file: $($refVisualChecks[$i].Value)"
         }
     }
 }
@@ -390,14 +402,19 @@ if ($needsStrings) {
     # English default values only: the screen-wins check compares canonical_en with what an en-US
     # reader sees, and a locale folder would answer with a translation.
     $stringFiles = New-Object System.Collections.Generic.List[string]
-    foreach ($module in 'app_v2', 'wear') {
-        $srcRoot = Join-Path $RepoRoot "$module/src"
-        if (-not (Test-Path -LiteralPath $srcRoot -PathType Container)) { continue }
-        foreach ($set in (Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory)) {
-            $values = Join-Path $set.FullName 'res/values'
-            if (-not (Test-Path -LiteralPath $values -PathType Container)) { continue }
-            foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $values -File -Filter 'strings*.xml')) { $stringFiles.Add($f.FullName) }
+    $srcRoots = @('app_v2', 'wear' | ForEach-Object { Join-Path $RepoRoot "$_/src" })
+    $srcRootExists = @(Test-FmsFileDoPath -LiteralPath $srcRoots -PathType Container)
+    $valuesDirs = New-Object System.Collections.Generic.List[string]
+    for ($mi = 0; $mi -lt $srcRoots.Count; $mi++) {
+        if (-not $srcRootExists[$mi]) { continue }
+        foreach ($set in (Get-FmsFileDoChildItem -LiteralPath $srcRoots[$mi] -Directory)) {
+            $valuesDirs.Add((Join-Path $set.FullName 'res/values'))
         }
+    }
+    $valuesExists = if ($valuesDirs.Count -gt 0) { @(Test-FmsFileDoPath -LiteralPath $valuesDirs.ToArray() -PathType Container) } else { @() }
+    for ($vi = 0; $vi -lt $valuesDirs.Count; $vi++) {
+        if (-not $valuesExists[$vi]) { continue }
+        foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $valuesDirs[$vi] -File -Filter 'strings*.xml')) { $stringFiles.Add($f.FullName) }
     }
     if ($stringFiles.Count -eq 0) {
         Exit-CannotVerify 'records name ui_strings but no strings*.xml exists under app_v2/src/*/res/values or wear/src/*/res/values'
@@ -443,7 +460,7 @@ foreach ($rec in $records) {
 }
 $definitionFolder = Resolve-RepoPath $DefinitionRoot
 $definitionFiles = @()
-if (Test-Path -LiteralPath $definitionFolder -PathType Container) {
+if (Test-FmsFileDoPath -LiteralPath $definitionFolder -PathType Container) {
     $definitionFiles = @(Get-FmsFileDoChildItem -LiteralPath $definitionFolder -File -Filter 'termbase-definitions-*.json' | Sort-Object Name)
 }
 foreach ($file in $definitionFiles) {
@@ -490,35 +507,45 @@ $helpRel = (Get-Relative $helpFolder).TrimEnd('/')
 $helpSources = New-Object System.Collections.Generic.List[string]
 $pages = New-Object System.Collections.Generic.List[string]
 if ($normChanged.Count -gt 0 -and -not $termbaseChanged) {
-    foreach ($rel in $normChanged) {
-        if ($rel -notmatch '(?i)\.json$') { continue }
-        $full = Resolve-RepoPath $rel
-        $fullRel = Get-Relative $full
-        if (-not $fullRel.StartsWith("$helpRel/", [StringComparison]::OrdinalIgnoreCase)) { continue }
-        if ($fullRel.Substring($helpRel.Length + 1).Contains('/')) { continue }
-        if (Test-Path -LiteralPath $full -PathType Leaf) { $helpSources.Add($full) }
+    $helpCandidates = @(foreach ($rel in $normChanged) {
+            if ($rel -notmatch '(?i)\.json$') { continue }
+            $full = Resolve-RepoPath $rel
+            $fullRel = Get-Relative $full
+            if (-not $fullRel.StartsWith("$helpRel/", [StringComparison]::OrdinalIgnoreCase)) { continue }
+            if ($fullRel.Substring($helpRel.Length + 1).Contains('/')) { continue }
+            $full
+        })
+    $helpExists = if ($helpCandidates.Count -gt 0) { @(Test-FmsFileDoPath -LiteralPath $helpCandidates -PathType Leaf) } else { @() }
+    for ($i = 0; $i -lt $helpCandidates.Count; $i++) {
+        if ($helpExists[$i]) { $helpSources.Add($helpCandidates[$i]) }
     }
     $scope = 'changed set'
-    foreach ($rel in $normChanged) {
-        if ($rel -notmatch '(?i)\.md$') { continue }
-        $full = Resolve-RepoPath $rel
-        $fullRel = Get-Relative $full
-        $inCorpus = @($corpusRoots | Where-Object { $fullRel.StartsWith("$($_.Rel)/", [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0
-        if (-not $inCorpus) { continue }
-        if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
-            if (-not $Quiet) { Write-Host "  skipped (not found): $rel" -ForegroundColor DarkGray }
+    $pageCandidates = @(foreach ($rel in $normChanged) {
+            if ($rel -notmatch '(?i)\.md$') { continue }
+            $full = Resolve-RepoPath $rel
+            $fullRel = Get-Relative $full
+            $inCorpus = @($corpusRoots | Where-Object { $fullRel.StartsWith("$($_.Rel)/", [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0
+            if (-not $inCorpus) { continue }
+            [pscustomobject]@{ Rel = $rel; Full = $full }
+        })
+    $pageExists = if ($pageCandidates.Count -gt 0) { @(Test-FmsFileDoPath -LiteralPath @($pageCandidates.Full) -PathType Leaf) } else { @() }
+    for ($i = 0; $i -lt $pageCandidates.Count; $i++) {
+        if (-not $pageExists[$i]) {
+            if (-not $Quiet) { Write-Host "  skipped (not found): $($pageCandidates[$i].Rel)" -ForegroundColor DarkGray }
             continue
         }
-        $pages.Add($full)
+        $pages.Add($pageCandidates[$i].Full)
     }
 }
 else {
     $scope = if ($termbaseChanged) { 'whole corpus - termbase changed' } else { 'whole corpus' }
-    if (Test-Path -LiteralPath $helpFolder -PathType Container) {
+    if (Test-FmsFileDoPath -LiteralPath $helpFolder -PathType Container) {
         foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $helpFolder -File -Filter '*.json' | Sort-Object Name)) { $helpSources.Add($f.FullName) }
     }
-    foreach ($root in $corpusRoots) {
-        if (Test-Path -LiteralPath $root.Full -PathType Container) {
+    $corpusExists = if ($corpusRoots.Count -gt 0) { @(Test-FmsFileDoPath -LiteralPath @($corpusRoots.Full) -PathType Container) } else { @() }
+    for ($ci = 0; $ci -lt $corpusRoots.Count; $ci++) {
+        $root = $corpusRoots[$ci]
+        if ($corpusExists[$ci]) {
             foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $root.Full -Recurse -File -Filter '*.md')) {
                 if (-not $pages.Contains($f.FullName)) { $pages.Add($f.FullName) }
             }

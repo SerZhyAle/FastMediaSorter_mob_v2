@@ -72,6 +72,9 @@ param(
     [string]$Reason
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -123,7 +126,7 @@ if ($crossId -and -not $AllowCrossTicket) {
     })
     $linked = $false
     if ($activeSpecCandidates.Count -ge 1) {
-        $activeSpecText = Get-Content -LiteralPath $activeSpecCandidates[0].FullName -Raw
+        $activeSpecText = Get-FmsFileDoContent -LiteralPath $activeSpecCandidates[0].FullName -Raw
         if ($activeSpecText -match [regex]::Escape($crossId)) { $linked = $true }
     }
     if (-not $linked) {
@@ -139,22 +142,22 @@ $text = $null
 
 if ($pathMode) {
     $resolved = Resolve-RepoPath $Path
-    if (-not (Test-Path -LiteralPath $resolved)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $resolved)) {
         Write-Host "read-window: not found - $Path" -ForegroundColor Red
         exit 4
     }
-    $text = Get-Content -LiteralPath $resolved -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $resolved -Raw
     $sourceDescription = $Path
 } else {
     $resolvedSearch = Resolve-RepoPath $SearchPath
-    if (-not (Test-Path -LiteralPath $resolvedSearch)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $resolvedSearch)) {
         Write-Host "read-window: not found - $SearchPath" -ForegroundColor Red
         exit 4
     }
     # Named $hits, not $matches - PowerShell's automatic $Matches (from -match) is the same
     # name case-insensitively, and this script also uses -match for the ticket-id and evidence
     # numbering checks below; a same-named script-scope variable would silently overwrite it.
-    $isContainer = Test-Path -LiteralPath $resolvedSearch -PathType Container
+    $isContainer = Test-FmsFileDoPath -LiteralPath $resolvedSearch -PathType Container
     # @() wraps AFTER the if/else, never inside a branch: `if (c) { @(expr) } else { .. }` sends
     # its branch's output through the pipeline to reach $rawHits, and PowerShell unrolls a
     # one-element array back to its bare element on that trip - so a single match came out as a
@@ -182,7 +185,7 @@ if ($pathMode) {
 $charCount = $text.Length
 
 # --- Threshold (read directly - see .DESCRIPTION for why not Get-SzaProfileValue) --------
-$szaProfile = Get-Content -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
+$szaProfile = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
 $maxInlineChars = [int]$szaProfile.codexContext.maxInlineChars
 $evidenceDirTemplate = [string]$szaProfile.codexContext.evidenceDirTemplate
 
@@ -197,7 +200,7 @@ if ($charCount -le $maxInlineChars) {
 # --- Offload: full text to temp/<Id>/evidence/, excerpt to stdout ------------------------
 $evidenceDirRelative = $evidenceDirTemplate -replace '\{Id\}', $Id
 $evidenceDir = Resolve-RepoPath $evidenceDirRelative
-New-Item -ItemType Directory -Path $evidenceDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $evidenceDir -Force | Out-Null
 
 $existing = @(Get-FmsFileDoChildItem -Path $evidenceDir -Filter '*__*.txt' -File -ErrorAction SilentlyContinue)
 $nextNum = 1
@@ -212,7 +215,7 @@ $slugSource = if ($pathMode) { $Path } else { $SearchPath }
 $slug = ($slugSource -replace '[^A-Za-z0-9]+', '-').Trim('-').ToLowerInvariant()
 if ($slug.Length -gt 60) { $slug = $slug.Substring(0, 60) }
 $evidenceFile = Join-Path $evidenceDir "${nn}__${slug}.txt"
-Set-Content -LiteralPath $evidenceFile -Value $text -NoNewline
+Set-FmsFileDoContent -LiteralPath $evidenceFile -Value $text -NoNewline
 
 $excerpt = if ($pathMode) {
     # S3176: the first lines alone left the caller blind, so it spent a second turn grepping the

@@ -50,6 +50,11 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $ErrorActionPreference = 'Stop'
 trap { Write-Host "ERROR: $_" -ForegroundColor Red; exit 2 }
 
@@ -77,8 +82,8 @@ if (-not $adb) { Write-Verdict 'smoke' $false @('adb.exe not found (checked ANDR
 
 # ============================ static seam mode ============================
 if ($CheckSeams) {
-    if (-not (Test-Path $buildGradle)) { Write-Verdict 'seams' $false @('build.gradle.kts not found') 2 }
-    $raw = Get-Content -Raw -Path $buildGradle
+    if (-not (Test-FmsFileDoPath $buildGradle)) { Write-Verdict 'seams' $false @('build.gradle.kts not found') 2 }
+    $raw = Get-FmsFileDoContent -Raw -Path $buildGradle
 
     # Isolate the `release { ... }` build-type block (up to the staging build type).
     $relStart = $raw.IndexOf("`n        release {")
@@ -140,14 +145,14 @@ if ($CheckSeams) {
 $apkDir = Join-Path $repoRoot 'app_v2/build/outputs/apk/standard/release'
 $resolvedApk = $null
 if ($ApkPath) {
-    if (-not (Test-Path $ApkPath)) { Write-Verdict 'smoke' $false @("ApkPath not found: $ApkPath") 2 }
+    if (-not (Test-FmsFileDoPath $ApkPath)) { Write-Verdict 'smoke' $false @("ApkPath not found: $ApkPath") 2 }
     $resolvedApk = $ApkPath
 } else {
     if ($Build) {
         $secretsRoot = if ($env:SZA_SECRETS_ROOT) { $env:SZA_SECRETS_ROOT } else { Join-Path $HOME '.sza/secrets' }
-        $keystore = (Test-Path (Join-Path $secretsRoot 'FastMediaSorter_mob_v2/keystore.properties')) -or
-            (Test-Path (Join-Path $repoRoot '.secrets/keystore.properties')) -or
-            (Test-Path (Join-Path $repoRoot 'keystore.properties'))
+        $keystore = (Test-FmsFileDoPath (Join-Path $secretsRoot 'FastMediaSorter_mob_v2/keystore.properties')) -or
+            (Test-FmsFileDoPath (Join-Path $repoRoot '.secrets/keystore.properties')) -or
+            (Test-FmsFileDoPath (Join-Path $repoRoot 'keystore.properties'))
         if (-not $keystore) { Write-Verdict 'smoke' $false @('release keystore absent ($HOME/.sza/secrets/FastMediaSorter_mob_v2/keystore.properties) - cannot build standardRelease') 2 }
         Enter-BuildLockOrExit -Reason 'standard-release-smoke.ps1 (assembleStandardRelease)' -Domain Build.Phone
         Push-Location $repoRoot
@@ -167,14 +172,14 @@ if ($ApkPath) {
     $resolvedArtifact = Find-BuildArtifact -Dir $apkDir
     $resolvedApk = if ($resolvedArtifact) { $resolvedArtifact.FullName } else { $null }
 }
-if (-not $resolvedApk -or -not (Test-Path $resolvedApk)) {
+if (-not $resolvedApk -or -not (Test-FmsFileDoPath $resolvedApk)) {
     Write-Verdict 'smoke' $false @('no standardRelease APK found - pass -ApkPath or run with -Build (needs release keystore)') 2
 }
 
 # Device probe (reuse device-ready.ps1 when available; tolerate its absence).
 $deviceReady = Join-Path $repoRoot 'scripts/devtest/device-ready.ps1'
 $deviceOnline = $false
-if (Test-Path $deviceReady) {
+if (Test-FmsFileDoPath $deviceReady) {
     # S2611: -Module app_v2 - the artifact under smoke is the standardRelease APK of the phone.
     $readyArgs = @('-Package', $pkg, '-Module', 'app_v2', '-Json')
     if ($DeviceId) { $readyArgs += @('-DeviceId', $DeviceId) }
@@ -206,7 +211,7 @@ if ($LASTEXITCODE -ne 0) { Write-Verdict 'smoke' $false @("adb install failed fo
 & $adb @adbTarget shell am force-stop $pkg *> $null
 & $adb @adbTarget logcat -c *> $null
 & $adb @adbTarget shell am start -n "$pkg/.ui.main.MainActivity" *> $null
-Start-Sleep -Seconds 8
+Wait-FmsFileDoDuration -Seconds 8
 $logFile = Join-Path $repoRoot 'temp/standard-release-smoke.logcat'
 & $adb @adbTarget logcat -d *> $logFile
 
@@ -216,7 +221,7 @@ $r8Markers = 'ClassNotFoundException|NoClassDefFoundError|NoSuchMethodError|Veri
 $hits = @(Select-String -Path $logFile -Pattern $r8Markers -ErrorAction SilentlyContinue)
 $searchLog = Join-Path $repoRoot 'scripts/utils/search-log.ps1'
 $appErrors = 0
-if (Test-Path $searchLog) {
+if (Test-FmsFileDoPath $searchLog) {
     $out = & pwsh -NoProfile -File $searchLog -LogFile $logFile -Count -Errors -AppOnly 2>&1
     $mm = [regex]::Match("$out", 'Match count:\s*(\d+)')
     if ($mm.Success) { $appErrors = [int]$mm.Groups[1].Value }

@@ -48,6 +48,9 @@ param(
     [string] $CatalogRoot = $env:FMS_CONTRACTS_ROOT
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -78,9 +81,9 @@ function Get-Sha256([string] $path) {
     return Get-FmsFileDoSha256 -Path $path
 }
 
-if (-not (Test-Path -LiteralPath $recordPath)) { Deny "cannot run - $recordPath missing." }
+if (-not (Test-FmsFileDoPath -LiteralPath $recordPath)) { Deny "cannot run - $recordPath missing." }
 
-$record = Get-Content -LiteralPath $recordPath
+$record = Get-FmsFileDoContent -LiteralPath $recordPath
 $contract = ($record | Select-String -Pattern '^contract:\s*(\S+)' | Select-Object -First 1)
 if ($null -eq $contract -or $contract.Matches[0].Groups[1].Value -ne 'FDSEC-FORMAT') {
     Deny "$recordPath names no 'contract: FDSEC-FORMAT' line."
@@ -97,7 +100,7 @@ if ([string]::IsNullOrWhiteSpace($CatalogRoot)) {
     Stop-NoCatalog 'the shared contracts catalog is not configured - set FMS_CONTRACTS_ROOT (CLAUDE.md names its location)'
 }
 $catalogDir = Join-Path $CatalogRoot 'secure-container/vectors'
-if (-not (Test-Path -LiteralPath $catalogDir)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $catalogDir)) {
     Stop-NoCatalog "the FDSEC-FORMAT vectors are not readable at '$catalogDir'"
 }
 

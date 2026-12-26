@@ -21,6 +21,9 @@ param(
     [string]$Media3Version = '1.11.1'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 if ([string]::IsNullOrWhiteSpace($Media3Dir)) {
@@ -35,16 +38,16 @@ $CpDir = Join-Path $Scratch 'av1-classpath'
 $JarPath = Join-Path $Scratch 'classes.jar'
 $ManifestPath = Join-Path $Scratch 'AndroidManifest.xml'
 
-New-Item -ItemType Directory -Force -Path $Scratch | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $Scratch | Out-Null
 $javaHome = $env:JAVA_HOME
-if (-not $javaHome -or -not (Test-Path (Join-Path $javaHome 'bin\javac.exe'))) {
+if (-not $javaHome -or -not (Test-FmsFileDoPath (Join-Path $javaHome 'bin\javac.exe'))) {
     Write-Error "JAVA_HOME does not point at a JDK with javac: '$javaHome'" -ErrorAction Continue
     exit 1
 }
 $javac = Join-Path $javaHome 'bin\javac.exe'
 $jar = Join-Path $javaHome 'bin\jar.exe'
 $androidJar = Join-Path $env:LOCALAPPDATA "Android\Sdk\platforms\$CompileSdk\android.jar"
-if (-not (Test-Path $androidJar)) {
+if (-not (Test-FmsFileDoPath $androidJar)) {
     Write-Error "android.jar not found for $CompileSdk at $androidJar" -ErrorAction Continue
     exit 1
 }
@@ -52,7 +55,7 @@ if (-not (Test-Path $androidJar)) {
 $gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
 $cacheRoot = Join-Path $gradleHome 'caches\modules-2\files-2.1'
 Remove-FmsFileDoItem -Path $CpDir -Permanent -IgnoreErrors
-New-Item -ItemType Directory -Force -Path $CpDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $CpDir | Out-Null
 $wanted = @('media3-decoder', 'media3-exoplayer', 'media3-common')
 $cpEntries = @($androidJar)
 foreach ($name in $wanted) {
@@ -102,7 +105,7 @@ if (-not $annotationJar) {
 }
 # Dav1dDecoder imports Guava's Preconditions; resolve from Gradle cache or Maven Central.
 $guavaRoot = Join-Path $cacheRoot 'com.google.guava\guava'
-$guavaJar = if (Test-Path $guavaRoot) {
+$guavaJar = if (Test-FmsFileDoPath $guavaRoot) {
     Get-FmsFileDoChildItem -Path $guavaRoot -Filter 'guava-*-android.jar' -Recurse -ErrorAction SilentlyContinue -File |
         Where-Object { $_.Name -notmatch 'sources|javadoc' } |
         Sort-Object FullName -Descending |
@@ -118,7 +121,7 @@ if (-not $guavaJar) {
 }
 
 Remove-FmsFileDoItem -Path $SrcDir -Permanent -IgnoreErrors
-New-Item -ItemType Directory -Force -Path $SrcDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $SrcDir | Out-Null
 # The checkout must match the app's media3 pin: 1.11.0 reflects Libdav1dVideoRenderer, which an
 # older branch does not contain.
 wsl bash -c "[ -d $Media3Dir/.git ] || git clone -q --depth 1 --branch $Media3Version https://github.com/androidx/media.git $Media3Dir"
@@ -144,9 +147,9 @@ if ($sources.Count -eq 0) {
     exit 2
 }
 Remove-FmsFileDoItem -Path $ClassesDir -Permanent -IgnoreErrors
-New-Item -ItemType Directory -Force -Path $ClassesDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $ClassesDir | Out-Null
 $sourceList = Join-Path $Scratch 'av1-sources.txt'
-$sources.FullName | Set-Content -Path $sourceList -Encoding UTF8
+$sources.FullName | Set-FmsFileDoContent -Path $sourceList -Encoding UTF8
 & $javac -nowarn -source 11 -target 11 -encoding UTF-8 -classpath ($cpEntries -join ';') -d $ClassesDir "@$sourceList" 2>&1 |
     Tee-Object -FilePath (Join-Path $Scratch 'av1-javac.log')
 if ($LASTEXITCODE -ne 0) {
@@ -155,7 +158,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 Remove-FmsFileDoItem -Path $JarPath -Permanent -IgnoreErrors
 & $jar --create --file $JarPath -C $ClassesDir .
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path $JarPath)) {
+if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath $JarPath)) {
     Write-Error 'jar creation failed' -ErrorAction Continue
     exit 4
 }
@@ -169,7 +172,7 @@ if (-not (& $jar --list --file $JarPath | Select-String -SimpleMatch 'androidx/m
     package="androidx.media3.decoder.av1">
     <uses-sdk android:minSdkVersion="23" />
 </manifest>
-'@ | Set-Content -Path $ManifestPath -Encoding UTF8
+'@ | Set-FmsFileDoContent -Path $ManifestPath -Encoding UTF8
 wsl bash -c 'mkdir -p $HOME/av1-build/stage-in'
 $jarWsl = wsl wslpath -a ($JarPath -replace '\\', '/')
 $manifestWsl = wsl wslpath -a ($ManifestPath -replace '\\', '/')

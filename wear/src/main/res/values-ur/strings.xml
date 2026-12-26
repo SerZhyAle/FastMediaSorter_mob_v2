@@ -1228,4 +1228,26 @@
     <string name="wear_hiking_trip_distance_a11y">سفر کا فاصلہ %1$s</string>
     <string name="wear_hiking_no_fix_a11y">%1$s: ابھی مقام نہیں ملا۔ سیاح کھولنے کے لیے ٹیپ کریں۔</string>
     <string name="wear_hiking_no_reading_a11y">%1$s: ابھی کوئی ریڈنگ نہیں۔ سیاح کھولنے کے لیے ٹیپ کریں۔</string>
+    <string name="wear_listen_close">بند کریں</string>
+    <string name="wear_marks_switch">پن شدہ اور پسندیدہ چینلز سنک کریں</string>
+    <string name="wear_marks_ask_server">ان چینلز کے نام اور پتے، آپ کے اپنے چینلز سمیت، آپ کے تبادلہ سرور پر آپ کے آلات کے لیے خفیہ کر کے رکھے جاتے ہیں۔ سرور چلانے والا صرف ان کا سائز اور وقت دیکھتا ہے۔</string>
+    <string name="wear_marks_ask_both">جس چینل کا نشان آپ ہٹاتے ہیں وہ وہاں بغیر نشان کے طور پر رہتا ہے، تاکہ نشان آپ کے دوسرے آلات سے بھی ہٹ جائے۔ چینل خود حذف نہیں ہوتا۔ جس چینل کے پتے میں پاس ورڈ یا خفیہ کوڈ ہو وہ اسی آلے پر رہتا ہے۔</string>
+    <string name="wear_marks_turn_on">آن کریں</string>
+    <string name="wear_marks_delete_question">اکاؤنٹ سے اس گھڑی کی فہرست حذف کریں؟</string>
+    <string name="wear_marks_delete">حذف کریں</string>
+    <string name="wear_marks_keep">رکھیں</string>
+    <string name="wear_marks_summary">سنک ہوا %1$s\nپن شدہ: %2$d شامل، %3$d ہٹائے گئے۔\nپسندیدہ: %4$d شامل، %5$d ہٹائے گئے۔</string>
+    <string name="wear_marks_staying">صرف اس آلے پر رہنے والے چینلز: %1$d۔</string>
+    <string name="wear_marks_newer_skipped">ایپ کے نئے ورژن کی تبدیلیاں چھوڑ دی گئیں۔ یہاں ایپ اپ ڈیٹ کریں۔</string>
+    <string name="wear_marks_reason_sign_in">دوبارہ سائن ان کریں۔</string>
+    <string name="wear_marks_reason_offline">کوئی کنکشن نہیں۔</string>
+    <string name="wear_marks_reason_busy">سرور مصروف ہے۔ بعد میں کوشش کریں۔</string>
+    <string name="wear_marks_reason_storage_full">اکاؤنٹ کا اسٹوریج بھر گیا ہے۔</string>
+    <string name="wear_marks_reason_not_permitted">یہ اکاؤنٹ اس آلے کو حصہ لینے نہیں دیتا۔</string>
+    <string name="wear_marks_reason_not_supported">یہ سرور چینل کے نشانات سنک نہیں کر سکتا۔</string>
+    <string name="wear_marks_reason_too_long">سنک کرنے کے لیے نشان زدہ چینلز بہت زیادہ ہیں۔</string>
+    <string name="wear_marks_reason_other">کچھ غلط ہو گیا۔ بعد میں کوشش کریں۔</string>
+    <string name="wear_marks_channels_added">اس ڈیوائس میں شامل کیے گئے چینلز: %1$d۔</string>
+    <string name="wear_marks_awaits_others">آپ کی کوئی دوسری ڈیوائس منسلک ہونے پر فہرستیں آ جائیں گی۔</string>
+    <string name="wear_marks_not_published">اس ڈیوائس کی تبدیلیاں نہیں بھیجی گئیں۔ %1$s</string>
 </resources>

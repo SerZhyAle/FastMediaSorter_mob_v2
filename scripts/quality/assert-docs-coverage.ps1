@@ -45,6 +45,9 @@ param (
     [switch]$SummaryOnly
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 $repoRoot = if ($Root) { (Resolve-Path -LiteralPath $Root).Path } else { (Resolve-Path "$PSScriptRoot/../..").Path }
 $docsDir = Join-Path $repoRoot 'docs'
@@ -54,13 +57,13 @@ $noLegalFeaturesPath = Join-Path $docsDir 'ALL_FEATURES_noLegal.jsonl'
 $coverageManifestPath = Join-Path $docsDir 'coverage-manifest.jsonl'
 $pageManifestPath = Join-Path $docsDir 'docs-pages-manifest.jsonl'
 
-if (-not (Test-Path $coverageManifestPath)) {
+if (-not (Test-FmsFileDoPath $coverageManifestPath)) {
     Write-Error "assert-docs-coverage: Coverage manifest missing at $coverageManifestPath"
     Write-Host 'assert-docs-coverage: FAIL (see the findings above)'
     exit 1
 }
 
-if (-not (Test-Path $pageManifestPath)) {
+if (-not (Test-FmsFileDoPath $pageManifestPath)) {
     Write-Error "assert-docs-coverage: Page manifest missing at $pageManifestPath"
     Write-Host 'assert-docs-coverage: FAIL (see the findings above)'
     exit 1
@@ -88,7 +91,7 @@ foreach ($inventoryPath in @($mainFeaturesPath, $noLegalFeaturesPath)) {
 
 # 2. Load page manifest
 $pages = @{}
-Get-Content $pageManifestPath | ForEach-Object {
+Get-FmsFileDoContent $pageManifestPath | ForEach-Object {
     if (-not [string]::IsNullOrWhiteSpace($_)) {
         $p = ConvertFrom-Json $_
         if ($p.page_id) {
@@ -124,7 +127,7 @@ $coverageByTicket = @{}
 $coverageByArea = @{}
 $errors = [System.Collections.Generic.List[string]]::new()
 
-Get-Content $coverageManifestPath | ForEach-Object {
+Get-FmsFileDoContent $coverageManifestPath | ForEach-Object {
     if (-not [string]::IsNullOrWhiteSpace($_)) {
         $c = ConvertFrom-Json $_
         $featId = $c.feature_id

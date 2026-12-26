@@ -70,6 +70,9 @@ param(
     [string[]] $Flavors
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 . (Join-Path $PSScriptRoot '..\utils\project-paths.ps1')
@@ -189,10 +192,10 @@ Write-Host "Version: $version (from $($reference.MetadataPath))" -ForegroundColo
 # Versioned names are required - IzzyOnDroid (S0215) globs the pattern.
 # ----------------------------------------------------------------------
 $stagingDir = Join-Path $repoRoot "temp/release/$version"
-if (Test-Path -LiteralPath $stagingDir) {
+if (Test-FmsFileDoPath -LiteralPath $stagingDir) {
     Remove-FmsFileDoItem -Path $stagingDir -Permanent
 }
-$null = New-Item -ItemType Directory -Path $stagingDir -Force
+$null = New-FmsFileDoItem -ItemType Directory -Path $stagingDir -Force
 
 $stagedAssets = @()
 foreach ($flavor in $spectrum.Keys) {
@@ -241,15 +244,15 @@ function Resolve-Apksigner {
     # Fall back: scan local Android SDK build-tools for apksigner.bat (Windows).
     $sdkRoot = $env:ANDROID_HOME
     if (-not $sdkRoot) { $sdkRoot = Join-Path $env:LOCALAPPDATA "Android\Sdk" }
-    if (-not (Test-Path -LiteralPath $sdkRoot)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $sdkRoot)) { return $null }
     $btDir = Join-Path $sdkRoot "build-tools"
-    if (-not (Test-Path -LiteralPath $btDir)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $btDir)) { return $null }
     $latest = Get-FmsFileDoChildItem -LiteralPath $btDir -Directory |
         Sort-Object Name -Descending |
         Select-Object -First 1
     if (-not $latest) { return $null }
     $exe = Join-Path $latest.FullName "apksigner.bat"
-    if (Test-Path -LiteralPath $exe) { return $exe }
+    if (Test-FmsFileDoPath -LiteralPath $exe) { return $exe }
     return $null
 }
 
@@ -258,11 +261,11 @@ function Assert-ExpectedFingerprint {
         [Parameter(Mandatory)] [string[]] $ApkPaths,
         [Parameter(Mandatory)] [string]   $PinFile
     )
-    if (-not (Test-Path -LiteralPath $PinFile)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $PinFile)) {
         throw "Pin file missing: $PinFile (run Phase 04 Step 04.1 to populate)"
     }
 
-    $expected = (Get-Content -LiteralPath $PinFile |
+    $expected = (Get-FmsFileDoContent -LiteralPath $PinFile |
         Where-Object { $_ -and ($_ -notmatch '^\s*#') } |
         Select-Object -First 1).Trim().ToUpperInvariant()
     if (-not $expected) { throw "Pin file is empty: $PinFile" }
@@ -321,10 +324,10 @@ function Assert-AndroidRegistration {
         [Parameter(Mandatory)] [string] $RecordPath
     )
     $checker = Join-Path (Get-CanonRoot) 'tools/check-android-registration.ps1'
-    if (-not (Test-Path -LiteralPath $checker -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $checker -PathType Leaf)) {
         throw "Android registration checker missing: $checker (set SZA_CANON_ROOT)"
     }
-    if (-not (Test-Path -LiteralPath $RecordPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $RecordPath -PathType Leaf)) {
         throw "Play publishing record missing: $RecordPath"
     }
 
@@ -337,7 +340,7 @@ function Assert-AndroidRegistration {
         "exit_code: $exitCode"
         ""
     ) + @($output | ForEach-Object { "$_" })
-    Set-Content -LiteralPath $evidenceFile -Value $evidenceLines -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $evidenceFile -Value $evidenceLines -Encoding UTF8
 
     if ($exitCode -ne 0) {
         throw "Android registration check failed (exit $exitCode; evidence: $evidenceFile): $($output -join ' | ')"
@@ -352,7 +355,7 @@ Assert-AndroidRegistration -StagingDir $stagingDir -RecordPath $playRecordPath
 # Extract release notes for $version via the Phase 03 helper.
 # ----------------------------------------------------------------------
 $extractScript = Join-Path $PSScriptRoot "extract-release-notes.ps1"
-if (-not (Test-Path -LiteralPath $extractScript)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $extractScript)) {
     throw "Missing helper: $extractScript"
 }
 
@@ -379,7 +382,7 @@ $ghOnPath = Get-Command gh -ErrorAction SilentlyContinue
 if ($ghOnPath) {
     # Stage notes into a temp file so multi-line content survives the CLI boundary.
     $notesFile = Join-Path $stagingDir "release-notes.md"
-    Set-Content -LiteralPath $notesFile -Value $releaseNotes -NoNewline
+    Set-FmsFileDoContent -LiteralPath $notesFile -Value $releaseNotes -NoNewline
 
     $createCmd = @(
         "gh", "release", "create", $tag,
@@ -467,9 +470,9 @@ $ledgerVersion = $tag -replace '^v', ''
 # facts into the product landing pages after publishing the GitHub release.
 $manifestScript = Join-Path $repoRoot 'scripts/site/update-download-manifest.ps1'
 $landingScript  = Join-Path $repoRoot 'scripts/site/generate-landing-pages.ps1'
-if (Test-Path -LiteralPath $manifestScript -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $manifestScript -PathType Leaf) {
     & pwsh -NoProfile -File $manifestScript -Root $repoRoot
-    if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $landingScript -PathType Leaf)) {
+    if ($LASTEXITCODE -eq 0 -and (Test-FmsFileDoPath -LiteralPath $landingScript -PathType Leaf)) {
         & pwsh -NoProfile -File $landingScript -Root $repoRoot
     }
 }

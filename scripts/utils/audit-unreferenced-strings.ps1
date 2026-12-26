@@ -54,6 +54,9 @@ param(
     [string]$OutFile
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -91,8 +94,8 @@ else {
 
 if ($OutFile) {
     $outDir = Split-Path -Parent $OutFile
-    if ($outDir -and -not (Test-Path -LiteralPath $outDir)) { New-Item -ItemType Directory -Path $outDir -Force | Out-Null }
-    Set-Content -LiteralPath $OutFile -Value $body -Encoding UTF8
+    if ($outDir -and -not (Test-FmsFileDoPath -LiteralPath $outDir)) { New-FmsFileDoItem -ItemType Directory -Path $outDir -Force | Out-Null }
+    Set-FmsFileDoContent -LiteralPath $OutFile -Value $body -Encoding UTF8
     Write-Host "audit-unreferenced-strings: wrote $($result.Entries.Count) name(s) to $OutFile" -ForegroundColor Cyan
 }
 else {

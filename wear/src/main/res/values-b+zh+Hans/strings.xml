@@ -1228,4 +1228,26 @@
     <string name="wear_hiking_trip_distance_a11y">行程距离 %1$s</string>
     <string name="wear_hiking_no_fix_a11y">%1$s：暂无位置。点按打开“旅行者”。</string>
     <string name="wear_hiking_no_reading_a11y">%1$s：暂无读数。点按打开“旅行者”。</string>
+    <string name="wear_listen_close">关闭</string>
+    <string name="wear_marks_switch">同步置顶和收藏的频道</string>
+    <string name="wear_marks_ask_server">这些频道（包括你自己添加的频道）的名称和地址保存在你的交换服务器上，并为你的设备加密。服务器运营者只能看到其大小和时间。</string>
+    <string name="wear_marks_ask_both">你取消标记的频道会以“未标记”状态保留在那里，以便你其他设备上的标记也随之消失。频道本身不会被删除。地址中包含密码或密钥的频道只保留在此设备上。</string>
+    <string name="wear_marks_turn_on">开启</string>
+    <string name="wear_marks_delete_question">从账户中删除此手表的列表？</string>
+    <string name="wear_marks_delete">删除</string>
+    <string name="wear_marks_keep">保留</string>
+    <string name="wear_marks_summary">已同步 %1$s\n置顶：添加 %2$d，移除 %3$d。\n收藏：添加 %4$d，移除 %5$d。</string>
+    <string name="wear_marks_staying">仅保留在此设备上的频道：%1$d。</string>
+    <string name="wear_marks_newer_skipped">已跳过来自较新版本应用的更改。请更新此处的应用。</string>
+    <string name="wear_marks_reason_sign_in">请重新登录。</string>
+    <string name="wear_marks_reason_offline">无网络连接。</string>
+    <string name="wear_marks_reason_busy">服务器繁忙。请稍后重试。</string>
+    <string name="wear_marks_reason_storage_full">账户存储空间已满。</string>
+    <string name="wear_marks_reason_not_permitted">该账户不允许此设备参与。</string>
+    <string name="wear_marks_reason_not_supported">此服务器无法同步频道标记。</string>
+    <string name="wear_marks_reason_too_long">标记的频道过多，无法同步。</string>
+    <string name="wear_marks_reason_other">出了点问题。请稍后重试。</string>
+    <string name="wear_marks_channels_added">已添加到此设备的频道：%1$d。</string>
+    <string name="wear_marks_awaits_others">当你的另一台设备连接后，列表就会送达。</string>
+    <string name="wear_marks_not_published">此设备的更改未发送。%1$s</string>
 </resources>

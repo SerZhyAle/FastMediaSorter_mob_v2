@@ -46,6 +46,9 @@ param(
     [string] $Repo  = "FastMediaSorter_mob_v2"
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = "Stop"
 
 # ----------------------------------------------------------------------
@@ -83,11 +86,11 @@ function Read-Decisions {
     $repoRoot   = Resolve-Path (Join-Path $scriptRoot "..\..")
     $decisions  = Join-Path $repoRoot "PLAN/S0214_github-store-publication/DECISIONS.md"
 
-    if (-not (Test-Path -LiteralPath $decisions)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $decisions)) {
         throw "DECISIONS.md not found at: $decisions"
     }
 
-    $lines = Get-Content -LiteralPath $decisions
+    $lines = Get-FmsFileDoContent -LiteralPath $decisions
 
     # --- Topics block ------------------------------------------------------
     $topicsStart = ($lines | Select-String -Pattern '^## Topics$' | Select-Object -First 1).LineNumber

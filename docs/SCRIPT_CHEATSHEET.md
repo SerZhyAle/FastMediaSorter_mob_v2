@@ -8420,11 +8420,11 @@ scripts/quality/lib/gate-tier.ps1
 ```
 
 ### git-index-membership.ps1
-Split a set of paths into the ones git's index knows and the ones it does not (S2616).
+Verify that a directory is a git work tree, and return its top-level path with forward slashes.
 
 ```
 scripts/quality/lib/git-index-membership.ps1
-  Split a set of paths into the ones git's index knows and the ones it does not (S2616).
+  Verify that a directory is a git work tree, and return its top-level path with forward slashes.
   (no param block)
 ```
 
@@ -11160,6 +11160,19 @@ scripts/utils/convert-log.ps1
     -AppId              [String] = "com.sza.fastmediasorter"
 ```
 
+### convert-to-filedo-guard.ps1
+Rename file-service cmdlets and [IO] members in own scripts to FileDO guard calls (FMSAND-6003).
+
+```
+scripts/utils/convert-to-filedo-guard.ps1
+  Rename file-service cmdlets and [IO] members in own scripts to FileDO guard calls (FMSAND-6003).
+  Params:
+    -Path          (req)  [String[]]
+    -Operations           [String[]] = @('TestPath')
+    -IncludeLoops         [SwitchParameter]
+    -DryRun               [SwitchParameter]
+```
+
 ### copy-to-drive.ps1
 Mirror one built artifact to the Google Drive share, raw and as a password ZIP.
 
@@ -11314,12 +11327,30 @@ scripts/utils/extract-device-logs.ps1
     -PackageName         [String] = "com.sza.fastmediasorter"
 ```
 
+### filedo-cli-steps.ps1
+Second-wave FileDO steps of the project wrapper: pauses, byte reads, appends, process stop, matched files.
+
+```
+scripts/utils/filedo-cli-steps.ps1
+  Second-wave FileDO steps of the project wrapper: pauses, byte reads, appends, process stop, matched files.
+  (no param block)
+```
+
 ### filedo-cli.ps1
 Shared FileDO CLI wrapper with capability probing, friction detection, and native fallbacks.
 
 ```
 scripts/utils/filedo-cli.ps1
   Shared FileDO CLI wrapper with capability probing, friction detection, and native fallbacks.
+  (no param block)
+```
+
+### filedo-guard.ps1
+File-service checks, reads, atomic writes, and directory creation answered by FileDO (FMSAND-6003).
+
+```
+scripts/utils/filedo-guard.ps1
+  File-service checks, reads, atomic writes, and directory creation answered by FileDO (FMSAND-6003).
   (no param block)
 ```
 
@@ -12235,6 +12266,16 @@ scripts/utils/test-agent-lock-queue.ps1
   Exit: 0 - every assertion ran and passed; the sandbox is deleted.; 1 - at least one assertion failed; the sandbox is kept for inspection and its path is printed.; 2 - the sandbox could not be prepared, or its isolation could not be confirmed (some paths.*
 ```
 
+### test-filedo-cli-steps.ps1
+Self-test of scripts/utils/filedo-cli-steps.ps1 through filedo.exe and through the native fallback.
+
+```
+scripts/utils/test-filedo-cli-steps.ps1
+  Self-test of scripts/utils/filedo-cli-steps.ps1 through filedo.exe and through the native fallback.
+  (no param block)
+  Exit: 0 All assertions passed.; 1 One or more assertions failed.
+```
+
 ### test-filedo-cli.ps1
 Self-test suite for scripts/utils/filedo-cli.ps1 in both live FileDO CLI and fallback modes.
 
@@ -12466,6 +12507,18 @@ scripts/utils/devlog-mutex.tests/Run-Tests.ps1
   S3022 - contract suite for scripts/utils/devlog-mutex.ps1.
   (no param block)
   Exit: 0 all cases pass.; 1 at least one case failed.; 2 could not verify - the canon harness is not installed, so case A has nothing to compare
+```
+
+## scripts\utils\filedo-guard.tests
+
+### Run-Tests.ps1
+Test-FmsFileDoPath answers as Test-Path does, through FileDO and natively (FMSAND-6003).
+
+```
+scripts/utils/filedo-guard.tests/Run-Tests.ps1
+  Test-FmsFileDoPath answers as Test-Path does, through FileDO and natively (FMSAND-6003).
+  Params:
+    -Library         [String] = (Join-Path $PSScriptRoot '..\filedo-guard.ps1')
 ```
 
 ## scripts\utils\format-kotlin-imports.tests

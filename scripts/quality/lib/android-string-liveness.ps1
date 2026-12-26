@@ -40,6 +40,9 @@
     its own exit contract.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -145,9 +148,9 @@ function Get-DeclaredResourceNames {
 
     $declared = [ordered]@{}
     $path = Join-Path $ResDir $File
-    if (-not (Test-Path -LiteralPath $path)) { return $declared }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return $declared }
 
-    $content = [System.IO.File]::ReadAllText($path)
+    $content = (Read-FmsFileDoText ($path))
     foreach ($m in [regex]::Matches($content, $script:AndroidResourceDeclarationPattern)) {
         $declared[$m.Groups['name'].Value] = $m.Groups['kind'].Value
     }
@@ -180,7 +183,7 @@ function Get-ReferencedResourceNames {
     # `,` on every return path: PowerShell unrolls a returned collection into the pipeline, which hands
     # the caller an Object[] instead of the HashSet. That silently turns every O(1) .Contains into an
     # O(n) scan, and an EMPTY set unrolls to $null, so `$referenced.Count` throws under StrictMode.
-    if (-not (Test-Path -LiteralPath $SrcRoot)) { return , $referenced }
+    if (-not (Test-FmsFileDoPath -LiteralPath $SrcRoot)) { return , $referenced }
 
     $files = @(Get-AndroidReferenceScanFiles -SrcRoot $SrcRoot)
     if ($ScannedFileCount) { $ScannedFileCount.Value = $files.Count }
@@ -225,7 +228,7 @@ function Get-ResourceReferenceLocations {
         [string]$RepoRoot
     )
 
-    if (-not (Test-Path -LiteralPath $SrcRoot)) { return @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $SrcRoot)) { return @() }
     $rx = [regex](New-ResourceReferencePattern -Name $Name)
 
     $files = @(Get-AndroidReferenceScanFiles -SrcRoot $SrcRoot)
@@ -276,8 +279,8 @@ function Get-UnreferencedResourceNames {
 
     $resDir = Join-Path $RepoRoot (Join-Path $Module 'src/main/res/values')
     $srcRoot = Join-Path $RepoRoot (Join-Path $Module 'src')
-    if (-not (Test-Path -LiteralPath $resDir)) { throw "Resource dir not found for module '$Module': $resDir" }
-    if (-not (Test-Path -LiteralPath (Join-Path $resDir $File))) { throw "Strings file not found: $(Join-Path $resDir $File)" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $resDir)) { throw "Resource dir not found for module '$Module': $resDir" }
+    if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $resDir $File))) { throw "Strings file not found: $(Join-Path $resDir $File)" }
 
     $declared = Get-DeclaredResourceNames -ResDir $resDir -File $File
     $scanned = 0

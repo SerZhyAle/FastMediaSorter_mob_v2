@@ -18,6 +18,9 @@
 
 # --- Private helpers ---------------------------------------------------------
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $script:RulePromptExcludeSegments = @(
@@ -68,7 +71,7 @@ function Get-RulePromptSources {
     $canonicalRel = [string]$Manifest.Canonical
     if (-not [string]::IsNullOrWhiteSpace($canonicalRel)) {
         $canonicalAbs = Join-Path $RepoRoot $canonicalRel
-        if (Test-Path -LiteralPath $canonicalAbs -PathType Leaf) {
+        if (Test-FmsFileDoPath -LiteralPath $canonicalAbs -PathType Leaf) {
             $results += [pscustomobject]@{
                 path    = (Resolve-Path -LiteralPath $canonicalAbs).Path
                 relPath = (Convert-ToRelPath -AbsolutePath $canonicalAbs -RepoRoot $RepoRoot)

@@ -43,7 +43,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'utils'))
-from filedo_cli import delete_folder  # noqa: E402
+from filedo_cli import delete_folder, which  # noqa: E402
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, '..', '..'))
@@ -101,7 +101,7 @@ def resolve_ffmpeg():
     for candidate in FFMPEG_CANDIDATES:
         if not candidate:
             continue
-        path = shutil.which(candidate) if os.sep not in candidate else candidate
+        path = which(candidate) if os.sep not in candidate else candidate
         tried.append(candidate)
         if path and os.path.exists(path):
             try:

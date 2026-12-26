@@ -25,7 +25,7 @@
     <string name="translation_model_prewarm_ready">অনুবাদ মডেল প্রস্তুত।</string>
     <string name="translation_model_prewarm_retry">পুনরায় চেষ্টা করুন</string>
     <string name="translation_no_text_found">অনুবাদ করার জন্য কোনো লেখা পাওয়া যায়নি</string>
-    <string name="translation_settings">অনুবাদ সেটিংস</string>
+    <string name="translation_settings">অনুবাদ ও OCR সেটিংস</string>
     <string name="translation_source_language">মূল ভাষা</string>
     <string name="translation_source_language_and_ocr">মূল ভাষা এবং ওসিআর</string>
     <string name="translation_started">অনুবাদ শুরু হয়েছে।</string>
@@ -33,4 +33,7 @@
     <string name="ocr_language_assumed_unreadable">লেখাটি এমন একটি লিপিতে যার জন্য শনাক্তকারী সেট আপ করা হয়নি, তাই ছবির উপর কোনো অনুবাদ দেখানো হয়নি। অনুবাদ সেটিংসে মূল ভাষা বেছে নিন।</string>
     <string name="translation_ocr_language">লেখা শনাক্তকরণের ভাষা</string>
     <string name="translation_ocr_language_follow_source">মূল ভাষার মতোই</string>
+    <string name="recognize_translate_text">টেক্সট শনাক্ত / অনুবাদ করুন</string>
+    <string name="camera_ocr_crop_hint">ফ্রেমের কোণ টেনে নিন, তারপর নিশ্চিত করুন</string>
+    <string name="language_auto_short">স্বয়ংক্রিয়</string>
 </resources>

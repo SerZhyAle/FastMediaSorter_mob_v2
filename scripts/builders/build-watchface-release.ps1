@@ -47,6 +47,9 @@ param(
     [switch] $NoDistribute
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $projectRoot = (Resolve-Path "$PSScriptRoot\..\..\").Path
 
 if ([string]::IsNullOrWhiteSpace($VersionName) -xor ($VersionCode -le 0)) {
@@ -70,7 +73,7 @@ if (-not $keystoreProperties) {
 }
 
 $pinFile = Join-Path $projectRoot 'scripts\release\expected-signing-fingerprint.txt'
-$expectedFingerprint = Get-Content -LiteralPath $pinFile -ErrorAction SilentlyContinue |
+$expectedFingerprint = Get-FmsFileDoContent -LiteralPath $pinFile -ErrorAction SilentlyContinue |
     Where-Object { $_ -notmatch '^\s*#' -and $_.Trim() -ne '' } |
     Select-Object -First 1
 if (-not $expectedFingerprint) {
@@ -166,7 +169,7 @@ try {
     # The manifest AGP merged for this bundle is the version Play will read; echoing the requested
     # pair would report what was asked for, not what was packaged.
     $bundleManifest = Join-Path $projectRoot 'watchface\build\intermediates\bundle_manifest\release\processApplicationManifestReleaseForBundle\AndroidManifest.xml'
-    $manifestText = Get-Content -LiteralPath $bundleManifest -Raw -ErrorAction SilentlyContinue
+    $manifestText = Get-FmsFileDoContent -LiteralPath $bundleManifest -Raw -ErrorAction SilentlyContinue
     $packagedCode = [regex]::Match([string]$manifestText, 'android:versionCode="(\d+)"').Groups[1].Value
     $packagedName = [regex]::Match([string]$manifestText, 'android:versionName="([^"]+)"').Groups[1].Value
     if ($packagedCode -ne [string]$VersionCode -or $packagedName -ne $VersionName) {
@@ -181,8 +184,8 @@ try {
         exit 0
     }
     $downloadsDir = Join-Path $projectRoot 'DOWNLOADS'
-    if (-not (Test-Path -LiteralPath $downloadsDir)) {
-        New-Item -ItemType Directory -Path $downloadsDir | Out-Null
+    if (-not (Test-FmsFileDoPath -LiteralPath $downloadsDir)) {
+        New-FmsFileDoItem -ItemType Directory -Path $downloadsDir | Out-Null
     }
     $aabDest = Join-Path $downloadsDir 'FastMediaSorter_watchface_release.aab'
     Copy-FmsFileDoItem -Source $aab.FullName -Destination $aabDest -Replace -Permanent

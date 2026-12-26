@@ -10,6 +10,9 @@ param(
     [switch]$SkipBuild
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = "Continue"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $UtilsDir = Split-Path -Parent $ScriptDir
@@ -24,7 +27,7 @@ $ReportFile = Join-Path $TempDir "stress_report_$(Get-Date -Format 'yyyyMMdd_HHm
 . (Join-Path $ProjectRoot "scripts/utils/project-paths.ps1")
 
 # Ensure temp directory exists
-if (-not (Test-Path $TempDir)) { New-Item -ItemType Directory -Path $TempDir -Force | Out-Null }
+if (-not (Test-FmsFileDoPath $TempDir)) { New-FmsFileDoItem -ItemType Directory -Path $TempDir -Force | Out-Null }
 
 # ============================================================
 # UTILITIES
@@ -133,7 +136,7 @@ function Start-CrashMonitor {
     param([string]$AdbPath)
     
     # Clear previous crash log
-    if (Test-Path $CrashLog) { Remove-FmsFileDoItem -Path $CrashLog -Permanent }
+    if (Test-FmsFileDoPath $CrashLog) { Remove-FmsFileDoItem -Path $CrashLog -Permanent }
     
     # Clear logcat buffer
     & $AdbPath logcat -c 2>$null
@@ -221,7 +224,7 @@ function Run-StressTest {
 
     # Ensure app is running before test
     & $AdbPath shell am start -n com.sza.fastmediasorter.debug/com.sza.fastmediasorter.ui.main.MainActivity 2>&1 | Out-Null
-    Start-Sleep -Seconds 2
+    Wait-FmsFileDoDuration -Seconds 2
 
     # Capture initial memory
     $memBefore = Get-AppMemoryMB -AdbPath $AdbPath -LogPath $LogFile
@@ -287,7 +290,7 @@ function Run-StressTest {
     }
 
     # Wait for app to settle
-    Start-Sleep -Seconds 2
+    Wait-FmsFileDoDuration -Seconds 2
 
     # Capture final memory
     $memAfter = Get-AppMemoryMB -AdbPath $AdbPath -LogPath $LogFile

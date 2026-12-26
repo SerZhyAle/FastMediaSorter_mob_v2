@@ -29,16 +29,19 @@ param(
     [switch]$DryRun
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Continue' # Continue on individual errors to process the rest of the batch
 
-if (-not (Test-Path $JsonPath)) {
+if (-not (Test-FmsFileDoPath $JsonPath)) {
     Write-Error "JSON file not found: $JsonPath"
     exit 1
 }
 
 try {
-    $rawJson = Get-Content -Raw -Path $JsonPath
+    $rawJson = Get-FmsFileDoContent -Raw -Path $JsonPath
     $updates = $rawJson | ConvertFrom-Json
 }
 catch {

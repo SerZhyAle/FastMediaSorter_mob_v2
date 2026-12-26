@@ -546,9 +546,9 @@
       "destination": "OPERATIONS",
       "layout": "fragment_settings_destinations",
       "kind": "SECTION_HEADER",
-      "titleEn": "Scheduled operations by schedule",
-      "titleRu": "Запланированные операции по расписанию",
-      "titleUk": "Заплановані операції за розкладом"
+      "titleEn": "Scheduled operations",
+      "titleRu": "Запланированные операции",
+      "titleUk": "Заплановані операції"
     },
     {
       "key": "headerScreenGestures",
@@ -1391,6 +1391,16 @@
       "titleUk": "Як опублікувати папки ПК для Android"
     },
     {
+      "key": "btnCrossDeviceAllowAccess",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "dialog_cross_device_packets",
+      "kind": "BUTTON",
+      "titleEn": "Allow",
+      "titleRu": "Разрешить",
+      "titleUk": "Дозволити"
+    },
+    {
       "key": "btnCrossDevicePacketsClose",
       "sectionId": "general",
       "destination": "GENERAL",
@@ -1479,6 +1489,16 @@
       "titleEn": "Allow",
       "titleRu": "Разрешить",
       "titleUk": "Дозволити"
+    },
+    {
+      "key": "btnExternalControlC1OpenExchange",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "external_control_content",
+      "kind": "BUTTON",
+      "titleEn": "Open exchange settings",
+      "titleRu": "Открыть настройки обмена",
+      "titleUk": "Відкрити налаштування обміну"
     },
     {
       "key": "btnExternalControlDecline",
@@ -1939,6 +1959,16 @@
       "titleEn": "Back",
       "titleRu": "Назад",
       "titleUk": "Назад"
+    },
+    {
+      "key": "btnTransferClose",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "dialog_data_transfer",
+      "kind": "BUTTON",
+      "titleEn": "Close",
+      "titleRu": "Закрыть",
+      "titleUk": "Закрити"
     },
     {
       "key": "btnUnusedCredentials",
@@ -2446,9 +2476,9 @@
       "destination": "GENERAL",
       "layout": "fragment_settings_general",
       "kind": "BUTTON",
-      "titleEn": "System launcher settings",
-      "titleRu": "Настройки системного лаунчера",
-      "titleUk": "Налаштування системного лаунчера"
+      "titleEn": "Launcher settings",
+      "titleRu": "Настройки лаунчера",
+      "titleUk": "Налаштування лаунчера"
     },
     {
       "key": "rowOpenStatistics",
@@ -3267,7 +3297,7 @@
       "layout": "dialog_launcher_wallpaper_settings",
       "kind": "TOGGLE_ROW",
       "titleEn": "Show clock and status while dimmed",
-      "titleRu": "выводить часы и состояние во время затемнения",
+      "titleRu": "Выводить часы и состояние во время затемнения",
       "titleUk": "Показувати годинник і стан під час затемнення"
     },
     {
@@ -4057,7 +4087,7 @@
       "layout": "fragment_settings_playback",
       "kind": "SELECTION_ROW",
       "titleEn": "Background music resource",
-      "titleRu": "Ресурс бэкграунд музыки",
+      "titleRu": "Источник фоновой музыки",
       "titleUk": "Ресурс фонової музики"
     },
     {
@@ -4279,6 +4309,16 @@
       "titleEn": "Clear streams database",
       "titleRu": "Очистить базу трансляций",
       "titleUk": "Очистити базу трансляцій"
+    },
+    {
+      "key": "btnStreamMarksSyncNow",
+      "sectionId": "streams",
+      "destination": "MEDIA",
+      "layout": "fragment_settings_streams",
+      "kind": "BUTTON",
+      "titleEn": "Sync now",
+      "titleRu": "Синхронизировать сейчас",
+      "titleUk": "Синхронізувати зараз"
     },
     {
       "key": "btnStreams",

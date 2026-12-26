@@ -24,6 +24,9 @@
     ICON-SET's decision, held for every referenced icon by scripts/quality/assert-icon-contract.ps1.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 function Read-ViewGlyphIndex {
@@ -185,12 +188,12 @@ function Test-HelpGlyphExportable {
 function Get-HelpGlyphDrawables {
     param([Parameter(Mandatory)][string]$RepoRoot)
     $sourceRoot = Join-Path $RepoRoot 'docs/content/help'
-    if (-not (Test-Path -LiteralPath $sourceRoot -PathType Container)) { return @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $sourceRoot -PathType Container)) { return @() }
 
     $privatePatterns = @()
     $mapPath = Join-Path $RepoRoot 'docs/icons/icon-contract-map.json'
-    if (Test-Path -LiteralPath $mapPath -PathType Leaf) {
-        $map = [System.IO.File]::ReadAllText($mapPath) | ConvertFrom-Json
+    if (Test-FmsFileDoPath -LiteralPath $mapPath -PathType Leaf) {
+        $map = (Read-FmsFileDoText ($mapPath)) | ConvertFrom-Json
         if ($map.PSObject.Properties['private']) { $privatePatterns = @($map.private | ForEach-Object { [string]$_.pattern }) }
     }
 

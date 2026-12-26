@@ -40,6 +40,9 @@ param(
     [switch]$SkipGenerate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -56,13 +59,13 @@ function Invoke-Device {
     & pwsh -NoProfile -File $adb @devArgs @AdbArgs
 }
 
-if (-not (Test-Path $generator)) {
+if (-not (Test-FmsFileDoPath $generator)) {
     Write-Host "SEED FAIL: generator not found at $generator"
     exit 2
 }
 
 $python = Join-Path $repoRoot '.venv/Scripts/python.exe'
-if (-not (Test-Path $python)) { $python = 'python' }
+if (-not (Test-FmsFileDoPath $python)) { $python = 'python' }
 
 if (-not $SkipGenerate) {
     Write-Host "[1/4] Generating the corpus.."

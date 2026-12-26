@@ -51,6 +51,9 @@ param(
     [int]$TimeoutSeconds = 120
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
@@ -67,7 +70,7 @@ if ($TimeoutSeconds -lt 1) {
 }
 
 $mapPath = Join-Path $repoRoot "temp/$Id/context-map.md"
-if ($Verb -eq 'Map' -and -not (Test-Path -LiteralPath $mapPath)) {
+if ($Verb -eq 'Map' -and -not (Test-FmsFileDoPath -LiteralPath $mapPath)) {
     # Same text and codes as cmd_map in ticket_cost.py (S4919).
     Write-Output 'ticket-cost: no context map yet'
     if ($Strict) { exit 3 }

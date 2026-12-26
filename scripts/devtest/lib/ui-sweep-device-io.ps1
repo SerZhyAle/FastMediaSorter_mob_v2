@@ -51,7 +51,7 @@ function Write-Timeline {
     if (-not $script:timelinePath) { return }
     $line = [ordered]@{ t = (Get-Date).ToString('yyyy-MM-ddTHH:mm:ss.fffzzz'); kind = $Kind; detail = $Detail }
     if ($Extra) { foreach ($k in $Extra.Keys) { $line[$k] = $Extra[$k] } }
-    Add-Content -LiteralPath $script:timelinePath -Value ($line | ConvertTo-Json -Compress) -Encoding UTF8
+    Add-FmsFileDoText -Path $script:timelinePath -Value ($line | ConvertTo-Json -Compress)
 }
 
 # A negative exit is an NTSTATUS from the Windows loader, never an adb.ps1 code (those are 0..9), so
@@ -171,7 +171,7 @@ function Dismiss-ImmersiveClingIfPresent {
         $y = [int](([int]$b.Groups[2].Value + [int]$b.Groups[4].Value) / 2)
         Invoke-Shell "input tap $x $y" | Out-Null
         Write-Timeline -Kind 'dismiss-cling' -Detail 'immersive_cling_title' -Extra @{ x = $x; y = $y; device = $script:dev }
-        Start-Sleep -Milliseconds 600
+        Wait-FmsFileDoDuration -Milliseconds 600
         return $true
     }
     return $false

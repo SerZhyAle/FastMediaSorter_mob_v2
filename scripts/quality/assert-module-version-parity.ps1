@@ -73,6 +73,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -89,13 +92,13 @@ $wearGradle = Join-Path $root 'wear/build.gradle.kts'
 function Get-ModuleVersion {
     param([string]$Path, [string]$Module)
 
-    if (-not (Test-Path -LiteralPath $Path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) {
         Write-Error "assert-module-version-parity: build file not found - '$Path'." -ErrorAction Continue
         Write-Host "assert-module-version-parity: COULD NOT VERIFY (build file not found - '$Path')"
         exit 2
     }
 
-    $text = Get-Content -LiteralPath $Path -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $Path -Raw
 
     # Anchored on the declaration, not on a bare `versionCode`: both files also assign
     # `versionCode = overrideAppVersionCode ?: defaultAppVersionCode` inside defaultConfig, and a
@@ -156,12 +159,12 @@ if ($wear.Code -eq $app.Code) {
 }
 
 $faceGradle = if ($WatchFaceGradle) { $WatchFaceGradle } else { Join-Path $root 'watchface/build.gradle.kts' }
-if (-not (Test-Path -LiteralPath $faceGradle)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $faceGradle)) {
     Write-Error "assert-module-version-parity: build file not found - '$faceGradle'." -ErrorAction Continue
     Write-Host "assert-module-version-parity: COULD NOT VERIFY (build file not found - '$faceGradle')"
     exit 2
 }
-$faceText = Get-Content -LiteralPath $faceGradle -Raw
+$faceText = Get-FmsFileDoContent -LiteralPath $faceGradle -Raw
 $faceChecks = [ordered]@{
     'takes the watch app stamped code' = '(?m)^\s*val\s+stampedFaceVersionCode\s*=\s*extra\.properties\["fmsStampedWearVersionCode"\]'
     'takes the shared stamped name'    = '(?m)^\s*val\s+stampedFaceVersionName\s*=\s*extra\.properties\["fmsStampedVersionName"\]'
@@ -176,16 +179,16 @@ foreach ($check in $faceChecks.GetEnumerator()) {
 
 # The older-device family. Every expected line is a literal of the app build file, so a rewrite that keeps
 # the meaning but not the shape fails here and is re-read by a person - the gate cannot evaluate Kotlin.
-$appText = Get-Content -LiteralPath $appGradlePath -Raw
+$appText = Get-FmsFileDoContent -LiteralPath $appGradlePath -Raw
 $stampGradle = Join-Path $root 'gradle/build-version-stamp.gradle.kts'
-if (-not (Test-Path -LiteralPath $stampGradle)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $stampGradle)) {
     Write-Error "assert-module-version-parity: stamp file not found - '$stampGradle'." -ErrorAction Continue
     Write-Host "assert-module-version-parity: COULD NOT VERIFY (stamp file not found - '$stampGradle')"
     exit 2
 }
 $legacyBlock = [regex]::Match($appText, '(?ms)^        create\("legacy"\) \{.*?^        \}').Value
 $legacyChecks = [ordered]@{
-    'the stamp file divides the phone code by 10'                   = [regex]::IsMatch((Get-Content -LiteralPath $stampGradle -Raw), '(?m)^\s*extra\["fmsOlderDeviceVersionCodeDivisor"\]\s*=\s*10\s*$')
+    'the stamp file divides the phone code by 10'                   = [regex]::IsMatch((Get-FmsFileDoContent -LiteralPath $stampGradle -Raw), '(?m)^\s*extra\["fmsOlderDeviceVersionCodeDivisor"\]\s*=\s*10\s*$')
     'app_v2 derives legacyVersionCode from the resolved phone code' = [regex]::IsMatch($appText, '(?m)^\s*val\s+legacyVersionCode\s*=\s*baseAppVersionCode\s*/\s*\(extra\["fmsOlderDeviceVersionCodeDivisor"\] as Int\)\s*$')
     'the legacy flavor stamps versionCode = legacyVersionCode'      = [regex]::IsMatch($legacyBlock, '(?m)^\s*versionCode\s*=\s*legacyVersionCode\s*$')
     'the legacy flavor adds no applicationIdSuffix'                 = $legacyBlock -and -not [regex]::IsMatch($legacyBlock, '(?m)^\s*applicationIdSuffix\s*=')

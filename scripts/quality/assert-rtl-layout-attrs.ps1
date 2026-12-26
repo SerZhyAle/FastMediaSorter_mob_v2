@@ -45,6 +45,9 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -83,7 +86,7 @@ if ($scoped.Count -gt 0) {
 }
 else {
     $scanRoot = Join-Path $root 'app_v2/src'
-    if (-not (Test-Path -LiteralPath $scanRoot)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $scanRoot)) {
         Write-Error "assert-rtl-layout-attrs: scan root not found - $scanRoot" -ErrorAction Continue
         Write-Host 'assert-rtl-layout-attrs: COULD NOT VERIFY (see the error above)'
         exit 2
@@ -112,14 +115,14 @@ if ($scoped.Count -gt 0) {
     exit 0
 }
 
-$baseline = if (Test-Path -LiteralPath $baselinePath) { [int](Get-Content -LiteralPath $baselinePath -Raw).Trim() } else { $count }
+$baseline = if (Test-FmsFileDoPath -LiteralPath $baselinePath) { [int](Get-FmsFileDoContent -LiteralPath $baselinePath -Raw).Trim() } else { $count }
 
 if ($UpdateBaseline) {
-    if ($count -lt $baseline -or -not (Test-Path -LiteralPath $baselinePath)) {
+    if ($count -lt $baseline -or -not (Test-FmsFileDoPath -LiteralPath $baselinePath)) {
         $scope = $null
         try {
             $scope = Enter-CodeLockOrExit -Path $baselinePath -Reason 'assert-rtl-layout-attrs.ps1 -UpdateBaseline'
-            Set-Content -LiteralPath $baselinePath -Value $count -Encoding utf8NoBOM
+            Set-FmsFileDoContent -LiteralPath $baselinePath -Value $count -Encoding utf8NoBOM
         }
         finally { Exit-CodeLockScope -Scope $scope }
         Write-Output "assert-rtl-layout-attrs: baseline set to $count (was $baseline)."

@@ -16,6 +16,9 @@ param(
     [string]$ApiLevel = "all"
 )
 
+$fmsGuard = "$PSScriptRoot/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = "Stop"
 
 # Color output functions
@@ -41,7 +44,7 @@ $Emulators = @{
 }
 
 # Ensure log directory exists
-New-Item -ItemType Directory -Path $LogOutputDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $LogOutputDir -Force | Out-Null
 
 function Test-AdbAvailable {
     try {
@@ -55,7 +58,7 @@ function Test-AdbAvailable {
 }
 
 function Test-ApkExists {
-    if (-not (Test-Path $ApkPath)) {
+    if (-not (Test-FmsFileDoPath $ApkPath)) {
         Write-Fail "APK not found at: $ApkPath"
         Write-Info "Build the app first: .\scripts\builders\build-debug.PS1"
         return $false

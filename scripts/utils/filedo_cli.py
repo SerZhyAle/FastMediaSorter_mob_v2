@@ -156,3 +156,32 @@ def delete_folder(path):
     started = time.perf_counter()
     shutil.rmtree(path)
     _record("delete", "native", (time.perf_counter() - started) * 1000, reason=reason, arguments=[path])
+
+
+def wait_for(seconds):
+    """Pauses like time.sleep, answered by `filedo wait --for`; an older build or no filedo sleeps natively."""
+    if seconds <= 0:
+        return
+    arguments = ["wait", "--for", f"{int(round(seconds * 1000))}ms"]
+    code, _, spent, reason = _ask(arguments)
+    if code == 0:
+        _record("wait", "filedo", spent, arguments=arguments)
+        return
+    if code is not None:
+        reason = f"exit-{code}"
+    time.sleep(max(0.0, seconds - spent / 1000))
+    _record("wait", "native", seconds * 1000, reason=reason, arguments=arguments)
+
+
+def which(name):
+    """The program shutil.which finds, answered by `filedo query path`. On Windows shutil.which looks in the current
+    folder first, which the query does not, so a name present there is answered natively."""
+    local = any(os.path.isfile(name + ext) for ext in ["", *os.environ.get("PATHEXT", "").split(os.pathsep)])
+    if not local:
+        arguments = ["query", "path", name]
+        code, answer, spent, reason = _ask(arguments)
+        data = answer.get("data") or {}
+        if code == 0 and data and not data.get("incomplete"):
+            _record("query path", "filedo", spent, arguments=arguments)
+            return next((match["path"] for match in data.get("matches") or [] if match.get("wins")), None)
+    return shutil.which(name)

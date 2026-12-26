@@ -17,6 +17,9 @@ param(
     [string]$Flavor = "standard"
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = "Stop"
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -68,7 +71,7 @@ if (-not $SkipBuild) {
 Write-Host ""
 Write-Host "Generating changelog..." -ForegroundColor Cyan
 $changelogFile = "temp\CHANGELOG_RC_$versionName.md"
-New-Item -ItemType Directory -Force -Path "temp" | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path "temp" | Out-Null
 & "$scriptDir\generate-changelog.ps1" -OutputFile $changelogFile
 Write-Host "Changelog saved to: $changelogFile" -ForegroundColor Green
 
@@ -78,7 +81,7 @@ Write-Host ""
 Write-Host "Creating git tag: $tagName" -ForegroundColor Cyan
 
 # Read first 500 chars of changelog for tag message
-$changelogContent = Get-Content $changelogFile -Raw -ErrorAction SilentlyContinue
+$changelogContent = Get-FmsFileDoContent $changelogFile -Raw -ErrorAction SilentlyContinue
 $tagMessage = if ($changelogContent) {
     "RC $versionName`n`n" + $changelogContent.Substring(0, [Math]::Min(500, $changelogContent.Length))
 } else {

@@ -84,6 +84,11 @@ param(
     [string]$RepoRoot
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 # git prints identifiers as UTF-8; the console default would split a non-ASCII identifier.
@@ -135,11 +140,11 @@ function Get-IdentifierSet([string[]]$Lines) {
     return , $set
 }
 
-if (-not (Test-Path -LiteralPath $inventoryPath)) { Stop-CouldNotVerify "$inventoryRel is missing." }
+if (-not (Test-FmsFileDoPath -LiteralPath $inventoryPath)) { Stop-CouldNotVerify "$inventoryRel is missing." }
 $inventory = Read-JsonLines $inventoryPath $inventoryRel
 
 $accepted = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-if (Test-Path -LiteralPath $journalPath) {
+if (Test-FmsFileDoPath -LiteralPath $journalPath) {
     foreach ($row in (Read-JsonLines $journalPath $journalRel)) {
         $acceptedFile = (Get-RowText $row 'file') -replace '\\', '/'
         $acceptedId = Get-RowText $row 'id'
@@ -200,7 +205,7 @@ if ($Accept) {
     $codeScope = $null
     try {
         $codeScope = Enter-CodeLockOrExit -Path $journalPath -Reason 'assert-set-baseline-rise.ps1 -Accept'
-        [System.IO.File]::AppendAllText($journalPath, (($lines -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+        Add-FmsFileDoText -Path $journalPath -Text (($lines -join "`n") + "`n")
     }
     finally { Exit-CodeLockScope -Scope $codeScope }
     Write-Host ("assert-set-baseline-rise: accepted {0} identifier(s) of {1} on the journal - name them in the dev-log row:" -f $hit[0].Ids.Count, $target) -ForegroundColor Yellow

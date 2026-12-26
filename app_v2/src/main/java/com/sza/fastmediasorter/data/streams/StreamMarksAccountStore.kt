@@ -178,8 +178,8 @@ class StreamMarksAccountStore(
     suspend fun hasEnabledAccount(): Boolean = accounts().any { it.enabled && it.canTakePart }
 
     /**
-     * Turns sync on or off for [accountKey]. Turning an account off drops its joined mark from
-     * [StreamMarksRecordStore.accounts] while keeping the merged state, so turning it on again joins (rule 19).
+     * Turns sync on or off for [accountKey]. What this device knows of the account stays, so turning it on again
+     * is no new join (rule 19): a mark removed here meanwhile is a removal, not one to bring back.
      */
     suspend fun setEnabled(accountKey: String, enabled: Boolean) {
         val entries = sources.exchangeEntries.first()
@@ -194,35 +194,20 @@ class StreamMarksAccountStore(
                 lastOutcome = existing?.lastOutcome,
             )
             withContext(io) { save(current) }
-            if (!enabled) {
-                dropJoinedMarksLocked(setOf(accountKey))
-            }
             revision.value++
         }
     }
 
-    /**
-     * Deletes this installation's published document from [accountKey] (rule 25), then drops its joined mark
-     * from [StreamMarksRecordStore.accounts] (rule 19) and ensures the choice is off.
-     *
-     * Returns true when the account's carrier was found and withdrawn, false when no matching account is present.
-     */
-    suspend fun withdraw(accountKey: String): Boolean {
-        val entries = sources.exchangeEntries.first()
-        val carrier = carrierFor(accountKey, entries) ?: return false
-        val record = records.read()
-        carrier.withdraw(record)
-        mutex.withLock {
-            val current = loadAndPruneLocked(entries).toMutableMap()
-            val existing = current[accountKey]
-            if (existing != null && existing.enabled) {
-                current[accountKey] = existing.copy(enabled = false)
-                withContext(io) { save(current) }
-            }
-            dropJoinedMarksLocked(setOf(accountKey))
-            revision.value++
+    /** The carrier of [accountKey], on or off; null when the account is no longer here. */
+    suspend fun carrierOf(accountKey: String): StreamMarksCarrier? {
+        val driveEmail = sources.driveAccountEmail()?.takeIf { it.isNotBlank() }
+        return if (driveEmail != null && driveKeyOf(driveEmail) == accountKey) {
+            sources.driveCarrier(accountKey)
+        } else {
+            sources.exchangeEntries.first()
+                .firstOrNull { sources.exchangeKeyOf(it) == accountKey }
+                ?.let(sources::exchangeCarrierOf)
         }
-        return true
     }
 
     /** Persists the time and outcome of the last sync attempt for [accountKey]. */
@@ -277,19 +262,6 @@ class StreamMarksAccountStore(
             )
         }
         return items
-    }
-
-    private fun carrierFor(
-        accountKey: String,
-        entries: List<DeviceExchangeAccountEntry>,
-    ): StreamMarksCarrier? {
-        val driveEmail = sources.driveAccountEmail()?.takeIf { it.isNotBlank() }
-        return if (driveEmail != null && driveKeyOf(driveEmail) == accountKey) {
-            sources.driveCarrier(accountKey)
-        } else {
-            entries.firstOrNull { sources.exchangeKeyOf(it) == accountKey }
-                ?.let(sources::exchangeCarrierOf)
-        }
     }
 
     private suspend fun loadAndPrune(entries: List<DeviceExchangeAccountEntry>): Map<String, StoredAccountChoice> =

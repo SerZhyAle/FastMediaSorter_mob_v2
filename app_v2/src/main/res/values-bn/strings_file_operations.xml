@@ -167,4 +167,11 @@
     <string name="file_info_type_binary">অন্য ফাইল</string>
     <string name="file_info_type_office">অফিস ডকুমেন্ট</string>
     <string name="file_info_type_program">প্রোগ্রাম</string>
+    <string name="addresource_connection_refused">সার্ভার সংযোগ প্রত্যাখ্যান করেছে। পোর্ট নম্বর এবং সেখানে ফাইল পরিষেবা চলছে কিনা যাচাই করুন।</string>
+    <string name="sftp_test_success_password">%1$s:%2$d-এ SFTP সংযোগ সফল। পাসওয়ার্ড দিয়ে সাইন ইন হয়েছে।</string>
+    <string name="sftp_test_success_key">%1$s:%2$d-এ SFTP সংযোগ সফল। প্রাইভেট কী দিয়ে সাইন ইন হয়েছে।</string>
+    <string name="ftp_test_success">%1$s:%2$d-এ FTP সংযোগ সফল (প্যাসিভ মোড)।</string>
+    <string name="import_fav_preview_new">যোগ করার নতুন পছন্দসই: %1$d</string>
+    <string name="import_fav_preview_existing">আগে থেকেই পছন্দসইতে: %1$d</string>
+    <string name="import_fav_preview_more">এবং আরও %1$d টি..</string>
 </resources>

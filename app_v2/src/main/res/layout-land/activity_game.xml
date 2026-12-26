@@ -153,6 +153,8 @@
                     android:minHeight="@dimen/button_height_small"
                     android:paddingTop="@dimen/padding_small"
                     android:paddingBottom="@dimen/padding_small"
+                    android:nextFocusUp="@id/btnGameReset"
+                    android:nextFocusRight="@id/btnGameMode"
                     android:nextFocusDown="@id/btnGameUp"
                     android:text="@string/game_restart_level"
                     android:visibility="gone" />

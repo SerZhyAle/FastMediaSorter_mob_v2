@@ -60,6 +60,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -76,7 +79,7 @@ function Stop-CannotVerify([string]$reason) {
 }
 
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 $canon = [ordered]@{ en = 'docs/POSITIONING.md'; ru = 'docs/POSITIONING-ru.md'; uk = 'docs/POSITIONING-uk.md' }
@@ -122,12 +125,12 @@ $failures = [System.Collections.Generic.List[string]]::new()
 $landingDir = Join-Path $Root '_data/landing'
 $catalogPath = Join-Path $landingDir 'en.json'
 $landingFiles = @()
-if (Test-Path -LiteralPath $landingDir -PathType Container) {
+if (Test-FmsFileDoPath -LiteralPath $landingDir -PathType Container) {
     $landingFiles = @(Get-FmsFileDoChildItem -LiteralPath $landingDir -Filter '*.json' -File | Where-Object Name -ne 'en.json' | Sort-Object Name)
 }
 if ($landingFiles.Count -gt 0) {
-    if (-not (Test-Path -LiteralPath $catalogPath -PathType Leaf)) { Stop-CannotVerify 'landing source catalog not found: _data/landing/en.json' }
-    try { $catalog = Get-Content -LiteralPath $catalogPath -Raw -Encoding utf8 | ConvertFrom-Json } catch { Stop-CannotVerify '_data/landing/en.json is not valid JSON' }
+    if (-not (Test-FmsFileDoPath -LiteralPath $catalogPath -PathType Leaf)) { Stop-CannotVerify 'landing source catalog not found: _data/landing/en.json' }
+    try { $catalog = Get-FmsFileDoContent -LiteralPath $catalogPath -Raw -Encoding utf8 | ConvertFrom-Json } catch { Stop-CannotVerify '_data/landing/en.json is not valid JSON' }
     $pillarSegments = @($catalog.text | Where-Object {
             $key = ([regex]::Replace([string]$_, '\s+', ' ')).ToLowerInvariant()
             @($pillars['en'] | Where-Object { $key.Contains($_) }).Count -gt 0

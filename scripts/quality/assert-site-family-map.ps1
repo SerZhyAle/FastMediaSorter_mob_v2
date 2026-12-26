@@ -62,6 +62,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -84,13 +87,13 @@ function Stop-CannotVerify([string]$reason) {
 }
 
 if (-not $Root) { $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) { Stop-CannotVerify "root not found: $Root" }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 
 if ([string]::IsNullOrWhiteSpace($CatalogRoot)) { $CatalogRoot = [Environment]::GetEnvironmentVariable('FMS_CONTRACTS_ROOT', 'User') }
 if ([string]::IsNullOrWhiteSpace($CatalogRoot)) { Stop-CannotVerify 'no catalog root: pass -CatalogRoot or set FMS_CONTRACTS_ROOT' }
 $mapPath = Join-Path $CatalogRoot 'product-web-pages/SITE-FAMILY-MAP.md'
-if (-not (Test-Path -LiteralPath $mapPath -PathType Leaf)) { Stop-CannotVerify "catalog map not readable: $mapPath" }
+if (-not (Test-FmsFileDoPath -LiteralPath $mapPath -PathType Leaf)) { Stop-CannotVerify "catalog map not readable: $mapPath" }
 
 $sourcePath = Join-Path $Root 'scripts/site/family-footer.json'
 $rendererPath = Join-Path $PSScriptRoot '../site/render-family-footer.ps1'
@@ -121,7 +124,7 @@ if ($renderExit -ne 0) {
 }
 
 # MAP / SELF - section 2 of the catalog map against the source.
-$mapText = Get-Content -LiteralPath $mapPath -Raw -Encoding utf8
+$mapText = Get-FmsFileDoContent -LiteralPath $mapPath -Raw -Encoding utf8
 $section = [regex]::Match($mapText, '(?s)\n## 2\.[^\n]*\n(.*?)(\n## |\z)')
 if (-not $section.Success) { Stop-CannotVerify "catalog map has no section 2: $mapPath" }
 $mapRows = [ordered]@{}
@@ -131,7 +134,7 @@ foreach ($m in [regex]::Matches($section.Groups[1].Value, '(?m)^\|\s*(?<tool>[^|
 if ($mapRows.Count -eq 0) { Stop-CannotVerify "catalog map section 2 lists no URL rows: $mapPath" }
 
 try {
-    $source = Get-Content -LiteralPath $sourcePath -Raw -Encoding utf8 | ConvertFrom-Json
+    $source = Get-FmsFileDoContent -LiteralPath $sourcePath -Raw -Encoding utf8 | ConvertFrom-Json
 } catch {
     Stop-CannotVerify "source is not valid JSON: $($_.Exception.Message)"
 }
@@ -157,7 +160,7 @@ foreach ($tool in @($source.tools)) {
     }
 }
 
-$config = Get-Content -LiteralPath $configPath -Raw -Encoding utf8
+$config = Get-FmsFileDoContent -LiteralPath $configPath -Raw -Encoding utf8
 $cfgUrl = [regex]::Match($config, '(?m)^url:\s*"?(?<v>[^"\r\n]+)"?').Groups['v'].Value
 $cfgBase = [regex]::Match($config, '(?m)^baseurl:\s*"?(?<v>[^"\r\n]*)"?').Groups['v'].Value
 $canonicalKey = ConvertTo-UrlKey ($cfgUrl.TrimEnd('/') + $cfgBase)

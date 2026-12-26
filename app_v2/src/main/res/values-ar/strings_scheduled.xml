@@ -36,7 +36,7 @@
     <string name="scheduled_ops_error_source_required">اختر مصدراً</string>
     <string name="scheduled_ops_error_target_required">اختر وجهة</string>
     <string name="scheduled_ops_hours_hint">الساعات</string>
-    <string name="scheduled_ops_minutes_hint">الدقائق</string>
+    <string name="scheduled_ops_minutes_hint">دقائق</string>
     <string name="scheduled_ops_filter_all_files">جميع الملفات (بما في ذلك الملفات غير المتعلقة بالوسائط)</string>
     <string name="scheduled_ops_filter_audio">الصوت</string>
     <string name="scheduled_ops_filter_documents">المستندات (PDF، EPUB، نص، أوفيس)</string>
@@ -194,4 +194,5 @@
     <string name="remote_schedule_outcome_cancelled">أُلغي</string>
     <string name="remote_schedule_outcome_none">لم يُشغّل بعد</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (%4$d من الملفات، فشل %5$d)</string>
+    <string name="scheduled_ops_repeat_every">التكرار كل</string>
 </resources>

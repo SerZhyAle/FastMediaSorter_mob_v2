@@ -47,6 +47,9 @@ param(
     [string[]] $ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -66,7 +69,7 @@ foreach ($f in @($searchCatalogFile, $docScopeCatalogFile, $exclusionsFile)) {
 
 $exclusions = $null
 try {
-    $exclusions = Get-Content $exclusionsFile -Raw | ConvertFrom-Json
+    $exclusions = Get-FmsFileDoContent $exclusionsFile -Raw | ConvertFrom-Json
 } catch {
     Write-Error "settings catalog: $exclusionsFile does not parse as JSON - $($_.Exception.Message)" -ErrorAction Continue
     Write-Host "assert-settings-catalog-complete: COULD NOT VERIFY ($exclusionsFile does not parse as JSON)"
@@ -84,11 +87,11 @@ $discovered = @($layoutFiles |
     Sort-Object -Unique)
 
 # --- Classified sets from the two Kotlin catalogs (regex-over-source, no gradle needed) -------
-$searchCatalogText = Get-Content $searchCatalogFile -Raw
+$searchCatalogText = Get-FmsFileDoContent $searchCatalogFile -Raw
 $searchScoped = @([regex]::Matches($searchCatalogText, 'R\.layout\.(\w+)') |
     ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
 
-$docScopeCatalogText = Get-Content $docScopeCatalogFile -Raw
+$docScopeCatalogText = Get-FmsFileDoContent $docScopeCatalogFile -Raw
 $docScoped = @([regex]::Matches($docScopeCatalogText, 'R\.layout\.(\w+)') |
     ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
 

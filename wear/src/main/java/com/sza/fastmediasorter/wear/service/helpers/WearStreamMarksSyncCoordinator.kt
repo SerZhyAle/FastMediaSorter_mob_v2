@@ -14,6 +14,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -47,11 +48,14 @@ class WearStreamMarksSyncCoordinator @Inject constructor(
 
     @OptIn(FlowPreview::class)
     suspend fun follow(): Unit = coroutineScope {
-        launch { requests.collect { syncQuietly() } }
         launch {
-            way.onEntries().collect { identities ->
+            // Rule 25: a switch that goes off stops the sync that runs with it; the entries still on start over.
+            way.onEntries().collectLatest { identities ->
                 publisher.publish(identities.isNotEmpty())
-                if (identities.isNotEmpty()) request()
+                if (identities.isNotEmpty()) {
+                    request()
+                    requests.collect { syncQuietly() }
+                }
             }
         }
         launch { WearStreamMarksUserChanges.changes.debounce(CHANGE_PAUSE_MS).collect { request() } }

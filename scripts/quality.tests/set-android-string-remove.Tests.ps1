@@ -1,4 +1,4 @@
-# set-android-string-remove.Tests.ps1 (S1568) - regression tests for the removal branch.
+﻿# set-android-string-remove.Tests.ps1 (S1568) - regression tests for the removal branch.
 #
 # Proves the four properties an irreversible, all-locale deletion rests on:
 #   - a referenced key inside a batch is refused while its dead neighbours are still removed;
@@ -55,6 +55,7 @@ function New-Sandbox {
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/set-android-string.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/locale-set.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
+    Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli-steps.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
     # S2126: the whole lib directory, never a hand-listed subset. Naming the tool's dependencies here
     # is a registry that has to be kept in sync with a file it is not part of, and it fell out of sync
     # exactly once already - S1824 gave the tool a fourth dot-source (locale-fingerprints.ps1), the

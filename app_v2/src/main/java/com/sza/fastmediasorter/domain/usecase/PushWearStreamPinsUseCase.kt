@@ -45,7 +45,23 @@ class PushWearStreamPinsUseCase @Inject constructor(
     private val ownSyncNodes: WearOwnSyncNodesStore
 ) {
 
-    suspend operator fun invoke(): Result<Unit> = push(observeMarks().first())
+    /** Outcome of a push attempt, distinguishing delivery from a STREAM-MARKS-SYNC rule 28 skip. */
+    enum class PushOutcome { SENT, SENT_MIXED, SKIPPED_OWN_SYNC }
+
+    suspend operator fun invoke(): Result<Unit> = pushWithOutcome().map {}
+
+    suspend fun pushWithOutcome(): Result<PushOutcome> = push(observeMarks().first())
+
+    /**
+     * Returns true when at least one connected watch currently syncs its stream marks over its own server
+     * (STREAM-MARKS-SYNC rule 28). Returns false when none do or when the connected-node lookup fails.
+     */
+    suspend fun hasOwnSyncConnectedWatch(): Boolean = runCatching {
+        val own = ownSyncNodes.all()
+        if (own.isEmpty()) return@runCatching false
+        wearableRepository.getConnectedNodes().any { it.id in own }
+    }.onFailure { it.rethrowIfCancellation() }
+        .getOrDefault(false)
 
     private fun observeMarks(): Flow<WearStreamPinsPayload> = combine(
         observePinnedSources().map(::pinIdentities),
@@ -88,12 +104,13 @@ class PushWearStreamPinsUseCase @Inject constructor(
             }
     }
 
-    private suspend fun push(marks: WearStreamPinsPayload): Result<Unit> = runCatching {
+    private suspend fun push(marks: WearStreamPinsPayload): Result<PushOutcome> = runCatching {
         val nodes = wearableRepository.getConnectedNodes()
         check(nodes.isNotEmpty()) { "No watch connected" }
         // STREAM-MARKS-SYNC rule 28: a watch that syncs over its own server entry is not sent the sets too.
         val own = ownSyncNodes.all()
-        if (nodes.all { it.id in own }) return@runCatching
+        val hasOwnSync = nodes.any { it.id in own }
+        if (nodes.all { it.id in own }) return@runCatching PushOutcome.SKIPPED_OWN_SYNC
         val payloadBytes = gson.toJson(marks).toByteArray(Charsets.UTF_8)
         val envelope = WearEventEnvelope(
             eventType = WearDataLayerPaths.EVENT_STREAM_PINS,
@@ -101,5 +118,6 @@ class PushWearStreamPinsUseCase @Inject constructor(
             data = payloadBytes
         )
         wearableRepository.putEnvelopeDataItem(WearDataLayerPaths.STREAM_PINS, envelope)
+        if (hasOwnSync) PushOutcome.SENT_MIXED else PushOutcome.SENT
     }.onFailure { it.rethrowIfCancellation() }
 }

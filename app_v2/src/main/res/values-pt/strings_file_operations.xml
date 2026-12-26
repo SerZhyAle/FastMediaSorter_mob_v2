@@ -167,4 +167,11 @@
     <string name="file_info_type_binary">Outro arquivo</string>
     <string name="file_info_type_office">Documento do Office</string>
     <string name="file_info_type_program">Programa</string>
+    <string name="addresource_connection_refused">O servidor recusou a conexão. Verifique o número da porta e se o serviço de arquivos está em execução lá.</string>
+    <string name="sftp_test_success_password">Conexão SFTP com %1$s:%2$d bem-sucedida. Login feito com senha.</string>
+    <string name="sftp_test_success_key">Conexão SFTP com %1$s:%2$d bem-sucedida. Login feito com chave privada.</string>
+    <string name="ftp_test_success">Conexão FTP com %1$s:%2$d bem-sucedida (modo passivo).</string>
+    <string name="import_fav_preview_new">Novos favoritos a adicionar: %1$d</string>
+    <string name="import_fav_preview_existing">Já estão nos favoritos: %1$d</string>
+    <string name="import_fav_preview_more">E mais %1$d..</string>
 </resources>

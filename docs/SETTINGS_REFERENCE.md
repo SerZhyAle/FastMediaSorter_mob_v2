@@ -24,6 +24,7 @@ _Generated from the app. Do not edit by hand._
 | Clear Cache | Deletes all locally cached thumbnails and metadata to free up storage. |
 | Clear streaming cache | Deletes temporary files buffered during streaming playback. |
 | How to publish PC folders to Android | Opens the PC-side guide on publishing folders to Android over SFTP (companion import / QR scan). |
+| Allow | Grants access to the app's folder in your Google Drive, which pending transfers need; shown only while that access is missing. |
 | Close | Closes the pending transfers dialog; packets stay in your Google Drive until they are received, deleted or expire. |
 | Remove expired packets | Deletes the packets past their lifetime and the uploads that never finished, judged on Google Drive's clock. Packets still inside their lifetime are kept. |
 | Send to my device (Drive) | Sends this device's settings to your other devices as a packet in your Google Drive; any of them can apply it. |
@@ -33,6 +34,7 @@ _Generated from the app. Do not edit by hand._
 | Export resources to file | Saves all configured resources (folders, network connections) to an export file. |
 | Export All Settings to File | Saves all app settings to a file so you can restore or transfer them later. |
 | Allow | Allows the current request. |
+| Open exchange settings | Opens the exchange settings section; shown when there are no devices to control yet. |
 | Decline | Declines the current request. |
 | Open the full log | Shows every saved request, newest first. |
 | Not now | Dismisses the offer for the newly seen device. |
@@ -79,6 +81,7 @@ _Generated from the app. Do not edit by hand._
 | About system | Displays device and app version information useful for troubleshooting. |
 | Screenshot test | Takes a screenshot of the app right away using the built-in capture flow. |
 | Back | Closes the action list and returns to the list of data kinds. |
+| Close | Closes the data transfer dialog. |
 | Unused credentials | Shows how many saved network passwords and keys no resource uses any more, and removes them after a confirmation that lists them. The row is hidden while there are none. |
 | User Guide | Opens the full user guide for the app. |
 | Icon size for grid (pixels) | Sets the thumbnail icon size in pixels for grid view. |
@@ -129,7 +132,7 @@ _Generated from the app. Do not edit by hand._
 | Pinned streams | Chooses the pinned stream list as the data set to export or import. |
 | Language/Язык/Мова | Opens a searchable list of the interface languages. On a Play install the chosen language is downloaded first; if it cannot be fetched, the app keeps the language it is using. The change takes effect at once, with no restart. |
 | Primary startup window | Selects what opens when Fast Media Sorter & Organizer launches or when the Home button is pressed: the device home screen, the in-app desktop without replacing the system home screen, or the resource list. On a Googlebook the device home screen is not offered and the in-app desktop is the default. |
-| System launcher settings | Opens the system launcher settings dialog for shaping the home-screen desktop, taskbar and grid density. |
+| Launcher settings | Opens the system launcher settings dialog for shaping the home-screen desktop, taskbar and grid density. |
 | Statistics | Opens the usage statistics screen. |
 | Power saving mode | Chooses when power saving mode is activated: off, on, or automatically when battery drops below 30%. |
 | Listen to commands from my other devices | Lets your other devices on this account send commands to this phone. It is off by default. Turning it on opens the device list in External control. |
@@ -224,6 +227,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 |---|---|
 | Clear play marks | Clears the green and red play marks on all channels. The channels themselves stay. |
 | Clear streams database | Deletes all stored stream channels (catalog, imported, and manually added), pins, play marks, learned quality memory, curated collections, and catalog session stamps. |
+| Sync now | Syncs the pinned and favourite stream channels now with every account whose sync is on. The account switches above it turn the sync on and off. |
 | Streams | Opens the Streams screen for internet audio, video and RTSP sources, where you can add or import streams and play them. |
 | Play casts at once | When another of your devices casts a broadcast to this phone through your exchange server, accepts it without the Accept question; the notification then only opens the player. Off by default. |
 | Updating the channel list | Chooses when the app refreshes the channel list - only when you ask, by offering an update when you open Streams, or automatically on Wi-Fi. |
@@ -311,7 +315,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Quick Sort destinations | Folders and resources used as Quick Sort targets when sorting files. |
 | Voice recorder | Settings for recording voice notes with the microphone and choosing where recordings are saved. |
 | File deletion and trash | Settings that control how files are deleted and whether a trash folder is used. |
-| Scheduled operations by schedule | Settings for operations that run automatically on a defined schedule. |
+| Scheduled operations | Settings for operations that run automatically on a defined schedule. |
 | Edge screen gestures | Settings for swipe gestures triggered from the left edge of the screen. |
 | Screen recording | Settings for recording video of the screen and choosing where recordings are saved. |
 | Send file to.. | Settings for the "Send file to.." commands shown in the player. |

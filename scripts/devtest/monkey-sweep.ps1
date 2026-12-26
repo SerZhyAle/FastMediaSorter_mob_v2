@@ -55,6 +55,8 @@ param(
     [string]$OutDir
 )
 
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -143,7 +145,7 @@ foreach ($s in $sections) {
         else {
             Invoke-Adb shell am start -W -n $component | Out-File (Join-Path $OutDir "$tag-start.txt")
         }
-        Start-Sleep -Seconds 3
+        Wait-FmsFileDoDuration -Seconds 3
 
         $started = Get-Date
         $monkeyArgs = @('-p', $targetPackage, '-s', "$value", '--throttle', "$($config.throttleMs)", '--pct-syskeys', '0', '--pct-appswitch', '2')

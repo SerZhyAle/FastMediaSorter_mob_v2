@@ -63,6 +63,45 @@ class StreamMarksPartsTest {
     }
 
     @Test
+    fun `a login cut by a slash in the password keeps the address private`() {
+        val address = "http://name:pa/ss@host.example/x"
+
+        assertEquals(StreamMarkAddress.Verdict.PRIVATE, StreamMarkAddress.verdictOf(address))
+        assertEquals(StreamMarkAddress.Verdict.OK, StreamMarkAddress.verdictOf("http://[2001:db8::1]/x"))
+    }
+
+    @Test
+    fun `a written title is cut to the bound`() {
+        val details = ChannelDetails(address(1), "a".repeat(StreamMarksWire.MAX_TITLE_LENGTH + 1), "audio")
+        val pin = MarkRegister(on = true, at = 1L, by = INSTALL_ID)
+        val written = StreamMarksStateJson.write(MarkedChannel(details, pin, favorite = null))
+
+        assertEquals(StreamMarksWire.MAX_TITLE_LENGTH, written.get(StreamMarksWire.KEY_TITLE).asString.length)
+    }
+
+    @Test
+    fun `a change of a register at the bound stays within it`() {
+        val details = ChannelDetails(address(1), "Channel 1", "audio")
+        val identity = StreamMarkAddress.identityOf(details.url)
+        val pin = MarkRegister(on = false, at = StreamMarksWire.MAX_AT, by = INSTALL_ID)
+        val state = StreamMarksState(mapOf(identity to MarkedChannel(details, pin, favorite = null)), order = null)
+        val observation = StreamMarksObservation(
+            state = state,
+            shown = ShownMarks(emptyList(), emptyList()),
+            screen = StreamMarksScreen(listOf(details), emptyList()),
+            notShowable = emptySet(),
+            joining = null,
+            now = 1L,
+            installId = INSTALL_ID,
+        )
+
+        val changed = StreamMarksChanges.apply(observation).channels.getValue(identity).pin
+
+        assertEquals(StreamMarksWire.MAX_AT, changed?.at)
+        assertEquals(true, changed?.on)
+    }
+
+    @Test
     fun `no value prints an address or a title`() {
         val state = stateOf(channels = 2)
         val shown = ShownMarks(listOf(address(1)), emptyList())

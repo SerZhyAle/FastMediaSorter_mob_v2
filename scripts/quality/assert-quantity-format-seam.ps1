@@ -48,6 +48,9 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -96,8 +99,8 @@ if ($missingRoots.Count -gt 0) {
 }
 
 $baseline = @()
-if (Test-Path $baselinePath) {
-    $baseline = @(Get-Content $baselinePath |
+if (Test-FmsFileDoPath $baselinePath) {
+    $baseline = @(Get-FmsFileDoContent $baselinePath |
         Where-Object { $_.Trim() -and -not $_.TrimStart().StartsWith('#') } |
         ForEach-Object { ($_ -split '\s*\|\s*')[0].Trim() })
 }
@@ -194,7 +197,7 @@ $watchPatternFile = Join-Path $repoRoot $patternMirror.Watch
 $mirrorInScope = -not $scopePaths -or
     ($scopePaths -contains $patternMirror.Phone) -or
     ($scopePaths -contains $patternMirror.Watch)
-if ($mirrorInScope -and (Test-Path $phonePatternFile) -and (Test-Path $watchPatternFile)) {
+if ($mirrorInScope -and (Test-FmsFileDoPath $phonePatternFile) -and (Test-FmsFileDoPath $watchPatternFile)) {
     $phonePatterns = Get-PatternLiterals -AbsolutePath $phonePatternFile
     $watchPatterns = Get-PatternLiterals -AbsolutePath $watchPatternFile
     foreach ($name in $patternMirror.Names) {

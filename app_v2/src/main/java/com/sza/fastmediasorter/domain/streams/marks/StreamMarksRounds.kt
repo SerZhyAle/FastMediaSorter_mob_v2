@@ -29,6 +29,9 @@ class StreamMarksRounds(private val run: StreamMarksSyncRun) {
             answers
         }
 
+    /** Rule 25: deletes the own document, and only once no sync is running that would publish it again. */
+    suspend fun withdraw(carrier: StreamMarksCarrier): Unit = mutex.withLock { run.withdraw(carrier) }
+
     /** True when an account after the first one changed the state, so the ones before it have something to hear. */
     private suspend fun syncAll(
         carriers: List<StreamMarksCarrier>,

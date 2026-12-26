@@ -45,7 +45,7 @@ function Save-DeviceLogcatSnapshot {
         [int]$SettleSeconds = 2
     )
 
-    if ($SettleSeconds -gt 0) { Start-Sleep -Seconds $SettleSeconds }
+    if ($SettleSeconds -gt 0) { Wait-FmsFileDoDuration -Seconds $SettleSeconds }
 
     $parent = Split-Path -Parent $Path
     if ($parent -and -not (Test-Path -LiteralPath $parent)) {

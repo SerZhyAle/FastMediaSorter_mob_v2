@@ -41,6 +41,9 @@ param(
     [switch] $NoFetch
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -54,12 +57,12 @@ if ([string]::IsNullOrWhiteSpace($ManifestPath)) {
     $ManifestPath = Join-Path $RepoRoot 'scripts/ci/prebuilt-native-aars.txt'
 }
 
-if (-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $ManifestPath -PathType Leaf)) {
     Write-Host "ensure-prebuilt-libs: manifest not found: $ManifestPath" -ForegroundColor Red
     exit 2
 }
 
-$entries = @(Get-Content -LiteralPath $ManifestPath |
+$entries = @(Get-FmsFileDoContent -LiteralPath $ManifestPath |
     ForEach-Object { ($_ -split '#', 2)[0].Trim() } |
     Where-Object { $_ })
 

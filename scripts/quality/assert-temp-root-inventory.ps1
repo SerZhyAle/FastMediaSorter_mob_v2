@@ -47,12 +47,15 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = if ($env:FMS_REPO_ROOT) { $env:FMS_REPO_ROOT } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
 $inventoryLib = Join-Path $repoRoot 'scripts/utils/temp-root-inventory.ps1'
-if (-not (Test-Path -LiteralPath $inventoryLib)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $inventoryLib)) {
     Write-Error "assert-temp-root-inventory: inventory library not found at $inventoryLib" -ErrorAction Continue
     Write-Host 'assert-temp-root-inventory: COULD NOT VERIFY (see the error above)'
     exit 2
@@ -62,7 +65,7 @@ if (-not (Test-Path -LiteralPath $inventoryLib)) {
 $ticketPrefixRx = Get-TicketIdPrefixRegex -RepoRoot $repoRoot
 
 $target = if ($Root) { $Root } else { Join-Path $repoRoot 'temp' }
-if (-not (Test-Path -LiteralPath $target -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $target -PathType Container)) {
     Write-Error "assert-temp-root-inventory: root not found at $target" -ErrorAction Continue
     Write-Host 'assert-temp-root-inventory: COULD NOT VERIFY (see the error above)'
     exit 2

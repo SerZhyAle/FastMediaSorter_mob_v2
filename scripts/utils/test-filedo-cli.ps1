@@ -15,6 +15,9 @@
     pwsh -NoProfile -File scripts/utils/test-filedo-cli.ps1
 #>
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -65,12 +68,12 @@ function Invoke-SuitePass {
     $work = Join-Path $scratchRoot $ModeName
     $srcDir = Join-Path $work 'src'
     $subDir = Join-Path $srcDir 'sub'
-    [void][IO.Directory]::CreateDirectory($subDir)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($subDir))
 
     $aPath = Join-Path $srcDir 'a.txt'
     $bPath = Join-Path $subDir 'b.txt'
-    [IO.File]::WriteAllText($aPath, "alpha-line`n", [Text.UTF8Encoding]::new($false))
-    [IO.File]::WriteAllText($bPath, "beta-line`r`n", [Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($aPath) ("alpha-line`n") ([Text.UTF8Encoding]::new($false)))
+    (Write-FmsFileDoText ($bPath) ("beta-line`r`n") ([Text.UTF8Encoding]::new($false)))
 
     # Hash single (SHA256 + MD5) and batch folder map
     $nativeShaA = (Get-FileHash -LiteralPath $aPath -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -103,19 +106,19 @@ function Invoke-SuitePass {
     Assert-True ((Get-FmsFileDoSha256 -Path $singleCopy) -ceq $dirMap['sub/b.txt']) "[$ModeName] Copy-FmsFileDoItem with -Replace overwrites"
 
     # Compare differing dirs
-    [IO.File]::WriteAllText((Join-Path $copyDir 'extra.txt'), 'diff', [Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $copyDir 'extra.txt')) ('diff') ([Text.UTF8Encoding]::new($false)))
     Assert-True (-not (Compare-FmsFileDoDirs -Left $srcDir -Right $copyDir)) "[$ModeName] Compare-FmsFileDoDirs detects difference"
 
     # Move file (overwrite, --no-undo, and into folder) + Delete
     $moveDst = Join-Path $work 'moved.txt'
     Move-FmsFileDoItem -Source $singleCopy -Destination $moveDst -Replace -Permanent -NoUndo
-    Assert-True ((-not (Test-Path -LiteralPath $singleCopy)) -and (Test-Path -LiteralPath $moveDst)) "[$ModeName] Move-FmsFileDoItem -NoUndo moves file"
+    Assert-True ((-not (Test-FmsFileDoPath -LiteralPath $singleCopy)) -and (Test-FmsFileDoPath -LiteralPath $moveDst)) "[$ModeName] Move-FmsFileDoItem -NoUndo moves file"
     $moveDir = Join-Path $work 'move-dir'
-    [void][IO.Directory]::CreateDirectory($moveDir)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($moveDir))
     Move-FmsFileDoItem -Source $moveDst -Destination $moveDir -Permanent
-    Assert-True (Test-Path -LiteralPath (Join-Path $moveDir 'moved.txt')) "[$ModeName] Move-FmsFileDoItem moves into directory"
+    Assert-True (Test-FmsFileDoPath -LiteralPath (Join-Path $moveDir 'moved.txt')) "[$ModeName] Move-FmsFileDoItem moves into directory"
     Remove-FmsFileDoItem -Path $moveDir -Permanent
-    Assert-True (-not (Test-Path -LiteralPath $moveDir)) "[$ModeName] Remove-FmsFileDoItem removes directory"
+    Assert-True (-not (Test-FmsFileDoPath -LiteralPath $moveDir)) "[$ModeName] Remove-FmsFileDoItem removes directory"
     Remove-FmsFileDoItem -Path (Join-Path $work 'missing-item.tmp') -Permanent -IgnoreErrors
     Assert-True $true "[$ModeName] Remove-FmsFileDoItem ignores missing path"
     $pair = @((Join-Path $work 'pair-1.tmp'), (Join-Path $work 'pair-2.tmp'))
@@ -133,19 +136,19 @@ function Invoke-SuitePass {
 
     # Copy with ExcludeDir / ExcludeFile / KeepEmptyDirs
     $emptyDirSrc = Join-Path $work 'copy-opts-src'
-    [void][IO.Directory]::CreateDirectory((Join-Path $emptyDirSrc 'empty-keep'))
-    [void][IO.Directory]::CreateDirectory((Join-Path $emptyDirSrc 'skip-dir'))
-    [IO.File]::WriteAllText((Join-Path $emptyDirSrc 'keep.txt'), 'k', [Text.UTF8Encoding]::new($false))
-    [IO.File]::WriteAllText((Join-Path $emptyDirSrc 'skip.tmp'), 's', [Text.UTF8Encoding]::new($false))
-    [IO.File]::WriteAllText((Join-Path $emptyDirSrc 'skip-dir\x.txt'), 'x', [Text.UTF8Encoding]::new($false))
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ((Join-Path $emptyDirSrc 'empty-keep')))
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ((Join-Path $emptyDirSrc 'skip-dir')))
+    (Write-FmsFileDoText ((Join-Path $emptyDirSrc 'keep.txt')) ('k') ([Text.UTF8Encoding]::new($false)))
+    (Write-FmsFileDoText ((Join-Path $emptyDirSrc 'skip.tmp')) ('s') ([Text.UTF8Encoding]::new($false)))
+    (Write-FmsFileDoText ((Join-Path $emptyDirSrc 'skip-dir\x.txt')) ('x') ([Text.UTF8Encoding]::new($false)))
     $emptyDirDst = Join-Path $work 'copy-opts-dst'
     Copy-FmsFileDoItem -Source $emptyDirSrc -Destination $emptyDirDst -Replace -Permanent -KeepEmptyDirs -ExcludeDir @('skip-dir') -ExcludeFile @('*.tmp')
-    Assert-True ((Test-Path -LiteralPath (Join-Path $emptyDirDst 'keep.txt')) -and -not (Test-Path -LiteralPath (Join-Path $emptyDirDst 'skip.tmp')) -and -not (Test-Path -LiteralPath (Join-Path $emptyDirDst 'skip-dir'))) "[$ModeName] Copy-FmsFileDoItem honors ExcludeDir and ExcludeFile"
+    Assert-True ((Test-FmsFileDoPath -LiteralPath (Join-Path $emptyDirDst 'keep.txt')) -and -not (Test-FmsFileDoPath -LiteralPath (Join-Path $emptyDirDst 'skip.tmp')) -and -not (Test-FmsFileDoPath -LiteralPath (Join-Path $emptyDirDst 'skip-dir'))) "[$ModeName] Copy-FmsFileDoItem honors ExcludeDir and ExcludeFile"
 
     # Backup zip (flat + IncludeRoot) + restore (new + into-existing) + archive list/extract/add
     $zipPath = Join-Path $work 'pack.zip'
     New-FmsFileDoZip -Source $srcDir -Destination $zipPath -Level 1
-    Assert-True (Test-Path -LiteralPath $zipPath -PathType Leaf) "[$ModeName] New-FmsFileDoZip creates zip"
+    Assert-True (Test-FmsFileDoPath -LiteralPath $zipPath -PathType Leaf) "[$ModeName] New-FmsFileDoZip creates zip"
     $entries = @(Get-FmsFileDoZipEntries -Archive $zipPath)
     Assert-True (@($entries | Where-Object { $_.Path -eq 'a.txt' }).Count -eq 1) "[$ModeName] Get-FmsFileDoZipEntries lists a.txt"
 
@@ -172,9 +175,9 @@ function Invoke-SuitePass {
     Assert-True (Compare-FmsFileDoDirs -Left $srcDir -Right $extractDir) "[$ModeName] Expand-FmsFileDoZip extracts .aar identically"
 
     $existingDir = Join-Path $work 'existing-dst'
-    [void][IO.Directory]::CreateDirectory($existingDir)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($existingDir))
     Expand-FmsFileDoZip -Archive $zipPath -Destination $existingDir
-    Assert-True (Test-Path -LiteralPath (Join-Path $existingDir 'a.txt')) "[$ModeName] Expand-FmsFileDoZip extracts directly into existing folder"
+    Assert-True (Test-FmsFileDoPath -LiteralPath (Join-Path $existingDir 'a.txt')) "[$ModeName] Expand-FmsFileDoZip extracts directly into existing folder"
 
     # Process query (count, running, details, system, child dirs)
     $selfName = (Get-Process -Id $PID).ProcessName
@@ -200,11 +203,11 @@ function Invoke-SuitePass {
     $oldF = Join-Path $work 'old.txt'
     $newF = Join-Path $work 'new.txt'
     $repTarget = Join-Path $work 'rep.txt'
-    [IO.File]::WriteAllText($oldF, 'alpha', [Text.UTF8Encoding]::new($false))
-    [IO.File]::WriteAllText($newF, 'omega', [Text.UTF8Encoding]::new($false))
-    [IO.File]::WriteAllText($repTarget, "alpha-line`n", [Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($oldF) ('alpha') ([Text.UTF8Encoding]::new($false)))
+    (Write-FmsFileDoText ($newF) ('omega') ([Text.UTF8Encoding]::new($false)))
+    (Write-FmsFileDoText ($repTarget) ("alpha-line`n") ([Text.UTF8Encoding]::new($false)))
     $null = Invoke-FmsFileDoReplaceText -Path @($repTarget) -OldFile $oldF -NewFile $newF -Expect '1'
-    Assert-True (([IO.File]::ReadAllText($repTarget)) -ceq "omega-line`n") "[$ModeName] Invoke-FmsFileDoReplaceText updates text preserving LF"
+    Assert-True (((Read-FmsFileDoText ($repTarget))) -ceq "omega-line`n") "[$ModeName] Invoke-FmsFileDoReplaceText updates text preserving LF"
 
     # Get-FmsFileDoChildItem answers like Get-ChildItem: same items, same order, hidden entries only with -Force
     $tree = Join-Path $work 'tree'
@@ -273,8 +276,8 @@ function Invoke-SuitePass {
     $wide = Join-Path $work ('wide-' + ('w' * 100))
     $wideRoots = @(foreach ($n in 1..130) { Join-Path $wide ('folder-{0:000}-{1}' -f $n, ('x' * 60)) })
     foreach ($dir in $wideRoots) { [void][IO.Directory]::CreateDirectory($dir) }
-    [IO.File]::WriteAllText((Join-Path $wideRoots[0] 'first.txt'), 'x')
-    [IO.File]::WriteAllText((Join-Path $wideRoots[129] 'last.txt'), 'x')
+    (Write-FmsFileDoText ((Join-Path $wideRoots[0] 'first.txt')) ('x'))
+    (Write-FmsFileDoText ((Join-Path $wideRoots[129] 'last.txt')) ('x'))
     Assert-True (@(Split-FmsFileDoRootBatch $wideRoots).Count -gt 1) "[$ModeName] many roots are split into several command lines"
     Assert-True ((@(Get-FmsFileDoChildItem -LiteralPath $wideRoots -File | ForEach-Object Name) -join ',') -ceq 'first.txt,last.txt') "[$ModeName] Get-FmsFileDoChildItem answers for many roots"
     Assert-True (@(Get-FmsFileDoFilePath -Path $wideRoots).Count -eq 2) "[$ModeName] Get-FmsFileDoFilePath answers for many roots"
@@ -282,10 +285,10 @@ function Invoke-SuitePass {
     # Remove-FmsFileDoEmptyDir: children first, a folder with content stays
     $hollow = Join-Path $work 'hollow'
     foreach ($dir in 'one\two', 'kept') { [void][IO.Directory]::CreateDirectory((Join-Path $hollow $dir)) }
-    [IO.File]::WriteAllText((Join-Path $hollow 'kept\file.txt'), 'x')
+    (Write-FmsFileDoText ((Join-Path $hollow 'kept\file.txt')) ('x'))
     $removed = Remove-FmsFileDoEmptyDir -Path @('one\two', 'one', 'kept', 'absent' | ForEach-Object { Join-Path $hollow $_ })
-    Assert-True ($removed -eq 2 -and -not (Test-Path -LiteralPath (Join-Path $hollow 'one'))) "[$ModeName] Remove-FmsFileDoEmptyDir removes empty folders, children first"
-    Assert-True (Test-Path -LiteralPath (Join-Path $hollow 'kept\file.txt')) "[$ModeName] Remove-FmsFileDoEmptyDir leaves a folder with content"
+    Assert-True ($removed -eq 2 -and -not (Test-FmsFileDoPath -LiteralPath (Join-Path $hollow 'one'))) "[$ModeName] Remove-FmsFileDoEmptyDir removes empty folders, children first"
+    Assert-True (Test-FmsFileDoPath -LiteralPath (Join-Path $hollow 'kept\file.txt')) "[$ModeName] Remove-FmsFileDoEmptyDir leaves a folder with content"
     Assert-True ((Remove-FmsFileDoEmptyDir -Path @()) -eq 0) "[$ModeName] Remove-FmsFileDoEmptyDir accepts an empty list"
 
     $missingRoot = @{ LiteralPath = (Join-Path $tree 'nowhere'); Recurse = $true; File = $true }
@@ -298,7 +301,7 @@ function Invoke-SuitePass {
     Assert-True ($LASTEXITCODE -eq 7) "[$ModeName] a FileDO call leaves the caller's LASTEXITCODE alone"
 
     # Every call leaves one step record that names this suite, the way and the reason
-    $records = @(Get-Content -LiteralPath (Get-ChildItem -LiteralPath (Join-Path $env:FILEDO_CLI_STATE_DIR 'steps') -File | Select-Object -Last 1).FullName -Encoding UTF8 | ConvertFrom-Json)
+    $records = @(Get-FmsFileDoContent -LiteralPath (Get-ChildItem -LiteralPath (Join-Path $env:FILEDO_CLI_STATE_DIR 'steps') -File | Select-Object -Last 1).FullName -Encoding UTF8 | ConvertFrom-Json)
     $listRecords = @($records | Where-Object { $_.helper -eq 'Get-FmsFileDoChildItem' })
     $wayNow = if ($DisableCli) { 'native' } else { 'filedo' }
     Assert-True (@($listRecords | Where-Object { $_.way -eq $wayNow -and $_.ms -ge 0 -and $_.step -like '*test-filedo-cli.ps1:*' }).Count -gt 0) "[$ModeName] a listing leaves a step record"
@@ -306,7 +309,7 @@ function Invoke-SuitePass {
 }
 
 try {
-    [void][IO.Directory]::CreateDirectory($scratchRoot)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($scratchRoot))
     $frictionLog = Join-Path $scratchRoot 'friction.jsonl'
     $env:FILEDO_CLI_FRICTION_LOG = $frictionLog
     $env:FILEDO_CLI_STATE_DIR = Join-Path $scratchRoot 'state'
@@ -316,7 +319,7 @@ try {
     Invoke-SuitePass -ModeName 'live' -DisableCli $false
     Invoke-SuitePass -ModeName 'fallback' -DisableCli $true
 
-    $frictionCount = if (Test-Path -LiteralPath $frictionLog) { @(Get-Content -LiteralPath $frictionLog).Count } else { 0 }
+    $frictionCount = if (Test-FmsFileDoPath -LiteralPath $frictionLog) { @(Get-FmsFileDoContent -LiteralPath $frictionLog).Count } else { 0 }
     Assert-True ($frictionCount -eq 0) "Zero FileDO CLI friction warnings during clean live+fallback run (got $frictionCount)"
 
     # An inherited Get-ArtifactSink without its script-scope table throws under strict mode; resolution must survive it.
@@ -347,7 +350,7 @@ try {
     $env:SZA_DELIVERY_ROOT = $prevDelivery
     $env:FILEDO_CLI_EXE = $prevExe
     Reset-FmsFileDoCliCache
-    if (Test-Path -LiteralPath $scratchRoot) {
+    if (Test-FmsFileDoPath -LiteralPath $scratchRoot) {
         Remove-Item -LiteralPath $scratchRoot -Recurse -Force -ErrorAction SilentlyContinue
     }
 }

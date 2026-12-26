@@ -1181,7 +1181,8 @@ function Add-FmsFileDoZipEntry {
     }
     $entryName = if ([string]::IsNullOrWhiteSpace($NameInArchive)) { Split-Path -Leaf $srcFull } else { $NameInArchive }
 
-    if ((Test-Path -LiteralPath $arcFull -PathType Leaf) -and (Test-FmsFileDoCliOperation 'archive add')) {
+    if (Test-FmsFileDoCliOperation 'archive add') {
+        $missing = -not (Test-Path -LiteralPath $arcFull -PathType Leaf)
         $argsList = New-Object System.Collections.Generic.List[string]
         [void]$argsList.Add('archive')
         [void]$argsList.Add('add')
@@ -1192,11 +1193,14 @@ function Add-FmsFileDoZipEntry {
             [void]$argsList.Add($NameInArchive)
         }
         if ($Replace) { [void]$argsList.Add('--replace') }
-        $res = Invoke-FmsFileDoJson -Operation 'archive add' -Arguments $argsList.ToArray()
-        if (-not $res.Ok) {
+        if ($missing) { [void]$argsList.Add('--create') }
+        $silent = if ($missing) { @(10) } else { @() }
+        $res = Invoke-FmsFileDoJson -Operation 'archive add' -Arguments $argsList.ToArray() -SilentExitCodes $silent
+        if ($res.Ok) { return }
+        # An older build refuses --create (exit 10); the .NET way below makes the archive then.
+        if (-not ($missing -and $res.ExitCode -eq 10)) {
             throw "filedo archive add failed '$Source' -> '$Archive' (exit $($res.ExitCode)): $($res.Friction)"
         }
-        return
     }
 
     Add-Type -AssemblyName System.IO.Compression
@@ -1563,6 +1567,19 @@ function Get-FmsFileDoChildItem {
         $full = @(foreach ($r in $roots) { if ($r) { ConvertTo-FmsFileDoFullPath $r } })
         if ($full.Count -eq 0 -or @($full | Where-Object { -not [IO.Directory]::Exists($_) }).Count -gt 0) { $reason = 'not-a-folder' }
     }
+    # One path that is a file or is not there is what `exists` answers: the native call lists a file as itself, and
+    # says nothing about a missing path when asked to stay silent. A hidden file and a name filter go to the walk.
+    if ($reason -eq 'not-a-folder' -and $full.Count -eq 1) {
+        $probe = Invoke-FmsFileDoJson -Operation 'exists' -Arguments @('exists', $full[0])
+        if ($probe.Ok) {
+            $kind = [string](Get-FmsFileDoField @(Get-FmsFileDoField (Get-FmsFileDoField $probe.Json 'data') 'paths')[0] 'kind')
+            if ($kind -eq 'none' -and $ErrorActionPreference -in 'SilentlyContinue', 'Ignore') { return }
+            if ($kind -eq 'file' -and -not ($Filter -or $Include -or $Exclude -or $Directory)) {
+                $item = Get-Item -LiteralPath $full[0] -Force
+                if ($Force -or ($item.Attributes -band [IO.FileAttributes]::Hidden) -eq 0) { return $item }
+            }
+        }
+    }
     if (-not $reason) {
         $cli = Resolve-FmsFileDoCli
         if ($null -eq $cli -or -not $cli.Ops.Contains('list')) { $reason = Get-FmsFileDoAbsenceReason $cli }
@@ -1861,3 +1878,7 @@ function Invoke-FmsFileDoReplaceText {
     }
     return [pscustomobject]@{ replacements = $total; dryRun = [bool]$DryRun }
 }
+
+# The second-wave steps live beside this file (size limit). A copy of the library alone goes without them.
+$fmsFileDoSteps = Join-Path $PSScriptRoot 'filedo-cli-steps.ps1'
+if ([IO.File]::Exists($fmsFileDoSteps)) { . $fmsFileDoSteps }

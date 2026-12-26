@@ -16,6 +16,9 @@
 
 # --- Private cache + helpers -------------------------------------------------
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $script:DocTextCache = @{}
 
 function script:Read-DocText {
@@ -26,10 +29,10 @@ function script:Read-DocText {
     if ($script:DocTextCache.ContainsKey($AbsolutePath)) {
         return $script:DocTextCache[$AbsolutePath]
     }
-    if (-not (Test-Path -LiteralPath $AbsolutePath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $AbsolutePath)) {
         throw "DocParser: document file not found for pin '$PinHint': $AbsolutePath"
     }
-    $text = Get-Content -LiteralPath $AbsolutePath -Raw -Encoding UTF8
+    $text = Get-FmsFileDoContent -LiteralPath $AbsolutePath -Raw -Encoding UTF8
     $script:DocTextCache[$AbsolutePath] = $text
     return $text
 }

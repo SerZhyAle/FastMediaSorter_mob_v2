@@ -417,7 +417,7 @@ try {
 }
 finally {
     foreach ($c in $captures) {
-        if (-not $c.Process.HasExited) { Stop-Process -Id $c.Process.Id -Force -ErrorAction SilentlyContinue }
+        if (-not $c.Process.HasExited) { Stop-FmsFileDoProcess -ProcessId $c.Process.Id -Name ([string]$c.Process.ProcessName) -Quiet }
     }
 }
 $stages.Add((New-StageRecord -Name 'device-half-total' -Device $null -Start $laneStart -End (Get-Date) -Exit $null))

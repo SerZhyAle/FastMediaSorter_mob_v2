@@ -53,6 +53,9 @@ param(
     [string] $Package = 'com.sza.fastmediasorter'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -110,8 +113,8 @@ if (-not $serve.Ok -and -not $tracks.Ok) {
     exit 2
 }
 
-$newLine = if ((Get-Content -LiteralPath $docPath -Raw) -match "`r`n") { "`r`n" } else { "`n" }
-$content = Get-Content -LiteralPath $docPath -Raw
+$newLine = if ((Get-FmsFileDoContent -LiteralPath $docPath -Raw) -match "`r`n") { "`r`n" } else { "`n" }
+$content = Get-FmsFileDoContent -LiteralPath $docPath -Raw
 
 function Build-ServeBlock {
     param($Reader)
@@ -228,7 +231,7 @@ if ($Check) {
     Write-Host 'refresh-play-publishing-state: -Check - measured blocks are current.'
 } else {
     if ($wouldChange) {
-        [System.IO.File]::WriteAllText($docPath, $updatedContent, [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ($docPath) ($updatedContent) ([System.Text.UTF8Encoding]::new($false)))
         Write-Host "refresh-play-publishing-state: rewrote $($refreshed -join ', ') in docs/PLAY_PUBLISHING_STATE.md."
     } else {
         Write-Host 'refresh-play-publishing-state: measured blocks already current, nothing written.'

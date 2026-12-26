@@ -27,6 +27,9 @@ param(
     [string]$RepoRoot
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -34,7 +37,7 @@ if (-not $RepoRoot) {
     $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 }
 $docsRoot = Join-Path $RepoRoot 'docs'
-if (-not (Test-Path -LiteralPath $docsRoot -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $docsRoot -PathType Container)) {
     # -ErrorAction Continue keeps the exit line reachable: the script-wide 'Stop' preference would
     # otherwise terminate here and the declared code 2 would never be returned.
     Write-Error "Not a valid checkout - docs/ not found under '$RepoRoot'." -ErrorAction Continue

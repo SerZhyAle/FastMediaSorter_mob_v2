@@ -40,6 +40,9 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
@@ -54,7 +57,7 @@ foreach ($p in @($setPath, $languagesPath)) {
     }
 }
 
-$set = Get-Content -Raw -Encoding utf8 -LiteralPath $setPath | ConvertFrom-Json
+$set = Get-FmsFileDoContent -Raw -Encoding utf8 -LiteralPath $setPath | ConvertFrom-Json
 $slugs = [System.Collections.Generic.List[string]]::new()
 $currentCode = $null
 foreach ($line in [System.IO.File]::ReadAllLines($languagesPath)) {

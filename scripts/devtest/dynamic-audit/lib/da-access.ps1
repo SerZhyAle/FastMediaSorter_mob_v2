@@ -347,7 +347,7 @@ function Write-DaUCards {
     [System.IO.File]::WriteAllBytes($protocolPath, $protocolBytes)
 
     foreach ($p in @($cardsPath, $protocolPath)) {
-        $bytes = [System.IO.File]::ReadAllBytes($p)
+        $bytes = (Get-FmsFileDoBytes $p)
         $written.Add([pscustomobject]@{
                 Path   = $p
                 Bytes  = $bytes.Length
@@ -936,7 +936,7 @@ function Set-DaFontScale {
     $text = $Scale.ToString('0.0##', [System.Globalization.CultureInfo]::InvariantCulture)
     $w = Invoke-DaAccessAdb -Adb $Adb -Arguments @('shell', 'settings', 'put', 'system', 'font_scale', $text)
     if ($w.ExitCode -ne 0) { return [pscustomobject]@{ Ok = $false; Applied = $null; Reason = "settings put failed (exit $($w.ExitCode)): $($w.Stderr)" } }
-    if ($SettleMs -gt 0) { Start-Sleep -Milliseconds $SettleMs }
+    if ($SettleMs -gt 0) { Wait-FmsFileDoDuration -Milliseconds $SettleMs }
     $now = Get-DaFontScaleState -Adb $Adb
     $ok = ($now.Recorded -and $now.Present -and [math]::Abs([double]::Parse($now.Value, [System.Globalization.CultureInfo]::InvariantCulture) - $Scale) -lt 0.0005)
     $reason = if ($ok) { '' } else { "read back '$($now.Value)' after writing $text" }
@@ -1016,7 +1016,7 @@ function Set-DaAppLocale {
     if ($Original.Kind -ne 'app_locale' -or -not $Original.Recorded) { throw 'da-access: locale change refused: the original value was not recorded' }
     $w = Invoke-DaAccessAdb -Adb $Adb -Arguments @('shell', 'cmd', 'locale', 'set-app-locales', [string]$Original.Package, '--locales', $Locale)
     if ($w.ExitCode -ne 0) { return [pscustomobject]@{ Ok = $false; Applied = @(); Reason = "set-app-locales failed (exit $($w.ExitCode)): $($w.Stderr)" } }
-    if ($SettleMs -gt 0) { Start-Sleep -Milliseconds $SettleMs }
+    if ($SettleMs -gt 0) { Wait-FmsFileDoDuration -Milliseconds $SettleMs }
     $now = Get-DaAppLocaleState -Adb $Adb -Package ([string]$Original.Package)
     $ok = ($now.Recorded -and @($now.Tags).Count -gt 0 -and ([string]@($now.Tags)[0]).StartsWith($Locale, [System.StringComparison]::OrdinalIgnoreCase))
     $reason = if ($ok) { '' } else { "read back '$(@($now.Tags) -join ',')' after writing $Locale" }
@@ -1139,7 +1139,7 @@ function Read-DaAccessTreeAttempts {
         $parsed = ConvertFrom-DaUiTreeXml -Xml ($r.Lines -join "`n")
         if ($parsed.Ok) { return $parsed }
         if ($parsed.IdleRefusal -and $i -ge 2) { break }
-        if ($i -lt $Attempts -and $RetryMs -gt 0) { Start-Sleep -Milliseconds $RetryMs }
+        if ($i -lt $Attempts -and $RetryMs -gt 0) { Wait-FmsFileDoDuration -Milliseconds $RetryMs }
     }
     if ($null -eq $parsed) { return (ConvertFrom-DaUiTreeXml -Xml '') }
     return $parsed
@@ -1298,7 +1298,7 @@ function Invoke-DaAccessProbe {
         for ($i = 1; $i -le $stepCount; $i++) {
             $k = Invoke-DaAccessAdb -Adb $Adb -Arguments @('shell', 'input', 'keyevent', $FocusKey)
             if ($k.ExitCode -ne 0) { $open.Add("D-pad traversal stopped at press ${i}: the key call failed (exit $($k.ExitCode))"); break }
-            if ($KeySettleMs -gt 0) { Start-Sleep -Milliseconds $KeySettleMs }
+            if ($KeySettleMs -gt 0) { Wait-FmsFileDoDuration -Milliseconds $KeySettleMs }
             $t = Read-DaAccessTree -Adb $Adb -Attempts 2
             $focused = $null
             if ($t.Ok) { $focused = @($t.Nodes | Where-Object { $_.Focused }) | Select-Object -Last 1 }

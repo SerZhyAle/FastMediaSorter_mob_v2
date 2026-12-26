@@ -85,6 +85,9 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -356,7 +359,7 @@ function Get-DeclaredEnumName {
     param([string]$Dir)
 
     $names = @()
-    if (-not (Test-Path $Dir)) { return $names }
+    if (-not (Test-FmsFileDoPath $Dir)) { return $names }
     foreach ($file in Get-FmsFileDoChildItem -Path $Dir -Filter 'Wear*.kt' -File) {
         $src = Get-Content $file.FullName -Raw
         foreach ($m in [regex]::Matches($src, '(?m)^\s*enum\s+class\s+(?<n>\w+)')) {

@@ -45,6 +45,9 @@ param(
     [string]$DeviceId
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -53,9 +56,9 @@ $ErrorActionPreference = "Stop"
 
 # The corpus is hand-assembled and machine-local, so it gets its own override rather than a
 # sink row; without one it falls inside the tree, where CLAUDE.md Rule 1 puts scratch data.
-$LocalMediaDir = if ($env:FMS_TEST_MEDIA -and (Test-Path $env:FMS_TEST_MEDIA)) {
+$LocalMediaDir = if ($env:FMS_TEST_MEDIA -and (Test-FmsFileDoPath $env:FMS_TEST_MEDIA)) {
     $env:FMS_TEST_MEDIA
-} elseif (Test-Path (Get-ProjectPath -Relative 'test_media')) {
+} elseif (Test-FmsFileDoPath (Get-ProjectPath -Relative 'test_media')) {
     Get-ProjectPath -Relative 'test_media'
 } else {
     Get-ProjectPath -Relative 'temp/test_media'
@@ -68,7 +71,7 @@ Write-Host "--- FastMediaSorter Pre-Release Test Media Setup ---" -ForegroundCol
 
 $AdbExe = "adb"
 $PossibleAdbPath = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-if (Test-Path $PossibleAdbPath) {
+if (Test-FmsFileDoPath $PossibleAdbPath) {
     $AdbExe = $PossibleAdbPath
     Write-Host "ADB: $AdbExe" -ForegroundColor DarkGray
 } elseif (-not (Get-Command "adb" -ErrorAction SilentlyContinue)) {
@@ -96,7 +99,7 @@ Write-Host "Found $($serials.Count) device(s): $($serials -join ', ')" -Foregrou
 Write-Host "Using test media source: $LocalMediaDir" -ForegroundColor Green
 
 # ── Source check ──────────────────────────────────────────────────────────────
-if (-not (Test-Path $LocalMediaDir)) {
+if (-not (Test-FmsFileDoPath $LocalMediaDir)) {
     Write-Error "test_media directory not found: $LocalMediaDir"
 }
 
@@ -118,7 +121,7 @@ function New-MissingSyntheticFixtures {
     )
     $needPngs = @($specs | Where-Object { -not (Test-Path -LiteralPath (Join-Path $TargetDir $_.Name)) })
     $panoPath = Join-Path $TargetDir 'image1.jpg'
-    $needPano = -not (Test-Path -LiteralPath $panoPath)
+    $needPano = -not (Test-FmsFileDoPath -LiteralPath $panoPath)
     if ($needPngs.Count -eq 0 -and -not $needPano) { return }
 
     Add-Type -AssemblyName System.Drawing
@@ -403,7 +406,7 @@ printf 'This file has no extension. FastMediaSorter should display it without cr
         $scannedCount++
     }
     Write-Host "  Scan broadcasts sent for $scannedCount files" -ForegroundColor DarkGray
-    Start-Sleep -Seconds 3  # give MediaStore time to process
+    Wait-FmsFileDoDuration -Seconds 3  # give MediaStore time to process
 
     Write-Host "  Done: $serial" -ForegroundColor Green
 }

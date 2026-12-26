@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.player
 
 import android.app.Activity
+import android.view.View
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
@@ -165,7 +166,10 @@ internal class CommandPanelAvailabilityUpdater(
         binding.btnPreviousCmd.isEnabled = true
         binding.btnNextCmd.isEnabled = true
         binding.btnRandomCmd.isEnabled = state.files.size > 1
-        binding.btnDeleteCmd.isEnabled = canWrite && canRead && state.allowDelete
+        val canChangeFile = canWrite && canRead
+        val permissionsSettled = probed != null
+        applyFileActionState(binding.btnDeleteCmd, canChangeFile && state.allowDelete, permissionsSettled)
+        applyFileActionState(safeViews.btnRenameCmd, canChangeFile && state.allowRename, permissionsSettled)
         binding.btnPlayPauseCmd.isEnabled = true
         binding.btnSlideshowCmd.isEnabled = true
         updateSlideshowButtonColor(state.isSlideShowActive)
@@ -202,6 +206,15 @@ internal class CommandPanelAvailabilityUpdater(
             }
         }
         if (bigButtonsMode) syncBigButtonsTopPanelLayout()
+    }
+
+    /**
+     * The panel tints have no disabled colour, so an unavailable action is dimmed here. While the
+     * permission probe is still running the button stays undimmed, or it would blink on every file change.
+     */
+    private fun applyFileActionState(button: View, enabled: Boolean, permissionsSettled: Boolean) {
+        button.isEnabled = enabled
+        button.alpha = if (enabled || !permissionsSettled) ENABLED_ALPHA else DISABLED_ALPHA
     }
 
     private fun resolveActiveCommands(
@@ -247,7 +260,6 @@ internal class CommandPanelAvailabilityUpdater(
         // S0631: not part of the stream control set - keep it hidden for a live video stream.
         safeViews.btnOpenInSeparateWindowCmd.isVisible =
             getLastKnownAllowSeparateWindow() && !state.isLiveVideoStream
-        safeViews.btnRenameCmd.isEnabled = canWrite && canRead && state.allowRename
         safeViews.btnOverflowMenu.isVisible = result.showOverflowButton
     }
 
@@ -273,7 +285,6 @@ internal class CommandPanelAvailabilityUpdater(
         // S0631: not part of the stream control set - keep it hidden for a live video stream.
         safeViews.btnOpenInSeparateWindowCmd.isVisible =
             getLastKnownAllowSeparateWindow() && !state.isLiveVideoStream
-        safeViews.btnRenameCmd.isEnabled = canWrite && canRead && state.allowRename
         safeViews.btnOverflowMenu.isVisible = result.showOverflowButton
     }
 
@@ -297,7 +308,7 @@ internal class CommandPanelAvailabilityUpdater(
 
         val isTvMode = isTvModeProvider()
         applyLandscapeTopButtons(state, canWrite, kinds, showRandomNavigation, currentFile)
-        applyLandscapeMediaActionButtons(state, canWrite, canRead, kinds, currentFile, isTvMode)
+        applyLandscapeMediaActionButtons(state, canWrite, kinds, currentFile, isTvMode)
         applyLandscapeDocumentButtons(kinds, canWrite)
         applyLandscapeImageButtons(state, kinds, canWrite, currentFile, isTvMode)
 
@@ -373,12 +384,10 @@ internal class CommandPanelAvailabilityUpdater(
     private fun applyLandscapeMediaActionButtons(
         state: PlayerViewModel.PlayerState,
         canWrite: Boolean,
-        canRead: Boolean,
         kinds: LandscapeMediaKinds,
         currentFile: com.sza.fastmediasorter.domain.model.MediaFile,
         isTvMode: Boolean,
     ) {
-        safeViews.btnRenameCmd.isEnabled = canWrite && canRead && state.allowRename
         safeViews.btnRenameCmd.isVisible = canWrite && state.allowRename
         safeViews.btnUndoCmd.isVisible = state.lastOperation != null && canWrite
         safeViews.btnLyricsCmd.isVisible = kinds.isVideo && currentFile.type == MediaType.AUDIO
@@ -451,6 +460,11 @@ internal class CommandPanelAvailabilityUpdater(
         val type = state.currentFile?.type
         val isImage = type == MediaType.IMAGE || type == MediaType.GIF
         return isImage && isAnimatedContentProvider() && !state.isLiveVideoStream
+    }
+
+    private companion object {
+        const val ENABLED_ALPHA = 1f
+        const val DISABLED_ALPHA = 0.5f
     }
 }
 

@@ -255,4 +255,10 @@
     <string name="external_control_new_devices">نئے آلات (ڈیفالٹ)</string>
     <string name="external_control_bulk_all_to_all">تمام آلات کو سب کچھ کرنے کی اجازت دیں</string>
     <string name="external_control_bulk_all_to_all_body">فہرست کے تمام آلات اور اس اکاؤنٹ میں شامل ہونے والے نئے آلات آپ سے پوچھے بغیر اس آلے پر یہ کمانڈز چلائیں گے: %1$s۔</string>
+    <string name="external_control_summary_targets_of">%2$d میں سے %1$d آن لائن</string>
+    <string name="external_control_list_not_permitted">یہ پروگرام اس آلے سے کمانڈز قبول نہیں کرتا۔ اس پروگرام کی ترتیبات میں لسننگ آن کریں اور اس آلے کو اجازت دیں۔</string>
+    <plurals name="external_control_summary_commands">
+        <item quantity="one">%1$d کمانڈ</item>
+        <item quantity="other">%1$d کمانڈز</item>
+    </plurals>
 </resources>

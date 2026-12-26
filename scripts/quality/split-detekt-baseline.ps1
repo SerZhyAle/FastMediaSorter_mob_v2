@@ -71,6 +71,9 @@ param(
     [string]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -156,7 +159,7 @@ if ($Update -and -not $Reason) {
 }
 
 $categoriesPath = if ($CategoriesFile) { Resolve-RepoPath $CategoriesFile } else { Resolve-RepoPath 'config/detekt/rule-categories.txt' }
-if (-not (Test-Path -LiteralPath $categoriesPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $categoriesPath)) {
     Write-Error "split-detekt-baseline: COULD NOT VERIFY - category table not found: $categoriesPath" -ErrorAction Continue
     exit 2
 }
@@ -259,7 +262,7 @@ foreach ($m in $modules) {
 
 if ($Json) {
     $jsonPath = Resolve-RepoPath $Json
-    $report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $jsonPath -Encoding utf8NoBOM
+    $report | ConvertTo-Json -Depth 5 | Set-FmsFileDoContent -LiteralPath $jsonPath -Encoding utf8NoBOM
     Write-Host "Written: $jsonPath"
 }
 

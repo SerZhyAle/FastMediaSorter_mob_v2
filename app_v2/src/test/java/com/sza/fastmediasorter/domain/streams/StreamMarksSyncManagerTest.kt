@@ -30,6 +30,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +50,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
 class StreamMarksSyncManagerTest {
@@ -60,6 +62,7 @@ class StreamMarksSyncManagerTest {
     private val otherEntry = exchangeEntry(login = "bob", deviceId = "dev-2")
     private val enabledKey = StreamMarksAccountStore.EXCHANGE_KEY_PREFIX +
         StreamMarkAddress.idOf(enabledEntry.identity)
+    private val otherKey = StreamMarksAccountStore.EXCHANGE_KEY_PREFIX + StreamMarkAddress.idOf(otherEntry.identity)
     private val driveKey = StreamMarksAccountStore.driveKeyOf(DRIVE_EMAIL)
 
     private val pinnedFlow = MutableStateFlow<List<StreamSourceEntity>>(emptyList())
@@ -195,6 +198,33 @@ class StreamMarksSyncManagerTest {
         accountStore.setEnabled(enabledKey, false)
         withTimeout(TIMEOUT_MS) { cancelled.await() }
         assertEquals(StreamMarksAccountSyncState.Off, manager.accountStates.value[enabledKey])
+    }
+
+    @Test
+    fun `turning one of two accounts off stops the running sync and starts one without it`() = runBlocking {
+        sources.entries.value = listOf(enabledEntry, otherEntry)
+        accountStore.setEnabled(enabledKey, true)
+        accountStore.setEnabled(otherKey, true)
+        val entered = CompletableDeferred<Unit>()
+        val runs = CopyOnWriteArrayList<Set<String>>()
+        coEvery { syncUseCase.invoke(any()) } coAnswers {
+            runs.add(firstArg<List<StreamMarksCarrier>>().map { it.accountKey }.toSet())
+            if (syncRuns.incrementAndGet() == 1) {
+                entered.complete(Unit)
+                awaitCancellation()
+            }
+            emptyMap()
+        }
+        val manager = newManager()
+
+        manager.start()
+        manager.syncNow()
+        withTimeout(TIMEOUT_MS) { entered.await() }
+        accountStore.setEnabled(otherKey, false)
+
+        awaitRuns(2)
+        assertEquals(listOf(setOf(enabledKey, otherKey), setOf(enabledKey)), runs)
+        assertEquals(StreamMarksAccountSyncState.Off, manager.accountStates.value[otherKey])
     }
 
     @Test

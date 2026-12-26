@@ -67,6 +67,9 @@ param(
     [string]$BaseUrl,
     [int]$MaxLines = 80
 )
+
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
@@ -78,7 +81,7 @@ if ($unknown.Count -gt 0 -or $Scope.Count -eq 0) {
     Write-Output "assert-site-head: COULD NOT VERIFY - unknown -Scope '$($unknown -join ',')'; expected landing, portal, docs"
     exit 2
 }
-if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $Root -PathType Container)) {
     Write-Output "assert-site-head: COULD NOT VERIFY - root not found: $Root"
     exit 2
 }
@@ -143,7 +146,7 @@ function Get-Meta($page, [string]$key) {
 
 function Get-ImageSize([string]$path) {
     # Widened to int before shifting: a [byte] operand keeps the shift in 8 bits, which read 1200 as 176.
-    $bytes = [int[]][IO.File]::ReadAllBytes($path)
+    $bytes = [int[]](Get-FmsFileDoBytes $path)
     if ($bytes.Length -gt 24 -and $bytes[0] -eq 0x89 -and $bytes[1] -eq 0x50) {
         $w = ($bytes[16] -shl 24) -bor ($bytes[17] -shl 16) -bor ($bytes[18] -shl 8) -bor $bytes[19]
         $h = ($bytes[20] -shl 24) -bor ($bytes[21] -shl 16) -bor ($bytes[22] -shl 8) -bor $bytes[23]
@@ -264,8 +267,8 @@ function Get-FrontMatter([string]$path) {
 function Test-DocsSet {
     $layoutRel = '_layouts/doc.html'
     $layoutPath = Join-Path $Root $layoutRel
-    if (-not (Test-Path -LiteralPath $layoutPath)) { Write-Output "assert-site-head: COULD NOT VERIFY - $layoutRel not found"; exit 2 }
-    $layout = [IO.File]::ReadAllText($layoutPath)
+    if (-not (Test-FmsFileDoPath -LiteralPath $layoutPath)) { Write-Output "assert-site-head: COULD NOT VERIFY - $layoutRel not found"; exit 2 }
+    $layout = (Read-FmsFileDoText ($layoutPath))
     $required = [ordered]@{
         'title'       = '<title>'
         'description' = 'name="description"'
@@ -288,11 +291,11 @@ function Test-DocsSet {
     # The registry decides which docs are product pages; developer documents Jekyll also serves are
     # finding F10's business (exclude them from the build), not this head's.
     $registryPath = Join-Path $Root 'dev/DOCUMENT_REGISTRY.jsonl'
-    if (-not (Test-Path -LiteralPath $registryPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) {
         $registryPath = Join-Path $Root 'docs/DOCUMENT_REGISTRY.jsonl'
     }
-    if (-not (Test-Path -LiteralPath $registryPath)) { Write-Output 'assert-site-head: COULD NOT VERIFY - dev/DOCUMENT_REGISTRY.jsonl not found'; exit 2 }
-    $patterns = @(Get-Content -LiteralPath $registryPath | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json } |
+    if (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) { Write-Output 'assert-site-head: COULD NOT VERIFY - dev/DOCUMENT_REGISTRY.jsonl not found'; exit 2 }
+    $patterns = @(Get-FmsFileDoContent -LiteralPath $registryPath | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json } |
         Where-Object { $_.published -eq $true -and $_.indexable -eq $true } | ForEach-Object { @($_.paths) } |
         Where-Object { $_ -like 'docs/*.md' -and $_ -notlike 'docs/*/*' })
     foreach ($file in Get-FmsFileDoChildItem -LiteralPath (Join-Path $Root 'docs') -Filter '*.md' -File) {
@@ -316,7 +319,7 @@ if ('landing' -in $Scope) {
 }
 if ('portal' -in $Scope) {
     $portalRoot = Join-Path $Root 'documentation'
-    if (-not (Test-Path -LiteralPath $portalRoot)) { Write-Output 'assert-site-head: COULD NOT VERIFY - documentation/ not found'; exit 2 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $portalRoot)) { Write-Output 'assert-site-head: COULD NOT VERIFY - documentation/ not found'; exit 2 }
     foreach ($f in Get-FmsFileDoChildItem -LiteralPath $portalRoot -Filter '*.html' -File -Recurse) {
         $rel = [IO.Path]::GetRelativePath($Root, $f.FullName).Replace('\', '/')
         Test-RenderedPage $rel 'portal'

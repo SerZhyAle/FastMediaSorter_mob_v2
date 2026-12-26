@@ -15,6 +15,9 @@
   Exit codes: none - a library defines functions and returns to its caller.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../scripts/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 . (Join-Path $PSScriptRoot '..\..\scripts\utils\filedo-cli.ps1')
 
 function ConvertTo-WalkRelativePath {
@@ -72,7 +75,7 @@ function Get-WalkTextSha256Hex16 {
 
 function Read-WalkSectionsConfig {
     param([Parameter(Mandatory)][string]$Path)
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) {
         throw "walk sections config not found: $Path"
     }
     $raw = Get-Content -LiteralPath $Path -Raw -Encoding utf8NoBOM
@@ -152,6 +155,7 @@ function Expand-WalkSectionFiles {
         [string[]]$Patterns = @()
     )
     $byRel = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::OrdinalIgnoreCase)
+    $masks = [System.Collections.Generic.List[string]]::new()
 
     foreach ($pattern in @($Patterns)) {
         if ([string]::IsNullOrWhiteSpace($pattern)) { continue }
@@ -160,13 +164,8 @@ function Expand-WalkSectionFiles {
         $candidate = Join-Path $RepoRoot $nativePattern
 
         if ($norm.IndexOfAny([char[]]@('*', '?')) -ge 0) {
-            $matches = @(Get-FmsFileDoChildItem -Path $candidate -File -ErrorAction SilentlyContinue)
-            foreach ($item in $matches) {
-                $rel = ConvertTo-WalkRelativePath -RepoRoot $RepoRoot -Path $item.FullName
-                if (-not $byRel.ContainsKey($rel)) {
-                    $byRel[$rel] = [pscustomobject]@{ RelPath = $rel; FullPath = $item.FullName }
-                }
-            }
+            # Asked all at once after the loop; the result is sorted by path, so the order does not matter.
+            $masks.Add($candidate)
         } elseif (Test-Path -LiteralPath $candidate -PathType Container) {
             $files = @(Get-FmsFileDoChildItem -LiteralPath $candidate -Recurse -File -ErrorAction SilentlyContinue)
             foreach ($item in $files) {
@@ -181,6 +180,13 @@ function Expand-WalkSectionFiles {
             if (-not $byRel.ContainsKey($rel)) {
                 $byRel[$rel] = [pscustomobject]@{ RelPath = $rel; FullPath = $item.FullName }
             }
+        }
+    }
+
+    foreach ($item in @(Get-FmsFileDoMatchedFile -Pattern $masks.ToArray())) {
+        $rel = ConvertTo-WalkRelativePath -RepoRoot $RepoRoot -Path $item.FullName
+        if (-not $byRel.ContainsKey($rel)) {
+            $byRel[$rel] = [pscustomobject]@{ RelPath = $rel; FullPath = $item.FullName }
         }
     }
 
@@ -251,7 +257,7 @@ function Compare-WalkFileHashes {
 
 function Read-WalkLastValidPass {
     param([Parameter(Mandatory)][string]$Path)
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) { return $null }
     try {
         $raw = Get-Content -LiteralPath $Path -Raw -Encoding utf8NoBOM
         if ([string]::IsNullOrWhiteSpace($raw)) { return $null }
@@ -628,7 +634,7 @@ function Update-WalkLastValidPass {
     }
 
     $dir = Split-Path -Parent $StatePath
-    if ($dir -and -not (Test-Path -LiteralPath $dir -PathType Container)) {
+    if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) {
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
     }
     $tmpPath = "$StatePath.tmp.$([guid]::NewGuid().ToString('N'))"

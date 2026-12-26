@@ -53,6 +53,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -111,13 +114,13 @@ if ($Report) {
     exit 0
 }
 
-if (-not (Test-Path -LiteralPath $baselinePath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselinePath)) {
     Write-Host "assert-script-described: COULD NOT VERIFY - baseline file missing: $baselinePath" -ForegroundColor Yellow
     Write-Host "  Create it with two lines - undescribed count, then undocumented-exit count - from: assert-script-described.ps1 -Report"
     exit 2
 }
 
-$baselineLines = @(Get-Content -LiteralPath $baselinePath | Where-Object { $_.Trim() -ne '' })
+$baselineLines = @(Get-FmsFileDoContent -LiteralPath $baselinePath | Where-Object { $_.Trim() -ne '' })
 if ($baselineLines.Count -lt 2) {
     Write-Host "assert-script-described: COULD NOT VERIFY - baseline needs two numbers, found $($baselineLines.Count)." -ForegroundColor Yellow
     Write-Host "  file: $baselinePath"

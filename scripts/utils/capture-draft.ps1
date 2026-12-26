@@ -102,6 +102,9 @@ param(
     [string]$RepoRoot = ''
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -112,7 +115,7 @@ function Stop-BadInvocation([string]$Reason) {
 }
 
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 if ($Slug -notmatch '^[a-z0-9][a-z0-9-]*$' -or $Slug -match '^spec[_-]') {
     Stop-BadInvocation "invalid -Slug '$Slug' - kebab-case [a-z0-9-], starting alphanumeric, no spec prefix"
@@ -120,8 +123,8 @@ if ($Slug -notmatch '^[a-z0-9][a-z0-9-]*$' -or $Slug -match '^spec[_-]') {
 $hasText = $PSBoundParameters.ContainsKey('Text')
 if ($hasText -eq [bool]$TextFile) { Stop-BadInvocation 'give exactly one of -Text and -TextFile' }
 if ($TextFile) {
-    if (-not (Test-Path -LiteralPath $TextFile -PathType Leaf)) { Stop-BadInvocation "text file '$TextFile' does not exist" }
-    $Text = [System.IO.File]::ReadAllText((Resolve-Path -LiteralPath $TextFile).Path, [System.Text.Encoding]::UTF8)
+    if (-not (Test-FmsFileDoPath -LiteralPath $TextFile -PathType Leaf)) { Stop-BadInvocation "text file '$TextFile' does not exist" }
+    $Text = (Read-FmsFileDoText ((Resolve-Path -LiteralPath $TextFile).Path) ([System.Text.Encoding]::UTF8))
 }
 if ($Priority -gt 100) { Stop-BadInvocation "-Priority $Priority is above 100" }
 if ($Verify -and $Verify -notmatch '^(edit|build|emulator|device) - \S') {
@@ -146,7 +149,7 @@ if ($Priority -lt 0) {
 }
 $templateName = if ($isBugfix) { 'compact-bugfix-spec.md' } else { 'draft-spec.md' }
 $templatePath = Join-Path $RepoRoot ".claude/templates/$templateName"
-if (-not (Test-Path -LiteralPath $templatePath)) { Stop-BadInvocation "template '$templatePath' is missing" }
+if (-not (Test-FmsFileDoPath -LiteralPath $templatePath)) { Stop-BadInvocation "template '$templatePath' is missing" }
 
 if ($DedupQuery) {
     $hits = @()
@@ -161,8 +164,8 @@ if ($DedupQuery) {
     # happened to list on the day it was written.
     $closedStatuses = @()
     $profilePath = Join-Path $RepoRoot '.sza-profile.json'
-    if (Test-Path -LiteralPath $profilePath) {
-        try { $closedStatuses = @((Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json).grammar.closedStatuses) }
+    if (Test-FmsFileDoPath -LiteralPath $profilePath) {
+        try { $closedStatuses = @((Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json).grammar.closedStatuses) }
         catch { $closedStatuses = @() }
     }
 
@@ -179,7 +182,7 @@ if ($AppendToOpen) {
     # The journal is append-only: the last row of an id is its current state.
     $current = [ordered]@{}
     $journal = Join-Path $RepoRoot 'PLAN/spec-catalog.jsonl'
-    if (Test-Path -LiteralPath $journal) {
+    if (Test-FmsFileDoPath -LiteralPath $journal) {
         foreach ($line in [System.IO.File]::ReadAllLines($journal, [System.Text.Encoding]::UTF8)) {
             if (-not $line.Trim()) { continue }
             try { $row = $line | ConvertFrom-Json } catch { continue }
@@ -191,11 +194,11 @@ if ($AppendToOpen) {
     $open = @($family | Where-Object { @('Draft', 'Approved') -contains [string]$_.status }) | Select-Object -Last 1
     if ($open) {
         $openFile = Join-Path $RepoRoot ([string]$open.file)
-        if (-not (Test-Path -LiteralPath $openFile -PathType Leaf)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $openFile -PathType Leaf)) {
             Write-Host "capture-draft: $($open.id) is open but its spec '$($open.file)' is missing on disk."
             exit 1
         }
-        $existing = [System.IO.File]::ReadAllText($openFile, [System.Text.Encoding]::UTF8)
+        $existing = (Read-FmsFileDoText ($openFile) ([System.Text.Encoding]::UTF8))
         # A spec can mix endings (captured text pasted into an LF template), so the rule is matched with
         # either ending and its own ending is reused; "any CRLF in the file" missed an LF rule.
         $textAt = $existing.IndexOf('**Текст:**')
@@ -209,7 +212,7 @@ if ($AppendToOpen) {
         $stamp = Get-Date -Format 'yyyy-MM-dd'
         $addition = "$enl**Дописано:** $stamp$enl$enl" + ($Text.TrimEnd("`r", "`n") -replace '\r?\n', $enl) + $enl
         $updated = $existing.Insert($ruleAt, $addition)
-        try { [System.IO.File]::WriteAllText($openFile, $updated, [System.Text.UTF8Encoding]::new($false)) }
+        try { (Write-FmsFileDoText ($openFile) ($updated) ([System.Text.UTF8Encoding]::new($false))) }
         catch {
             Write-Host "capture-draft: $($open.id) could not be appended to: $($_.Exception.Message)"
             exit 1
@@ -255,7 +258,7 @@ foreach ($path in $attachments) {
 
 $tierLabels = @('0 - Security/Compliance (ad-hoc)', '1 - Quick Win (ad-hoc)', '2 - Easy (ad-hoc)', '3 - Moderate (ad-hoc)', '4 - Strategic (ad-hoc)')
 $today = Get-Date -Format 'yyyy-MM-dd'
-$body = [System.IO.File]::ReadAllText($templatePath, [System.Text.Encoding]::UTF8)
+$body = (Read-FmsFileDoText ($templatePath) ([System.Text.Encoding]::UTF8))
 # The template's own authoring comments are not part of the ticket.
 $body = ($body -replace '(?m)^<!--.*-->\r?\n', '').TrimStart("`r", "`n")
 $nl = if ($body -match "`r`n") { "`r`n" } else { "`n" }
@@ -285,7 +288,7 @@ $shownText = if ($Text) { $Text -replace '\r?\n', $nl } else { '<нет текс
 $body = $body.Replace('{{TEXT}}', $shownText)
 
 try {
-    [System.IO.File]::WriteAllText((Join-Path $RepoRoot $specRel), $body, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $RepoRoot $specRel)) ($body) ([System.Text.UTF8Encoding]::new($false)))
 }
 catch {
     Write-Host "capture-draft: $id is in the catalog but $specRel could not be written: $($_.Exception.Message)"

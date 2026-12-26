@@ -4,6 +4,9 @@
 #>
 
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 . "$PSScriptRoot\..\..\utils\project-paths.ps1"
 
 # --- S2669 curated stream collections (offline tooling) ------------------------------------------
@@ -89,18 +92,18 @@ function Build-StreamCollections {
         [string]$SourceDir = (Get-StreamCollectionsSourceDir),
         [string]$OutPath = (Join-Path (Get-ProjectRoot) 'delivery/stream-catalog/collections.json')
     )
-    if (-not (Test-Path $CsvPath)) { throw "Catalog CSV not found for collections build: $CsvPath" }
+    if (-not (Test-FmsFileDoPath $CsvPath)) { throw "Catalog CSV not found for collections build: $CsvPath" }
     $rulesPath = Join-Path $SourceDir 'rules.json'
     $overlayPath = Join-Path $SourceDir 'overlay.json'
-    if (-not (Test-Path $rulesPath)) { throw "Collection rules not found: $rulesPath" }
-    if (-not (Test-Path $overlayPath)) { throw "Collection overlay not found: $overlayPath" }
+    if (-not (Test-FmsFileDoPath $rulesPath)) { throw "Collection rules not found: $rulesPath" }
+    if (-not (Test-FmsFileDoPath $overlayPath)) { throw "Collection overlay not found: $overlayPath" }
 
     $rows = @(Import-Csv $CsvPath)
     $bankUrls = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
     foreach ($row in $rows) { [void]$bankUrls.Add([string]$row.url) }
 
-    $declarations = @(Get-Content $rulesPath -Raw | ConvertFrom-Json)
-    $overlayRaw = Get-Content $overlayPath -Raw | ConvertFrom-Json
+    $declarations = @(Get-FmsFileDoContent $rulesPath -Raw | ConvertFrom-Json)
+    $overlayRaw = Get-FmsFileDoContent $overlayPath -Raw | ConvertFrom-Json
     $overlay = @{}
     if ($null -ne $overlayRaw) {
         foreach ($property in $overlayRaw.PSObject.Properties) { $overlay[$property.Name] = $property.Value }
@@ -167,7 +170,7 @@ function Build-StreamCollections {
     . (Join-Path $PSScriptRoot '..\..\utils\code-lock-scope.ps1')
     $scope = Enter-CodeLockOrExit -Path $OutPath -Reason 'StreamPublisher.Collections.ps1 (delivery/stream-catalog/collections.json)'
     try {
-        [System.IO.File]::WriteAllText($OutPath, $json, [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ($OutPath) ($json) ([System.Text.UTF8Encoding]::new($false)))
     } finally { Exit-CodeLockScope -Scope $scope }
     Write-Host ("Collections built: {0} collection(s) -> {1}" -f $built.Count, $OutPath) -ForegroundColor Cyan
     return $payload
@@ -180,10 +183,10 @@ function Assert-StreamCollections {
         [string]$CollectionsPath = (Join-Path (Get-ProjectRoot) 'delivery/stream-catalog/collections.json'),
         [string]$CsvPath = (Join-Path (Get-ProjectRoot) 'delivery/stream-catalog/streams.csv')
     )
-    if (-not (Test-Path $CollectionsPath)) { throw "Collections artifact not found: $CollectionsPath" }
-    if (-not (Test-Path $CsvPath)) { throw "Catalog CSV not found for collections check: $CsvPath" }
+    if (-not (Test-FmsFileDoPath $CollectionsPath)) { throw "Collections artifact not found: $CollectionsPath" }
+    if (-not (Test-FmsFileDoPath $CsvPath)) { throw "Catalog CSV not found for collections check: $CsvPath" }
 
-    $payload = Get-Content $CollectionsPath -Raw | ConvertFrom-Json
+    $payload = Get-FmsFileDoContent $CollectionsPath -Raw | ConvertFrom-Json
     if ([int]$payload.schemaVersion -ne $script:CollectionsSchemaVersion) {
         throw ("Refusing to publish collections: schemaVersion is {0}, this publisher writes {1}. A consumer keys its parse off this number, so shipping an unexpected one silently disables the whole feature on every client." -f `
             $payload.schemaVersion, $script:CollectionsSchemaVersion)

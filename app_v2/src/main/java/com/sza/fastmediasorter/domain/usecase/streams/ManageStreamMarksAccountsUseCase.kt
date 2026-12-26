@@ -15,6 +15,7 @@ import javax.inject.Inject
 class ManageStreamMarksAccountsUseCase @Inject constructor(
     private val accounts: StreamMarksAccountStore,
     private val sync: StreamMarksSyncManager,
+    private val marks: SyncStreamMarksUseCase,
 ) {
 
     fun observeRows(): Flow<List<StreamMarksRow>> =
@@ -40,22 +41,34 @@ class ManageStreamMarksAccountsUseCase @Inject constructor(
         if (accounts.accounts().none { it.key == accountKey }) return
         accounts.setEnabled(accountKey, true)
         // The manager drops a request made before it has seen the account on.
-        withTimeoutOrNull(ENABLE_TIMEOUT_MS) {
-            sync.accountStates.first {
-                (it[accountKey] ?: StreamMarksAccountSyncState.Off) != StreamMarksAccountSyncState.Off
-            }
-        }
+        awaitSeen(accountKey, isOn = true)
         sync.syncNow()
     }
 
     suspend fun turnOff(accountKey: String) = accounts.setEnabled(accountKey, false)
 
-    /** Deletes this device's list from the account; false when the account is gone. */
-    suspend fun deleteList(accountKey: String): Boolean = accounts.withdraw(accountKey)
+    /** Deletes this device's list from the account and leaves the account off; false when the account is gone. */
+    suspend fun deleteList(accountKey: String): Boolean {
+        val carrier = accounts.carrierOf(accountKey) ?: return false
+        accounts.setEnabled(accountKey, false)
+        // The manager stops a sync with this account once it has seen it off; until then one could publish again.
+        awaitSeen(accountKey, isOn = false)
+        marks.withdraw(carrier)
+        return true
+    }
 
     fun syncNow() = sync.syncNow()
 
+    private suspend fun awaitSeen(accountKey: String, isOn: Boolean) {
+        withTimeoutOrNull(SEEN_TIMEOUT_MS) {
+            sync.accountStates.first { states ->
+                val state = states[accountKey] ?: StreamMarksAccountSyncState.Off
+                (state != StreamMarksAccountSyncState.Off) == isOn
+            }
+        }
+    }
+
     private companion object {
-        const val ENABLE_TIMEOUT_MS = 5_000L
+        const val SEEN_TIMEOUT_MS = 5_000L
     }
 }

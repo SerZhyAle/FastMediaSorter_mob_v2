@@ -76,6 +76,9 @@ param(
     [switch] $Check
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $utf8 = [System.Text.UTF8Encoding]::new($false)
@@ -93,7 +96,7 @@ if ([string]::IsNullOrWhiteSpace($CatalogRoot)) {
 }
 $domain = Join-Path $CatalogRoot 'iconography'
 $vocabPath = Join-Path $domain 'vocabulary.jsonl'
-if (-not (Test-Path -LiteralPath $vocabPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $vocabPath)) {
     Stop-Verdict 2 'COULD NOT VERIFY' @("vocabulary not found: $vocabPath")
 }
 
@@ -101,8 +104,8 @@ if (-not (Test-Path -LiteralPath $vocabPath)) {
 # carrier, so a regeneration after an amendment silently left vocabulary.version behind (S4353: 0.33 under 0.34).
 $readmePath = Join-Path $domain 'README.md'
 $docVersion = $null
-if (Test-Path -LiteralPath $readmePath) {
-    $readme = [System.IO.File]::ReadAllText($readmePath, $utf8)
+if (Test-FmsFileDoPath -LiteralPath $readmePath) {
+    $readme = (Read-FmsFileDoText ($readmePath) ($utf8))
     $block = [regex]::Match($readme, '(?ms)^```contract\s*\r?\nid:\s*ICON-SET\s*\r?\n(.*?)^```')
     if ($block.Success) {
         $vm = [regex]::Match($block.Groups[1].Value, '(?m)^version:\s*(\S+)')
@@ -113,7 +116,7 @@ if (-not $docVersion) {
     Stop-Verdict 2 'COULD NOT VERIFY' @("no ICON-SET contract header with a version in $readmePath")
 }
 $carrierPath = Join-Path $domain 'vocabulary.version'
-$carrier = if (Test-Path -LiteralPath $carrierPath) { [System.IO.File]::ReadAllText($carrierPath, $utf8).Trim() } else { '' }
+$carrier = if (Test-FmsFileDoPath -LiteralPath $carrierPath) { (Read-FmsFileDoText ($carrierPath) ($utf8)).Trim() } else { '' }
 if ($carrier -ne "ICON-SET $docVersion") {
     $shown = if ($carrier) { "'$carrier'" } else { 'missing' }
     Stop-Verdict 1 'FAIL' @("vocabulary.version is $shown but iconography/README.md declares ICON-SET $docVersion - bump the carrier with the document (ICON-SET section 5)")
@@ -205,7 +208,7 @@ function Add-Glyph([string] $id, [string] $suffix, [string] $ref, [string] $labe
     }
     else {
         $name = $base + [IO.Path]::GetExtension($src)
-        $files[$name] = [System.IO.File]::ReadAllBytes($src)
+        $files[$name] = (Get-FmsFileDoBytes $src)
     }
     if ($suffix -eq '') { $glyphOf[$id] = $name }
     else {
@@ -542,7 +545,7 @@ if ($Check) {
         if (-not (Test-Path -LiteralPath $target -PathType Leaf)) { $differs.Add("$shown - missing, a run would create it"); continue }
         $v = $files[$k]
         $want = if ($v -is [byte[]]) { $v } else { $utf8.GetBytes($v) }
-        if ((Get-ContentHash $want) -ne (Get-ContentHash ([System.IO.File]::ReadAllBytes($target)))) {
+        if ((Get-ContentHash $want) -ne (Get-ContentHash ((Get-FmsFileDoBytes $target)))) {
             $differs.Add("$shown - stale or hand-edited, a run would rewrite it")
         }
     }
@@ -561,8 +564,8 @@ if ($Check) {
 }
 
 # ------------------------------------------------------------------ write, then prune what the vocabulary no longer names
-$null = New-Item -ItemType Directory -Force -Path $glyphDir
-$null = New-Item -ItemType Directory -Force -Path $looksDir
+$null = New-FmsFileDoItem -ItemType Directory -Force -Path $glyphDir
+$null = New-FmsFileDoItem -ItemType Directory -Force -Path $looksDir
 $written = 0
 foreach ($k in $files.Keys) {
     $target = if ($k.StartsWith('::')) { Join-Path $domain $k.Substring(2) } else { Join-Path $glyphDir $k }

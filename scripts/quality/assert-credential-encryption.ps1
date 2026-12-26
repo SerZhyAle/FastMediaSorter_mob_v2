@@ -65,6 +65,9 @@ param(
     [string]$BaselinePath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -184,14 +187,14 @@ if ($PSCmdlet.ParameterSetName -eq 'Update') {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-credential-encryption.ps1 -UpdateBaseline'
-        if (-not (Test-Path -LiteralPath $baselineFile)) {
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+        if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             Write-Host "credential-encryption baseline SEEDED: $current"
             exit 0
         }
-        $baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+        $baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
         if ($current -lt $baseline) {
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             Write-Host "credential-encryption baseline ratcheted DOWN: $baseline -> $current"
         }
         elseif ($current -eq $baseline) {
@@ -207,12 +210,12 @@ if ($PSCmdlet.ParameterSetName -eq 'Update') {
     exit 0
 }
 
-if (-not (Test-Path -LiteralPath $baselineFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
     Write-Host "credential-encryption: NO BASELINE yet | actual $current - run -UpdateBaseline to seed."
     Write-Host 'assert-credential-encryption: PASS (no baseline to compare against)'
     exit 0
 }
-$baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+$baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
 $delta = $current - $baseline
 Write-Host ("plaintext credential fields in persisted models: baseline {0} | actual {1} | delta {2:+#;-#;0}" -f $baseline, $current, $delta)
 if ($Gate -and $current -gt $baseline) {

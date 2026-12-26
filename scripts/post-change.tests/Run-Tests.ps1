@@ -567,6 +567,9 @@ param([string] `$ProtocolPath, [switch] `$ShowPasses, [switch] `$Fail)
 Set-StrictMode -Version Latest
 `$ShowSkips = `$false
 function Write-GateTelemetryRecord { param(`$Runner, `$Gate, `$Status, `$ExitCode, `$ElapsedMs) }
+# The lifted functions call the facade's file helpers, which their library loads and this harness must too.
+. '$repoRoot/scripts/utils/filedo-guard.ps1'
+. '$repoRoot/scripts/utils/filedo-cli.ps1'
 $($consoleInit -join "`n")
 `$script:PassedCount = 0
 `$script:ProtocolPath = `$ProtocolPath

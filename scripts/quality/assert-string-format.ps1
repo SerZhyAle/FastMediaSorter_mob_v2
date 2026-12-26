@@ -34,6 +34,9 @@ param(
     [string]$SourceSet = 'main'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -52,7 +55,7 @@ $localeDirs = @(
     @{ Locale = 'UK'; Dir = 'values-uk' }
 ) | Where-Object { Test-Path (Join-Path $resRoot $_.Dir) }
 
-if (-not (Test-Path $resRoot)) {
+if (-not (Test-FmsFileDoPath $resRoot)) {
     Write-Error "Resource dir not found: $resRoot" -ErrorAction Continue
     Write-Host "assert-string-format: COULD NOT VERIFY (resource dir not found: $resRoot)"
     exit 2
@@ -138,14 +141,14 @@ if ($PSCmdlet.ParameterSetName -eq 'Update') {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-string-format.ps1 -UpdateBaseline'
-        if (-not (Test-Path $baselineFile)) {
-            Set-Content -LiteralPath $baselineFile -Value $currentIds
+        if (-not (Test-FmsFileDoPath $baselineFile)) {
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value $currentIds
             Write-Host "string-format baseline SEEDED: $($currentIds.Count)"
             Write-Host "assert-string-format: PASS (baseline seeded at $($currentIds.Count))"
             exit 0
         }
 
-        $baselineIds = @((Get-Content -LiteralPath $baselineFile -ErrorAction SilentlyContinue) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+        $baselineIds = @((Get-FmsFileDoContent -LiteralPath $baselineFile -ErrorAction SilentlyContinue) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
         $additions = @($currentIds | Where-Object { $baselineIds -notcontains $_ })
 
         if ($additions.Count -gt 0) {
@@ -155,7 +158,7 @@ if ($PSCmdlet.ParameterSetName -eq 'Update') {
         }
 
         if ($currentIds.Count -lt $baselineIds.Count -or (@($baselineIds | Where-Object { $currentIds -notcontains $_ }).Count -gt 0)) {
-            Set-Content -LiteralPath $baselineFile -Value $currentIds
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value $currentIds
             Write-Host "string-format baseline ratcheted DOWN: $($baselineIds.Count) -> $($currentIds.Count)"
         }
         else {
@@ -167,13 +170,13 @@ if ($PSCmdlet.ParameterSetName -eq 'Update') {
     exit 0
 }
 
-if (-not (Test-Path $baselineFile)) {
+if (-not (Test-FmsFileDoPath $baselineFile)) {
     Write-Host "string-format: NO BASELINE yet | actual $($currentIds.Count) - run -UpdateBaseline to seed."
     Write-Host "assert-string-format: PASS (no baseline yet; actual $($currentIds.Count))"
     exit 0
 }
 
-$baselineIds = @((Get-Content -LiteralPath $baselineFile -ErrorAction SilentlyContinue) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+$baselineIds = @((Get-FmsFileDoContent -LiteralPath $baselineFile -ErrorAction SilentlyContinue) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
 $newFindings = @($sortedFindings | Where-Object { $baselineIds -notcontains $_.Id })
 $resolvedFindings = @($baselineIds | Where-Object { $currentIds -notcontains $_ })
 $delta = $currentIds.Count - $baselineIds.Count

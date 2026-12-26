@@ -34,6 +34,9 @@
     2 when the join exceeded $script:GatePoolJoinTimeoutSeconds and the gate was stopped unjudged.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } }; function Add-FmsFileDoAppendedText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::AppendAllText($Path,$Content,$Encoding) } else { [IO.File]::AppendAllText($Path,$Content) } } }
+
 if (-not (Get-Command Get-FmsFileDoProcesses -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 }
@@ -71,7 +74,7 @@ function Get-GateReplayKeyHash([string[]]$Argv) {
 # would cost more than the gates it saves on a short chunk.
 function Get-GateReplayMap {
     $path = $env:FMS_GATE_REPLAY_LEDGER
-    $length = if (Test-Path -LiteralPath $path -PathType Leaf) { (Get-Item -LiteralPath $path).Length } else { -1 }
+    $length = if (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf) { (Get-Item -LiteralPath $path).Length } else { -1 }
     if ($null -ne $script:GateReplayCache -and $script:GateReplayCache.Path -eq $path -and $script:GateReplayCache.Length -eq $length) {
         return $script:GateReplayCache.Map
     }
@@ -110,9 +113,8 @@ function Add-GateReplayRecord {
     }
     try {
         $dir = Split-Path -Parent $env:FMS_GATE_REPLAY_LEDGER
-        if ($dir) { [System.IO.Directory]::CreateDirectory($dir) | Out-Null }
-        [System.IO.File]::AppendAllText($env:FMS_GATE_REPLAY_LEDGER,
-            (($record | ConvertTo-Json -Compress -Depth 3) + "`n"), [System.Text.UTF8Encoding]::new($false))
+        if ($dir) { (New-FmsFileDoItem -ItemType Directory -Force -Path ($dir)) | Out-Null }
+        (Add-FmsFileDoAppendedText ($env:FMS_GATE_REPLAY_LEDGER) ((($record | ConvertTo-Json -Compress -Depth 3) + "`n")) ([System.Text.UTF8Encoding]::new($false)))
     }
     catch {
         Write-Host "gate-replay: warning - could not record a verdict ($($_.Exception.Message)); later chunks re-run the gate" -ForegroundColor DarkGray
@@ -122,7 +124,7 @@ function Add-GateReplayRecord {
 # A formatter that rewrote files invalidates every verdict recorded over the tree before it.
 function Reset-GateReplayLedger {
     if (-not (Test-GateReplayActive)) { return }
-    try { [System.IO.File]::WriteAllText($env:FMS_GATE_REPLAY_LEDGER, '', [System.Text.UTF8Encoding]::new($false)) }
+    try { (Write-FmsFileDoText ($env:FMS_GATE_REPLAY_LEDGER) ('') ([System.Text.UTF8Encoding]::new($false))) }
     catch {
         Write-Host "gate-replay: warning - could not clear the ledger ($($_.Exception.Message)); replay is off for this run" -ForegroundColor DarkGray
         $env:FMS_GATE_REPLAY_LEDGER = ''

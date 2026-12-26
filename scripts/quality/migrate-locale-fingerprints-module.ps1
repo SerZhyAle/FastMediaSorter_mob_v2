@@ -62,6 +62,9 @@ param(
     [switch]$DryRun
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -192,7 +195,7 @@ if ($droppedIdentities.Count -gt 0) {
 $baselineLines = @()
 $baselineRewritten = 0
 $baselineOrphans = [System.Collections.Generic.List[string]]::new()
-if (Test-Path -LiteralPath $BaselinePath) {
+if (Test-FmsFileDoPath -LiteralPath $BaselinePath) {
     foreach ($line in (Get-Content -LiteralPath $BaselinePath -Encoding UTF8)) {
         $trimmed = $line.Trim()
         if (-not $trimmed -or $trimmed.StartsWith('#')) { $baselineLines += $line; continue }
@@ -245,9 +248,9 @@ try {
             "classifying it - written counts are renamed $($script:writtenPlan.Renamed), kept " +
             "$($script:writtenPlan.AmbiguousKept), orphaned $($script:writtenPlan.Orphaned).") -ForegroundColor Yellow
     }
-    if (Test-Path -LiteralPath $BaselinePath) {
+    if (Test-FmsFileDoPath -LiteralPath $BaselinePath) {
         $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
-        [System.IO.File]::WriteAllText($BaselinePath, (($baselineLines -join "`n") + "`n"), $utf8NoBom)
+        (Write-FmsFileDoText ($BaselinePath) ((($baselineLines -join "`n") + "`n")) ($utf8NoBom))
     }
 }
 finally { Exit-CodeLockScope -Scope $codeScope }

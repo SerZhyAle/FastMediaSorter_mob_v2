@@ -1227,4 +1227,26 @@
     <string name="wear_hiking_trip_distance_a11y">যাত্রার দূরত্ব %1$s</string>
     <string name="wear_hiking_no_fix_a11y">%1$s: এখনও অবস্থান নেই। পর্যটক খুলতে ট্যাপ করুন।</string>
     <string name="wear_hiking_no_reading_a11y">%1$s: এখনও কোনো রিডিং নেই। পর্যটক খুলতে ট্যাপ করুন।</string>
+    <string name="wear_listen_close">বন্ধ করুন</string>
+    <string name="wear_marks_switch">পিন করা ও পছন্দসই চ্যানেল সিঙ্ক করুন</string>
+    <string name="wear_marks_ask_server">এই চ্যানেলগুলোর নাম ও ঠিকানা, আপনার নিজেরগুলো সহ, আপনার এক্সচেঞ্জ সার্ভারে আপনার ডিভাইসগুলোর জন্য এনক্রিপ্ট করে রাখা হয়। সার্ভার যিনি চালান তিনি শুধু আকার ও সময় দেখতে পান।</string>
+    <string name="wear_marks_ask_both">যে চ্যানেলের চিহ্ন আপনি তুলে দেন তা সেখানে চিহ্নহীন হিসেবে থাকে, যাতে আপনার অন্য ডিভাইস থেকেও চিহ্নটি চলে যায়। চ্যানেলটি নিজে মুছে যায় না। যে চ্যানেলের ঠিকানায় পাসওয়ার্ড বা গোপন কোড আছে তা এই ডিভাইসেই থাকে।</string>
+    <string name="wear_marks_turn_on">চালু করুন</string>
+    <string name="wear_marks_delete_question">অ্যাকাউন্ট থেকে এই ঘড়ির তালিকা মুছবেন?</string>
+    <string name="wear_marks_delete">মুছুন</string>
+    <string name="wear_marks_keep">রাখুন</string>
+    <string name="wear_marks_summary">সিঙ্ক হয়েছে %1$s\nপিন করা: %2$d টি যোগ, %3$d টি সরানো।\nপছন্দসই: %4$d টি যোগ, %5$d টি সরানো।</string>
+    <string name="wear_marks_staying">শুধু এই ডিভাইসে থাকা চ্যানেল: %1$d।</string>
+    <string name="wear_marks_newer_skipped">অ্যাপের নতুন সংস্করণের পরিবর্তন বাদ দেওয়া হয়েছে। এখানে অ্যাপ আপডেট করুন।</string>
+    <string name="wear_marks_reason_sign_in">আবার সাইন ইন করুন।</string>
+    <string name="wear_marks_reason_offline">কোনো সংযোগ নেই।</string>
+    <string name="wear_marks_reason_busy">সার্ভার ব্যস্ত। পরে আবার চেষ্টা করুন।</string>
+    <string name="wear_marks_reason_storage_full">অ্যাকাউন্টের স্টোরেজ পূর্ণ।</string>
+    <string name="wear_marks_reason_not_permitted">এই অ্যাকাউন্ট এই ডিভাইসকে অংশ নিতে দেয় না।</string>
+    <string name="wear_marks_reason_not_supported">এই সার্ভার চ্যানেলের চিহ্ন সিঙ্ক করতে পারে না।</string>
+    <string name="wear_marks_reason_too_long">সিঙ্ক করার জন্য অনেক বেশি চিহ্নিত চ্যানেল।</string>
+    <string name="wear_marks_reason_other">কিছু একটা ভুল হয়েছে। পরে আবার চেষ্টা করুন।</string>
+    <string name="wear_marks_channels_added">এই ডিভাইসে যোগ করা চ্যানেল: %1$d।</string>
+    <string name="wear_marks_awaits_others">আপনার অন্য কোনো ডিভাইস সংযুক্ত হলে তালিকাগুলো আসবে।</string>
+    <string name="wear_marks_not_published">এই ডিভাইসের পরিবর্তনগুলো পাঠানো হয়নি। %1$s</string>
 </resources>

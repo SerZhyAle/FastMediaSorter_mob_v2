@@ -165,6 +165,9 @@ param(
     [switch] $Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 if ($Help) {
     Get-Help -Full $MyInvocation.MyCommand.Path
     exit 0
@@ -190,7 +193,7 @@ function Resolve-ArchiveRoot {
         . (Join-Path $PSScriptRoot '../utils/project-paths.ps1')
         $root = Get-ArtifactSink -Kind Deobfuscation -Quiet
     }
-    if (-not $root -or -not (Test-Path -LiteralPath $root -PathType Container)) {
+    if (-not $root -or -not (Test-FmsFileDoPath -LiteralPath $root -PathType Container)) {
         $problem = "deobfuscation archive root not reachable: '$root'; set FMS_SINK_DEOBFUSCATION, or pass -ArchiveRoot, -Previous or -PreviousBadgingFile"
         return [pscustomobject]@{ Problem = $problem; Path = '' }
     }
@@ -261,7 +264,7 @@ function Resolve-Aapt2 {
             if ($newest) { $aapt = Join-Path $newest.FullName $exe; break }
         }
     }
-    if (-not $aapt -or -not (Test-Path -LiteralPath $aapt -PathType Leaf)) {
+    if (-not $aapt -or -not (Test-FmsFileDoPath -LiteralPath $aapt -PathType Leaf)) {
         $problem = if ($aapt) { "aapt2 not found: $aapt" } else { 'aapt2 not found under build-tools of ANDROID_HOME, ANDROID_SDK_ROOT or %LOCALAPPDATA%\Android\Sdk; pass -Aapt2' }
         return [pscustomobject]@{ Problem = $problem; Path = '' }
     }
@@ -281,14 +284,14 @@ function Resolve-Bundletool {
             }
         }
     }
-    if (-not $bt -or -not (Test-Path -LiteralPath $bt -PathType Leaf)) {
+    if (-not $bt -or -not (Test-FmsFileDoPath -LiteralPath $bt -PathType Leaf)) {
         $problem = if ($bt) { "bundletool not found: $bt" } else { 'bundletool not found: pass -Bundletool <bundletool-all.jar> (none is on PATH)' }
         return [pscustomobject]@{ Problem = $problem; Command = @() }
     }
     if ($bt -notlike '*.jar') { return [pscustomobject]@{ Problem = ''; Command = @($bt) } }
     $java = Get-Command java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     $javaPath = if ($java) { $java.Source } elseif ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME ($(if ($IsWindows) { 'bin/java.exe' } else { 'bin/java' })) } else { '' }
-    if (-not $javaPath -or -not (Test-Path -LiteralPath $javaPath -PathType Leaf)) {
+    if (-not $javaPath -or -not (Test-FmsFileDoPath -LiteralPath $javaPath -PathType Leaf)) {
         return [pscustomobject]@{ Problem = "java not found (on PATH or under JAVA_HOME) to run $bt"; Command = @() }
     }
     return [pscustomobject]@{ Problem = ''; Command = @($javaPath, '-jar', $bt) }
@@ -334,7 +337,7 @@ function Get-BundleBadging {
     <# Dumps the badging of one bundle (base module, or its universal APK). Returns Text and Problem. #>
     param([string] $BundlePath, [string] $Label)
     $out = [pscustomobject]@{ Text = ''; Problem = '' }
-    if (-not (Test-Path -LiteralPath $BundlePath -PathType Leaf)) { $out.Problem = "$Label bundle not found: $BundlePath"; return $out }
+    if (-not (Test-FmsFileDoPath -LiteralPath $BundlePath -PathType Leaf)) { $out.Problem = "$Label bundle not found: $BundlePath"; return $out }
     # .NET resolves a relative path against the process directory, not the PowerShell location.
     $BundlePath = (Resolve-Path -LiteralPath $BundlePath).ProviderPath
     $aapt = Resolve-Aapt2
@@ -361,7 +364,7 @@ function Get-BundleBadging {
 
     $dir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath((Join-Path $WorkDir $Label))
     Remove-FmsFileDoItem -Path $dir -Permanent -IgnoreErrors
-    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     $scratch = [System.Collections.Generic.List[string]]::new()
 
     if ($baseOnly) {
@@ -371,7 +374,7 @@ function Get-BundleBadging {
         try { New-BaseModuleApk -BundlePath $BundlePath -Destination $proto }
         catch { $out.Problem = "cannot repack the base module of the $Label bundle: $($_.Exception.Message)"; return $out }
         $log = & $aapt.Path 'convert' '--output-format' 'binary' '-o' $apk $proto 2>&1 | Out-String
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $apk -PathType Leaf)) {
+        if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath -LiteralPath $apk -PathType Leaf)) {
             $out.Problem = "aapt2 convert failed for $Label bundle (exit $LASTEXITCODE): $($log.Trim())"
             return $out
         }
@@ -383,7 +386,7 @@ function Get-BundleBadging {
         $exe = $bt.Command[0]
         $prefix = @($bt.Command | Select-Object -Skip 1)
         $btLog = & $exe @prefix 'build-apks' "--bundle=$BundlePath" "--output=$apks" '--mode=universal' 2>&1 | Out-String
-        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $apks -PathType Leaf)) {
+        if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath -LiteralPath $apks -PathType Leaf)) {
             $out.Problem = "bundletool build-apks failed for $Label bundle (exit $LASTEXITCODE): $($btLog.Trim())"
             return $out
         }
@@ -396,7 +399,7 @@ function Get-BundleBadging {
     $text = & $aapt.Path 'dump' 'badging' $apk 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0) { $out.Problem = "aapt2 dump badging failed for $Label (exit $LASTEXITCODE): $($text.Trim())"; return $out }
     # The dump is the evidence the release keeps; the APKs it came from are rebuilt on demand.
-    [System.IO.File]::WriteAllText((Join-Path $dir 'badging.txt'), $text)
+    (Write-FmsFileDoText ((Join-Path $dir 'badging.txt')) ($text))
     foreach ($scratchFile in $scratch.ToArray()) { Remove-FmsFileDoItem -Path $scratchFile -Permanent -IgnoreErrors }
     $out.Text = $text
     return $out
@@ -405,8 +408,8 @@ function Get-BundleBadging {
 function Get-BadgingInput {
     param([string] $DumpFile, [string] $BundlePath, [string] $Label)
     if ($DumpFile) {
-        if (-not (Test-Path -LiteralPath $DumpFile -PathType Leaf)) { return [pscustomobject]@{ Text = ''; Problem = "$Label badging file not found: $DumpFile"; Origin = $DumpFile } }
-        return [pscustomobject]@{ Text = [System.IO.File]::ReadAllText($DumpFile); Problem = ''; Origin = $DumpFile }
+        if (-not (Test-FmsFileDoPath -LiteralPath $DumpFile -PathType Leaf)) { return [pscustomobject]@{ Text = ''; Problem = "$Label badging file not found: $DumpFile"; Origin = $DumpFile } }
+        return [pscustomobject]@{ Text = (Read-FmsFileDoText ($DumpFile)); Problem = ''; Origin = $DumpFile }
     }
     $dumped = Get-BundleBadging -BundlePath $BundlePath -Label $Label
     return [pscustomobject]@{ Text = $dumped.Text; Problem = $dumped.Problem; Origin = $BundlePath }
@@ -421,7 +424,7 @@ if (-not $BadgingFile -and -not $Bundle) {
         watchface = 'watchface/build/outputs/bundle/release'
     }
     $bundleRoot = Join-Path $projectRoot $buildOutput[$Artifact]
-    if (Test-Path -LiteralPath $bundleRoot -PathType Container) {
+    if (Test-FmsFileDoPath -LiteralPath $bundleRoot -PathType Container) {
         $found = Get-FmsFileDoChildItem -LiteralPath $bundleRoot -File -Filter '*.aab' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
         if ($found) { $Bundle = $found.FullName }
     }
@@ -473,8 +476,8 @@ if ($familyProblem) {
 if ($SnapshotTo) {
     $snapshotPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($SnapshotTo)
     try {
-        New-Item -ItemType Directory -Path (Split-Path -Parent $snapshotPath) -Force | Out-Null
-        [System.IO.File]::WriteAllText($snapshotPath, $newInput.Text)
+        New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $snapshotPath) -Force | Out-Null
+        (Write-FmsFileDoText ($snapshotPath) ($newInput.Text))
     }
     catch {
         Write-Host "assert-required-features-vs-previous: COULD NOT VERIFY (snapshot not written: $snapshotPath ($($_.Exception.Message)))" -ForegroundColor Red
@@ -497,7 +500,7 @@ if (-not $PreviousBadgingFile -and -not $Previous) {
     $below = @(Get-FmsFileDoChildItem -LiteralPath $archive.Path -Directory -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -match '^\d+$' -and [long]$_.Name -lt $judgedCode } |
             Sort-Object { [long]$_.Name } -Descending)
-    $has = { param($folder, $file) Test-Path -LiteralPath (Join-Path $folder.FullName $file) -PathType Leaf }
+    $has = { param($folder, $file) Test-FmsFileDoPath -LiteralPath (Join-Path $folder.FullName $file) -PathType Leaf }
     # fgs-types.json marks a phone production release that may lack the snapshot; no such second
     # mark exists for the other artifacts.
     $newest = $below | Where-Object { (& $has $_ $confirmedName) -or ($Artifact -eq 'phone' -and (& $has $_ 'fgs-types.json')) } | Select-Object -First 1
@@ -597,14 +600,14 @@ if ($RecordPending) {
     if (-not $recordProblem) {
         $releaseDir = Join-Path $archive.Path "$($new.VersionCode)"
         $confirmedPath = Join-Path $releaseDir $confirmedName
-        if (Test-Path -LiteralPath $confirmedPath -PathType Leaf) {
+        if (Test-FmsFileDoPath -LiteralPath $confirmedPath -PathType Leaf) {
             Write-Host "required-features: $confirmedName already confirmed for versionCode $($new.VersionCode), nothing recorded"
         }
         else {
             $pendingPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath((Join-Path $releaseDir $pendingName))
             try {
-                New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
-                [System.IO.File]::WriteAllText($pendingPath, $newInput.Text)
+                New-FmsFileDoItem -ItemType Directory -Path $releaseDir -Force | Out-Null
+                (Write-FmsFileDoText ($pendingPath) ($newInput.Text))
                 Write-Host "required-features: pending snapshot -> $pendingPath"
             }
             catch { $recordProblem = "$pendingPath ($($_.Exception.Message))" }

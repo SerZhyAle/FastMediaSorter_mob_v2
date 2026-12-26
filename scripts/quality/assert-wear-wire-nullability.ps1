@@ -115,6 +115,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'lib/fixed-input-scope.ps1')
@@ -161,7 +164,7 @@ $baselinePath = if ($BaselinePath) { $BaselinePath } else {
 
 # --- read the baseline -------------------------------------------------------------------------
 $exempt = @{}
-if (Test-Path -LiteralPath $baselinePath) {
+if (Test-FmsFileDoPath -LiteralPath $baselinePath) {
     $lineNo = 0
     foreach ($raw in (Get-Content -LiteralPath $baselinePath)) {
         $lineNo++

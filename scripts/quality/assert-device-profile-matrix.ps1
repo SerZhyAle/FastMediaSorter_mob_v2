@@ -41,19 +41,22 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $check = Join-Path $repoRoot 'scripts/check_device_profile_presets.ps1'
 
-if (-not (Test-Path $check)) {
+if (-not (Test-FmsFileDoPath $check)) {
     Write-Error "assert-device-profile-matrix: check script not found: $check" -ErrorAction Continue
     Write-Host "assert-device-profile-matrix: COULD NOT VERIFY (check script not found: $check)"
     exit 2
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else {

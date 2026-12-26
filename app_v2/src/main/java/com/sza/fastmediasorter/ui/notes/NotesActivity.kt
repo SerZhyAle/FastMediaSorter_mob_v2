@@ -149,7 +149,11 @@ class NotesActivity : AppCompatActivity() {
         binding.notesToolbar.subtitle = when (sync) {
             NotesSyncStatus.Off -> null
             NotesSyncStatus.Syncing -> getString(R.string.notes_sync_status_syncing)
-            is NotesSyncStatus.Synced -> getString(R.string.notes_sync_status_synced, sync.host)
+            is NotesSyncStatus.Synced -> if (sync.host.isNotBlank()) {
+                getString(R.string.notes_sync_status_synced, sync.host)
+            } else {
+                getString(R.string.notes_sync_status_synced_generic)
+            }
             NotesSyncStatus.Failed -> getString(R.string.notes_sync_status_failed)
             NotesSyncStatus.ServerNoE2e -> getString(R.string.exchange_failure_server_no_e2e)
             NotesSyncStatus.LimitReached -> getString(R.string.notes_sync_limit_reached)

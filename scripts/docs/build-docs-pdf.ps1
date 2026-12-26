@@ -55,6 +55,9 @@ param(
     [int]$TimeoutSeconds = 300
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 if (-not $OutputPath) {
     if ($Lang -eq 'ru') {
         $OutputPath = 'documentation/assets/FastMediaSorter-Documentation-ru.pdf'
@@ -187,7 +190,7 @@ function ConvertTo-HtmlText([string]$text) {
     return [System.Net.WebUtility]::HtmlEncode($text)
 }
 
-if (-not (Test-Path -LiteralPath $manifestPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath)) {
     Write-Host "build-docs-pdf: COULD NOT VERIFY - page manifest missing at $manifestPath" -ForegroundColor Red
     exit 2
 }
@@ -419,14 +422,14 @@ $($sections.ToString())
 "@
 
 $workFull = Resolve-RepoPath $WorkDir
-New-Item -ItemType Directory -Force -Path $workFull | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $workFull | Out-Null
 $bookPath = Join-Path $workFull 'book.html'
-[IO.File]::WriteAllText($bookPath, $book, [Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ($bookPath) ($book) ([Text.UTF8Encoding]::new($false)))
 
 # 3. Print. The throwaway profile keeps the headless run away from the owner's open browser.
 $outputFull = Resolve-RepoPath $OutputPath
 $stagingPdf = Join-Path $workFull 'book.pdf'
-if (Test-Path -LiteralPath $stagingPdf) { Remove-FmsFileDoItem -Path $stagingPdf -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $stagingPdf) { Remove-FmsFileDoItem -Path $stagingPdf -Permanent }
 $profileDir = Join-Path $workFull 'profile'
 
 $browserArgs = @(
@@ -438,12 +441,12 @@ $browserArgs = @(
 Write-Host "build-docs-pdf: $built pages -> printing with $browser"
 $process = Start-Process -FilePath $browser -ArgumentList $browserArgs -PassThru -WindowStyle Hidden
 if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
-    Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+    Stop-FmsFileDoProcess -ProcessId $process.Id -Name ([string]$process.ProcessName) -Quiet
     Write-Host "build-docs-pdf: FAIL - the browser did not finish within $TimeoutSeconds s" -ForegroundColor Red
     exit 1
 }
 
-if (-not (Test-Path -LiteralPath $stagingPdf) -or (Get-Item -LiteralPath $stagingPdf).Length -lt 1024) {
+if (-not (Test-FmsFileDoPath -LiteralPath $stagingPdf) -or (Get-Item -LiteralPath $stagingPdf).Length -lt 1024) {
     Write-Host "build-docs-pdf: FAIL - the browser produced no PDF (exit $($process.ExitCode)); book kept at $bookPath" -ForegroundColor Red
     exit 1
 }
@@ -455,7 +458,7 @@ if ([Text.Encoding]::ASCII.GetString($head) -ne '%PDF-') {
     exit 1
 }
 
-New-Item -ItemType Directory -Force -Path (Split-Path -Parent $outputFull) | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $outputFull) | Out-Null
 Move-FmsFileDoItem -Source $stagingPdf -Destination $outputFull -Replace -Permanent
 $sizeMb = [Math]::Round((Get-Item -LiteralPath $outputFull).Length / 1MB, 2)
 Write-Host "build-docs-pdf: PASS - $built pages, $sizeMb MB -> $([IO.Path]::GetRelativePath($repoRoot, $outputFull))" -ForegroundColor Green

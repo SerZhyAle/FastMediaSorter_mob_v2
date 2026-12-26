@@ -66,6 +66,9 @@ param(
     [string]$AllowlistPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -74,7 +77,7 @@ $repoRootSlash = ($repoRoot -replace '\\', '/').TrimEnd('/')
 . (Join-Path $PSScriptRoot 'lib/changed-files.ps1')
 
 $allowlistFile = if ($AllowlistPath) { $AllowlistPath } else { Join-Path $PSScriptRoot 'no-secrets-allowlist.txt' }
-if (-not (Test-Path -LiteralPath $allowlistFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $allowlistFile)) {
     Write-Error "assert-no-secrets: allowlist not found: $allowlistFile" -ErrorAction Continue
     Write-Host "assert-no-secrets: COULD NOT VERIFY (allowlist not found: $allowlistFile)"
     exit 2

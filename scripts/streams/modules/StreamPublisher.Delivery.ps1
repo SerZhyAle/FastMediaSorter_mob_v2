@@ -4,13 +4,16 @@
 #>
 
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 if (-not (Get-Command Get-FmsFileDoZipEntries -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 }
 
 function Invoke-CatalogMaintenance {
     param([string[]]$SkipUrls = @())
-    if (-not (Test-Path $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
+    if (-not (Test-FmsFileDoPath $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
     $allRows = @(Import-Csv -Path $ExistingCsv)
     if (-not $allRows -or $allRows.Count -eq 0) { throw "No rows in $ExistingCsv" }
     if ($Limit -gt 0 -and $PruneDead) { throw '-Limit cannot be combined with -PruneDead (pruning needs a full-catalog probe).' }
@@ -60,7 +63,7 @@ function Invoke-CatalogMaintenance {
     }
 
     if ($isReplayedReport) {
-        if (-not (Test-Path -LiteralPath $pruneReportPath)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $pruneReportPath)) {
             throw "Liveness report not found for -PruneFromReport: $pruneReportPath"
         }
         $reportInput = @(Import-Csv -LiteralPath $pruneReportPath)
@@ -314,9 +317,9 @@ function Invoke-PublishCatalog {
         [string]$AtlasFile = $AtlasPath,
         [string]$CollectionsFile = $CollectionsPath
     )
-    if (-not (Test-Path $CsvPath)) { throw "Catalog CSV not found for publish: $CsvPath" }
+    if (-not (Test-FmsFileDoPath $CsvPath)) { throw "Catalog CSV not found for publish: $CsvPath" }
     $ghExe = Get-GhExe
-    if (-not (Test-Path 'temp')) { New-Item -ItemType Directory -Path 'temp' -Force | Out-Null }
+    if (-not (Test-FmsFileDoPath 'temp')) { New-FmsFileDoItem -ItemType Directory -Path 'temp' -Force | Out-Null }
     $zip = 'temp/stream-catalog.zip'
     $catalogRows = @(Import-Csv $CsvPath)
     $rowCount = $catalogRows.Count
@@ -336,7 +339,7 @@ function Invoke-PublishCatalog {
     # S2669: -Publish implies a rebuild of the curated collections, so a publish can never ship a
     # committed artifact that has gone stale against the bank it names. The refusal is the same one
     # -BuildCollections gives, and it aborts before anything is zipped or uploaded.
-    if (Test-Path (Join-Path (Get-StreamCollectionsSourceDir) 'rules.json')) {
+    if (Test-FmsFileDoPath (Join-Path (Get-StreamCollectionsSourceDir) 'rules.json')) {
         Build-StreamCollections -CsvPath $CsvPath -OutPath $CollectionsFile | Out-Null
         Assert-StreamCollections -CollectionsPath $CollectionsFile -CsvPath $CsvPath | Out-Null
     }
@@ -344,13 +347,13 @@ function Invoke-PublishCatalog {
     Write-Host ("Publishing catalog ({0} rows): zipping {1} -> {2} .." -f $rowCount, $CsvPath, $zip) -ForegroundColor Cyan
 
     # CSV first (entry 0) - always present.
-    if (Test-Path -LiteralPath $zip) { Remove-FmsFileDoItem -Path $zip -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath $zip) { Remove-FmsFileDoItem -Path $zip -Permanent }
     Add-FmsFileDoZipEntry -Archive $zip -Source $CsvPath -Replace
     Write-Host ("  + {0} ({1:N1} KB) [entry 0]" -f (Split-Path -Leaf $CsvPath), ((Get-Item $CsvPath).Length / 1KB)) -ForegroundColor DarkGray
 
     # Atlas appended after the CSV, only if it exists and fits the size budget.
     $bundledAtlas = $false
-    if (Test-Path $AtlasFile) {
+    if (Test-FmsFileDoPath $AtlasFile) {
         $atlasBytes = (Get-Item $AtlasFile).Length
         if ($atlasBytes -le $MaxAtlasBytes) {
             Add-FmsFileDoZipEntry -Archive $zip -Source $AtlasFile -Replace
@@ -371,7 +374,7 @@ function Invoke-PublishCatalog {
     # S2669: curated collections, appended third. Absent file = a two-entry archive exactly as before,
     # which is what an app with no collections is specified to see.
     $bundledCollections = $false
-    if (Test-Path $CollectionsFile) {
+    if (Test-FmsFileDoPath $CollectionsFile) {
         Add-FmsFileDoZipEntry -Archive $zip -Source $CollectionsFile -Replace
         $bundledCollections = $true
         Write-Host ("  + {0} ({1:N1} KB) [appended]" -f (Split-Path -Leaf $CollectionsFile), ((Get-Item $CollectionsFile).Length / 1KB)) -ForegroundColor DarkGray
@@ -710,7 +713,7 @@ function Invoke-CandidateDiscoveryRun {
     $existing = @()
     $existingKeys = [System.Collections.Generic.HashSet[string]]::new()
     $existingUrls = [System.Collections.Generic.HashSet[string]]::new()
-    if (Test-Path $ExistingCsv) {
+    if (Test-FmsFileDoPath $ExistingCsv) {
         $existing = @(Import-Csv -Path $ExistingCsv)
         foreach ($e in $existing) {
             [void]$existingUrls.Add($e.url.Trim().ToLowerInvariant())
@@ -764,7 +767,7 @@ function Invoke-CandidateDiscoveryRun {
 
     Select-BestIndexFeeds -Rows $deduped
 
-    if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
+    if (-not (Test-FmsFileDoPath $OutDir)) { New-FmsFileDoItem -ItemType Directory -Path $OutDir -Force | Out-Null }
     $candPath = Join-Path $OutDir 'stream-candidates.csv'
     $reportPath = Join-Path $OutDir 'stream-candidates-report.csv'
 
@@ -915,7 +918,7 @@ function Invoke-RefreshCatalog {
         Invoke-BuildPreviewTilePackRun
     }
     elseif (-not $plan.IsDryRun -and -not $plan.ShouldPublish) {
-        if (Test-Path (Join-Path (Get-StreamCollectionsSourceDir) 'rules.json')) {
+        if (Test-FmsFileDoPath (Join-Path (Get-StreamCollectionsSourceDir) 'rules.json')) {
             Build-StreamCollections -CsvPath $ExistingCsv -OutPath $CollectionsPath | Out-Null
             Assert-StreamCollections -CollectionsPath $CollectionsPath -CsvPath $ExistingCsv | Out-Null
         }
@@ -931,7 +934,7 @@ function Invoke-RefreshCatalog {
 
 function Invoke-PublisherModeDispatch {
 if ($NormalizeNames) {
-    if (-not (Test-Path $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
+    if (-not (Test-FmsFileDoPath $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
     $nameRows = @(Import-Csv -Path $ExistingCsv)
     $beforeCount = $nameRows.Count
     $nameResult = Normalize-CatalogNameRows -Rows $nameRows
@@ -976,7 +979,7 @@ if ($NormalizeNames) {
 }
 
 if ($NormalizeFacets) {
-    if (-not (Test-Path $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
+    if (-not (Test-FmsFileDoPath $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
     $facetRows = @(Import-Csv -Path $ExistingCsv)
     $result = Normalize-CatalogFacetRows -Rows $facetRows
     $mapReport = Join-Path $OutDir 'facet-normalization-moves.csv'
@@ -988,7 +991,7 @@ if ($NormalizeFacets) {
     $stamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
     $backup = Join-Path $OutDir ("streams.csv.{0}.bak" -f $stamp)
     Copy-FmsFileDoItem -Source $ExistingCsv -Destination $backup -Replace -Permanent
-    if (-not (Test-Path -LiteralPath $backup)) { throw "Facet-normalization backup failed: $backup" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $backup)) { throw "Facet-normalization backup failed: $backup" }
     Write-CsvUtf8 -Rows $result.Rows -Path $ExistingCsv -Columns $Schema
     Write-Host ("Facets: rewrote {0}; moves -> {1}; backup -> {2}" -f $ExistingCsv, $mapReport, $backup) `
         -ForegroundColor Green
@@ -1000,7 +1003,7 @@ if ($NormalizeFacets) {
 # along with discovery, maintenance or an artwork pass. The before/after histogram is printed so the
 # fold can be reviewed before -Publish sends it to every user.
 if ($NormalizeTopics) {
-    if (-not (Test-Path $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
+    if (-not (Test-FmsFileDoPath $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
     $topicRows = @(Import-Csv -Path $ExistingCsv)
     $before = @($topicRows | ForEach-Object { [string]$_.topic } | Select-Object -Unique).Count
     $moves = @{}
@@ -1038,7 +1041,7 @@ if ($NormalizeTopics) {
 # while this fills in the domain-derived ones. It deliberately never touches streams.csv or an atlas -
 # whichever pass runs next picks the new cache entries up.
 if ($WarmArtworkCache) {
-    if (-not (Test-Path $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
+    if (-not (Test-FmsFileDoPath $ExistingCsv)) { throw "Catalog CSV not found: $ExistingCsv" }
     $warmRows = @(Import-Csv -Path $ExistingCsv)
     $declared = @($warmRows | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_.homepage) }).Count
     $warmHomepages = @($warmRows | ForEach-Object { Get-ArtHomepage -Row $_ } |
@@ -1057,7 +1060,7 @@ if ($WarmArtworkCache) {
 # refusal. One guard here covers both revisioned publishers, which dispatch from four places below.
 if ($PublishPreviewAtlas -or $PublishStreamLogoAtlas) {
     $revisionGate = Join-Path $PSScriptRoot '..\quality\assert-stream-asset-revisions.ps1'
-    if (-not (Test-Path $revisionGate)) {
+    if (-not (Test-FmsFileDoPath $revisionGate)) {
         throw "Pinned-revision gate missing at $revisionGate - refusing to publish revisioned assets unchecked."
     }
     & $revisionGate -Quiet

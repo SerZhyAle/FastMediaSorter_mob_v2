@@ -43,6 +43,9 @@
     on the next statement.
 #>
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 function Get-ScriptCommentBlock {
     <#
     .SYNOPSIS
@@ -51,7 +54,7 @@ function Get-ScriptCommentBlock {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [string] $Path)
 
-    $text = [IO.File]::ReadAllText($Path)
+    $text = (Read-FmsFileDoText ($Path))
     $openToken = '<' + '#'
     $closeToken = '#' + '>'
     $open = $text.IndexOf($openToken)
@@ -88,7 +91,7 @@ function Get-ScriptHeaderText {
         [switch] $AllowBelowParam
     )
 
-    $lines = [IO.File]::ReadAllText($Path) -split "\r?\n"
+    $lines = (Read-FmsFileDoText ($Path)) -split "\r?\n"
     $openToken = '<' + '#'
 
     function Read-HashRun([int] $Start) {

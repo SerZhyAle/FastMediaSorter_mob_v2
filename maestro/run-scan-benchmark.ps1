@@ -8,17 +8,20 @@ param(
     [switch]$SkipWarmRun
 )
 
+$fmsGuard = "$PSScriptRoot/../scripts/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = "Stop"
 
 $projectRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $flowPath = Join-Path $projectRoot "maestro\scan_benchmark.yml"
 $tempDir = Join-Path $projectRoot "temp"
 
-if (-not (Test-Path $flowPath)) {
+if (-not (Test-FmsFileDoPath $flowPath)) {
     throw "Flow not found: $flowPath"
 }
 
-if (-not (Test-Path $tempDir)) {
+if (-not (Test-FmsFileDoPath $tempDir)) {
     New-Item -Path $tempDir -ItemType Directory -Force | Out-Null
 }
 

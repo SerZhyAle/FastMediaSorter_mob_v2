@@ -72,6 +72,9 @@ param(
     [string]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -268,7 +271,7 @@ foreach ($m in $modules) {
 
 if ($Json) {
     $jsonPath = Resolve-RepoPath $Json
-    $report | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $jsonPath -Encoding utf8NoBOM
+    $report | ConvertTo-Json -Depth 5 | Set-FmsFileDoContent -LiteralPath $jsonPath -Encoding utf8NoBOM
     Write-Host "Written: $jsonPath"
 }
 

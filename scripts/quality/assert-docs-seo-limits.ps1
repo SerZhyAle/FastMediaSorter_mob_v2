@@ -40,6 +40,9 @@ param(
     [switch] $Gate
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -47,7 +50,7 @@ $ErrorActionPreference = 'Stop'
 Write-CheckSubject -Axes ([ordered]@{ module = 'docs'; scope = 'docs-seo-limits'; files = $(if ($Files) { $Files } else { 'documentation/**/*.html' }) })
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path }
 $docsRoot = Join-Path $RepoRoot 'documentation'
-if (-not (Test-Path -LiteralPath $docsRoot -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $docsRoot -PathType Container)) {
     Write-Host "assert-docs-seo-limits: COULD NOT VERIFY - no such directory: $docsRoot" -ForegroundColor Yellow
     exit 2
 }

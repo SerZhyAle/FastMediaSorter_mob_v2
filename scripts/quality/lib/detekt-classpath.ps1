@@ -17,6 +17,9 @@
 .OUTPUTS
     Hashtable: Ok [bool], Version [string], Reason [string].
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 function Get-DetektVersionPin {
@@ -26,10 +29,10 @@ function Get-DetektVersionPin {
     )
 
     $buildFile = Join-Path $RepoRoot 'build.gradle.kts'
-    if (-not (Test-Path -LiteralPath $buildFile)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $buildFile)) {
         return @{ Ok = $false; Version = ''; Reason = "build.gradle.kts not found at $buildFile." }
     }
-    $pin = [regex]::Match((Get-Content -LiteralPath $buildFile -Raw),
+    $pin = [regex]::Match((Get-FmsFileDoContent -LiteralPath $buildFile -Raw),
         'id\("io\.gitlab\.arturbosch\.detekt"\)\s+version\s+"([^"]+)"')
     if (-not $pin.Success) {
         return @{ Ok = $false; Version = ''; Reason = 'could not read the detekt version pin from build.gradle.kts.' }
@@ -85,7 +88,7 @@ function Get-DetektKotlinCandidate {
     )
 
     $dir = Join-Path $CacheRoot 'org.jetbrains.kotlin/kotlin-compiler-embeddable'
-    if (-not (Test-Path -LiteralPath $dir)) { return @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { return @() }
     return @(Get-FmsFileDoChildItem -LiteralPath $dir -Directory -ErrorAction SilentlyContinue |
             Sort-Object -Property Name | ForEach-Object { $_.Name })
 }
@@ -153,7 +156,7 @@ function Initialize-DetektCli {
     $fail = { param($m) @{ Ok = $false; Reason = $m; DetektVersion = ''; PluginJar = ''; KotlinCandidates = @(); CacheRoot = $CacheRoot; MemoPath = '' } }
 
     if (-not (Get-Command java -ErrorAction SilentlyContinue)) { return (& $fail 'java is not on PATH.') }
-    if (-not (Test-Path -LiteralPath $CacheRoot)) { return (& $fail "gradle dependency cache not found at $CacheRoot.") }
+    if (-not (Test-FmsFileDoPath -LiteralPath $CacheRoot)) { return (& $fail "gradle dependency cache not found at $CacheRoot.") }
 
     $pin = Get-DetektVersionPin -RepoRoot $RepoRoot
     if (-not $pin.Ok) { return (& $fail $pin.Reason) }
@@ -169,9 +172,9 @@ function Initialize-DetektCli {
 
     $memoPath = Join-Path $RepoRoot 'temp/detekt-scoped/classpath.json'
     $preferred = $null
-    if (Test-Path -LiteralPath $memoPath) {
+    if (Test-FmsFileDoPath -LiteralPath $memoPath) {
         try {
-            $cached = Get-Content -LiteralPath $memoPath -Raw | ConvertFrom-Json
+            $cached = Get-FmsFileDoContent -LiteralPath $memoPath -Raw | ConvertFrom-Json
             if ($cached.detekt -eq $detektVersion -and ($candidates -contains $cached.kotlin)) { $preferred = $cached.kotlin }
         }
         catch { $preferred = $null }
@@ -204,7 +207,7 @@ function Save-DetektClasspathMemo {
     )
 
     $dir = Split-Path -Parent $MemoPath
-    if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
     [PSCustomObject]@{ detekt = $DetektVersion; kotlin = $KotlinVersion } |
-        ConvertTo-Json | Set-Content -LiteralPath $MemoPath -Encoding UTF8
+        ConvertTo-Json | Set-FmsFileDoContent -LiteralPath $MemoPath -Encoding UTF8
 }

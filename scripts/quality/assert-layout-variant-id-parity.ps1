@@ -44,6 +44,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -66,7 +69,7 @@ $landDir = Join-Path $repoRoot 'app_v2/src/main/res/layout-land'
 $w600Dir = Join-Path $repoRoot 'app_v2/src/main/res/layout-w600dp'
 $sharedVariantCount = 0
 
-if ((Test-Path $landDir) -and (Test-Path $w600Dir)) {
+if ((Test-FmsFileDoPath $landDir) -and (Test-FmsFileDoPath $w600Dir)) {
     $landFiles = Get-FmsFileDoChildItem $landDir -Filter *.xml -File | ForEach-Object Name
     $w600Files = Get-FmsFileDoChildItem $w600Dir -Filter *.xml -File | ForEach-Object Name
     $shared = @($landFiles | Where-Object { $w600Files -contains $_ })
@@ -91,7 +94,7 @@ $srcRoot = Join-Path $repoRoot 'app_v2/src'
 $mainResRoot = Join-Path $srcRoot 'main/res'
 $sharedFlavorCount = 0
 
-if ((Test-Path $srcRoot) -and (Test-Path $mainResRoot)) {
+if ((Test-FmsFileDoPath $srcRoot) -and (Test-FmsFileDoPath $mainResRoot)) {
     $flavorResRoots = @(Get-FmsFileDoChildItem $srcRoot -Directory | Where-Object { $_.Name -ne 'main' } |
             ForEach-Object { Join-Path $_.FullName 'res' } | Where-Object { Test-Path $_ })
     $layoutDirs = @(if ($flavorResRoots.Count) { Get-FmsFileDoChildItem -LiteralPath $flavorResRoots -Directory -Filter 'layout*' })

@@ -174,7 +174,7 @@ function Read-UiTreeSettled {
                 $sawIdleRefusal = $true
                 if ($budget -gt $script:UiTreeIdleAttempts) { $budget = $script:UiTreeIdleAttempts }
             }
-            if ($attempt -lt $budget) { Start-Sleep -Milliseconds ($retryDelayMs * $attempt) }
+            if ($attempt -lt $budget) { Wait-FmsFileDoDuration -Milliseconds ($retryDelayMs * $attempt) }
         }
     }
 
@@ -198,7 +198,7 @@ function Read-UiTreeSettled {
     $settled = $false
     $wentNonIdle = $false
     for ($read = 2; $read -le $Attempts; $read++) {
-        Start-Sleep -Milliseconds $stableDelayMs
+        Wait-FmsFileDoDuration -Milliseconds $stableDelayMs
         $nextRead = Read-UiTreeOnce -Id $Id -RemotePath $remote
         if ($nextRead.idleRefusal) { $wentNonIdle = $true; break }
         if (-not $nextRead.ok) { continue }

@@ -56,6 +56,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 . (Join-Path $PSScriptRoot '../docs/lib/site-addresses.ps1')
@@ -71,11 +74,11 @@ $unverified = [System.Collections.Generic.List[string]]::new()
 
 function Test-NotFoundPage {
     $path = Join-Path $RepoRoot '404.html'
-    if (-not (Test-Path -LiteralPath $path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
         $findings.Add('not-found: 404.html is missing from the repository root.')
         return
     }
-    $text = [IO.File]::ReadAllText($path)
+    $text = (Read-FmsFileDoText ($path))
     $head = ($text -split "`n" | Select-Object -First 6) -join "`n"
     if ($head -notmatch '(?m)^permalink:\s*/404\.html\s*$') {
         $findings.Add('not-found: 404.html must declare "permalink: /404.html" in its front matter.')
@@ -127,11 +130,11 @@ function Test-Redirects {
 
     $searchPaths = @{}
     $searchIndex = Join-Path $RepoRoot 'documentation/assets/search-index.json'
-    if (Test-Path -LiteralPath $searchIndex) {
+    if (Test-FmsFileDoPath -LiteralPath $searchIndex) {
         foreach ($page in (Read-DocumentationSearchIndex -Path $searchIndex)) { $searchPaths[[string]$page.url] = $true }
     }
     $sitemapPath = Join-Path $RepoRoot 'sitemap.xml'
-    $sitemap = if (Test-Path -LiteralPath $sitemapPath) { [IO.File]::ReadAllText($sitemapPath) } else { '' }
+    $sitemap = if (Test-FmsFileDoPath -LiteralPath $sitemapPath) { (Read-FmsFileDoText ($sitemapPath)) } else { '' }
 
     $seen = @{}
     foreach ($record in $records) {
@@ -172,11 +175,11 @@ function Test-Redirects {
     }
 
     $registryPath = Join-Path $RepoRoot 'dev/DOCUMENT_REGISTRY.jsonl'
-    if (-not (Test-Path -LiteralPath $registryPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) {
         $registryPath = Join-Path $RepoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
     }
-    if (Test-Path -LiteralPath $registryPath) {
-        $registryText = [IO.File]::ReadAllText($registryPath)
+    if (Test-FmsFileDoPath -LiteralPath $registryPath) {
+        $registryText = (Read-FmsFileDoText ($registryPath))
         $derived = Get-RegistryWithDerivedExclusions -RegistryText $registryText -Records $records -HelpPagePaths (Get-HelpPagePaths -SiteRoot $RepoRoot)
         if ($derived -cne $registryText) {
             $findings.Add("redirects: $registryPath derived sitemap_exclude rows differ from the manifest or the help pages; run scripts/docs/generate-site-redirects.ps1.")
@@ -271,9 +274,9 @@ function Test-HeldAddressRecordShape($Record, [int]$Number) {
 
 function Test-HeldAddresses {
     $listPath = Join-Path $RepoRoot 'docs/site-held-addresses.jsonl'
-    if (-not (Test-Path -LiteralPath $listPath)) { Stop-CouldNotVerify 'docs/site-held-addresses.jsonl is missing.' }
+    if (-not (Test-FmsFileDoPath -LiteralPath $listPath)) { Stop-CouldNotVerify 'docs/site-held-addresses.jsonl is missing.' }
     $manifestPath = Join-Path $RepoRoot 'docs/docs-pages-manifest.jsonl'
-    if (-not (Test-Path -LiteralPath $manifestPath)) { Stop-CouldNotVerify 'docs/docs-pages-manifest.jsonl is missing.' }
+    if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath)) { Stop-CouldNotVerify 'docs/docs-pages-manifest.jsonl is missing.' }
 
     $records = Read-JsonlRecords -Path $listPath
     $valid = [System.Collections.Generic.List[object]]::new()
@@ -403,10 +406,10 @@ function Test-ResolverRecord($Record, $Published) {
 
 function Test-LocaleScheme {
     $groupsPath = Join-Path $RepoRoot 'docs/site-address-groups.json'
-    if (-not (Test-Path -LiteralPath $groupsPath)) { Stop-CouldNotVerify 'docs/site-address-groups.json is missing.' }
-    $declaration = [IO.File]::ReadAllText($groupsPath) | ConvertFrom-Json
+    if (-not (Test-FmsFileDoPath -LiteralPath $groupsPath)) { Stop-CouldNotVerify 'docs/site-address-groups.json is missing.' }
+    $declaration = (Read-FmsFileDoText ($groupsPath)) | ConvertFrom-Json
     $languagesPath = Join-Path $RepoRoot ([string]$declaration.languages_source)
-    if (-not (Test-Path -LiteralPath $languagesPath)) { Stop-CouldNotVerify "language list '$($declaration.languages_source)' is missing." }
+    if (-not (Test-FmsFileDoPath -LiteralPath $languagesPath)) { Stop-CouldNotVerify "language list '$($declaration.languages_source)' is missing." }
     $slugs = [System.Collections.Generic.List[string]]::new()
     foreach ($line in [IO.File]::ReadAllLines($languagesPath)) {
         if ($line -match '^\s*slug:\s*(\S+)\s*$') { $slugs.Add($Matches[1].ToLowerInvariant()) }

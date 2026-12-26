@@ -86,6 +86,9 @@ param(
     [string]$RegistryPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -104,12 +107,12 @@ if ($PairingOnly -and -not $mergedMode) {
 
 $registryFile = if ($RegistryPath) { $RegistryPath } else { Join-Path $repoRoot 'docs/manifest-risk-registry.jsonl' }
 # A pairing-only run never judges a row, so neither a missing nor a broken registry stops it.
-if (-not $PairingOnly -and -not (Test-Path -LiteralPath $registryFile)) {
+if (-not $PairingOnly -and -not (Test-FmsFileDoPath -LiteralPath $registryFile)) {
     Write-Error "assert-manifest-risk-diff: registry not found: $registryFile" -ErrorAction Continue
     Write-Host "assert-manifest-risk-diff: COULD NOT VERIFY (registry not found: $registryFile)"
     exit 2
 }
-$registryLines = if (-not $PairingOnly) { @(Get-Content -LiteralPath $registryFile) } else { @() }
+$registryLines = if (-not $PairingOnly) { @(Get-FmsFileDoContent -LiteralPath $registryFile) } else { @() }
 
 # ---------------------------------------------------------------------------
 # Registry

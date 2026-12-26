@@ -94,5 +94,18 @@ class StreamMarksSyncRunTest {
         assertEquals(listOf("a", "b"), phone.pins)
     }
 
+    @Test
+    fun aDeletedListLeavesTheAccountAndALaterSyncJoinsIt() = runTest {
+        val account = MarksTestAccount("drive:1")
+        val phone = device("phone").apply { pins += "a" }
+        phone.sync(account)
+
+        StreamMarksRounds(phone.run).withdraw(phone.carrier(account))
+
+        assertTrue(account.documents.isEmpty())
+        assertTrue(phone.sync(account).isJoin)
+        assertEquals(listOf("a"), phone.pins)
+    }
+
     private fun device(name: String) = MarksTestDevice(File(folder.root, name), clock)
 }

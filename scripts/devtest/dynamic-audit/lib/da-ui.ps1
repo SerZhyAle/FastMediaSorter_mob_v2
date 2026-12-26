@@ -232,7 +232,7 @@ function Wait-DaUiNode {
     do {
         $t = Get-DaUiTree -Serial $Serial
         if ($t.Ok -and @(Find-DaUiNode -Tree $t -Id $Id -Label $Label -Exact:$Exact).Count) { return $t }
-        Start-Sleep -Milliseconds 700
+        Wait-FmsFileDoDuration -Milliseconds 700
     } while ((Get-DaMonotonicMs) -lt $deadline)
     return $null
 }
@@ -259,7 +259,7 @@ function Find-DaUiNodeScrolling {
         $lastSig = $null
         for ($i = 0; $i -le $MaxSwipes; $i++) {
             $t = Get-DaUiTree -Serial $Serial
-            if (-not $t.Ok) { Start-Sleep -Milliseconds 800; continue }
+            if (-not $t.Ok) { Wait-FmsFileDoDuration -Milliseconds 800; continue }
             if (@(Find-DaUiNode -Tree $t -Id $Id -Label $Label -Exact:$Exact).Count) { return $t }
             $sig = (@($t.Nodes | ForEach-Object { $_.label }) -join '|')
             if ($sig -eq $lastSig) { break }
@@ -271,7 +271,7 @@ function Find-DaUiNodeScrolling {
             $from = if ($dir -eq 'down') { $bottom } else { $top }
             $to = if ($dir -eq 'down') { $top } else { $bottom }
             $null = Invoke-DaUiVerb -Serial $Serial -Arguments @('swipe', '-X', [string]$x, '-Y', [string]$from, '-X2', [string]$x, '-Y2', [string]$to, '-Duration', '350')
-            Start-Sleep -Milliseconds 700
+            Wait-FmsFileDoDuration -Milliseconds 700
         }
     }
     return $null
@@ -395,7 +395,7 @@ function Invoke-DaUiTriggerTap {
     $node = if ($tree.Ok) { @(Find-DaUiNode -Tree $tree -Id $Id -Label $Label -Exact:$Exact) | Select-Object -First 1 } else { $null }
     if (-not $node) { return [pscustomobject]@{ Ok = $false; Reason = "trigger node id='$Id' label='$Label' not on screen ($($tree.Reason))"; TapMonoMs = $null; Node = $null; Toasts = @(); Dialogs = @(); RawLines = @(); DuringResult = $null } }
     $watch = Start-DaUiEventWatch -Serial $Serial -Seconds $WatchSec
-    Start-Sleep -Milliseconds 900
+    Wait-FmsFileDoDuration -Milliseconds 900
     $tapAt = Get-DaMonotonicMs
     $tap = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'input', 'tap', [string]$node.tapX, [string]$node.tapY) -TimeoutMs 15000
     $duringResult = $null
@@ -469,7 +469,7 @@ function Open-DaAppMain {
             $t = Get-DaUiTree -Serial $Serial
             if ($t.Ok -and @(Find-DaUiNode -Tree $t -Id 'alertTitle').Count -and @(Find-DaUiNode -Tree $t -Id 'button2').Count) {
                 $null = Invoke-DaUiTap -Serial $Serial -Id 'button2'
-                Start-Sleep -Milliseconds 1200
+                Wait-FmsFileDoDuration -Milliseconds 1200
                 continue
             }
             return $true
@@ -479,7 +479,7 @@ function Open-DaAppMain {
         if ($fg -match 'documentsui|permissioncontroller') { $null = Invoke-DaUiKey -Serial $Serial -Key 'BACK' }
         elseif ($fg -and $fg.StartsWith("$Package/") -and $fg -notmatch 'MainActivity') { $null = Invoke-DaUiKey -Serial $Serial -Key 'BACK' }
         else { $null = Invoke-DaAdb -Serial $Serial -Arguments @('shell', 'am', 'start', '-W', '-n', (Get-DaMainComponent -Package $Package)) -TimeoutMs 30000 }
-        Start-Sleep -Milliseconds 1500
+        Wait-FmsFileDoDuration -Milliseconds 1500
     }
     return ((Get-DaForeground -Serial $Serial -Package $Package) -match 'ui\.main\.MainActivity')
 }
@@ -501,7 +501,7 @@ function Wait-DaProcessGone {
     if ($FromMonoMs -le 0) { $FromMonoMs = Get-DaMonotonicMs }
     while ((Get-DaMonotonicMs) - $FromMonoMs -lt $TimeoutMs) {
         if (-not (Get-DaProcessIdentity -Serial $Serial -Package $Package)) { return (Get-DaMonotonicMs) - $FromMonoMs }
-        Start-Sleep -Milliseconds 200
+        Wait-FmsFileDoDuration -Milliseconds 200
     }
     return $null
 }
@@ -537,7 +537,7 @@ function Wait-DaPowerState {
     param([Parameter(Mandatory)][string]$Serial, [Parameter(Mandatory)][string]$Wakefulness, [long]$FromMonoMs, [int]$TimeoutMs = 10000)
     while ((Get-DaMonotonicMs) - $FromMonoMs -lt $TimeoutMs) {
         if ((Get-DaPowerState -Serial $Serial).wakefulness -eq $Wakefulness) { return (Get-DaMonotonicMs) - $FromMonoMs }
-        Start-Sleep -Milliseconds 150
+        Wait-FmsFileDoDuration -Milliseconds 150
     }
     return $null
 }
@@ -559,7 +559,7 @@ function Wait-DaAppFocus {
     while ((Get-DaMonotonicMs) - $FromMonoMs -lt $TimeoutMs) {
         $fg = Get-DaForeground -Serial $Serial -Package $Package
         if ($fg -and $fg.StartsWith("$Package/")) { return (Get-DaMonotonicMs) - $FromMonoMs }
-        Start-Sleep -Milliseconds 150
+        Wait-FmsFileDoDuration -Milliseconds 150
     }
     return $null
 }
@@ -627,7 +627,7 @@ function Select-DaSafFolder {
     $steps = [System.Collections.Generic.List[string]]::new()
     for ($i = 0; $i -lt 14; $i++) {
         $t = Get-DaUiTree -Serial $Serial
-        if (-not $t.Ok) { Start-Sleep -Milliseconds 800; continue }
+        if (-not $t.Ok) { Wait-FmsFileDoDuration -Milliseconds 800; continue }
         $crumbs = @(Get-DaUiLabels -Tree $t -Id 'breadcrumb_text')
         if (-not $crumbs.Count) { return [pscustomobject]@{ Ok = $false; Reason = 'the system folder picker is not in front (no breadcrumb)'; Steps = $steps.ToArray() } }
         $current = $crumbs[-1]
@@ -655,7 +655,7 @@ function Select-DaSafFolder {
                 $steps.Add("breadcrumb #$target '$($crumbs[$target - 1])' ($($tap.How), ok $($tap.Ok))")
             }
         }
-        Start-Sleep -Milliseconds 1500
+        Wait-FmsFileDoDuration -Milliseconds 1500
     }
     return [pscustomobject]@{ Ok = $false; Reason = 'picker navigation did not converge in 14 steps'; Steps = $steps.ToArray() }
 }
@@ -679,7 +679,7 @@ function Register-DaSafResources {
         $tap = Invoke-DaUiTap -Serial $Serial -Id $id
         $steps.Add("$($tap.How) ok $($tap.Ok)")
         if (-not $tap.Ok) { return (& $fail "$id not tappable: $($tap.Reason)") }
-        Start-Sleep -Milliseconds 1500
+        Wait-FmsFileDoDuration -Milliseconds 1500
     }
     # dst is picked first so its row is the first of the list: since the media-type chips joined the row
     # (2026-12-01, 2.61.1301) the second row's destination checkbox sits below the fold and is not in the dump.
@@ -696,28 +696,28 @@ function Register-DaSafResources {
                     $label = (@(Find-DaUiNode -Tree $pt -Id $answer) | Select-Object -First 1).label
                     $null = Invoke-DaUiTap -Serial $Serial -Id $answer
                     $steps.Add("dialog '$($alert.label)' answered '$label'")
-                    Start-Sleep -Milliseconds 1500
+                    Wait-FmsFileDoDuration -Milliseconds 1500
                 }
                 if ((Get-DaForeground -Serial $Serial -Package $Package) -match 'documentsui') { $steps.Add('the system picker opened directly'); break }
             }
             $tap = Invoke-DaUiTap -Serial $Serial -Id $id
             $steps.Add("$($tap.How) ok $($tap.Ok)")
             if (-not $tap.Ok) { return (& $fail "$id not tappable: $($tap.Reason)") }
-            Start-Sleep -Milliseconds 1800
+            Wait-FmsFileDoDuration -Milliseconds 1800
         }
         $nav = Select-DaSafFolder -Serial $Serial -Segments @('Download', 'FastMediaSorter_DynAudit', $RunId, $leaf)
         foreach ($s in $nav.Steps) { $steps.Add("picker: $s") }
         if (-not $nav.Ok) { return (& $fail "picker for ${leaf}: $($nav.Reason)") }
         $use = Invoke-DaUiTap -Serial $Serial -Id 'button1'
         $steps.Add("use this folder: $($use.How) ok $($use.Ok)")
-        Start-Sleep -Milliseconds 1500
+        Wait-FmsFileDoDuration -Milliseconds 1500
         $allowTree = Wait-DaUiNode -Serial $Serial -Id 'button1' -TimeoutMs 8000
         if ($allowTree) {
             $msg = @(Find-DaUiNode -Tree $allowTree -Id 'alertTitle') | Select-Object -First 1
             $allow = Invoke-DaUiTap -Serial $Serial -Id 'button1'
             $steps.Add("allow '$($msg.label)': $($allow.How) ok $($allow.Ok)")
         }
-        Start-Sleep -Milliseconds 2000
+        Wait-FmsFileDoDuration -Milliseconds 2000
     }
     $t = Wait-DaUiNode -Serial $Serial -Id 'btnAddToResources' -TimeoutMs 10000
     if (-not $t) { return (& $fail 'the resources-to-add list did not appear') }
@@ -749,7 +749,7 @@ function Register-DaSafResources {
     $ok = $false
     $deadline = (Get-Date).AddSeconds(12)
     do {
-        Start-Sleep -Milliseconds 1000
+        Wait-FmsFileDoDuration -Milliseconds 1000
         $ok = (Get-DaForeground -Serial $Serial -Package $Package) -match 'MainActivity'
     } while (-not $ok -and (Get-Date) -lt $deadline)
     return [pscustomobject]@{ Ok = [bool]$ok; Reason = if ($ok) { 'registered' } else { 'main screen not back after adding' }; Src = $srcName; Dst = $dstName; Steps = $steps.ToArray() }
@@ -773,7 +773,7 @@ function Open-DaResource {
     for ($attempt = 0; $attempt -lt 2 -and -not $found; $attempt++) {
         if (-not (Open-DaAppMain -Serial $Serial -Package $Package)) { return $false }
         $found = Find-DaUiNodeScrolling -Serial $Serial -Id 'tvResourceName' -Label $Name -Exact -ContainerId 'rvResources'
-        if (-not $found) { Start-Sleep -Milliseconds 1500 }
+        if (-not $found) { Wait-FmsFileDoDuration -Milliseconds 1500 }
     }
     if (-not $found) { return $false }
     $tap = Invoke-DaUiTap -Serial $Serial -Label $Name -Exact
@@ -784,7 +784,7 @@ function Open-DaResource {
         $bt = Get-DaUiTree -Serial $Serial
         if ($bt.Ok -and @(Find-DaUiNode -Tree $bt -Id 'rvMediaFiles').Count) { return $true }
         if ($bt.Ok -and @(Find-DaUiNode -Tree $bt -Id 'alertTitle').Count -and @(Find-DaUiNode -Tree $bt -Id 'button2').Count) { $null = Invoke-DaUiTap -Serial $Serial -Id 'button2' }
-        Start-Sleep -Milliseconds 800
+        Wait-FmsFileDoDuration -Milliseconds 800
     }
     return $false
 }
@@ -802,8 +802,8 @@ function Select-DaBrowseFiles {
     $t = Get-DaUiTree -Serial $Serial
     $stale = $false
     $info = if ($t.Ok) { [string](@(Find-DaUiNode -Tree $t -Id 'tvResourceInfo') | Select-Object -First 1).label } else { '' }
-    if ($info -match '\d+ selected') { $null = Invoke-DaUiTap -Serial $Serial -Id 'btnDeselectAll'; Start-Sleep -Milliseconds 600; $stale = $true }
-    if ($t.Ok -and @(Find-DaUiNode -Tree $t -Id 'btnSearchClose').Count) { $null = Invoke-DaUiTap -Serial $Serial -Id 'btnSearchClose'; Start-Sleep -Milliseconds 800; $stale = $true }
+    if ($info -match '\d+ selected') { $null = Invoke-DaUiTap -Serial $Serial -Id 'btnDeselectAll'; Wait-FmsFileDoDuration -Milliseconds 600; $stale = $true }
+    if ($t.Ok -and @(Find-DaUiNode -Tree $t -Id 'btnSearchClose').Count) { $null = Invoke-DaUiTap -Serial $Serial -Id 'btnSearchClose'; Wait-FmsFileDoDuration -Milliseconds 800; $stale = $true }
     $done = [System.Collections.Generic.List[string]]::new()
     foreach ($n in $Names) {
         $label = "File $n, select"
@@ -815,7 +815,7 @@ function Select-DaBrowseFiles {
         $tap = Invoke-DaUiTap -Serial $Serial -Label $label -Exact
         if (-not $tap.Ok) { return [pscustomobject]@{ Ok = $false; Reason = "selecting '$n' failed: $($tap.Reason)"; Selected = $done.ToArray() } }
         $done.Add($n)
-        Start-Sleep -Milliseconds 400
+        Wait-FmsFileDoDuration -Milliseconds 400
     }
     return [pscustomobject]@{ Ok = $true; Reason = "$($done.Count) selected"; Selected = $done.ToArray() }
 }
@@ -874,6 +874,6 @@ function Resolve-DaPendingDialog {
     elseif (@(Find-DaUiNode -Tree $t -Id 'button2').Count) { $null = Invoke-DaUiTap -Serial $Serial -Id 'button2' }
     elseif (@(Find-DaUiNode -Tree $t -Id 'btnCancel').Count) { $null = Invoke-DaUiTap -Serial $Serial -Id 'btnCancel' }
     else { $null = Invoke-DaUiKey -Serial $Serial -Key 'BACK' }
-    Start-Sleep -Milliseconds 1200
+    Wait-FmsFileDoDuration -Milliseconds 1200
     return [pscustomobject]@{ Title = [string]$title.label; Texts = $texts; Answer = if ($pick) { [string]$pick.label } else { 'negative' } }
 }

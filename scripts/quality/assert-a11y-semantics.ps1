@@ -96,6 +96,9 @@ param(
     [string]$AllowlistPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -139,7 +142,7 @@ function Read-DecorativeAllowlist {
     param([string]$Path)
     $keys = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $malformed = [System.Collections.Generic.List[string]]::new()
-    if (-not (Test-Path -LiteralPath $Path)) { return [pscustomobject]@{ Keys = $keys; Malformed = $malformed } }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return [pscustomobject]@{ Keys = $keys; Malformed = $malformed } }
     $lineNo = 0
     foreach ($line in (Get-Content -LiteralPath $Path)) {
         $lineNo++
@@ -179,8 +182,8 @@ function Read-DimenMap {
     param([string]$Root)
     $map = @{}
     $dimensFile = Join-Path $Root 'app_v2/src/main/res/values/dimens.xml'
-    if (-not (Test-Path -LiteralPath $dimensFile)) { return $map }
-    $text = Get-Content -LiteralPath $dimensFile -Raw
+    if (-not (Test-FmsFileDoPath -LiteralPath $dimensFile)) { return $map }
+    $text = Get-FmsFileDoContent -LiteralPath $dimensFile -Raw
     if ([string]::IsNullOrEmpty($text)) { return $map }
     foreach ($m in ([regex]'<dimen\s+name="([A-Za-z0-9_]+)"\s*>([^<]*)</dimen>').Matches($text)) {
         $dp = $rxDp.Match($m.Groups[2].Value)
@@ -410,7 +413,7 @@ if ($Gate -and $ChangedFiles -and (@(Expand-ChangedFiles -ChangedFiles $ChangedF
 # ---------------------------------------------------------------------------
 
 $srcRoot = Join-Path $repoRoot 'app_v2/src'
-if (-not (Test-Path -LiteralPath $srcRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $srcRoot)) {
     Write-Host "assert-a11y-semantics: COULD NOT VERIFY - scan root not found: $srcRoot"
     exit 2
 }
@@ -456,15 +459,15 @@ if ($UpdateBaseline) {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-a11y-semantics.ps1 -UpdateBaseline'
-        if (-not (Test-Path -LiteralPath $baselineFile)) {
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+        if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             Write-Host "a11y-semantics baseline SEEDED: $current"
             Write-Host "assert-a11y-semantics: PASS (baseline seeded at $current)"
             exit 0
         }
-        $baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+        $baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
         if ($current -lt $baseline) {
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             Write-Host "a11y-semantics baseline ratcheted DOWN: $baseline -> $current"
         }
         elseif ($current -eq $baseline) {
@@ -481,12 +484,12 @@ if ($UpdateBaseline) {
     exit 0
 }
 
-if (-not (Test-Path -LiteralPath $baselineFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
     Write-Host "a11y-semantics: NO BASELINE yet | actual $current - run -UpdateBaseline to seed."
     Write-Host "assert-a11y-semantics: PASS (no baseline yet; actual $current)"
     exit 0
 }
-$baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+$baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
 $delta = $current - $baseline
 Write-Host ("accessibility findings in app_v2 layouts and custom views: baseline {0} | actual {1} | delta {2:+#;-#;0}" -f $baseline, $current, $delta)
 if ($Gate -and $current -gt $baseline) {

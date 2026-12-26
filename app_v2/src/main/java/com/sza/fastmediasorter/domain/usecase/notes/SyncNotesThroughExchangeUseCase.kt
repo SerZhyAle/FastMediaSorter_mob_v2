@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.data.notes.NotesSyncState
 import com.sza.fastmediasorter.data.notes.NotesSyncStateStore
 import com.sza.fastmediasorter.domain.exchange.NotesSyncRun
 import com.sza.fastmediasorter.domain.model.notes.NotesSyncOutcome
+import com.sza.fastmediasorter.domain.notes.ActiveNoteDraftStore
 import com.sza.fastmediasorter.domain.repository.NotesSyncRemote
 import com.sza.fastmediasorter.util.NotesFolderPolicy
 import kotlinx.coroutines.CoroutineDispatcher
@@ -25,6 +26,7 @@ import javax.inject.Singleton
 class SyncNotesThroughExchangeUseCase @Inject constructor(
     private val remote: NotesSyncRemote,
     private val store: NotesSyncStateStore,
+    private val activeNoteDraftStore: ActiveNoteDraftStore,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
@@ -44,7 +46,20 @@ class SyncNotesThroughExchangeUseCase @Inject constructor(
             NotesSyncState.EMPTY.copy(entryIdentity = entry.identity)
         }
         withContext(ioDispatcher) {
-            NotesSyncRun(remote, entry, folder, deviceName, initial, store::write).run()
+            NotesSyncRun(
+                remote = remote,
+                entry = entry,
+                folder = folder,
+                deviceName = deviceName,
+                initial = initial,
+                persist = store::write,
+                onRemoteFileUpdated = { file, previousText, newText ->
+                    val matching = setOfNotNull(previousText, newText)
+                    if (matching.isNotEmpty()) {
+                        activeNoteDraftStore.clearIfContentMatches(file.absolutePath, matching)
+                    }
+                },
+            ).run()
         }
     }
 }

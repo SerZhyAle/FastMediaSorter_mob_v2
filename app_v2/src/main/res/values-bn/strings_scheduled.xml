@@ -194,4 +194,5 @@
     <string name="remote_schedule_outcome_cancelled">বাতিল</string>
     <string name="remote_schedule_outcome_none">এখনও চালানো হয়নি</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (%4$dটি ফাইল, %5$dটি ব্যর্থ)</string>
+    <string name="scheduled_ops_repeat_every">পুনরাবৃত্তি প্রতি</string>
 </resources>

@@ -32,6 +32,9 @@ param(
     [switch] $Color
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 $categories = @(
@@ -52,7 +55,7 @@ try {
     . (Join-Path $PSScriptRoot 'RulePromptOutput.ps1')
 
     $manifestPath = Join-Path $PSScriptRoot 'sources.psd1'
-    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath -PathType Leaf)) {
         throw "Manifest not found: $manifestPath"
     }
     $manifest  = Import-PowerShellDataFile -LiteralPath $manifestPath
@@ -100,10 +103,10 @@ if ($Json) {
 $stamp     = (Get-Date).ToString('yyyyMMdd-HHmmss')
 $artifact  = Join-Path $repoRoot ("temp/scratch/rule-prompt-drift_{0}.json" -f $stamp)
 $artifactDir = Split-Path $artifact -Parent
-if (-not (Test-Path -LiteralPath $artifactDir -PathType Container)) {
-    New-Item -ItemType Directory -Path $artifactDir -Force | Out-Null
+if (-not (Test-FmsFileDoPath -LiteralPath $artifactDir -PathType Container)) {
+    New-FmsFileDoItem -ItemType Directory -Path $artifactDir -Force | Out-Null
 }
-ConvertTo-RulePromptJson -Records $records | Set-Content -LiteralPath $artifact -Encoding UTF8
+ConvertTo-RulePromptJson -Records $records | Set-FmsFileDoContent -LiteralPath $artifact -Encoding UTF8
 
 if (@($records).Count -eq 0) { exit 0 }
 Write-Error ("check-rule-prompt-drift: {0} drift record(s) - details in {1}." -f @($records).Count, $artifact) -ErrorAction Continue

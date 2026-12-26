@@ -192,7 +192,8 @@ try {
         -Actual @(Get-FmsFileDoChildItem -LiteralPath $env:FMS_HOST_LOAD_DIR -Filter 'device-walk.*.json' -File).Count
 
     $record = Get-Content -LiteralPath $markerPath -Raw | ConvertFrom-Json
-    $record.startTicks = [long]$record.startTicks - 1
+    # Shift past host-load-guard's 1-second FileDO granularity tolerance.
+    $record.startTicks = [long]$record.startTicks - ([TimeSpan]::TicksPerSecond * 2)
     Set-Content -LiteralPath $markerPath -Value (ConvertTo-Json -InputObject $record -Compress) -Encoding utf8NoBOM
     Assert-Equal -Label 'host load: a reused process id is not the writer' -Expected $true `
         -Actual ($null -eq (Get-LiveHostLoadMarker -Role 'release-gates'))

@@ -222,7 +222,7 @@ function Add-DaJpegComment {
         Comment payload length.
     #>
     param([Parameter(Mandatory)][string]$Path, [ValidateRange(1, 65533)][int]$Bytes = 1100)
-    $b = [System.IO.File]::ReadAllBytes($Path)
+    $b = (Get-FmsFileDoBytes $Path)
     if ($b.Length -lt 4 -or $b[0] -ne 0xFF -or $b[1] -ne 0xD8) { throw "not a JPEG: $Path" }
     $text = [System.Text.Encoding]::ASCII.GetBytes(('S4166 dynamic-audit fixture padding. ' * ([int][math]::Ceiling($Bytes / 37.0) + 1)).Substring(0, $Bytes))
     $len = $text.Length + 2
@@ -344,7 +344,7 @@ function New-DaFixtureSet {
 
         $donor = Join-Path $setDir 'donor.jpg'
         New-DaFixtureJpeg -Path $donor -Width 300 -Height 200 -Random $rng
-        $donorBytes = [System.IO.File]::ReadAllBytes($donor)
+        $donorBytes = (Get-FmsFileDoBytes $donor)
         Remove-FmsFileDoItem -Path $donor -Permanent
         [System.IO.File]::WriteAllBytes((& $add 'corrupt_truncated.jpg' 'corrupt'), [byte[]]$donorBytes[0..299])
         $garbage = [byte[]]::new(2048); $rng.NextBytes($garbage)

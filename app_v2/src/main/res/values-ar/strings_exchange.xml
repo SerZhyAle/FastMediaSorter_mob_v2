@@ -15,7 +15,7 @@
     <string name="exchange_devices_menu_make_outgoing">استخدامه للنشر</string>
     <string name="exchange_devices_menu_connect_watch">توصيل الساعة</string>
     <string name="exchange_devices_menu_share">تمرير الخادم</string>
-    <string name="exchange_devices_menu_auto_attach">ربط كل شيء تلقائيًا</string>
+    <string name="exchange_devices_menu_auto_attach">إرفاق تلقائي</string>
     <string name="exchange_devices_signin_title">تسجيل الدخول إلى خادم التبادل</string>
     <string name="exchange_devices_signin_address">عنوان الخادم</string>
     <string name="exchange_devices_signin_login">اسم الدخول</string>
@@ -381,7 +381,7 @@
     <string name="broadcast_exchange_line_failed">خادم التبادل %1$s: %2$s</string>
     <string name="broadcast_exchange_line_local_only">متاح على هذه الشبكة فقط. أضف خادم تبادل في «أجهزتي»</string>
     <string name="broadcast_exchange_line_guest_only">متاح على هذه الشبكة فقط: لا يمكن لحساب الضيف البث عبر خادم التبادل</string>
-    <string name="exchange_devices_menu_sync_notes">مزامنة الملاحظات عبر خادم التبادل</string>
+    <string name="exchange_devices_menu_sync_notes">مزامنة الملاحظات</string>
     <string name="exchange_sync_notes_consent_title">مزامنة الملاحظات عبر هذا الخادم؟</string>
     <string name="exchange_sync_notes_consent_message">ملاحظاتك مشفّرة لأجهزتك أنت فقط. من يدير الخادم لا يرى سوى عدد الملاحظات وأحجامها وأوقاتها. إيقاف هذا الخيار لا يحذف شيئًا.</string>
     <string name="exchange_sync_notes_consent_confirm">مزامنة الملاحظات</string>

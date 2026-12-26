@@ -64,6 +64,9 @@ param(
     [switch]$DumpIndex
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -176,7 +179,7 @@ foreach ($entry in $index.Values) {
 }
 
 $sharedTestRoot = Join-Path $RepoRoot "$Module/src/test"
-if (-not (Test-Path -LiteralPath $sharedTestRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $sharedTestRoot)) {
     Write-Error "assert-shared-test-flavor-scope: no shared unit-test set at $sharedTestRoot - nothing was examined." -ErrorAction Continue
     Write-Host 'assert-shared-test-flavor-scope: COULD NOT VERIFY (see the error above)'
     exit 2

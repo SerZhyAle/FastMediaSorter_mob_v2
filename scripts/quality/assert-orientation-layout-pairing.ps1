@@ -56,6 +56,9 @@ param(
     [Parameter(ParameterSetName = 'List')][switch]$List
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -65,7 +68,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 $srcRoot = Join-Path $root 'app_v2/src'
 $exceptionsPath = Join-Path $PSScriptRoot 'orientation-layout-pairing-exceptions.txt'
 
-if (-not (Test-Path -LiteralPath $srcRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $srcRoot)) {
     Write-Error "assert-orientation-layout-pairing: source root not found: $srcRoot" -ErrorAction Continue
     Write-Host "assert-orientation-layout-pairing: COULD NOT VERIFY (source root not found: $srcRoot)"
     exit 2
@@ -86,7 +89,7 @@ function ConvertTo-LayoutBase {
 $exemptActivities = @{}
 # list of [PSCustomObject]@{ Layout; Prefix (bool); Owners (string[]) }
 $layoutOwnerMappings = New-Object System.Collections.Generic.List[object]
-if (Test-Path -LiteralPath $exceptionsPath) {
+if (Test-FmsFileDoPath -LiteralPath $exceptionsPath) {
     foreach ($line in [System.IO.File]::ReadAllLines($exceptionsPath)) {
         $t = $line.Trim()
         if ($t -eq '' -or $t.StartsWith('#')) { continue }

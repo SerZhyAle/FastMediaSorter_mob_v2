@@ -38,6 +38,9 @@ param(
     [string] $OutDir
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -58,8 +61,8 @@ $annPath = Join-Path $RepoRoot 'docs/icons/icon-annotations.json'
 $svgDir  = Join-Path $RepoRoot 'docs/icons/svg'
 $resBase = Join-Path $RepoRoot 'app_v2/src/main/res'
 
-$inventory = Get-Content $invPath -Raw | ConvertFrom-Json
-$ann       = Get-Content $annPath -Raw | ConvertFrom-Json
+$inventory = Get-FmsFileDoContent $invPath -Raw | ConvertFrom-Json
+$ann       = Get-FmsFileDoContent $annPath -Raw | ConvertFrom-Json
 
 # --- Merged string table (all values*/*.xml -> one key->value map) --------------
 $stringRx = [regex]::new('<string\s[^>]*?name="([^"]+)"[^>]*>(.*?)</string>', 'Singleline')
@@ -79,7 +82,7 @@ function ConvertFrom-AndroidString([string] $raw) {
 
 function Read-StringTable([string] $valuesDir) {
     $map = @{}
-    if (-not (Test-Path $valuesDir)) { return $map }
+    if (-not (Test-FmsFileDoPath $valuesDir)) { return $map }
     Get-FmsFileDoChildItem -Path $valuesDir -Filter '*.xml' -File | Sort-Object Name | ForEach-Object {
         $txt = [System.IO.File]::ReadAllText($_.FullName)
         # Drop XML comments so a commented-out <string> cannot pollute the table.

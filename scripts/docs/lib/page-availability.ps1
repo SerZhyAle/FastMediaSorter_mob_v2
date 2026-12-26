@@ -28,6 +28,9 @@
     Sourced, never executed directly, so it declares no exit codes of its own.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot 'site-facts.ps1')
@@ -60,7 +63,7 @@ function Get-PageAvailabilityContext {
     param([Parameter(Mandatory)][string]$RepoRoot)
 
     $facts = Get-SiteFacts -RepoRoot $RepoRoot
-    $matrix = Get-Content -LiteralPath $facts.MatrixPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $matrix = Get-FmsFileDoContent -LiteralPath $facts.MatrixPath -Raw -Encoding UTF8 | ConvertFrom-Json
     $flags = @{}
     foreach ($flag in @($matrix.flags)) {
         $flags[[string]$flag] = @(foreach ($f in @($matrix.flavors)) { if ($matrix.matrix.$f.$flag -eq $true) { [string]$f } })
@@ -181,7 +184,7 @@ function Get-RecipeAvailabilityMap {
     param([Parameter(Mandatory)][string]$RepoRoot)
     $out = @{}
     $dir = Join-Path $RepoRoot 'docs/content/recipes'
-    if (-not (Test-Path -LiteralPath $dir)) { return $out }
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { return $out }
     foreach ($f in Get-FmsFileDoChildItem -LiteralPath $dir -Filter *.md -File) {
         $fm = Get-RecipeFrontMatterText -Path $f.FullName
         $pageId = Get-RecipeFrontMatterScalar -FrontMatter $fm -Key 'page_id'

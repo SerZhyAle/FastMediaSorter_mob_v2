@@ -35,6 +35,8 @@ internal class NotesSyncRun(
     private val deviceName: String,
     initial: NotesSyncState,
     private val persist: suspend (NotesSyncState) -> Unit,
+    private val onRemoteFileUpdated: suspend (file: File, previousText: String?, newText: String?) -> Unit =
+        { _, _, _ -> },
 ) {
     private val notes = initial.notes.toMutableMap()
     private val capacityRejectedDigests = initial.capacityRejectedDigests.toMutableMap()
@@ -67,7 +69,7 @@ internal class NotesSyncRun(
     }
 
     private fun synced() = NotesSyncOutcome.Synced(
-        host = entry.host,
+        host = entry.friendlyDisplayName().orEmpty(),
         received = received,
         sent = sent,
         conflicts = conflicts,
@@ -84,28 +86,28 @@ internal class NotesSyncRun(
         capacityRejectedDigests.toMap(),
     )
 
-    private fun pull(listed: NotesListOutcome.Listed) {
-        listed.notes.forEach(::applyRecord)
+    private suspend fun pull(listed: NotesListOutcome.Listed) {
+        listed.notes.forEach { applyRecord(it) }
         if (listed.full) {
             // A `full` answer lists every live record, so a synced note missing from it was purged as deleted.
             val live = listed.notes.mapTo(HashSet(), RemoteNote::noteId)
-            notes.filterValues { it.noteId !in live }.keys.toList().forEach(::applyRemoteDelete)
+            notes.filterValues { it.noteId !in live }.keys.toList().forEach { applyRemoteDelete(it) }
         }
         notesRevision = listed.notesRevision
     }
 
-    private fun applyRecord(record: RemoteNote) {
+    private suspend fun applyRecord(record: RemoteNote) {
         val name = notes.entries.firstOrNull { it.value.noteId == record.noteId }?.key
         val synced = name?.let(notes::get)
         if (synced != null && record.revision <= synced.revision) return
         when (val content = record.content) {
-            RemoteNoteContent.Deleted -> name?.let(::applyRemoteDelete)
+            RemoteNoteContent.Deleted -> name?.let { applyRemoteDelete(it) }
             is RemoteNoteContent.Payload -> applyRemotePayload(record, content.json, name)
             RemoteNoteContent.Unopened, RemoteNoteContent.Unsupported -> skipped++
         }
     }
 
-    private fun applyRemoteDelete(name: String) {
+    private suspend fun applyRemoteDelete(name: String) {
         val synced = notes[name] ?: return
         val file = File(folder, name)
         val local = if (file.isFile) readText(file) ?: return else null
@@ -116,18 +118,21 @@ internal class NotesSyncRun(
             file.delete() -> {
                 notes.remove(name)
                 received++
+                onRemoteFileUpdated(file, local, null)
             }
             else -> skipped++
         }
     }
 
-    private fun applyRemotePayload(record: RemoteNote, json: ByteArray, name: String?) {
+    private suspend fun applyRemotePayload(record: RemoteNote, json: ByteArray, name: String?) {
         val payload = decoded(json)
         val text = payload?.let(NoteFileMapper::toFileText)
+        val previousLocal = name?.let { File(folder, it) }?.takeIf(File::isFile)?.let(::readText)
         val target = payload?.let { targetFor(name, it) }?.takeIf { text != null && writeText(it, text) }
         if (payload != null && target != null && text != null) {
             notes[target.name] = syncedOf(record.noteId, record.revision, text, payload)
             received++
+            onRemoteFileUpdated(target, previousLocal, text)
         } else {
             skipped++
         }
@@ -232,9 +237,11 @@ internal class NotesSyncRun(
             return
         }
         val storedText = NoteFileMapper.toFileText(stored)
-        if (writeText(File(folder, name), storedText)) {
+        val targetFile = File(folder, name)
+        if (writeText(targetFile, storedText)) {
             notes[name] = syncedOf(current.noteId, current.revision, storedText, stored)
             received++
+            onRemoteFileUpdated(targetFile, text, storedText)
         }
         send(copy.name, text, previous?.asNewNote(), attempt + 1)
     }
@@ -251,7 +258,7 @@ internal class NotesSyncRun(
         }
     }
 
-    private fun onDeleteConflict(name: String, current: RemoteNote?) {
+    private suspend fun onDeleteConflict(name: String, current: RemoteNote?) {
         conflicts++
         if (current == null || current.content == RemoteNoteContent.Deleted) {
             notes.remove(name)
@@ -262,12 +269,14 @@ internal class NotesSyncRun(
         }
     }
 
-    private fun restore(name: String, current: RemoteNote, json: ByteArray) {
+    private suspend fun restore(name: String, current: RemoteNote, json: ByteArray) {
         val stored = decoded(json)
         val text = stored?.let(NoteFileMapper::toFileText)
-        if (stored != null && text != null && writeText(File(folder, name), text)) {
+        val targetFile = File(folder, name)
+        if (stored != null && text != null && writeText(targetFile, text)) {
             notes[name] = syncedOf(current.noteId, current.revision, text, stored)
             received++
+            onRemoteFileUpdated(targetFile, null, text)
         } else {
             skipped++
         }

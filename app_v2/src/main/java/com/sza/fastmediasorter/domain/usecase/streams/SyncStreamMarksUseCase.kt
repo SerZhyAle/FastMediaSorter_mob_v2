@@ -16,4 +16,7 @@ class SyncStreamMarksUseCase @Inject constructor(run: StreamMarksSyncRun) {
     /** The answer of every account by its key. */
     suspend operator fun invoke(carriers: List<StreamMarksCarrier>): Map<String, Result<MarksSyncResult>> =
         rounds.sync(carriers)
+
+    /** Deletes this device's list from the account behind [carrier], after the sync that may be running. */
+    suspend fun withdraw(carrier: StreamMarksCarrier) = rounds.withdraw(carrier)
 }

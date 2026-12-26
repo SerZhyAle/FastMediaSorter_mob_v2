@@ -33,6 +33,9 @@ param(
     [switch] $WhatIf
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $projectRoot = $PSScriptRoot | Split-Path | Split-Path
@@ -47,7 +50,7 @@ $expected = [ordered]@{
 
 $gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
 $cacheRoot = Join-Path $gradleHome "caches\modules-2\files-2.1\org.videolan.android\libvlc-all\$Version"
-if (-not (Test-Path -LiteralPath $cacheRoot)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $cacheRoot)) {
     Write-Error "libvlc-all $Version is not resolved in the Gradle cache ($cacheRoot). Run a noLegal build first." -ErrorAction Continue
     exit 2
 }
@@ -65,7 +68,7 @@ if (-not $WhatIf) {
     $ghExe = (Get-Command gh -ErrorAction SilentlyContinue).Source
     if (-not $ghExe) {
         $fallback = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe'
-        if (Test-Path -LiteralPath $fallback) { $ghExe = $fallback }
+        if (Test-FmsFileDoPath -LiteralPath $fallback) { $ghExe = $fallback }
     }
     if (-not $ghExe) {
         Write-Error 'gh CLI not found (checked PATH and "%ProgramFiles%\GitHub CLI\gh.exe").' -ErrorAction Continue
@@ -74,7 +77,7 @@ if (-not $WhatIf) {
 }
 
 $stagingDir = Join-Path $projectRoot 'temp\S1971\payload'
-New-Item -ItemType Directory -Force -Path $stagingDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $stagingDir | Out-Null
 
 $zipEntries = @(Get-FmsFileDoZipEntries -Archive $aar.FullName)
 $extracted = [ordered]@{}

@@ -56,6 +56,9 @@ param(
     [string]$BaselinePath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -166,15 +169,15 @@ if ($PSCmdlet.ParameterSetName -eq 'Update') {
     $scope = $null
     try {
         $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason 'assert-diagnostics-redaction.ps1 -UpdateBaseline'
-        if (-not (Test-Path -LiteralPath $baselineFile)) {
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+        if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             Write-Host "diagnostics-redaction baseline SEEDED: $current"
             Write-Host "assert-diagnostics-redaction: PASS (baseline seeded at $current)"
             exit 0
         }
-        $baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+        $baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
         if ($current -lt $baseline) {
-            Set-Content -LiteralPath $baselineFile -Value "$current"
+            Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             Write-Host "diagnostics-redaction baseline ratcheted DOWN: $baseline -> $current"
         }
         elseif ($current -eq $baseline) {
@@ -193,12 +196,12 @@ if ($PSCmdlet.ParameterSetName -eq 'Update') {
 
 # The scanned count is printed on every run: an export surface renamed out of the declared list
 # would otherwise show the same clean line as a surface that was actually judged.
-if (-not (Test-Path -LiteralPath $baselineFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
     Write-Host "diagnostics-redaction: NO BASELINE yet | surfaces scanned $scannedFiles | actual $current - run -UpdateBaseline to seed."
     Write-Host "assert-diagnostics-redaction: PASS (no baseline yet; actual $current)"
     exit 0
 }
-$baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+$baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
 $delta = $current - $baseline
 Write-Host ("unmasked path/credential fields in diagnostic exports: baseline {0} | actual {1} | delta {2:+#;-#;0} | surfaces scanned {3}" -f $baseline, $current, $delta, $scannedFiles)
 if ($Gate -and $current -gt $baseline) {

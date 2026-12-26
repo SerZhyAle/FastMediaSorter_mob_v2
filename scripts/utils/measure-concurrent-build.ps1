@@ -51,20 +51,23 @@ param(
     [string]$OutDir = "temp/S2109"
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gradlew = Join-Path $repoRoot "gradlew.bat"
-if (-not (Test-Path -LiteralPath $gradlew)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $gradlew)) {
     Write-Error "measure-concurrent-build: gradle wrapper not found at $gradlew." -ErrorAction Continue
     exit 1
 }
 
 $outPath = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $repoRoot $OutDir }
 try {
-    if (-not (Test-Path -LiteralPath $outPath)) {
-        New-Item -ItemType Directory -Path $outPath -Force | Out-Null
+    if (-not (Test-FmsFileDoPath -LiteralPath $outPath)) {
+        New-FmsFileDoItem -ItemType Directory -Path $outPath -Force | Out-Null
     }
 }
 catch {
@@ -103,7 +106,7 @@ function Wait-WithJvmSampling {
     while ($Process | Where-Object { -not $_.HasExited }) {
         $live = Get-FmsFileDoProcessCount -Name 'java'
         if ($live -gt $peak) { $peak = $live }
-        Start-Sleep -Milliseconds 500
+        Wait-FmsFileDoDuration -Milliseconds 500
     }
     foreach ($p in $Process) { $p.WaitForExit() }
     return $peak

@@ -137,7 +137,7 @@
     <string name="setting_confirm_delete_desc">ফাইল মোছার আগে নিশ্চিত করতে বলুন</string>
     <string name="setting_confirm_delete_player_desc">প্লেয়ারে ফাইল মোছার আগে নিশ্চিত করতে বলুন</string>
     <string name="setting_confirm_move_desc">ফাইল সরানোর আগে নিশ্চিত করতে বলুন</string>
-    <string name="setting_crop_images_to_fullscreen_desc">পুরো পর্দা ভরে, তবে ছবির কিনারা কেটে যায়</string>
+    <string name="setting_crop_images_to_fullscreen_desc">ছবির প্রান্ত কেটে পুরো স্ক্রিন ভরে দেয়</string>
     <string name="setting_default_grid_mode_desc">ফাইল ব্রাউজার তালিকার বদলে গ্রিড মোডে খোলে</string>
     <string name="setting_default_remember_file_list_desc">ফাইলের তালিকা স্থানীয়ভাবে রাখুন যাতে নতুন উৎস দ্রুত লোড হয়</string>
     <string name="setting_detailed_errors_desc">সরলীকৃত বার্তার বদলে ত্রুটির পূর্ণ বিবরণ দেখান</string>

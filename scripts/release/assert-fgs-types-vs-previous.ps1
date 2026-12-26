@@ -80,6 +80,9 @@ param(
     [switch] $Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 if ($Help) {
@@ -99,7 +102,7 @@ $mergedRoot = Join-Path $projectRoot "app_v2/build/intermediates/merged_manifest
 if ($Build) {
     $wrapperName = if ($IsWindows) { 'gradlew.bat' } else { 'gradlew' }
     $gradlew = Join-Path $projectRoot $wrapperName
-    if (-not (Test-Path -LiteralPath $gradlew -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $gradlew -PathType Leaf)) {
         Write-Host "assert-fgs-types-vs-previous: COULD NOT VERIFY ($wrapperName not found at $gradlew)" -ForegroundColor Red
         exit 2
     }
@@ -123,12 +126,12 @@ if ($Build) {
 }
 
 # --- The merged manifest ---------------------------------------------------------------------
-if (-not $Manifest -and (Test-Path -LiteralPath $mergedRoot)) {
+if (-not $Manifest -and (Test-FmsFileDoPath -LiteralPath $mergedRoot)) {
     $found = Get-FmsFileDoChildItem -LiteralPath $mergedRoot -Recurse -File -Filter 'AndroidManifest.xml' -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if ($found) { $Manifest = $found.FullName }
 }
-if (-not $Manifest -or -not (Test-Path -LiteralPath $Manifest -PathType Leaf)) {
+if (-not $Manifest -or -not (Test-FmsFileDoPath -LiteralPath $Manifest -PathType Leaf)) {
     $shown = if ($Manifest) { $Manifest } else { $mergedRoot }
     Write-Host "assert-fgs-types-vs-previous: COULD NOT VERIFY (merged $flavor-release manifest not found: $shown; pass -Build)" -ForegroundColor Red
     exit 2
@@ -154,7 +157,7 @@ foreach ($service in $doc.SelectNodes('//service')) {
 
 # --- The registry: types allowed for the judged bundle ---------------------------------------
 $registryFile = if ($RegistryPath) { $RegistryPath } else { Join-Path $projectRoot 'docs/manifest-risk-registry.jsonl' }
-if (-not (Test-Path -LiteralPath $registryFile -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $registryFile -PathType Leaf)) {
     Write-Host "assert-fgs-types-vs-previous: COULD NOT VERIFY (registry not found: $registryFile)" -ForegroundColor Red
     exit 2
 }
@@ -187,7 +190,7 @@ if (-not $Snapshot) {
     $judgedCode = [long]::MaxValue
     $codeAttr = $doc.DocumentElement.GetAttribute('versionCode', 'http://schemas.android.com/apk/res/android')
     if ($codeAttr -match '^\d+$') { $judgedCode = [long]$codeAttr }
-    if ($ArchiveRoot -and (Test-Path -LiteralPath $ArchiveRoot -PathType Container)) {
+    if ($ArchiveRoot -and (Test-FmsFileDoPath -LiteralPath $ArchiveRoot -PathType Container)) {
         $newestBelow = {
             param([string] $FileName, [long] $Ceiling)
             Get-FmsFileDoChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue |
@@ -205,7 +208,7 @@ if (-not $Snapshot) {
     }
 }
 $pendingCodes = @()
-if (-not $PSBoundParameters.ContainsKey('Snapshot') -and $ArchiveRoot -and (Test-Path -LiteralPath $ArchiveRoot -PathType Container)) {
+if (-not $PSBoundParameters.ContainsKey('Snapshot') -and $ArchiveRoot -and (Test-FmsFileDoPath -LiteralPath $ArchiveRoot -PathType Container)) {
     # A pending snapshot is a bundle built but not (yet) carried by Play production: never a baseline
     # (S4499), named here so a refused release's types are not silently forgotten.
     $pendingCodes = @(Get-FmsFileDoChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue |
@@ -219,8 +222,8 @@ $baseline = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::
 $baselineName = ''
 if ($Snapshot) {
     $snap = $null
-    if (Test-Path -LiteralPath $Snapshot -PathType Leaf) {
-        try { $snap = [System.IO.File]::ReadAllText($Snapshot) | ConvertFrom-Json } catch { $snap = $null }
+    if (Test-FmsFileDoPath -LiteralPath $Snapshot -PathType Leaf) {
+        try { $snap = (Read-FmsFileDoText ($Snapshot)) | ConvertFrom-Json } catch { $snap = $null }
     }
     if (-not $snap -or $snap.PSObject.Properties.Name -notcontains 'types') {
         Write-Host "assert-fgs-types-vs-previous: COULD NOT VERIFY (snapshot unreadable or has no types: $Snapshot)" -ForegroundColor Red

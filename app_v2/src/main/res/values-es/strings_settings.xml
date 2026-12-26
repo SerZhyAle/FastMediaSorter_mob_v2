@@ -138,7 +138,7 @@
     <string name="setting_confirm_delete_desc">Pedir confirmación antes de eliminar archivos</string>
     <string name="setting_confirm_delete_player_desc">Pedir confirmación antes de eliminar archivos en el reproductor</string>
     <string name="setting_confirm_move_desc">Pedir confirmación antes de mover archivos</string>
-    <string name="setting_crop_images_to_fullscreen_desc">Llena toda la pantalla, pero recorta los bordes de la imagen</string>
+    <string name="setting_crop_images_to_fullscreen_desc">Llena toda la pantalla recortando los bordes de la imagen</string>
     <string name="setting_default_grid_mode_desc">El explorador de archivos se abre en modo cuadrícula en vez de lista</string>
     <string name="setting_default_remember_file_list_desc">Guardar las listas de archivos en local para que las fuentes nuevas carguen más rápido</string>
     <string name="setting_detailed_errors_desc">Mostrar todos los detalles del error en vez de mensajes simplificados</string>

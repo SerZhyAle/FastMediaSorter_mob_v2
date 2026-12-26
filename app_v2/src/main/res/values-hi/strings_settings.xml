@@ -137,7 +137,7 @@
     <string name="setting_confirm_delete_desc">फ़ाइलें हटाने से पहले पुष्टि माँगें</string>
     <string name="setting_confirm_delete_player_desc">प्लेयर में फ़ाइलें हटाने से पहले पुष्टि माँगें</string>
     <string name="setting_confirm_move_desc">फ़ाइलें स्थानांतरित करने से पहले पुष्टि माँगें</string>
-    <string name="setting_crop_images_to_fullscreen_desc">पूरी स्क्रीन भरता है, पर छवि के किनारे काट देता है</string>
+    <string name="setting_crop_images_to_fullscreen_desc">छवि के किनारे काटकर पूरी स्क्रीन भरता है</string>
     <string name="setting_default_grid_mode_desc">फ़ाइल ब्राउज़र सूची के बजाय ग्रिड मोड में खुलता है</string>
     <string name="setting_default_remember_file_list_desc">फ़ाइल सूचियाँ स्थानीय रूप से रखें ताकि नए स्रोत तेज़ी से लोड हों</string>
     <string name="setting_detailed_errors_desc">सरल संदेशों के बजाय पूरा त्रुटि विवरण दिखाएँ</string>
