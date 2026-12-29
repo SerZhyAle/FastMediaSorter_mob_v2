@@ -191,7 +191,7 @@ function Test-InScope {
 if (-not (Test-FmsFileDoPath -LiteralPath $screenList)) { Stop-Unverifiable "screen list not found: $screenList" }
 if ($stringsFiles.Count -eq 0) { Stop-Unverifiable "wear strings not found under wear/src/main/res/values" }
 foreach ($file in $stringsFiles) {
-    if (-not (Test-Path -LiteralPath $file)) { Stop-Unverifiable "wear strings not found: $file" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $file)) { Stop-Unverifiable "wear strings not found: $file" }
 }
 if (-not (Test-FmsFileDoPath -LiteralPath $wearSource)) { Stop-Unverifiable "wear source tree not found: $wearSource" }
 
@@ -205,7 +205,7 @@ if ($entries.Count -eq 0) { Stop-Unverifiable "screen list declares no screen" }
 # wear-prerelease-prepare, and a translated value would make this gate disagree with the run.
 $stringValue = @{}
 foreach ($file in $stringsFiles) {
-    try { $stringsXml = [xml](Get-Content -LiteralPath $file -Raw) }
+    try { $stringsXml = [xml](Get-FmsFileDoContent -LiteralPath $file -Raw) }
     catch { Stop-Unverifiable "wear strings file is not readable XML: $file" }
     foreach ($node in $stringsXml.resources.string) {
         if ($null -ne $node.name) { $stringValue[[string]$node.name] = [string]$node.InnerText }
@@ -222,7 +222,7 @@ $sourceText = [System.Text.StringBuilder]::new()
 # S4210: the one file the phone check reads its row set from, captured during the same pass.
 $homeCatalogText = $null
 foreach ($file in Get-FmsFileDoChildItem -LiteralPath $wearSource -Recurse -Filter '*.kt' -File) {
-    $text = Get-Content -LiteralPath $file.FullName -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
     [void]$sourceText.AppendLine($text)
     if ($null -eq $homeCatalogText -and $text -match '(?m)^object HomeSectionCatalog\b') { $homeCatalogText = $text }
     # PascalCase only: a composable is a screen, `fun Modifier.applyScreen(..)` is not, and counting

@@ -60,7 +60,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 . (Join-Path $PSScriptRoot 'utils\filedo-cli.ps1')
 
@@ -91,7 +91,7 @@ function Invoke-SourceSetAudit {
     param([Parameter(Mandatory)][string]$Name)
 
     $resDir = Join-Path $repoRoot "$Module\src\$Name\res"
-    if (-not (Test-Path $resDir)) {
+    if (-not (Test-FmsFileDoPath $resDir)) {
         Write-Error "Resource dir not found: $resDir" -ErrorAction Continue
         return [pscustomobject]@{ SourceSet = $Name; Status = 'NORES'; KeyCount = 0; StrictMissing = 0 }
     }
@@ -104,12 +104,12 @@ function Invoke-SourceSetAudit {
                 Dir    = (Get-LocaleResourceDir -Tag $_)
                 Strict = (Test-StrictLocale -Tag $_)
             }
-        } | Where-Object { $_.Strict -or (Test-Path (Join-Path $resDir $_.Dir)) }
+        } | Where-Object { $_.Strict -or (Test-FmsFileDoPath (Join-Path $resDir $_.Dir)) }
     )
 
     $byLocale = @{}
     $stringFiles = @{}
-    $localeDirs = @($locales | ForEach-Object { Join-Path $resDir $_.Dir } | Where-Object { Test-Path $_ } | Sort-Object -Unique)
+    $localeDirs = @($locales | ForEach-Object { Join-Path $resDir $_.Dir } | Where-Object { Test-FmsFileDoPath $_ } | Sort-Object -Unique)
     if ($localeDirs.Count) {
         foreach ($group in (Get-FmsFileDoChildItem -LiteralPath $localeDirs -Filter 'strings*.xml' -File | Group-Object { $_.Directory.Name })) {
             $stringFiles[$group.Name] = $group.Group
@@ -117,7 +117,7 @@ function Invoke-SourceSetAudit {
     }
     foreach ($loc in $locales) {
         $dir = Join-Path $resDir $loc.Dir
-        if (-not (Test-Path $dir)) {
+        if (-not (Test-FmsFileDoPath $dir)) {
             $byLocale[$loc.Tag] = @()
             Write-Warning "  [$($loc.Tag)] locale dir not found: $dir"
             continue
@@ -131,7 +131,7 @@ function Invoke-SourceSetAudit {
         }
 
         $keys = foreach ($file in $files) {
-            [xml]$xml = Get-Content $file.FullName -Encoding UTF8
+            [xml]$xml = Get-FmsFileDoContent $file.FullName -Encoding UTF8
             $xml.resources.string |
             Where-Object { $_.name -like $pattern -and $_.translatable -ne "false" } |
             ForEach-Object { $_.name }

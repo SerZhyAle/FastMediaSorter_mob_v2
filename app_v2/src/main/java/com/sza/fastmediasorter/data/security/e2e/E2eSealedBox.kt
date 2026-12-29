@@ -99,6 +99,10 @@ object E2eSealedBox {
     /** True for a box that addresses no device - a grant's registering box, never opened (item DJ). */
     fun addressesNobody(box: JsonElement?): Boolean = parse(box)?.entries?.isEmpty() == true
 
+    /** The recipient `deviceId`s addressed by [box]'s `keys` array without opening the payload. */
+    fun recipientIds(box: JsonElement?): Set<String> =
+        parse(box)?.entries?.mapTo(HashSet()) { it.to }.orEmpty()
+
     private fun box(
         payload: JsonObject,
         context: String,

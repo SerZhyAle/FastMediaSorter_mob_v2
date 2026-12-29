@@ -72,7 +72,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -108,7 +108,7 @@ function Fail-CannotVerify([string]$message) {
 }
 
 foreach ($path in @($groupFile, $resetFile)) {
-    if (-not (Test-Path -LiteralPath $path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
         Fail-CannotVerify "source file not found: $path"
     }
 }

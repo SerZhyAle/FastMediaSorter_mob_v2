@@ -22,6 +22,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -44,18 +47,18 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 }
 
 $sandbox = Join-Path ([System.IO.Path]::GetTempPath()) "s2584-$([guid]::NewGuid().ToString('n'))"
-$null = New-Item -ItemType Directory -Path $sandbox -Force
+$null = New-FmsFileDoItem -ItemType Directory -Path $sandbox -Force
 
 try {
     # --- Test-BuildOutputLocked -------------------------------------------------------------------
 
     $free = Join-Path $sandbox 'free.jar'
-    Set-Content -LiteralPath $free -Value 'x' -Encoding ascii
+    Set-FmsFileDoContent -LiteralPath $free -Value 'x' -Encoding ascii
     Assert-That 'an unlocked file reads as free' `
     (-not (Test-BuildOutputLocked -Path $free)) 'expected $false'
 
     $held = Join-Path $sandbox 'held.jar'
-    Set-Content -LiteralPath $held -Value 'x' -Encoding ascii
+    Set-FmsFileDoContent -LiteralPath $held -Value 'x' -Encoding ascii
     $handle = [System.IO.File]::Open(
         $held,
         [System.IO.FileMode]::Open,
@@ -94,10 +97,10 @@ try {
     $jarRoot = Join-Path $sandbox 'mod\build\intermediates\compile_and_runtime_r_class_jar'
     $stdDir = Join-Path $jarRoot 'standardDebug\processStandardDebugResources'
     $nlDir = Join-Path $jarRoot 'noLegalDebug\processNoLegalDebugResources'
-    $null = New-Item -ItemType Directory -Path $stdDir -Force
-    $null = New-Item -ItemType Directory -Path $nlDir -Force
-    Set-Content -LiteralPath (Join-Path $stdDir 'R.jar') -Value 'x' -Encoding ascii
-    Set-Content -LiteralPath (Join-Path $nlDir 'R.jar') -Value 'x' -Encoding ascii
+    $null = New-FmsFileDoItem -ItemType Directory -Path $stdDir -Force
+    $null = New-FmsFileDoItem -ItemType Directory -Path $nlDir -Force
+    Set-FmsFileDoContent -LiteralPath (Join-Path $stdDir 'R.jar') -Value 'x' -Encoding ascii
+    Set-FmsFileDoContent -LiteralPath (Join-Path $nlDir 'R.jar') -Value 'x' -Encoding ascii
 
     $std = @(Get-BuildOutputRJarPath -ProjectRoot $sandbox -Module 'mod' -VariantDir 'standardDebug')
     Assert-That 'the lookup finds exactly this run variant jar' `

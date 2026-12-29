@@ -83,6 +83,9 @@ param(
     [string]$Scope = 'All'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -94,7 +97,7 @@ $phoneResRoot = Join-Path $root 'app_v2/src/main/res'
 $watchResRoot = Join-Path $root 'wear/src/main/res'
 
 foreach ($required in @($declarationPath, $phoneResRoot, $watchResRoot)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Error "assert-wear-mirrored-strings: COULD NOT VERIFY - missing $required" -ErrorAction Continue
         exit 2
     }
@@ -120,10 +123,10 @@ function Read-StringTable {
     param([string]$Path)
 
     $table = @{}
-    if (-not (Test-Path -LiteralPath $Path)) { return $table }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $table }
 
     try {
-        $xml = [xml](Get-Content -LiteralPath $Path -Raw)
+        $xml = [xml](Get-FmsFileDoContent -LiteralPath $Path -Raw)
     }
     catch {
         Write-Error "assert-wear-mirrored-strings: COULD NOT VERIFY - $Path is not readable XML: $($_.Exception.Message)" -ErrorAction Continue
@@ -151,8 +154,8 @@ $localeNames = @(
         @(Get-FmsFileDoChildItem -LiteralPath $watchResRoot -Directory -Filter 'values*')
     ) |
         Where-Object {
-            (Test-Path -LiteralPath (Join-Path $phoneResRoot "$($_.Name)/strings.xml")) -or
-            (Test-Path -LiteralPath (Join-Path $watchResRoot "$($_.Name)/strings.xml"))
+            (Test-FmsFileDoPath -LiteralPath (Join-Path $phoneResRoot "$($_.Name)/strings.xml")) -or
+            (Test-FmsFileDoPath -LiteralPath (Join-Path $watchResRoot "$($_.Name)/strings.xml"))
         } |
         ForEach-Object { $_.Name } |
         Sort-Object -Unique

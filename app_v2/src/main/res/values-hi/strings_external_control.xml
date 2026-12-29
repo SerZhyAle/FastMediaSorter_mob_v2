@@ -261,4 +261,5 @@
         <item quantity="one">%1$d कमांड</item>
         <item quantity="other">%1$d कमांड</item>
     </plurals>
+    <string name="external_control_program_streamsplayer_wear">घड़ी के लिए StreamsPlayer</string>
 </resources>

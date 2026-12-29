@@ -26,6 +26,9 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -101,7 +104,7 @@ Test-Case 'an empty prefix list excludes nothing' {
 # ---------------------------------------------------------------- Get-NestedWorktreeRelativePath
 Test-Case 'git unavailable falls back to the static prefix instead of throwing' {
     $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("s2333-" + [guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $tmp -Force | Out-Null
     try {
         $result = Get-NestedWorktreeRelativePath -RepoRoot $tmp -Refresh
         Assert-True ($result -contains '.claude/worktrees') `

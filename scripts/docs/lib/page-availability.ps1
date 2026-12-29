@@ -200,7 +200,7 @@ function Get-RecipeAvailabilityMap {
 
 function Get-RecipeFrontMatterText {
     param([Parameter(Mandatory)][string]$Path)
-    $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
+    $raw = Get-FmsFileDoContent -LiteralPath $Path -Raw -Encoding UTF8
     $m = [regex]::Match($raw, '\A﻿?---\r?\n(?<fm>.*?)\r?\n---', [System.Text.RegularExpressions.RegexOptions]::Singleline)
     if ($m.Success) { return $m.Groups['fm'].Value }
     return ''

@@ -85,7 +85,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -122,7 +122,7 @@ function Get-RowText([object]$Row, [string]$Name) {
 function Read-JsonLines([string]$Path, [string]$Label) {
     $rows = [System.Collections.Generic.List[object]]::new()
     $number = 0
-    foreach ($line in (Get-Content -LiteralPath $Path -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path -Encoding UTF8)) {
         $number++
         if (-not $line.Trim()) { continue }
         try { $rows.Add(($line | ConvertFrom-Json)) }
@@ -167,7 +167,7 @@ foreach ($row in $setRows) {
     $rel = (Get-RowText $row 'file') -replace '\\', '/'
     $absolute = Join-Path $root $rel
     # A declared row whose file is gone is assert-baseline-inventory's finding, not this gate's.
-    if (-not $rel -or -not (Test-Path -LiteralPath $absolute)) { continue }
+    if (-not $rel -or -not (Test-FmsFileDoPath -LiteralPath $absolute)) { continue }
 
     & git -C $root cat-file -e "HEAD:$rel" 2>$null
     if ($LASTEXITCODE -ne 0) { $seeded++; continue }
@@ -176,7 +176,7 @@ foreach ($row in $setRows) {
 
     $compared++
     $committed = Get-IdentifierSet $committedLines
-    $working = Get-IdentifierSet @(Get-Content -LiteralPath $absolute -Encoding UTF8)
+    $working = Get-IdentifierSet @(Get-FmsFileDoContent -LiteralPath $absolute -Encoding UTF8)
     $added = @($working | Where-Object { -not $committed.Contains($_) } | Sort-Object { $_ } -CaseSensitive)
     $unaccepted = @($added | Where-Object { -not $accepted.Contains("$rel`t$_") })
     $acceptedRises += $added.Count - $unaccepted.Count

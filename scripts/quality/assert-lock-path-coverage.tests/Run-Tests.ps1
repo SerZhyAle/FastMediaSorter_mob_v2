@@ -16,21 +16,24 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $gate = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-lock-path-coverage.ps1'
-if (-not (Test-Path -LiteralPath $gate)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $gate)) {
     Write-Error "gate not found: $gate" -ErrorAction Continue
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $fixture = Join-Path $repoRoot 'temp/S3456/coverage-fixture'
-if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
-New-Item -ItemType Directory -Path $fixture -Force | Out-Null
+if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
+New-FmsFileDoItem -ItemType Directory -Path $fixture -Force | Out-Null
 
 $profilePath = Join-Path $fixture 'profile.json'
 @'
@@ -41,7 +44,7 @@ $profilePath = Join-Path $fixture 'profile.json'
   { "pattern": "^config/detekt/", "domain": "Code" },
   { "pattern": "^README\\.md$", "domain": "Code.Scripts" }
 ] } }
-'@ | Set-Content -LiteralPath $profilePath -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent -LiteralPath $profilePath -Encoding utf8NoBOM
 
 $failures = 0
 
@@ -97,7 +100,7 @@ Assert-Case 'matching is case-insensitive like the harness' {
 
 Assert-Case 'an unreadable profile cannot verify' {
     $bad = Join-Path $fixture 'bad.json'
-    Set-Content -LiteralPath $bad -Value '{ not json' -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $bad -Value '{ not json' -Encoding utf8NoBOM
     $r = Invoke-Gate -ProfileFile $bad -List @('app_v2/')
     if ($r.Code -ne 2) { "expected exit 2, got $($r.Code)" }
 }

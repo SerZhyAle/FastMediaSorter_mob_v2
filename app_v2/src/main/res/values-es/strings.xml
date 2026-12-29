@@ -1591,13 +1591,13 @@
     <string name="s0413_audio_track_skipped">Se omitió \"%1$s\": este archivo no se puede reproducir.</string>
     <string name="s0413_audio_queue_unplayable">Aquí no se podía jugar a nada.</string>
     <string name="settings_remote_sources_title">Recursos remotos</string>
-    <string name="settings_remote_source_smb_title">Red local (SMB)</string>
+    <string name="settings_remote_source_smb_title">Red local</string>
     <string name="settings_remote_source_smb_subtitle">Carpetas compartidas de su red doméstica o de un NAS</string>
-    <string name="settings_remote_source_smb_help_title">Fuentes SMB</string>
+    <string name="settings_remote_source_smb_help_title">Fuentes de la red local</string>
     <string name="settings_remote_source_smb_help_message">Abra carpetas compartidas a través de su red local - por ejemplo un NAS doméstico, un PC con Windows con el uso compartido de archivos activado, un router con una unidad USB o cualquier otro dispositivo que ofrezca carpetas compartidas SMB.</string>
-    <string name="settings_remote_source_ftp_title">Equipo en internet (S)FTP</string>
-    <string name="settings_remote_source_ftp_subtitle">Carpetas de un servidor por FTP y SFTP</string>
-    <string name="settings_remote_source_ftp_help_title">Fuentes (S)FTP</string>
+    <string name="settings_remote_source_ftp_title">Equipo en internet</string>
+    <string name="settings_remote_source_ftp_subtitle">Carpetas en un equipo remoto o un NAS</string>
+    <string name="settings_remote_source_ftp_help_title">Fuentes de equipos remotos</string>
     <string name="settings_remote_source_ftp_help_message">Abra carpetas de un servidor por FTP o SFTP - por ejemplo un servidor doméstico, un NAS, un alojamiento web o un router compatible con (S)FTP.</string>
     <string name="settings_remote_source_cloud_title">Almacenamiento en la nube</string>
     <string name="settings_remote_source_cloud_subtitle">Google Drive, OneDrive, Dropbox</string>
@@ -5138,4 +5138,6 @@
     <string name="stream_marks_row_summary">Sincronizado %1$s\nFijados: %2$d añadidos, %3$d eliminados.\nFavoritos: %4$d añadidos, %5$d eliminados.</string>
     <string name="stream_marks_awaits_others">Las listas llegan cuando otro de tus dispositivos está conectado.</string>
     <string name="stream_marks_reconnect">Este servidor se conectó antes de que existiera la sincronización de canales. Vuelve a conectar el mismo inicio de sesión en Mis dispositivos: el dispositivo se conserva y obtiene el permiso.</string>
+    <string name="wear_stream_pins_push_own_sync">No se envió: el reloj sincroniza sus marcas de canales mediante su propio servidor.</string>
+    <string name="notes_sync_status_synced_generic">Sincronizado</string>
 </resources>

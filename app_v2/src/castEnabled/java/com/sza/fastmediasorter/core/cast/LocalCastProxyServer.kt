@@ -3,10 +3,13 @@ package com.sza.fastmediasorter.core.cast
 import android.content.Context
 import android.webkit.MimeTypeMap
 import com.sza.fastmediasorter.core.network.LanAddressResolver
-import fi.iki.elonen.NanoHTTPD
+import com.sza.fastmediasorter.core.network.http.LocalHttpRequest
+import com.sza.fastmediasorter.core.network.http.LocalHttpResponse
+import com.sza.fastmediasorter.core.network.http.LocalHttpServer
 import timber.log.Timber
 import java.io.File
 import java.io.FileInputStream
+import java.io.IOException
 import java.util.UUID
 
 /**
@@ -94,7 +97,7 @@ class LocalCastProxyServer(
         }
     }
 
-    private var server: InternalServer? = null
+    private var server: LocalHttpServer? = null
     private var activePort: Int = CANDIDATE_PORTS[0]
 
     /** The file currently being served. Call [serveFile] before [castUrl]. */
@@ -115,13 +118,17 @@ class LocalCastProxyServer(
     fun start() {
         for (port in CANDIDATE_PORTS) {
             try {
-                val srv = InternalServer(port)
+                val srv = LocalHttpServer(
+                    port = port,
+                    threadNamePrefix = "fms-cast-http",
+                    handler = ::handleRequest,
+                )
                 srv.start()
                 server = srv
                 activePort = port
                 Timber.d("LocalCastProxyServer: started on port $port")
                 return
-            } catch (e: Exception) {
+            } catch (e: IOException) {
                 Timber.w("LocalCastProxyServer: port $port unavailable - ${e.message}")
             }
         }
@@ -136,44 +143,45 @@ class LocalCastProxyServer(
 
     val isAlive: Boolean get() = server?.isAlive == true
 
-    // ── NanoHTTPD inner server ────────────────────────────────────────────────
-
-    private inner class InternalServer(port: Int) : NanoHTTPD("0.0.0.0", port) {
-
-        override fun serve(session: IHTTPSession): Response {
-            val file = currentFile
-            return when {
-                session.uri != "$ENDPOINT/$currentToken" -> {
-                    Timber.w("LocalCastProxyServer: refused a request for an unknown path")
-                    newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "not found")
-                }
-                file == null || !file.exists() -> {
-                    Timber.w("LocalCastProxyServer: serve called but no file set")
-                    newFixedLengthResponse(Response.Status.NOT_FOUND, MIME_PLAINTEXT, "no file")
-                }
-                else -> fileResponse(file, session.headers["range"]).apply { addHeader("Accept-Ranges", "bytes") }
+    private fun handleRequest(request: LocalHttpRequest): LocalHttpResponse {
+        val file = currentFile
+        return when {
+            request.path != "$ENDPOINT/$currentToken" -> {
+                Timber.w("LocalCastProxyServer: refused a request for an unknown path")
+                LocalHttpResponse.text(LocalHttpResponse.STATUS_NOT_FOUND, "not found")
             }
+            file == null || !file.exists() -> {
+                Timber.w("LocalCastProxyServer: serve called but no file set")
+                LocalHttpResponse.text(LocalHttpResponse.STATUS_NOT_FOUND, "no file")
+            }
+            else -> fileResponse(file, request.header("range"))
         }
+    }
 
-        private fun fileResponse(file: File, rangeHeader: String?): Response {
-            val length = file.length()
-            val mime = mimeType(file)
-            val span = rangeHeader?.let { parseByteRange(it, length) }
-            Timber.d("LocalCastProxyServer: serving ${file.name} ($mime, $length bytes, range $span)")
-            return when {
-                span == null -> newFixedLengthResponse(Response.Status.OK, mime, FileInputStream(file), length)
-                span.isEmpty() ->
-                    newFixedLengthResponse(Response.Status.RANGE_NOT_SATISFIABLE, MIME_PLAINTEXT, "")
-                        .apply { addHeader("Content-Range", "bytes */$length") }
-                else -> {
-                    val stream = FileInputStream(file).apply { channel.position(span.first) }
-                    newFixedLengthResponse(
-                        Response.Status.PARTIAL_CONTENT,
-                        mime,
-                        stream,
-                        span.last - span.first + 1,
-                    ).apply { addHeader("Content-Range", "bytes ${span.first}-${span.last}/$length") }
-                }
+    private fun fileResponse(file: File, rangeHeader: String?): LocalHttpResponse {
+        val length = file.length()
+        val mime = mimeType(file)
+        val span = rangeHeader?.let { parseByteRange(it, length) }
+        val baseHeaders = listOf("Accept-Ranges" to "bytes")
+        Timber.d("LocalCastProxyServer: serving ${file.name} ($mime, $length bytes, range $span)")
+        return when {
+            span == null -> LocalHttpResponse.stream(
+                LocalHttpResponse.STATUS_OK,
+                mime,
+                length,
+                headers = baseHeaders,
+            ) { FileInputStream(file) }
+            span.isEmpty() -> LocalHttpResponse.empty(
+                LocalHttpResponse.STATUS_RANGE_NOT_SATISFIABLE,
+                headers = baseHeaders + ("Content-Range" to "bytes */$length"),
+            )
+            else -> LocalHttpResponse.stream(
+                LocalHttpResponse.STATUS_PARTIAL_CONTENT,
+                mime,
+                span.last - span.first + 1,
+                headers = baseHeaders + ("Content-Range" to "bytes ${span.first}-${span.last}/$length"),
+            ) {
+                FileInputStream(file).apply { channel.position(span.first) }
             }
         }
     }

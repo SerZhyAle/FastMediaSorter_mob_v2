@@ -143,7 +143,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -274,7 +274,7 @@ function Invoke-DeviceShell([string]$Command) {
 }
 
 function Resolve-Ffmpeg {
-    $cmd = Get-Command ffmpeg -ErrorAction SilentlyContinue
+    $cmd = Find-FmsFileDoProgram ffmpeg -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     # A winget install reaches PATH only in shells started after it.
     $candidate = Join-Path $env:LOCALAPPDATA 'Microsoft/WinGet/Links/ffmpeg.exe'
@@ -289,9 +289,9 @@ function Get-UiString([string]$Key, [string]$Locale) {
     $folders = @("values-$Locale", 'values')
     foreach ($folder in $folders) {
         $dir = Join-Path $resRoot $folder
-        if (-not (Test-Path $dir)) { continue }
+        if (-not (Test-FmsFileDoPath $dir)) { continue }
         foreach ($file in Get-FmsFileDoChildItem $dir -Filter 'strings*.xml' -File) {
-            $m = [regex]::Match((Get-Content -Raw -Encoding UTF8 $file.FullName), "<string name=`"$([regex]::Escape($Key))`"[^>]*>([^<]*)</string>")
+            $m = [regex]::Match((Get-FmsFileDoContent -Raw -Encoding UTF8 $file.FullName), "<string name=`"$([regex]::Escape($Key))`"[^>]*>([^<]*)</string>")
             if ($m.Success) { return [System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value) }
         }
     }
@@ -302,10 +302,10 @@ function Get-UiString([string]$Key, [string]$Locale) {
 # corpus and handed to MediaStore, which is what the virtual "All Videos" resource lists.
 function Publish-LongClip([string]$Name) {
     $source = Join-Path $repoRoot 'temp/S2380/media/Videos/Harbour Lights.mp4'
-    if (-not (Test-Path $source)) { throw "seeded clip missing: $source (run scripts/devtest/ui-sweep-seed.ps1 without -SkipGenerate)" }
+    if (-not (Test-FmsFileDoPath $source)) { throw "seeded clip missing: $source (run scripts/devtest/ui-sweep-seed.ps1 without -SkipGenerate)" }
     $local = Join-Path $workDir $Name
     & $ffmpeg -loglevel error -y -stream_loop 19 -i $source -c copy $local
-    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $local)) { throw 'ffmpeg could not loop the seeded clip' }
+    if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath $local)) { throw 'ffmpeg could not loop the seeded clip' }
     $remoteDir = '/sdcard/Download/FastMediaSorter_UiSweep/Videos'
     Invoke-AdbVerb @('push', '-Local', $local, '-Remote', "$remoteDir/$Name") | Out-Null
     Invoke-DeviceShell "am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file://$remoteDir/$Name'" | Out-Null
@@ -540,9 +540,9 @@ if ($Help) {
 $sources = @{}
 foreach ($id in $pageIds) {
     $path = Join-Path $sourceRoot "$id.json"
-    if (-not (Test-Path $path)) { Write-Fail "page source missing: $path"; exit 2 }
+    if (-not (Test-FmsFileDoPath $path)) { Write-Fail "page source missing: $path"; exit 2 }
     if (-not $recipes.ContainsKey($id)) { Write-Fail "help '$id' has no capture recipe in this script"; exit 2 }
-    $sources[$id] = Get-Content -Raw $path | ConvertFrom-Json
+    $sources[$id] = Get-FmsFileDoContent -Raw $path | ConvertFrom-Json
 }
 
 New-FmsFileDoItem -ItemType Directory -Force $workDir, $OutRoot | Out-Null
@@ -668,14 +668,14 @@ try {
                     $unpublishable = @(Get-UnpublishableFindings $nodes)
                     if ($unpublishable.Count -gt 0) {
                         $held = Invoke-AdbVerb @('shot')
-                        if ($held -and $held.data.file -and (Test-Path ([string]$held.data.file))) {
+                        if ($held -and $held.data.file -and (Test-FmsFileDoPath ([string]$held.data.file))) {
                             Copy-FmsFileDoItem -Source ([string]$held.data.file) -Destination (Join-Path $workDir "FAILED-$label.png") -Replace -Permanent
                         }
                         throw "frame is not publishable: $($unpublishable -join '; ')"
                     }
                     $shot = Invoke-AdbVerb @('shot')
                     $raw = [string]$shot.data.file
-                    if (-not $raw -or -not (Test-Path $raw)) { throw "screenshot not written" }
+                    if (-not $raw -or -not (Test-FmsFileDoPath $raw)) { throw "screenshot not written" }
 
                     $markers = [System.Collections.Generic.List[object]]::new()
                     $missing = [System.Collections.Generic.List[string]]::new()
@@ -704,7 +704,7 @@ try {
                     Add-Markers $raw $marked $markers $publishWidth
                     $target = Join-Path $OutRoot "$label.webp"
                     & $ffmpeg -loglevel error -y -i $marked -vf "scale=${publishWidth}:-2:flags=lanczos" -c:v libwebp -quality $Quality $target
-                    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $target)) { throw 'ffmpeg webp encode failed' }
+                    if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath $target)) { throw 'ffmpeg webp encode failed' }
                     if ($captureVersion) {
                         $hashKey = "$id|$locale"
                         if (-not $inputsHashCache.ContainsKey($hashKey)) {
@@ -712,7 +712,7 @@ try {
                         }
                         Set-HelpCaptureRecord -ImageRoot $OutRoot -ImageName "$label.webp" -Version $captureVersion -Date $captureDate -InputsHash $inputsHashCache[$hashKey]
                     }
-                    $kb =[int]((Get-Item $target).Length / 1KB)
+                    $kb =[int]((Get-FmsFileDoItemFact $target).Length / 1KB)
                     Write-Host "CAPTURED $label ($($markers.Count) marker(s), $kb KB)" -ForegroundColor Green
                     $written++
                 } catch {

@@ -107,6 +107,12 @@ data class RemoteCommandRequest(
     val transport: RemoteTransport = RemoteTransport.SERVER,
     /** The asker's program name from this device's own directory record, never from the request (rule 4). */
     val senderProduct: String? = null,
+    /** True when the target device runs in REMOTE-CONTROL 0.29 `personal` access mode. */
+    val personalMode: Boolean = false,
+    /** True only when the box sender holds a verified current-epoch `circle-v1` tag for this scope (P9). */
+    val circleVerified: Boolean = false,
+    /** True when the box sender is revoked, key-changed, or carries an unverified `circle-v1` record. */
+    val circleRejected: Boolean = false,
 ) {
     val controllerKey: RemoteControllerKey get() = RemoteControllerKey(fromDeviceId, transport)
 }
@@ -181,6 +187,8 @@ data class RemoteControllerGrant(
     val classes: Map<RemoteRiskClass, RemoteConsentMode> = mapOf(RemoteRiskClass.SAFE to RemoteConsentMode.ALWAYS),
     val verbs: Map<String, RemoteAccessLevel> = emptyMap(),
     val transport: RemoteTransport = RemoteTransport.SERVER,
+    /** Ephemeral in-memory marker for a verified `personal` circle member (never persisted to `grants_v3`). */
+    val personalCircleMember: Boolean = false,
 ) {
     val key: RemoteControllerKey get() = RemoteControllerKey(deviceId, transport)
 
@@ -231,5 +239,6 @@ data class RemoteCommandLogEntry(
         const val REASON_INHERITED_SAFE = "new-device-inherited-safe"
         const val REASON_INHERITED_ALL = "new-device-inherited-all"
         const val REASON_INHERITED_CUSTOM = "new-device-inherited-custom"
+        const val REASON_LOCAL_ONLY_REFUSED = "local-only-refused"
     }
 }

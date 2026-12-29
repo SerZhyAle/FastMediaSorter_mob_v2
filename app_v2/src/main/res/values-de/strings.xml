@@ -1585,13 +1585,13 @@
     <string name="s0413_audio_track_skipped">Übersprungen \"%1$s\" - diese Datei kann nicht abgespielt werden.</string>
     <string name="s0413_audio_queue_unplayable">Hier konnte man nichts spielen.</string>
     <string name="settings_remote_sources_title">Entfernte Ressourcen</string>
-    <string name="settings_remote_source_smb_title">Lokales Netzwerk (SMB)</string>
+    <string name="settings_remote_source_smb_title">Lokales Netzwerk</string>
     <string name="settings_remote_source_smb_subtitle">Freigegebene Ordner im Heimnetzwerk oder auf dem NAS</string>
-    <string name="settings_remote_source_smb_help_title">SMB-Quellen</string>
+    <string name="settings_remote_source_smb_help_title">Quellen im lokalen Netzwerk</string>
     <string name="settings_remote_source_smb_help_message">Freigegebene Ordner über das lokale Netzwerk öffnen - zum Beispiel ein NAS zu Hause, einen Windows-PC mit aktivierter Dateifreigabe, einen Router mit USB-Laufwerk oder jedes andere Gerät, das SMB-Freigaben bereitstellt.</string>
-    <string name="settings_remote_source_ftp_title">Computer im Internet (S)FTP</string>
-    <string name="settings_remote_source_ftp_subtitle">Serverordner über FTP und SFTP</string>
-    <string name="settings_remote_source_ftp_help_title">(S)FTP-Quellen</string>
+    <string name="settings_remote_source_ftp_title">Computer im Internet</string>
+    <string name="settings_remote_source_ftp_subtitle">Ordner auf einem entfernten Computer oder NAS</string>
+    <string name="settings_remote_source_ftp_help_title">Quellen auf entfernten Computern</string>
     <string name="settings_remote_source_ftp_help_message">Ordner auf einem Server über FTP oder SFTP öffnen - zum Beispiel einen Heimserver, ein NAS, ein Webhosting oder einen Router mit (S)FTP-Unterstützung.</string>
     <string name="settings_remote_source_cloud_title">Cloud-Speicher</string>
     <string name="settings_remote_source_cloud_subtitle">Google Drive, OneDrive, Dropbox</string>
@@ -5101,4 +5101,6 @@
     <string name="stream_marks_row_summary">Synchronisiert %1$s\nAngeheftet: %2$d hinzugefügt, %3$d entfernt.\nFavoriten: %4$d hinzugefügt, %5$d entfernt.</string>
     <string name="stream_marks_awaits_others">Die Listen kommen an, wenn ein weiteres deiner Geräte verbunden ist.</string>
     <string name="stream_marks_reconnect">Dieser Server wurde verbunden, bevor die Sendersynchronisierung verfügbar war. Verbinde unter \"Meine Geräte\" dieselbe Anmeldung erneut: Das Gerät bleibt erhalten und bekommt die Berechtigung.</string>
+    <string name="wear_stream_pins_push_own_sync">Nicht gesendet: Die Uhr synchronisiert ihre Stream-Markierungen über ihren eigenen Server.</string>
+    <string name="notes_sync_status_synced_generic">Synchronisiert</string>
 </resources>

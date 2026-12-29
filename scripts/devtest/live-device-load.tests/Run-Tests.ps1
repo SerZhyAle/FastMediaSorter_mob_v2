@@ -22,6 +22,9 @@
       0 - every assertion passed
       1 - at least one assertion failed
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -54,8 +57,8 @@ function Assert-True {
 }
 
 $runDir = Join-Path $repoRoot ("temp/scratch/live-device-load-tests-$PID")
-if (Test-Path -LiteralPath $runDir) { Remove-FmsFileDoItem -Path $runDir -Permanent }
-New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+if (Test-FmsFileDoPath -LiteralPath $runDir) { Remove-FmsFileDoItem -Path $runDir -Permanent }
+New-FmsFileDoItem -ItemType Directory -Path $runDir -Force | Out-Null
 
 # Blank adb discovery env vars so CLI refusal tests prove refusal happens before adb.
 $prevAndroidHome = $env:ANDROID_HOME
@@ -217,7 +220,7 @@ try {
 } finally {
     $env:ANDROID_HOME = $prevAndroidHome
     $env:ANDROID_SDK_ROOT = $prevAndroidSdk
-    if (Test-Path -LiteralPath $runDir) {
+    if (Test-FmsFileDoPath -LiteralPath $runDir) {
         Remove-FmsFileDoItem -Path $runDir -Permanent -IgnoreErrors
     }
 }

@@ -128,6 +128,9 @@ param(
     [string]$Module
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -194,12 +197,12 @@ function Get-ReuseCandidate {
     if (-not $ReuseFinding) { return $null }
     try {
         $storeScript = Join-Path $PSScriptRoot '..\utils\agent-chat-store.ps1'
-        if (-not (Test-Path -LiteralPath $storeScript)) { return $null }
+        if (-not (Test-FmsFileDoPath -LiteralPath $storeScript)) { return $null }
         . $storeScript
         # The store calls Test-SzaFunction without loading it, so a direct dot-source threw inside the
         # device check and every reuse silently fell back to the full probe. Drop once the canon loads it.
         if (-not (Get-Command Test-SzaFunction -ErrorAction SilentlyContinue)) {
-            function Test-SzaFunction([string]$Name) { return [bool]($Name -and (Test-Path -LiteralPath "Function:\$Name")) }
+            function Test-SzaFunction([string]$Name) { return [bool]($Name -and (Test-FmsFileDoPath -LiteralPath "Function:\$Name")) }
         }
         $topic = if ($DeviceId) { "device:$DeviceId" } else { "device:*" }
         $req = Get-CanonicalReadyRequest -DeviceId $DeviceId -Package $Package -ExpectedVersion $ExpectedVersion -CheckMcp $CheckMcp
@@ -258,9 +261,9 @@ function Add-RegistryMark {
     $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
     $recordPath = Get-DeviceStoreRecordPath -RepoRoot $repoRoot -Store Registry -Serial $Serial
     $script:result.registry = 'absent'
-    if (-not (Test-Path -LiteralPath $recordPath)) { return }
+    if (-not (Test-FmsFileDoPath -LiteralPath $recordPath)) { return }
     try {
-        $record = Get-Content -LiteralPath $recordPath -Raw -ErrorAction Stop | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $recordPath -Raw -ErrorAction Stop | ConvertFrom-Json
         $mark = $record.lastInstall
         if ($null -ne $mark) {
             $script:result.registry = [pscustomobject]@{
@@ -281,14 +284,14 @@ function Find-Adb {
     foreach ($root in @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT)) {
         if ($root) {
             $candidate = Join-Path $root 'platform-tools\adb.exe'
-            if (Test-Path -Path $candidate -PathType Leaf) { return $candidate }
+            if (Test-FmsFileDoPath -Path $candidate -PathType Leaf) { return $candidate }
         }
     }
-    $onPath = Get-Command adb -ErrorAction SilentlyContinue
+    $onPath = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($onPath) { return $onPath.Source }
 
     $known = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-    if (Test-Path -Path $known -PathType Leaf) { return $known }
+    if (Test-FmsFileDoPath -Path $known -PathType Leaf) { return $known }
 
     return $null
 }
@@ -517,7 +520,7 @@ if ($Package) {
 function Find-Maestro {
     # Same order as scripts/devtest/maestro-run.ps1: PATH, MAESTRO_HOME\bin, the default install.
     foreach ($name in 'maestro', 'maestro.bat', 'maestro.cmd') {
-        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        $cmd = Find-FmsFileDoProgram $name -ErrorAction SilentlyContinue
         if ($cmd) { return $cmd.Source }
     }
     $roots = @()
@@ -526,7 +529,7 @@ function Find-Maestro {
     foreach ($root in $roots) {
         foreach ($leaf in 'bin\maestro.bat', 'bin\maestro.cmd', 'bin\maestro') {
             $candidate = Join-Path $root $leaf
-            if (Test-Path -Path $candidate -PathType Leaf) { return $candidate }
+            if (Test-FmsFileDoPath -Path $candidate -PathType Leaf) { return $candidate }
         }
     }
     return $null
@@ -563,8 +566,8 @@ if ($Json) {
 # effort: this probe has no reason to load the lock library, and a chat failure changes nothing.
 try {
     $chatCli = Join-Path $PSScriptRoot '..\utils\agent-chat.ps1'
-    if (Test-Path -LiteralPath $chatCli) {
-        $chatExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+    if (Test-FmsFileDoPath -LiteralPath $chatCli) {
+        $chatExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
         $chatNote = "READY$(if($Package){" pkg=$Package"})$(if($ExpectedVersion){" v=$ExpectedVersion"})"
         $reqStr = Get-CanonicalReadyRequest -DeviceId $DeviceId -Package $Package -ExpectedVersion $ExpectedVersion -CheckMcp $CheckMcp
         & $chatExe -NoProfile -File $chatCli -Verb Post -Finding -Kind device -Topic "device:$($selected.id)" -Device $selected.id -TtlMinutes 60 -Note $chatNote -EvidenceCommand $reqStr -EvidenceExit 0 *> $null

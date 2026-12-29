@@ -26,6 +26,9 @@
       0 - every case passed
       1 - at least one case failed
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -47,7 +50,7 @@ function Assert-Equal {
 }
 
 $fixture = Join-Path $PSScriptRoot 'fixtures/phone_settings_ids.xml'
-$tree    = [xml](Get-Content -LiteralPath $fixture -Raw -Encoding UTF8)
+$tree    = [xml](Get-FmsFileDoContent -LiteralPath $fixture -Raw -Encoding UTF8)
 $nodes   = @(Get-UiNodes $tree)
 
 # ---- what the widened parser collects ---------------------------------------------------------

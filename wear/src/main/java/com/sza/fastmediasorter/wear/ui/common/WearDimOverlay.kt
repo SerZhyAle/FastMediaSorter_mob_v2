@@ -1,9 +1,13 @@
 package com.sza.fastmediasorter.wear.ui.common
 
 import android.content.Context
+import android.content.Intent
+import android.os.BadParcelableException
 import android.view.Window
 import android.view.WindowManager
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Easing
@@ -15,6 +19,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,17 +47,20 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import androidx.core.util.Consumer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material.MaterialTheme
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.core.util.WearUnitDateTimeFormatter
 import com.sza.fastmediasorter.wear.domain.model.UnitSystem
+import com.sza.fastmediasorter.wear.domain.model.readWearScreenOffRequest
 import com.sza.fastmediasorter.wear.domain.usecase.ObserveHeadingUseCase
 import com.sza.fastmediasorter.wear.ui.common.dimresponse.TapResponseGeometry
 import com.sza.fastmediasorter.wear.ui.player.common.rotaryActionSwallow
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import kotlin.random.Random
 
 /** How long the acknowledgement ring takes to spread out and fade - slow on purpose (S3370 doubled it). */
@@ -179,6 +187,7 @@ internal fun WearDimOverlay(onExit: () -> Unit) {
     }
 
     BackHandler { currentExit() }
+    DimSheetNewLaunchEffect(onNewLaunch = { currentExit() })
     DimSheetBrightnessEffect(
         context = context,
         isTapResponseRunning = { tapProgress.value < 1f || tapClockProgress.value < 1f },
@@ -272,6 +281,32 @@ private fun DrawScope.drawSparkStripe(
     }
     stripePath.close()
     drawPath(stripePath, color, alpha = 1f - progress)
+}
+
+/**
+ * FMSAND-6102: a tile, complication or shortcut tapped while the sheet is up delivers a new intent to
+ * the running activity; the sheet has to lift, or what was just opened stays hidden under it. Living
+ * here covers every owner of the sheet at once.
+ */
+@Composable
+private fun DimSheetNewLaunchEffect(onNewLaunch: () -> Unit) {
+    val activity = LocalActivity.current as? ComponentActivity ?: return
+    val currentOnNewLaunch by rememberUpdatedState(onNewLaunch)
+    DisposableEffect(activity) {
+        val listener = Consumer<Intent> { intent ->
+            if (!asksForScreenOff(intent)) currentOnNewLaunch()
+        }
+        activity.addOnNewIntentListener(listener)
+        onDispose { activity.removeOnNewIntentListener(listener) }
+    }
+}
+
+/** The activity is exported, so an unreadable bundle is possible; it is an ordinary launch. */
+private fun asksForScreenOff(intent: Intent): Boolean = try {
+    readWearScreenOffRequest(intent)
+} catch (e: BadParcelableException) {
+    Timber.w(e, "Unreadable launch intent extras - no screen-off request")
+    false
 }
 
 /**

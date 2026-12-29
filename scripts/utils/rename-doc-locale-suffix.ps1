@@ -76,7 +76,7 @@ if (-not $planned) {
     exit 0
 }
 
-$collisions = @($planned | Where-Object { Test-Path -LiteralPath $_.To })
+$collisions = @($planned | Where-Object { Test-FmsFileDoPath -LiteralPath $_.To })
 if ($collisions) {
     foreach ($c in $collisions) {
         Write-Error "Target already exists: $($c.OldName) -> $($c.NewName)" -ErrorAction Continue

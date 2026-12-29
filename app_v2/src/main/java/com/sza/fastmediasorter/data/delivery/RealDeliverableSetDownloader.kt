@@ -10,6 +10,7 @@ import com.sza.fastmediasorter.domain.delivery.DeliverableSet
 import com.sza.fastmediasorter.domain.delivery.DeliverableSetDownloader
 import com.sza.fastmediasorter.domain.delivery.DownloadProgress
 import com.sza.fastmediasorter.domain.delivery.PayloadFile
+import com.sza.fastmediasorter.domain.ocr.OcrPackFailure
 import com.sza.fastmediasorter.domain.streams.facets.StreamBankFetchRetry
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -138,9 +139,9 @@ class RealDeliverableSetDownloader @Inject constructor(
                         // stream at the same line refuses earlier, never differently.
                         capBytes = file.sha256.isBlank()
                     )
-                    val ok = downloadWithFailover(file, fetch)
-                    if (!ok) {
-                        emit(DownloadProgress.Failed("all sources failed for ${file.fileName}"))
+                    val failure = downloadWithFailover(file, fetch)
+                    if (failure != null) {
+                        emit(DownloadProgress.Failed(failure))
                         return@flow
                     }
 
@@ -178,23 +179,41 @@ class RealDeliverableSetDownloader @Inject constructor(
         }.flowOn(Dispatchers.IO)
     }
 
-    /** Try each source URL in order; first one that fully downloads to [dest] wins. */
+    /** Try each source URL in order; first one that fully downloads wins. Returns null, or the failure reason. */
     private suspend fun FlowCollector<DownloadProgress>.downloadWithFailover(
         file: PayloadFile,
         fetch: FileFetch
-    ): Boolean {
+    ): String? {
+        var outcome = SourceOutcome.TRY_NEXT
         for (url in file.sources) {
-            try {
-                if (downloadOne(url, fetch)) {
-                    return true
-                }
-                Timber.w("Delivery source returned no payload: %s", url)
-            } catch (e: IOException) {
-                Timber.w(e, "Delivery source failed, trying next: %s", url)
-            }
-            fetch.dest.delete()
+            outcome = attemptSource(url, fetch)
+            if (outcome != SourceOutcome.TRY_NEXT) break
         }
-        return false
+        return when (outcome) {
+            SourceOutcome.DONE -> null
+            SourceOutcome.NO_SPACE -> DownloadProgress.Failed.REASON_NO_SPACE
+            SourceOutcome.TRY_NEXT -> "all sources failed for ${file.fileName}"
+        }
+    }
+
+    private suspend fun FlowCollector<DownloadProgress>.attemptSource(url: String, fetch: FileFetch): SourceOutcome {
+        val outcome = try {
+            if (downloadOne(url, fetch)) {
+                SourceOutcome.DONE
+            } else {
+                Timber.w("Delivery source returned no payload: %s", url)
+                SourceOutcome.TRY_NEXT
+            }
+        } catch (e: IOException) {
+            Timber.w(e, "Delivery source failed: %s", url)
+            if (OcrPackFailure.classify(e) == OcrPackFailure.NO_SPACE) {
+                SourceOutcome.NO_SPACE
+            } else {
+                SourceOutcome.TRY_NEXT
+            }
+        }
+        if (outcome != SourceOutcome.DONE) fetch.dest.delete()
+        return outcome
     }
 
     /**
@@ -296,6 +315,8 @@ class RealDeliverableSetDownloader @Inject constructor(
     // publish window; every other set is pinned to a release asset that does not move.
     private fun DeliverableSet.isRepublishedInPlace(): Boolean =
         this == DeliverableSet.CHANNEL_PREVIEW_ATLAS || this == DeliverableSet.STREAM_LOGO_ATLAS
+
+    private enum class SourceOutcome { DONE, TRY_NEXT, NO_SPACE }
 
     /** One file's fetch parameters: where it lands, how far the set has got, and how it may be retried and bounded. */
     private class FileFetch(

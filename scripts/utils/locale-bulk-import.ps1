@@ -70,7 +70,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -125,7 +125,7 @@ if (-not $localeDir -or $localeDir -eq 'values') {
 }
 
 $records = @()
-foreach ($jsonLine in [System.IO.File]::ReadAllLines($IndexPath, [System.Text.UTF8Encoding]::new($false))) {
+foreach ($jsonLine in @(Read-FmsFileDoLines ($IndexPath) ([System.Text.UTF8Encoding]::new($false)))) {
     if ([string]::IsNullOrWhiteSpace($jsonLine)) { continue }
     $records += ($jsonLine | ConvertFrom-Json)
 }
@@ -216,9 +216,9 @@ $utf8 = [System.Text.UTF8Encoding]::new($false)
 foreach ($mapKey in $maps.Keys) {
     $set, $sourceFile = $mapKey -split '\|', 2
     $setDir = Join-Path $mapDir $set
-    if (-not (Test-Path -LiteralPath $setDir)) { New-Item -ItemType Directory -Path $setDir -Force | Out-Null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $setDir)) { New-FmsFileDoItem -ItemType Directory -Path $setDir -Force | Out-Null }
     $mapPath = Join-Path $setDir ([System.IO.Path]::GetFileNameWithoutExtension($sourceFile) + '.json')
-    [System.IO.File]::WriteAllText($mapPath, ($maps[$mapKey] | ConvertTo-Json -Depth 5), $utf8)
+    (Write-FmsFileDoText ($mapPath) (($maps[$mapKey] | ConvertTo-Json -Depth 5)) ($utf8))
     if ($DryRun) {
         Write-Host "  map: $mapPath ($($maps[$mapKey].Count) keys) - -DryRun, not seeded"
         continue

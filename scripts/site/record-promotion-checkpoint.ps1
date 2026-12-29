@@ -45,7 +45,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 $ErrorActionPreference = 'Stop'
 
@@ -98,7 +98,7 @@ if ($InputJson) {
     $clones = $snap.clones
     $referrers = $snap.referrers
 } else {
-    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+    if (-not (Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue)) {
         Stop-Checkpoint 'gh CLI is not installed or not on PATH (pass -InputJson for offline mode)' 2
     }
     $repoObj = Invoke-GhJson -Args @('api', "repos/$Repo")

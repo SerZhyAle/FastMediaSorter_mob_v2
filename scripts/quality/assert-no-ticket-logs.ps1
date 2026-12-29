@@ -63,7 +63,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -87,7 +87,7 @@ if (-not (Test-FmsFileDoPath $catalog)) {
 
 # Build the set of tickets currently in BlockNeedUserTest (allowed-probe owners).
 $blockNeedUserTest = [System.Collections.Generic.HashSet[string]]::new()
-foreach ($line in Get-Content -LiteralPath $catalog) {
+foreach ($line in Get-FmsFileDoContent -LiteralPath $catalog) {
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
     try { $rec = $line | ConvertFrom-Json } catch { continue }
     if ($rec.status -eq 'BlockNeedUserTest') { [void]$blockNeedUserTest.Add($rec.id) }
@@ -96,7 +96,7 @@ foreach ($line in Get-Content -LiteralPath $catalog) {
 $scanRoots = @(
     (Join-Path $repoRoot 'app_v2'),
     (Join-Path $repoRoot 'wear')
-) | Where-Object { Test-Path $_ }
+) | Where-Object { Test-FmsFileDoPath $_ }
 
 # S2324: the probe form, the multi-line call reconstruction and the baseline parse moved to
 # scripts/quality/lib/blockneedusertest-probes.ps1 so that check-probe-present.ps1 - which
@@ -142,7 +142,7 @@ foreach ($root in $scanRoots) {
     $files = Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch '[\\/](build|\.gradle|\.kotlin)[\\/]' }
     foreach ($file in $files) {
-        $content = Get-Content -LiteralPath $file.FullName -Raw
+        $content = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         if ([string]::IsNullOrEmpty($content)) { continue }
 
         foreach ($m in $openerRx.Matches($content)) {

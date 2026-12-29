@@ -24,6 +24,9 @@
 [CmdletBinding()]
 param([switch]$Help)
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -31,7 +34,7 @@ if ($Help) { Get-Help -Full $PSCommandPath; exit 0 }
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $subject = Join-Path $repoRoot 'scripts/quality/assert-fast-gates.ps1'
-if (-not (Test-Path -LiteralPath $subject)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $subject)) {
     Write-Host "cannot verify: $subject is missing."
     exit 2
 }
@@ -50,7 +53,7 @@ function Assert-Case {
 
 Write-Host 'assert-fast-gates.tests'
 
-$text = Get-Content -LiteralPath $subject -Raw
+$text = Get-FmsFileDoContent -LiteralPath $subject -Raw
 
 Assert-Case 'the split is conditioned on a changed set being supplied' `
     ($text -match '\$split\s*=\s*\[bool\]\$ChangedFiles')
@@ -137,7 +140,7 @@ Assert-Case 'verbose: -ShowPasses and FMS_POSTCHANGE_VERBOSE restore the old out
 # The one real run. A file that exists and is not Kotlin keeps the set small; the assertion is the
 # relation between the blocks and the code, so the tree's actual state cannot make it flaky.
 # -ShowPasses because the blocks are what is judged, and a clean quiet run prints none of them.
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $probeFile = 'scripts/quality/assert-fast-gates.ps1'
 $output = & $pwshExe -NoProfile -File $subject -ChangedFiles $probeFile -ShowPasses 2>&1 | Out-String
 $code = [int]$LASTEXITCODE

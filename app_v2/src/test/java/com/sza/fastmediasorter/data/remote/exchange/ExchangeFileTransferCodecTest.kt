@@ -177,6 +177,66 @@ class ExchangeFileTransferCodecTest {
         assertNull(ExchangeFileTransferCodec.parseManifest(badManifest, TRANSFER_ID))
     }
 
+    @Test
+    fun `parseFileData handles optional offset strictly and checks border alignment`() {
+        val absent = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_FILE_DATA) {
+            addProperty(DeviceExchangeEnvelope.KEY_TRANSFER_ID, TRANSFER_ID)
+            addProperty(DeviceExchangeEnvelope.KEY_SIZE, TWO_SEGMENT_SEALED_SIZE)
+            add(DeviceExchangeEnvelope.KEY_BOX, JsonObject())
+        }
+        assertNull(requireNotNull(ExchangeFileTransferCodec.parseFileData(absent)).offset)
+
+        val valid = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_FILE_DATA) {
+            addProperty(DeviceExchangeEnvelope.KEY_TRANSFER_ID, TRANSFER_ID)
+            addProperty(DeviceExchangeEnvelope.KEY_SIZE, TWO_SEGMENT_SEALED_SIZE)
+            addProperty(DeviceExchangeEnvelope.KEY_OFFSET, E2eSegmentStream.SEALED_SEGMENT_SIZE.toLong())
+            add(DeviceExchangeEnvelope.KEY_BOX, JsonObject())
+        }
+        assertEquals(
+            E2eSegmentStream.SEALED_SEGMENT_SIZE.toLong(),
+            requireNotNull(ExchangeFileTransferCodec.parseFileData(valid)).offset,
+        )
+
+        val negative = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_FILE_DATA) {
+            addProperty(DeviceExchangeEnvelope.KEY_TRANSFER_ID, TRANSFER_ID)
+            addProperty(DeviceExchangeEnvelope.KEY_SIZE, TWO_SEGMENT_SEALED_SIZE)
+            addProperty(DeviceExchangeEnvelope.KEY_OFFSET, -1L)
+            add(DeviceExchangeEnvelope.KEY_BOX, JsonObject())
+        }
+        assertNull(ExchangeFileTransferCodec.parseFileData(negative))
+
+        val equalToSize = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_FILE_DATA) {
+            addProperty(DeviceExchangeEnvelope.KEY_TRANSFER_ID, TRANSFER_ID)
+            addProperty(DeviceExchangeEnvelope.KEY_SIZE, E2eSegmentStream.SEALED_SEGMENT_SIZE.toLong())
+            addProperty(DeviceExchangeEnvelope.KEY_OFFSET, E2eSegmentStream.SEALED_SEGMENT_SIZE.toLong())
+            add(DeviceExchangeEnvelope.KEY_BOX, JsonObject())
+        }
+        assertNull(ExchangeFileTransferCodec.parseFileData(equalToSize))
+
+        val stringOffset = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_FILE_DATA) {
+            addProperty(DeviceExchangeEnvelope.KEY_TRANSFER_ID, TRANSFER_ID)
+            addProperty(DeviceExchangeEnvelope.KEY_SIZE, TWO_SEGMENT_SEALED_SIZE)
+            addProperty(DeviceExchangeEnvelope.KEY_OFFSET, "65552")
+            add(DeviceExchangeEnvelope.KEY_BOX, JsonObject())
+        }
+        assertNull(ExchangeFileTransferCodec.parseFileData(stringOffset))
+
+        assertTrue(
+            ExchangeFileTransferCodec.isValidResumeOffset(
+                E2eSegmentStream.SEALED_SEGMENT_SIZE.toLong(),
+                TWO_SEGMENT_SEALED_SIZE,
+            )
+        )
+        assertFalse(
+            ExchangeFileTransferCodec.isValidResumeOffset(
+                E2eSegmentStream.SEGMENT_SIZE.toLong(),
+                TWO_SEGMENT_SEALED_SIZE,
+            )
+        )
+        assertFalse(ExchangeFileTransferCodec.isValidResumeOffset(0L, TWO_SEGMENT_SEALED_SIZE))
+        assertFalse(ExchangeFileTransferCodec.isValidResumeOffset(TWO_SEGMENT_SEALED_SIZE, TWO_SEGMENT_SEALED_SIZE))
+    }
+
     private class FileSpec(val name: String, val bytes: ByteArray)
 
     private fun boxPayload(transferId: String, files: List<FileSpec>): JsonObject = JsonObject().apply {
@@ -216,5 +276,6 @@ class ExchangeFileTransferCodecTest {
         const val SHA256_LEN = 64
         const val LOG_TAG_LEN = 8
         const val EPOCH_MS = 1_700_000_000_000L
+        const val TWO_SEGMENT_SEALED_SIZE = 132_144L
     }
 }

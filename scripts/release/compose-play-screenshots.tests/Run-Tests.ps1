@@ -38,6 +38,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -48,7 +51,7 @@ $pyScript = Join-Path $repoRoot 'scripts/release/compose-play-screenshots.py'
 $venvPython = Join-Path $repoRoot '.venv/Scripts/python.exe'
 
 foreach ($required in @($pyScript, $venvPython)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Host "compose-play-screenshots.tests: CANNOT RUN - not found: $required"
         exit 2
     }
@@ -146,7 +149,7 @@ print('odd_silent=%d' % len(mod.odd_shaped_siblings(uniform, '08.png', (2560, 16
 
 $probeFile = Join-Path ([IO.Path]::GetTempPath()) ("s2573-compose-probe-{0}.py" -f $PID)
 try {
-    Set-Content -LiteralPath $probeFile -Value $probe -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $probeFile -Value $probe -Encoding utf8
     $probeOut = & $venvPython $probeFile $pyScript 2>&1 | Out-String
     $probeExit = $LASTEXITCODE
 }

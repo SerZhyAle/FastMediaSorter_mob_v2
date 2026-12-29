@@ -8,6 +8,9 @@
     scripts/quality/assert-site-addresses.ps1, so the page the generator writes and the page the gate
     compares against come from one function. Returns values and never exits.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 Set-StrictMode -Version Latest
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -25,8 +28,8 @@ $script:DeclaredHubRegex = '^documentation/((index|overview|subject-index)(-ru|-
 function Read-JsonlRecords {
     param([Parameter(Mandatory)][string]$Path)
     $records = [System.Collections.Generic.List[object]]::new()
-    if (-not (Test-Path -LiteralPath $Path)) { return , $records }
-    foreach ($line in [IO.File]::ReadAllLines($Path, [Text.Encoding]::UTF8)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return , $records }
+    foreach ($line in @(Read-FmsFileDoLines ($Path) ([Text.Encoding]::UTF8))) {
         if ([string]::IsNullOrWhiteSpace($line)) { continue }
         $records.Add(($line | ConvertFrom-Json))
     }
@@ -123,9 +126,9 @@ function Get-RecipeOutputs {
     $outputs = @{}
     foreach ($dir in 'recipes', 'recipes-ru', 'recipes-uk') {
         $contentDir = Join-Path $RepoRoot "docs/content/$dir"
-        if (-not (Test-Path -LiteralPath $contentDir)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $contentDir)) { continue }
         foreach ($file in Get-FmsFileDoChildItem -LiteralPath $contentDir -Filter *.md -File) {
-            $text = [IO.File]::ReadAllText($file.FullName)
+            $text = (Read-FmsFileDoText ($file.FullName))
             $pageId = if ($text -match '(?m)^page_id:\s*["'']?([^"''\r\n]+?)["'']?\s*$') { $Matches[1] } else { $null }
             $path = if ($text -match '(?m)^canonical_url:\s*["'']?(documentation/[^"''\s]+\.html)') {
                 $Matches[1]
@@ -166,9 +169,9 @@ function Get-PublishedAddresses {
     $exclude = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($n in 'node_modules', 'vendor', 'Gemfile', 'Gemfile.lock') { [void]$exclude.Add($n) }
     $configPath = Join-Path $root '_config.yml'
-    if (Test-Path -LiteralPath $configPath) {
+    if (Test-FmsFileDoPath -LiteralPath $configPath) {
         $inExclude = $false
-        foreach ($line in [IO.File]::ReadAllLines($configPath)) {
+        foreach ($line in @(Read-FmsFileDoLines ($configPath))) {
             if ($line -match '^exclude:\s*$') { $inExclude = $true; continue }
             if ($inExclude) {
                 if ($line -match '^\s+-\s+["'']?([^"''\s#]+)') { [void]$exclude.Add($Matches[1].TrimEnd('/')) }
@@ -215,11 +218,11 @@ function Get-SiteHtmlFiles {
     param([Parameter(Mandatory)][string]$RepoRoot)
     $files = [System.Collections.Generic.List[object]]::new()
     $docsTree = Join-Path $RepoRoot 'documentation'
-    if (Test-Path -LiteralPath $docsTree) {
+    if (Test-FmsFileDoPath -LiteralPath $docsTree) {
         foreach ($f in Get-FmsFileDoChildItem -LiteralPath $docsTree -Recurse -Filter *.html -File) { $files.Add($f) }
     }
     $docsDir = Join-Path $RepoRoot 'docs'
-    if (Test-Path -LiteralPath $docsDir) {
+    if (Test-FmsFileDoPath -LiteralPath $docsDir) {
         foreach ($f in Get-FmsFileDoChildItem -LiteralPath $docsDir -Filter *.html -File) { $files.Add($f) }
     }
     foreach ($f in Get-FmsFileDoChildItem -LiteralPath $RepoRoot -Filter *.html -File) { $files.Add($f) }
@@ -248,7 +251,7 @@ $script:ForwarderExcludePathRegex = '^documentation/[^/]+/[^/]+\.html$'
 function Get-HelpPagePaths {
     param([Parameter(Mandatory)][string]$SiteRoot)
     $dir = Join-Path $SiteRoot 'documentation/help'
-    if (-not (Test-Path -LiteralPath $dir)) { return , @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { return , @() }
     $paths = [string[]]@(Get-FmsFileDoChildItem -LiteralPath $dir -File -Filter '*.html' |
             ForEach-Object { 'documentation/help/' + $_.Name })
     # Ordinal, because the rows are compared byte for byte and a culture-aware order differs between machines.

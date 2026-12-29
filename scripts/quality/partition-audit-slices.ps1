@@ -96,7 +96,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -146,7 +146,7 @@ function Get-LineCount([string] $Text) {
 
 function New-FileRecord([string] $RelPath, [string] $Module, [string] $SourceSet, [string] $Package) {
     $full = Join-Path $RepoRoot ($RelPath -replace '/', [IO.Path]::DirectorySeparatorChar)
-    $text = [IO.File]::ReadAllText($full)
+    $text = (Read-FmsFileDoText ($full))
     $loc = Get-LineCount $text
     $signals = [ordered]@{}
     $sum = 0
@@ -182,7 +182,7 @@ $baseNameCount = @{}
 
 foreach ($module in $script:modules) {
     $srcRoot = Join-Path $RepoRoot "$($module.Name)/src"
-    if (-not (Test-Path -LiteralPath $srcRoot -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $srcRoot -PathType Container)) {
         if ($FileList) { continue }
         Write-Refusal "module root '$($module.Name)/src' is missing under $RepoRoot."; exit 2
     }
@@ -190,7 +190,7 @@ foreach ($module in $script:modules) {
     foreach ($set in $sets) {
         foreach ($langRoot in @('java', 'kotlin')) {
             $root = Join-Path $set.FullName $langRoot
-            if (-not (Test-Path -LiteralPath $root -PathType Container)) { continue }
+            if (-not (Test-FmsFileDoPath -LiteralPath $root -PathType Container)) { continue }
             $files = @(Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt')
             foreach ($f in $files) {
                 $bk = "$($module.Name)|$($f.Name)"
@@ -210,12 +210,12 @@ foreach ($module in $script:modules) {
 if ($FileList) {
     if (-not (Test-FmsFileDoPath -LiteralPath $FileList -PathType Leaf)) { Write-Refusal "-FileList '$FileList' does not exist."; exit 2 }
     $pathRx = [regex]'^(app_v2|wear)/src/([^/]+)/(?:java|kotlin)/(?:(.+)/)?[^/]+\.kt$'
-    foreach ($raw in [IO.File]::ReadAllLines($FileList)) {
+    foreach ($raw in @(Read-FmsFileDoLines ($FileList))) {
         $rel = $raw.Trim() -replace '\\', '/'
         if (-not $rel) { continue }
         $m = $pathRx.Match($rel)
         if (-not $m.Success) { Write-Refusal "-FileList entry '$rel' is not a module source path."; exit 2 }
-        if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot $rel) -PathType Leaf)) { Write-Refusal "-FileList entry '$rel' does not exist."; exit 2 }
+        if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $rel) -PathType Leaf)) { Write-Refusal "-FileList entry '$rel' does not exist."; exit 2 }
         $records.Add((New-FileRecord $rel $m.Groups[1].Value $m.Groups[2].Value $m.Groups[3].Value))
     }
 }
@@ -236,9 +236,9 @@ $lintByPath = @{}
 $detektByName = @{}
 foreach ($module in $script:modules) {
     $lintPath = Join-Path $RepoRoot "$($module.Name)/lint-baseline.xml"
-    if (Test-Path -LiteralPath $lintPath -PathType Leaf) {
+    if (Test-FmsFileDoPath -LiteralPath $lintPath -PathType Leaf) {
         try {
-            $lintText = [IO.File]::ReadAllText($lintPath)
+            $lintText = (Read-FmsFileDoText ($lintPath))
             foreach ($m in [regex]::Matches($lintText, 'file="([^"]+)"')) {
                 $key = "$($module.Name)/" + ($m.Groups[1].Value -replace '\\', '/')
                 if ($lintByPath.ContainsKey($key)) { $lintByPath[$key]++ } else { $lintByPath[$key] = 1 }
@@ -249,9 +249,9 @@ foreach ($module in $script:modules) {
     else { $notes.Add("note: $($module.Name)/lint-baseline.xml absent - lint share counted as 0") }
 
     $detektPath = Join-Path $RepoRoot "config/detekt/baseline-$($module.Name).xml"
-    if (Test-Path -LiteralPath $detektPath -PathType Leaf) {
+    if (Test-FmsFileDoPath -LiteralPath $detektPath -PathType Leaf) {
         try {
-            $detektText = [IO.File]::ReadAllText($detektPath)
+            $detektText = (Read-FmsFileDoText ($detektPath))
             foreach ($m in [regex]::Matches($detektText, '<ID>([^<]+)</ID>')) {
                 $parts = $m.Groups[1].Value.Split(':', 3)
                 if ($parts.Length -lt 2) { continue }

@@ -33,6 +33,9 @@
     charged for drift it could not have produced.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 
 # Comma-joined entries reach these predicates from post-change.ps1's -ChangedFiles, and
@@ -139,8 +142,8 @@ function Test-SettingsManifestInput {
             # A layout that no longer exists was deleted from the set the scan reads, which moves
             # the manifest - so an unreadable path widens back rather than being read as clean.
             $layoutFull = Join-Path $RepoRoot $f
-            if (-not (Test-Path -LiteralPath $layoutFull)) { return $true }
-            if ([System.IO.File]::ReadAllText($layoutFull) -match $script:SettingsRowTagPattern) { return $true }
+            if (-not (Test-FmsFileDoPath -LiteralPath $layoutFull)) { return $true }
+            if ((Read-FmsFileDoText ($layoutFull)) -match $script:SettingsRowTagPattern) { return $true }
             continue
         }
         if (Test-SettingsPathAgainst -Path $f -Patterns $script:SettingsManifestInputPatterns) { return $true }

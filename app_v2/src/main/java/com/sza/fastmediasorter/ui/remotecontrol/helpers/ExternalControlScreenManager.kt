@@ -84,8 +84,14 @@ internal class ExternalControlScreenManager(
         }
     }
 
-    fun bind(openControllers: Boolean, targetsManager: ExternalControlTargetsManager) {
+    fun bind(
+        openControllers: Boolean,
+        targetsManager: ExternalControlTargetsManager,
+        targetDeviceId: String? = null,
+    ) {
         this.targetsManager = targetsManager
+        val jumpToTarget = !targetDeviceId.isNullOrBlank()
+        if (jumpToTarget) targetsManager.setPendingTargetDeviceId(targetDeviceId)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.updatePadding(left = safe.left, top = safe.top, right = safe.right, bottom = safe.bottom)
@@ -116,13 +122,18 @@ internal class ExternalControlScreenManager(
         bindActions()
         binding.setFixedElementIds()
         bindHelpFocus()
-        observe(openControllers)
-        if (openControllers) {
-            userSwitchedView = true
-            applyView(RemoteControlDecisionStore.VIEW_THIS, persist = false)
-            binding.externalControlScroll.post { revealControllers() }
-        } else {
-            applyView(RemoteControlDecisionStore.VIEW_CONTROL, persist = false)
+        observe(openControllers || jumpToTarget)
+        when {
+            jumpToTarget -> {
+                userSwitchedView = true
+                applyView(RemoteControlDecisionStore.VIEW_CONTROL, persist = false)
+            }
+            openControllers -> {
+                userSwitchedView = true
+                applyView(RemoteControlDecisionStore.VIEW_THIS, persist = false)
+                binding.externalControlScroll.post { revealControllers() }
+            }
+            else -> applyView(RemoteControlDecisionStore.VIEW_CONTROL, persist = false)
         }
     }
 
@@ -157,7 +168,11 @@ internal class ExternalControlScreenManager(
         sections.externalControlTargetCommands.isVisible = showControl && hasTargetPanel
         sections.externalControlSent.isVisible = showControl
         sections.externalControlThis.isVisible = !showControl
-        sections.externalControlControllers.isVisible = !showControl
+        // WINDOW.md 0.29: hide T2 and T3 in personal mode while keeping T5 visible.
+        sections.externalControlControllers.isVisible = !showControl && !lastState.personalMode
+        if (lastState.personalMode) {
+            sections.externalControlWaiting.isVisible = false
+        }
         sections.externalControlCommands.isVisible = !showControl
         sections.externalControlLog.isVisible = !showControl
         binding.textExternalControlViewState.isVisible = showControl
@@ -177,6 +192,7 @@ internal class ExternalControlScreenManager(
 
     fun onResume() {
         viewModel.refreshCommands()
+        viewModel.refreshPersonalMode()
         if (activeView == RemoteControlDecisionStore.VIEW_CONTROL) {
             targetsManager?.onViewBecameActive()
         }
@@ -323,6 +339,11 @@ internal class ExternalControlScreenManager(
 
     private fun renderState(state: ExternalControlState) {
         lastState = state
+        val showThis = activeView == RemoteControlDecisionStore.VIEW_THIS
+        sections.externalControlControllers.isVisible = showThis && !state.personalMode
+        if (state.personalMode) {
+            sections.externalControlWaiting.isVisible = false
+        }
         sections.rowExternalControlListening.setCheckedSilently(state.listening)
         if (state.listening) {
             sections.rowExternalControlListening.setSubtitle(null)
@@ -648,8 +669,9 @@ internal class ExternalControlScreenManager(
     }
 
     private suspend fun renderPrompt(prompt: RemoteCommandConsentPrompt?) {
-        sections.externalControlWaiting.isVisible = prompt != null
-        if (prompt == null) return
+        val showPrompt = prompt != null && !lastState.personalMode
+        sections.externalControlWaiting.isVisible = showPrompt
+        if (!showPrompt || prompt == null) return
         sections.headerExternalControlWaiting.setExpanded(true)
         sections.textExternalControlPrompt.text = prompt.title
         sections.textExternalControlDescription.text = prompt.description

@@ -16,6 +16,7 @@ import android.widget.FrameLayout
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.GadgetLauncherYoutubeMusicBinding
+import com.sza.fastmediasorter.util.addWebViewOrNotice
 import com.sza.fastmediasorter.util.resolveActivityCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.awaitCancellation
@@ -55,6 +56,7 @@ private class YouTubeMusicGadgetView(context: Context) : LauncherGadgetView(cont
 
     private val binding = GadgetLauncherYoutubeMusicBinding.inflate(LayoutInflater.from(context), this)
     private var isLoaded = false
+    private var webView: WebView? = null
 
     init {
         contentDescription = context.getString(R.string.launcher_gadget_youtube_music)
@@ -71,24 +73,25 @@ private class YouTubeMusicGadgetView(context: Context) : LauncherGadgetView(cont
         setupWebView()
         binding.gadgetYouTubeMusicRefresh.setOnClickListener {
             binding.gadgetYouTubeMusicProgress.isVisible = true
-            binding.gadgetYouTubeMusicWebView.reload()
+            webView?.reload()
         }
         binding.gadgetYouTubeMusicOpen.setOnClickListener {
-            openExternal(context, binding.gadgetYouTubeMusicWebView.url ?: TARGET_URL)
+            openExternal(context, webView?.url ?: TARGET_URL)
         }
     }
 
     private fun setupWebView() {
-        val webView = binding.gadgetYouTubeMusicWebView
-        webView.settings.apply {
+        val web = binding.gadgetYouTubeMusicWebHost.addWebViewOrNotice("YouTubeMusicGadget") ?: return
+        webView = web
+        web.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
             mediaPlaybackRequiresUserGesture = false
             useWideViewPort = true
             loadWithOverviewMode = true
         }
-        webView.webChromeClient = WebChromeClient()
-        webView.webViewClient = object : WebViewClient() {
+        web.webChromeClient = WebChromeClient()
+        web.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 binding.gadgetYouTubeMusicProgress.isVisible = true
             }
@@ -113,23 +116,24 @@ private class YouTubeMusicGadgetView(context: Context) : LauncherGadgetView(cont
     override suspend fun CoroutineScope.onActive() {
         if (!isLoaded) {
             binding.gadgetYouTubeMusicProgress.isVisible = true
-            binding.gadgetYouTubeMusicWebView.loadUrl(TARGET_URL)
+            webView?.loadUrl(TARGET_URL)
         } else {
-            binding.gadgetYouTubeMusicWebView.onResume()
+            webView?.onResume()
         }
         try {
             awaitCancellation()
         } finally {
-            binding.gadgetYouTubeMusicWebView.onPause()
+            webView?.onPause()
         }
     }
 
     override fun onDetachedFromWindow() {
-        binding.gadgetYouTubeMusicWebView.run {
+        webView?.run {
             stopLoading()
             onPause()
             destroy()
         }
+        webView = null
         super.onDetachedFromWindow()
     }
 

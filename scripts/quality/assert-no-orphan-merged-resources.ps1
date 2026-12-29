@@ -88,15 +88,21 @@ if (-not (Test-FmsFileDoPath -LiteralPath $mergedRoot)) {
 $resRoots = @(
     Get-FmsFileDoChildItem -LiteralPath (Join-Path $modulePath 'src') -Directory -ErrorAction SilentlyContinue |
         ForEach-Object { Join-Path $_.FullName 'res' } |
-        Where-Object { Test-Path -LiteralPath $_ }
+        Where-Object { Test-FmsFileDoPath -LiteralPath $_ }
 )
+
+# One listing instead of a question per merged file and source set: tens of thousands of lookups.
+$sourceFiles = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+if ($resRoots.Count -gt 0) {
+    foreach ($source in (Get-FmsFileDoChildItem -LiteralPath $resRoots -Recurse -File -Force)) { [void]$sourceFiles.Add($source.FullName) }
+}
 
 # A source path is looked up in every source set, because a flavor may own the file the main set lacks.
 function Test-HasSource {
     param([string]$Folder, [string]$File)
 
     foreach ($root in $resRoots) {
-        if (Test-Path -LiteralPath (Join-Path $root (Join-Path $Folder $File))) { return $true }
+        if ($sourceFiles.Contains([System.IO.Path]::GetFullPath((Join-Path $root (Join-Path $Folder $File))))) { return $true }
     }
     return $false
 }
@@ -109,7 +115,7 @@ function Test-IsGenerated {
     # S5143: static shortcuts are written per variant by generateStaticShortcuts<Variant> into a generated
     # res directory, so no src/*/res file exists for them; the template is their source.
     if ($Folder -eq 'xml' -and $File -eq 'shortcuts.xml' -and
-        (Test-Path -LiteralPath (Join-Path $modulePath 'shortcuts/shortcuts.template.xml'))) { return $true }
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $modulePath 'shortcuts/shortcuts.template.xml'))) { return $true }
     return $false
 }
 

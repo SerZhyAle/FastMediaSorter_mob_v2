@@ -2,14 +2,18 @@ package com.sza.fastmediasorter.domain.exchange
 
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.sza.core.exchange.circle.CircleMembershipState
+import com.sza.core.exchange.circle.CircleMode
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeSealing
 import com.sza.fastmediasorter.data.security.e2e.E2eBytes
+import com.sza.fastmediasorter.data.security.e2e.E2eDeviceKey
 import com.sza.fastmediasorter.data.security.e2e.E2eOpenResult
 import com.sza.fastmediasorter.data.security.e2e.E2eRandom
 import com.sza.fastmediasorter.data.security.e2e.E2eRecipient
 import com.sza.fastmediasorter.data.security.e2e.E2eSealedBox
 import com.sza.fastmediasorter.data.security.e2e.E2eSelf
+import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.remotecontrol.DecideRemoteCommandUseCase
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
@@ -26,7 +30,43 @@ import java.time.format.DateTimeParseException
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** The sealed answer to put on the wire, and the work that waits until it is there. */
+/**
+ * Enriches [base] with `circle-v1` membership verification for [scope].
+ * In `strict` mode returns [base] unchanged. In `personal` mode, fails closed when [devices] is absent,
+ * marks removed/key-changed/invalid `circle-v1` peers as rejected, and leaves non-circle peers unverified.
+ */
+internal fun enrichCircleSealing(
+    base: ExchangeSealing,
+    circleState: CircleMembershipState,
+    devices: List<SftpRendezvousDevice>?,
+    scope: ByteArray,
+    isVerifiedMember: (CircleMembershipState, SftpRendezvousDevice, ByteArray) -> Boolean,
+): ExchangeSealing {
+    if (circleState.mode != CircleMode.PERSONAL) return base
+    val verified = LinkedHashSet<String>()
+    val rejected = LinkedHashSet<String>(circleState.removedDeviceIds)
+    val products = LinkedHashMap<String, String>()
+    devices.orEmpty().forEach { device ->
+        products[device.deviceId] = device.product
+        val kemBytes = device.e2eKem?.let(E2eDeviceKey::decodeKem)
+        val pinnedMismatch = circleState.trusted[device.deviceId]?.let { it != device.e2eKem } == true
+        val keyChanged = pinnedMismatch || (kemBytes != null && base.knowsOtherKey(device.deviceId, kemBytes))
+        val claimsCircle = device.circle != null ||
+            SftpRendezvousDevice.CAPABILITY_CIRCLE_V1 in device.capabilities
+        when {
+            device.deviceId in circleState.removedDeviceIds || keyChanged -> rejected += device.deviceId
+            kemBytes != null && base.trusts(device.deviceId, kemBytes) &&
+                isVerifiedMember(circleState, device, scope) -> verified += device.deviceId
+            claimsCircle -> rejected += device.deviceId
+        }
+    }
+    return base.copyWithCircle(
+        products = products,
+        circleMode = CircleMode.PERSONAL,
+        verifiedCircleMembers = verified,
+        rejectedCircleMembers = rejected,
+    )
+}
 class RemoteCommandReply(
     val envelope: DeviceExchangeEnvelope,
     val afterAnswer: (suspend () -> Unit)?,
@@ -144,20 +184,34 @@ class RemoteCommandAnswerManager internal constructor(
         transport: RemoteTransport,
         sealing: suspend () -> ExchangeSealing,
     ): RemoteDecision {
+        val current = sealing()
         val payload = opened.payload
         val version = payload.get(KEY_VERSION)?.takeIf(::isWholeNumber)?.asInt
-        val request = readRequest(requestId, opened.from, payload, transport)
-            ?.copy(senderProduct = sealing().productOf(opened.from))
+        val trustedKey = current.trusts(opened.from, opened.fromKey)
+        val personalMode = current.isPersonalMode
+        val circleRejected = personalMode && (!trustedKey || current.isRejectedCircleMember(opened.from))
+        val circleVerified = personalMode && trustedKey && current.isVerifiedCircleMember(opened.from)
+        val request = readRequest(requestId, opened.from, payload, transport)?.copy(
+            senderProduct = current.productOf(opened.from),
+            personalMode = personalMode,
+            circleVerified = circleVerified,
+            circleRejected = circleRejected,
+        )
         val directory = RemoteControllerDirectory { deviceId ->
-            if (sealing().trusts(deviceId, opened.fromKey)) {
-                RemoteControllerMembership.PRESENT
+            val fresh = sealing()
+            val stillTrusted = fresh.trusts(deviceId, opened.fromKey)
+            val allowed = if (circleVerified) {
+                stillTrusted && fresh.isVerifiedCircleMember(deviceId)
             } else {
-                RemoteControllerMembership.ABSENT
+                stillTrusted && !fresh.isRejectedCircleMember(deviceId)
             }
+            if (allowed) RemoteControllerMembership.PRESENT else RemoteControllerMembership.ABSENT
         }
         return when {
-            version != null && version > PAYLOAD_VERSION -> unread(opened.from, transport, RemoteCommandAnswer.schema())
-            request == null -> unread(opened.from, transport, RemoteCommandAnswer.badArgument())
+            version != null && version > PAYLOAD_VERSION ->
+                unread(opened.from, transport, RemoteCommandAnswer.schema(), circleVerified, circleRejected)
+            request == null ->
+                unread(opened.from, transport, RemoteCommandAnswer.badArgument(), circleVerified, circleRejected)
             else -> decide(request, directory)
         }
     }
@@ -167,14 +221,16 @@ class RemoteCommandAnswerManager internal constructor(
         controllerId: String,
         transport: RemoteTransport,
         refusal: RemoteCommandAnswer,
+        circleVerified: Boolean = false,
+        circleRejected: Boolean = false,
     ): RemoteDecision {
         val key = RemoteControllerKey(controllerId, transport)
-        val grant = if (repository.listening.first()) {
+        val grant = if (!circleRejected && repository.listening.first()) {
             repository.grants.first().firstOrNull { it.key == key }
         } else {
             null
         }
-        val answer = if (grant == null) RemoteCommandAnswer.notPermitted() else refusal
+        val answer = if (circleVerified || grant != null) refusal else RemoteCommandAnswer.notPermitted()
         repository.appendLog(
             RemoteCommandLogEntry(
                 timeMillis = now(),

@@ -54,7 +54,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -67,7 +67,7 @@ $pruneCli = Join-Path $PSScriptRoot 'prune-gradle-tmp.ps1'
 $archiveCli = Join-Path $PSScriptRoot 'archive-temp.ps1'
 $userTempCli = Join-Path $PSScriptRoot 'clean-user-temp.ps1'
 foreach ($cli in @($pruneCli, $archiveCli, $userTempCli)) {
-    if (-not (Test-Path -LiteralPath $cli)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $cli)) {
         Write-Error "post-release-cleanup: stage script not found - $cli" -ErrorAction Continue
         exit 2
     }
@@ -129,7 +129,7 @@ if ($CompressArchivesOlderThanDays -gt 0) {
         }
         foreach ($stamp in $stamps) {
             $zipPath = "$($stamp.FullName).zip"
-            if (Test-Path -LiteralPath $zipPath) {
+            if (Test-FmsFileDoPath -LiteralPath $zipPath) {
                 Write-Host "  $($stamp.Name) - a zip of that name already exists; left alone." -ForegroundColor Yellow
                 continue
             }
@@ -150,7 +150,7 @@ if ($CompressArchivesOlderThanDays -gt 0) {
                 Get-FmsFileDoChildItem -LiteralPath $stamp.FullName -Recurse -Force -File |
                     Where-Object { $_.IsReadOnly } | ForEach-Object { $_.IsReadOnly = $false }
                 Remove-FmsFileDoItem -Path $stamp.FullName -Permanent
-                $after = (Get-Item -LiteralPath $zipPath).Length
+                $after = (Get-FmsFileDoItemFact -LiteralPath $zipPath).Length
                 Write-Host ("  {0}: {1:N1} MB -> {2:N1} MB" -f $stamp.Name, ($before / 1MB), ($after / 1MB)) -ForegroundColor Green
             }
             catch {

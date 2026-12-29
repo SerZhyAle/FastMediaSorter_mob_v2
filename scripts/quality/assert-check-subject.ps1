@@ -56,7 +56,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -80,7 +80,7 @@ if (-not $List -and -not $Quiet) {
 function Get-CheckFile {
     foreach ($spec in @(@('scripts/builders', 'check-*.ps1'), @('scripts/quality', 'assert-*.ps1'))) {
         $dir = Join-Path $Root $spec[0]
-        if (-not (Test-Path -LiteralPath $dir)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { continue }
         foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $dir -File -Filter $spec[1])) {
             '{0}/{1}' -f $spec[0], $f.Name
         }
@@ -88,7 +88,7 @@ function Get-CheckFile {
 }
 
 function Test-NamesSubject([string]$Rel) {
-    $code = Get-Content -LiteralPath (Join-Path $Root $Rel) -Encoding UTF8 |
+    $code = Get-FmsFileDoContent -LiteralPath (Join-Path $Root $Rel) -Encoding UTF8 |
         Where-Object { $_ -notmatch '^\s*#' }
     return [bool]($code | Where-Object { $_ -match 'Write-CheckSubject\b|[''"]subject: ' } | Select-Object -First 1)
 }
@@ -110,7 +110,7 @@ if (-not (Test-FmsFileDoPath -LiteralPath $baselinePath)) {
     exit 2
 }
 $listed = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-foreach ($line in (Get-Content -LiteralPath $baselinePath -Encoding UTF8)) {
+foreach ($line in (Get-FmsFileDoContent -LiteralPath $baselinePath -Encoding UTF8)) {
     $entry = $line.Trim()
     if ($entry -and -not $entry.StartsWith('#')) { [void]$listed.Add($entry) }
 }

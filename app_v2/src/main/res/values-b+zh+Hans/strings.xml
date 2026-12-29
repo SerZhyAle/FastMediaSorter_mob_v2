@@ -1586,13 +1586,13 @@
     <string name="s0413_audio_track_skipped">已跳过“%1$s” - 此文件无法播放。</string>
     <string name="s0413_audio_queue_unplayable">这里什么都玩不了。</string>
     <string name="settings_remote_sources_title">远程资源</string>
-    <string name="settings_remote_source_smb_title">本地网络 (SMB)</string>
+    <string name="settings_remote_source_smb_title">本地网络</string>
     <string name="settings_remote_source_smb_subtitle">家庭网络或 NAS 上的共享文件夹</string>
-    <string name="settings_remote_source_smb_help_title">SMB 来源</string>
+    <string name="settings_remote_source_smb_help_title">本地网络来源</string>
     <string name="settings_remote_source_smb_help_message">通过本地网络打开共享文件夹 - 例如家庭 NAS、开启了文件共享的 Windows 电脑、插有 USB 硬盘的路由器，或任何其他提供 SMB 共享的设备。</string>
-    <string name="settings_remote_source_ftp_title">互联网上的计算机 (S)FTP</string>
-    <string name="settings_remote_source_ftp_subtitle">通过 FTP 和 SFTP 访问服务器文件夹</string>
-    <string name="settings_remote_source_ftp_help_title">(S)FTP 来源</string>
+    <string name="settings_remote_source_ftp_title">互联网上的计算机</string>
+    <string name="settings_remote_source_ftp_subtitle">远程计算机或 NAS 上的文件夹</string>
+    <string name="settings_remote_source_ftp_help_title">远程计算机来源</string>
     <string name="settings_remote_source_ftp_help_message">通过 FTP 或 SFTP 打开服务器上的文件夹 - 例如家庭服务器、NAS、网站主机，或支持 (S)FTP 的路由器。</string>
     <string name="settings_remote_source_cloud_title">云存储</string>
     <string name="settings_remote_source_cloud_subtitle">Google Drive、OneDrive、Dropbox</string>
@@ -5152,4 +5152,6 @@
     <string name="stream_marks_row_summary">已同步 %1$s\n置顶：添加 %2$d，移除 %3$d。\n收藏：添加 %4$d，移除 %5$d。</string>
     <string name="stream_marks_awaits_others">当你的另一台设备连接后，列表就会到达。</string>
     <string name="stream_marks_reconnect">此服务器是在频道同步功能推出之前连接的。请在“我的设备”中重新连接同一登录账户：设备会保留并获得相应权限。</string>
+    <string name="wear_stream_pins_push_own_sync">未发送：手表通过自己的服务器同步频道标记。</string>
+    <string name="notes_sync_status_synced_generic">已同步</string>
 </resources>

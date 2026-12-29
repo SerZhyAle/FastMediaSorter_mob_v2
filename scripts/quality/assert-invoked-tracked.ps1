@@ -137,7 +137,7 @@ try {
             $changedKeys |
                 ForEach-Object {
                     $rooted = if ([System.IO.Path]::IsPathRooted($_)) { $_ } else { Join-Path $discoveryRoot $_ }
-                    if (Test-Path -LiteralPath $rooted -PathType Leaf) { Get-Item -LiteralPath $rooted }
+                    if (Test-FmsFileDoPath -LiteralPath $rooted -PathType Leaf) { Get-Item -LiteralPath $rooted }
                 } |
                 Where-Object { $_ -and $_.Extension -ieq '.ps1' }
         )
@@ -219,7 +219,7 @@ foreach ($file in $candidates) {
 
                 $consumerLabel = '{0}:{1}' -f $consumerRelPath, $t.Extent.StartLineNumber
 
-                if (-not (Test-Path -LiteralPath $fullTarget -PathType Leaf)) {
+                if (-not (Test-FmsFileDoPath -LiteralPath $fullTarget -PathType Leaf)) {
                     $absentTargets.Add('{0} -> {1}' -f $consumerLabel, $fullTarget)
                     continue
                 }

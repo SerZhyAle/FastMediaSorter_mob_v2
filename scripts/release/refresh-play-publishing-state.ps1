@@ -54,7 +54,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 $ErrorActionPreference = 'Stop'
 
@@ -68,7 +68,7 @@ $pwshExe = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
 . (Join-Path $PSScriptRoot 'lib\marked-region.ps1')
 
 foreach ($required in @($docPath, $tracksReader, $serveReader)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         $msg = "refresh-play-publishing-state: required file not found - $required"
         Write-Error $msg -ErrorAction Continue
         exit 2

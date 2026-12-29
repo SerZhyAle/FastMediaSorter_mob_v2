@@ -45,7 +45,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -60,7 +60,7 @@ $utf8 = [System.Text.UTF8Encoding]::new($false)
 $setPath = Join-Path $Root 'scripts/docs/localized-page-set.json'
 $languagesPath = Join-Path $Root '_data/languages.yml'
 foreach ($p in @($setPath, $languagesPath)) {
-    if (-not (Test-Path -LiteralPath $p -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $p -PathType Leaf)) {
         Write-Host "new-localized-page: CANNOT RUN - not found: $p" -ForegroundColor Yellow
         exit 3
     }
@@ -68,7 +68,7 @@ foreach ($p in @($setPath, $languagesPath)) {
 
 $lang = $null
 $entry = $null
-foreach ($line in [System.IO.File]::ReadAllLines($languagesPath, $utf8)) {
+foreach ($line in @(Read-FmsFileDoLines ($languagesPath) ($utf8))) {
     if ($line -match '^- code:\s*(\S+)\s*$') {
         $entry = @{ code = $Matches[1]; slug = ''; dir = 'ltr' }
         if ($entry.code -ceq $Language) { $lang = $entry }
@@ -85,17 +85,17 @@ $set = (Read-FmsFileDoText ($setPath) ($utf8)) | ConvertFrom-Json
 $plan = [System.Collections.Generic.List[object]]::new()
 foreach ($rel in $set.documents) {
     $source = Join-Path $Root $rel
-    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $source -PathType Leaf)) {
         Write-Host "new-localized-page: CANNOT RUN - source not found: $rel" -ForegroundColor Yellow
         exit 3
     }
     $targetRel = $rel -replace '\.md$', "-$($lang.slug).md"
     $target = Join-Path $Root $targetRel
-    if (Test-Path -LiteralPath $target) {
+    if (Test-FmsFileDoPath -LiteralPath $target) {
         Write-Host "new-localized-page: $targetRel exists; nothing written" -ForegroundColor Red
         exit 2
     }
-    $text = [System.IO.File]::ReadAllText($source, $utf8)
+    $text = (Read-FmsFileDoText ($source) ($utf8))
     $layout = [regex]::Match($text, '(?m)^layout:\s*(.+?)\s*$').Groups[1].Value
     $title = [regex]::Match($text, '(?m)^title:\s*(.+?)\s*$').Groups[1].Value
     $permalink = [regex]::Match($text, '(?m)^permalink:\s*(\S+)\s*$').Groups[1].Value
@@ -122,7 +122,7 @@ foreach ($rel in $set.documents) {
 
 foreach ($item in $plan) {
     if ($DryRun) { Write-Host "  would create $($item.Rel)"; continue }
-    [System.IO.File]::WriteAllText($item.Path, $item.Body, $utf8)
+    (Write-FmsFileDoText ($item.Path) ($item.Body) ($utf8))
     Write-Host "  created $($item.Rel)"
 }
 Write-Host "new-localized-page: OK ($($plan.Count) file(s) for $($lang.code)$(if ($DryRun) { ', dry run' }))" -ForegroundColor Green

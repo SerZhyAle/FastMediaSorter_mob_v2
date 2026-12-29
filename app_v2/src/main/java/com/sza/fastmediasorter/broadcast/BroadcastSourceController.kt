@@ -25,6 +25,10 @@ enum class BroadcastFailure {
     ENCODER_UNAVAILABLE,
     CAPTURE_ERROR,
 
+    // The device has no camera a camera-mode session can open; it is not a network problem, so the
+    // message must not send the user to the Wi-Fi settings.
+    CAMERA_UNAVAILABLE,
+
     // S4234: the picked file cannot be opened, or carries no track the pipeline can serve.
     FILE_UNREADABLE,
 }

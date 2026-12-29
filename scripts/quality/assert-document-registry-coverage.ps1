@@ -69,7 +69,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $ErrorActionPreference = 'Stop'
 
@@ -243,7 +243,7 @@ if (Test-FmsFileDoPath -LiteralPath $localRegistryPath) { $registrySources += @{
 $patterns = [System.Collections.Generic.List[string]]::new()
 try {
     foreach ($source in $registrySources) {
-        foreach ($line in Get-Content -LiteralPath $source.Path -Encoding utf8) {
+        foreach ($line in Get-FmsFileDoContent -LiteralPath $source.Path -Encoding utf8) {
             if (-not "$line".Trim()) { continue }
             $record = $null
             try { $record = "$line".Trim() | ConvertFrom-Json } catch { continue }
@@ -269,7 +269,7 @@ $baselinePath = Join-Path $RepoRoot 'scripts/quality/document-registry-coverage-
 $baseline = [ordered]@{}
 if (Test-FmsFileDoPath -LiteralPath $baselinePath) {
     $lineNumber = 0
-    foreach ($line in Get-Content -LiteralPath $baselinePath -Encoding utf8) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $baselinePath -Encoding utf8) {
         $lineNumber++
         $trimmed = "$line".Trim()
         if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
@@ -302,7 +302,7 @@ foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $RepoRoot -File -ErrorAc
 }
 foreach ($root in $documentRoots) {
     $rootFull = Join-Path $RepoRoot $root
-    if (-not (Test-Path -LiteralPath $rootFull -PathType Container)) { continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $rootFull -PathType Container)) { continue }
     foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $rootFull -Recurse -File -ErrorAction SilentlyContinue)) {
         if ($documentExtensions -notcontains $file.Extension.ToLowerInvariant()) { continue }
         $directory = Get-RelativeDirectory -FullPath $file.FullName

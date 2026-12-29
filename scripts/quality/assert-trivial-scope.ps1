@@ -134,7 +134,7 @@ function Invoke-WithPrivateIndex([scriptblock]$Body) {
     $indexPath = "$(& git -C $RepoRoot rev-parse --git-path index 2> $null)".Trim()
     if (-not $indexPath) { return @{ Ok = $false; Reason = 'git rev-parse --git-path index failed'; Value = $null } }
     if (-not [System.IO.Path]::IsPathRooted($indexPath)) { $indexPath = Join-Path $RepoRoot $indexPath }
-    if (-not (Test-Path -LiteralPath $indexPath)) { return @{ Ok = $false; Reason = "no index at $indexPath"; Value = $null } }
+    if (-not (Test-FmsFileDoPath -LiteralPath $indexPath)) { return @{ Ok = $false; Reason = "no index at $indexPath"; Value = $null } }
     $tempIndex = Join-Path ([System.IO.Path]::GetTempPath()) "trivial-scope-index-$PID-$([guid]::NewGuid().ToString('N'))"
     $previousIndex = $env:GIT_INDEX_FILE
     try {
@@ -257,7 +257,7 @@ if (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) {
     $registryPath = Join-Path $RepoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
 }
 if (Test-FmsFileDoPath -LiteralPath $registryPath) {
-    foreach ($line in (Get-Content -LiteralPath $registryPath -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $registryPath -Encoding UTF8)) {
         if (-not "$line".Trim()) { continue }
         # A malformed line is the registry validator's finding, not this gate's: skip it.
         $record = $null
@@ -310,8 +310,8 @@ foreach ($path in $judgedChanged) {
         $targetRelPath = [System.IO.Path]::GetRelativePath($fullRepoRoot, $resolvedPath) -replace '\\', '/'
         $targetBase = $base
     } else {
-        $parentDir = if (Test-Path -LiteralPath $resolvedPath -PathType Container) { $resolvedPath } else { Split-Path -Parent $resolvedPath }
-        $extRepo = if (Test-Path -LiteralPath $parentDir) {
+        $parentDir = if (Test-FmsFileDoPath -LiteralPath $resolvedPath -PathType Container) { $resolvedPath } else { Split-Path -Parent $resolvedPath }
+        $extRepo = if (Test-FmsFileDoPath -LiteralPath $parentDir) {
             (& git -C $parentDir rev-parse --show-toplevel 2>$null)
         } else { $null }
 
@@ -338,7 +338,7 @@ foreach ($path in $judgedChanged) {
             continue
         }
     } else {
-        if (-not (Test-Path -LiteralPath $resolvedPath)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $resolvedPath)) {
             if ($trivial.forbidNewFiles) { Stop-Escalate "$path is a new file" }
             continue
         }

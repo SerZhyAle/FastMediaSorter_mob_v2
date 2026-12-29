@@ -14,18 +14,21 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-wear-wire-vocabulary-parity.ps1'
-if (-not (Test-Path -LiteralPath $gateScript)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $gateScript)) {
     Write-Error "assert-wear-wire-vocabulary-parity.tests: COULD NOT VERIFY - missing $gateScript" -ErrorAction Continue
     exit 2
 }
@@ -60,15 +63,15 @@ function New-FixtureSandbox {
     $phoneUseCase = Join-Path $phoneDir 'domain/usecase'
     $watchBrowse = Join-Path $watchDir 'domain/browse'
 
-    New-Item -ItemType Directory -Force -Path $phoneModel | Out-Null
-    New-Item -ItemType Directory -Force -Path $phoneSvc | Out-Null
-    New-Item -ItemType Directory -Force -Path $phoneBroadcast | Out-Null
-    New-Item -ItemType Directory -Force -Path $watchModel | Out-Null
-    New-Item -ItemType Directory -Force -Path $watchSvc | Out-Null
-    New-Item -ItemType Directory -Force -Path $watchBroadcast | Out-Null
-    New-Item -ItemType Directory -Force -Path $watchUseCase | Out-Null
-    New-Item -ItemType Directory -Force -Path $phoneUseCase | Out-Null
-    New-Item -ItemType Directory -Force -Path $watchBrowse | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $phoneModel | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $phoneSvc | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $phoneBroadcast | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $watchModel | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $watchSvc | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $watchBroadcast | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $watchUseCase | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $phoneUseCase | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $watchBrowse | Out-Null
 
     @'
 package com.sza.fastmediasorter.data.broadcast
@@ -77,7 +80,7 @@ class BroadcastDescriptorParser {
         const val COMPRESSED_PREFIX = "FMSBCAST1:"
     }
 }
-'@ | Set-Content (Join-Path $phoneBroadcast 'BroadcastDescriptorParser.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneBroadcast 'BroadcastDescriptorParser.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.data.broadcast
@@ -86,7 +89,7 @@ class BroadcastDescriptorSerializer {
         const val COMPRESSED_PREFIX = "FMSBCAST1:"
     }
 }
-'@ | Set-Content (Join-Path $watchBroadcast 'BroadcastDescriptorSerializer.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchBroadcast 'BroadcastDescriptorSerializer.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.data.broadcast
@@ -96,28 +99,28 @@ data class BroadcastDescriptorDto(
     @SerializedName("credentials") val credentials: String? = null,
     @SerializedName("pending") val pending: Boolean? = null
 )
-'@ | Set-Content (Join-Path $phoneBroadcast 'BroadcastDescriptorDto.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneBroadcast 'BroadcastDescriptorDto.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.data.broadcast
 data class BroadcastDescriptorDto(
     @SerializedName("url") val url: String
 )
-'@ | Set-Content (Join-Path $watchBroadcast 'BroadcastDescriptorDto.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchBroadcast 'BroadcastDescriptorDto.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.data.broadcast
 data class BroadcastEndpointDto(
     @SerializedName("url") val url: String
 )
-'@ | Set-Content (Join-Path $phoneBroadcast 'BroadcastEndpointDto.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneBroadcast 'BroadcastEndpointDto.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.data.broadcast
 data class BroadcastEndpointDto(
     @SerializedName("url") val url: String
 )
-'@ | Set-Content (Join-Path $watchBroadcast 'BroadcastEndpointDto.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchBroadcast 'BroadcastEndpointDto.kt') -Encoding utf8NoBOM
 
     # Base valid contents
     @'
@@ -127,7 +130,7 @@ object WearDataLayerPaths {
     const val EVENT_A = "event_a"
     const val EVENT_B = "event_b"
 }
-'@ | Set-Content (Join-Path $phoneSvc 'WearDataLayerPaths.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneSvc 'WearDataLayerPaths.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.data.wear
@@ -136,7 +139,7 @@ object WearDataLayerPaths {
     const val EVENT_A = "event_a"
     const val EVENT_B = "event_b"
 }
-'@ | Set-Content (Join-Path $watchSvc 'WearDataLayerPaths.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchSvc 'WearDataLayerPaths.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.domain.model
@@ -147,7 +150,7 @@ class WearStreamTransferPayload {
         }
     }
 }
-'@ | Set-Content (Join-Path $phoneModel 'WearStreamTransferPayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneModel 'WearStreamTransferPayload.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.domain.model
@@ -158,7 +161,7 @@ class WearStreamTransferPayload {
         }
     }
 }
-'@ | Set-Content (Join-Path $watchModel 'WearStreamTransferPayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchModel 'WearStreamTransferPayload.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.domain.model
@@ -176,7 +179,7 @@ class WearFileTransfer {
     }
 }
 enum class WearFileReceiveOutcome { SAVED, REFUSED, FAILED }
-'@ | Set-Content (Join-Path $phoneModel 'WearFileTransfer.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneModel 'WearFileTransfer.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.domain.model
@@ -194,85 +197,85 @@ class WearFileTransferMetadata {
     }
 }
 enum class WearFileReceiveOutcome { SAVED, FAILED }
-'@ | Set-Content (Join-Path $watchModel 'WearFileTransferMetadata.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchModel 'WearFileTransferMetadata.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.domain.model
 enum class WearPlaybackCommand { PLAY_PAUSE, NEXT, PREVIOUS }
-'@ | Set-Content (Join-Path $phoneModel 'WearPlaybackCommand.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneModel 'WearPlaybackCommand.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.domain.model
 enum class WearPlaybackCommand { PLAY_PAUSE, NEXT, PREVIOUS }
-'@ | Set-Content (Join-Path $watchModel 'WearPlaybackCommand.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchModel 'WearPlaybackCommand.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.domain.model
 enum class WearOpenOnPhoneOutcome { SUCCESS, NOT_FOUND }
-'@ | Set-Content (Join-Path $phoneModel 'WearOpenOnPhonePayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneModel 'WearOpenOnPhonePayload.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.domain.model
 enum class WearOpenOnPhoneOutcome { SUCCESS, NOT_FOUND }
-'@ | Set-Content (Join-Path $watchModel 'WearOpenOnPhonePayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchModel 'WearOpenOnPhonePayload.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.domain.model
 enum class WearCastOrigin { STREAM, NETWORK_SOURCE }
 enum class WearCastMediaType { IMAGE, VIDEO, AUDIO }
 enum class WearCastOutcome { CASTING, PICKER_NEEDED }
-'@ | Set-Content (Join-Path $phoneModel 'WearCastPayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneModel 'WearCastPayload.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.domain.model
 enum class WearCastOrigin { STREAM, NETWORK_SOURCE }
 enum class WearCastMediaType { IMAGE, VIDEO, AUDIO }
 enum class WearCastOutcome { CASTING, PICKER_NEEDED }
-'@ | Set-Content (Join-Path $watchModel 'WearCastPayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchModel 'WearCastPayload.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.domain.model
 enum class WearPhoneResourceRequestKind { @SerializedName("AUDIO") AUDIO }
 enum class WearPhoneResourceResponseStatus { @SerializedName("OK") OK }
 enum class WearPhoneResourceDeleteOutcome { @SerializedName("DELETED") DELETED }
-'@ | Set-Content (Join-Path $phoneModel 'WearPhoneResourcePayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneModel 'WearPhoneResourcePayload.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.domain.model
 enum class WearPhoneResourceRequestKind { AUDIO }
 enum class WearPhoneResourceResponseStatus { OK }
 enum class WearPhoneResourceDeleteOutcome { DELETED }
-'@ | Set-Content (Join-Path $watchModel 'WearPhoneResourcePayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchModel 'WearPhoneResourcePayload.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.domain.model
 enum class WearSettingOwnership { PHONE_ONLY, WATCH_ONLY }
-'@ | Set-Content (Join-Path $phoneModel 'WearSettingsRegistry.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneModel 'WearSettingsRegistry.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.domain.model
 enum class WearSettingOwnership { PHONE_ONLY, WATCH_ONLY }
-'@ | Set-Content (Join-Path $watchModel 'WearSettingsRegistry.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchModel 'WearSettingsRegistry.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.domain.model
 enum class WearSettingsFieldIssue { UNKNOWN_KEY }
-'@ | Set-Content (Join-Path $phoneModel 'WearSettingsDecodeResult.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneModel 'WearSettingsDecodeResult.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.domain.model
 enum class WearSettingsFieldIssue { UNKNOWN_KEY }
-'@ | Set-Content (Join-Path $watchModel 'WearSettingsDecodeResult.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchModel 'WearSettingsDecodeResult.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.domain.model
 enum class WearWatchFilesStatus { OK, ERROR }
-'@ | Set-Content (Join-Path $phoneModel 'WearWatchFilesPayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneModel 'WearWatchFilesPayload.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.domain.model
 enum class WearWatchFilesStatus { OK, ERROR }
-'@ | Set-Content (Join-Path $watchModel 'WearWatchFilesPayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchModel 'WearWatchFilesPayload.kt') -Encoding utf8NoBOM
 
     # S2641: the one pair whose sides are not same-named - a phone-side subset declaration against a
     # watch-side branch list. Both files must exist in every fixture, or the row reports "could not
@@ -290,7 +293,7 @@ enum class ResourceType {
         val WATCH_TRANSFERABLE: Set<ResourceType> = setOf(SMB, FTP, SFTP)
     }
 }
-'@ | Set-Content (Join-Path $phoneModel 'Models.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneModel 'Models.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.domain.usecase
@@ -302,7 +305,7 @@ class ImportNetworkSourcesUseCase {
         else -> null
     }
 }
-'@ | Set-Content (Join-Path $watchUseCase 'ImportNetworkSourcesUseCase.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchUseCase 'ImportNetworkSourcesUseCase.kt') -Encoding utf8NoBOM
 
     # S3160: the browse mediaType row. Both sides are named sets of string constants whose CONSTANT
     # names differ by design, so the fixture keeps that asymmetry - a fixture that named them alike
@@ -319,7 +322,7 @@ class ListPhoneResourcePageUseCase {
         )
     }
 }
-'@ | Set-Content (Join-Path $phoneUseCase 'ListPhoneResourcePageUseCase.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneUseCase 'ListPhoneResourcePageUseCase.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.domain.browse
@@ -331,7 +334,7 @@ object BrowseCategoryCatalog {
         TOKEN_VIDEOS
     )
 }
-'@ | Set-Content (Join-Path $watchBrowse 'BrowseCategoryCatalog.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchBrowse 'BrowseCategoryCatalog.kt') -Encoding utf8NoBOM
 
     # S3161: the favourite delta's sourceId vocabulary. Both sides are top-level constants outside
     # any object, which is the shape no other row in this fixture exercises.
@@ -341,7 +344,7 @@ const val SOURCE_ID_LOCAL = "local"
 const val SOURCE_ID_NETWORK = "network"
 const val SOURCE_ID_STREAM = "stream"
 const val SOURCE_ID_VOICE_NOTE = "voice_note"
-'@ | Set-Content (Join-Path $phoneModel 'WearFavoritesPayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $phoneModel 'WearFavoritesPayload.kt') -Encoding utf8NoBOM
 
     @'
 package com.sza.fastmediasorter.wear.domain.model
@@ -349,7 +352,7 @@ const val SOURCE_ID_LOCAL = "local"
 const val SOURCE_ID_NETWORK = "network"
 const val SOURCE_ID_STREAM = "stream"
 const val SOURCE_ID_VOICE_NOTE = "voice_note"
-'@ | Set-Content (Join-Path $watchModel 'WearFavoriteRecord.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $watchModel 'WearFavoriteRecord.kt') -Encoding utf8NoBOM
 
     return @{ Root = $sandbox; Phone = $phoneDir; Watch = $watchDir }
 }
@@ -378,7 +381,7 @@ object WearDataLayerPaths {
     const val EVENT_A = "event_a_DIVERGED"
     const val EVENT_B = "event_b"
 }
-'@ | Set-Content (Join-Path $sb.Watch 'data/wear/WearDataLayerPaths.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Watch 'data/wear/WearDataLayerPaths.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "2. constMap value diverges" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -393,7 +396,7 @@ object WearDataLayerPaths {
     const val EVENT_A = "event_b"
     const val EVENT_B = "event_a"
 }
-'@ | Set-Content (Join-Path $sb.Watch 'data/wear/WearDataLayerPaths.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Watch 'data/wear/WearDataLayerPaths.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "3. constMap values swapped (ADR-3)" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -404,7 +407,7 @@ try {
     @'
 package com.sza.fastmediasorter.wear.domain.model
 enum class WearOpenOnPhoneOutcome { SUCCESS }
-'@ | Set-Content (Join-Path $sb.Watch 'domain/model/WearOpenOnPhonePayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Watch 'domain/model/WearOpenOnPhonePayload.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "4. Enum member missing on watch" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -417,7 +420,7 @@ package com.sza.fastmediasorter.domain.model
 enum class WearPhoneResourceRequestKind { @SerializedName("CHANGED") AUDIO }
 enum class WearPhoneResourceResponseStatus { @SerializedName("OK") OK }
 enum class WearPhoneResourceDeleteOutcome { @SerializedName("DELETED") DELETED }
-'@ | Set-Content (Join-Path $sb.Phone 'domain/model/WearPhoneResourcePayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Phone 'domain/model/WearPhoneResourcePayload.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "5. SerializedName changes, member names untouched" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -441,7 +444,7 @@ class WearFileTransfer {
     }
 }
 enum class WearFileReceiveOutcome { SAVED, REFUSED, FAILED }
-'@ | Set-Content (Join-Path $sb.Phone 'domain/model/WearFileTransfer.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Phone 'domain/model/WearFileTransfer.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "6. Constant moved between companions in one file" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -452,11 +455,11 @@ try {
     @'
 package com.sza.fastmediasorter.domain.model
 enum class WearUndeclaredEnum { FOO, BAR }
-'@ | Set-Content (Join-Path $sb.Phone 'domain/model/WearUndeclaredPayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Phone 'domain/model/WearUndeclaredPayload.kt') -Encoding utf8NoBOM
     @'
 package com.sza.fastmediasorter.wear.domain.model
 enum class WearUndeclaredEnum { FOO, BAR }
-'@ | Set-Content (Join-Path $sb.Watch 'domain/model/WearUndeclaredPayload.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Watch 'domain/model/WearUndeclaredPayload.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "7. Undeclared mirrored enum discovered" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -480,7 +483,7 @@ class WearFileTransferMetadata {
     }
 }
 enum class WearFileReceiveOutcome { @SerializedName("SAVED") SAVED, FAILED }
-'@ | Set-Content (Join-Path $sb.Watch 'domain/model/WearFileTransferMetadata.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Watch 'domain/model/WearFileTransferMetadata.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "8. LocalOnly type gains SerializedName" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -507,7 +510,7 @@ enum class WearFileReceiveOutcome { SAVED, REFUSED, FAILED }
 data class WearLeakedPayload(
     @SerializedName("outcome") val outcome: WearFileReceiveOutcome
 )
-'@ | Set-Content (Join-Path $sb.Phone 'domain/model/WearFileTransfer.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Phone 'domain/model/WearFileTransfer.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "9. LocalOnly type becomes field in serialized class" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -536,7 +539,7 @@ enum class ResourceType {
         val WATCH_TRANSFERABLE: Set<ResourceType> = setOf(SMB, FTP, SFTP, CLOUD)
     }
 }
-'@ | Set-Content (Join-Path $sb.Phone 'domain/model/Models.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Phone 'domain/model/Models.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "11. Phone widens the watch-transferable set alone" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -553,7 +556,7 @@ class ImportNetworkSourcesUseCase {
         else -> null
     }
 }
-'@ | Set-Content (Join-Path $sb.Watch 'domain/usecase/ImportNetworkSourcesUseCase.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Watch 'domain/usecase/ImportNetworkSourcesUseCase.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "12. Watch drops a parseType branch alone" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -568,7 +571,7 @@ object WearDataLayerPaths {
     const val EVENT_A = "event_a"
     const val EVENT_B = "event_b"
 }
-'@ | Set-Content (Join-Path $sb.Watch 'data/wear/WearDataLayerPaths.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Watch 'data/wear/WearDataLayerPaths.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "13. Route value diverges while event values match" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -585,7 +588,7 @@ object BrowseCategoryCatalog {
         TOKEN_PHOTOS
     )
 }
-'@ | Set-Content (Join-Path $sb.Watch 'domain/browse/BrowseCategoryCatalog.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Watch 'domain/browse/BrowseCategoryCatalog.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "14. Watch drops a browse mediaType token alone" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -607,7 +610,7 @@ object BrowseCategoryCatalog {
         TOKEN_VIDEOS
     )
 }
-'@ | Set-Content (Join-Path $sb.Watch 'domain/browse/BrowseCategoryCatalog.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Watch 'domain/browse/BrowseCategoryCatalog.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "15. Browse token value renamed on one side" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -625,7 +628,7 @@ const val SOURCE_ID_LOCAL = "watch_local"
 const val SOURCE_ID_NETWORK = "network"
 const val SOURCE_ID_STREAM = "stream"
 const val SOURCE_ID_VOICE_NOTE = "voice_note"
-'@ | Set-Content (Join-Path $sb.Watch 'domain/model/WearFavoriteRecord.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Watch 'domain/model/WearFavoriteRecord.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "16. Favourite source id respelled on the watch alone" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }
@@ -643,7 +646,7 @@ data class BroadcastDescriptorDto(
     @SerializedName("auth") val auth: String? = null,
     @SerializedName("pending") val pending: Boolean? = null
 )
-'@ | Set-Content (Join-Path $sb.Phone 'data/broadcast/BroadcastDescriptorDto.kt') -Encoding utf8NoBOM
+'@ | Set-FmsFileDoContent (Join-Path $sb.Phone 'data/broadcast/BroadcastDescriptorDto.kt') -Encoding utf8NoBOM
     $code = Invoke-GateOnSandbox $sb
     Assert-That "17. PhoneOnly member no longer declared on the phone" ($code -eq 1) "expected 1, got $code"
 } finally { Remove-FmsFileDoItem -Path $sb.Root -Permanent -IgnoreErrors }

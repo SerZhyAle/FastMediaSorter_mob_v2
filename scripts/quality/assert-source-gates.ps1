@@ -53,6 +53,9 @@ param(
     [string[]]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -86,7 +89,7 @@ function Set-BaselineUnderCodeLock {
     try {
         $scope = Enter-CodeLockOrSkip -Path $BaselineFile -Reason "assert-source-gates.ps1 ratchet $RuleName"
         if ($scope.Skipped) { return $false }
-        Set-Content -LiteralPath $BaselineFile -Value $Value
+        Set-FmsFileDoContent -LiteralPath $BaselineFile -Value $Value
         return $true
     }
     finally { Exit-CodeLockScope -Scope $scope }
@@ -169,8 +172,8 @@ if ($Explain) {
         }
         $abs = Join-Path $repoRoot $relativePath
         $text = ''
-        if ([System.IO.File]::Exists($abs)) {
-            $text = [System.IO.File]::ReadAllText($abs)
+        if ((Test-FmsFileDoPath -LiteralPath ($abs) -PathType Leaf)) {
+            $text = (Read-FmsFileDoText ($abs))
         }
         $workCache[$relativePath] = $text
         return $text
@@ -278,7 +281,7 @@ if ($ChangedFiles -and @(Expand-ChangedFiles -ChangedFiles $ChangedFiles).Count 
 
 # --- full scan -------------------------------------------------------------------------
 $roots = @($rules | ForEach-Object { $_.Roots } | Select-Object -Unique)
-$existingRoots = @($roots | Where-Object { Test-Path (Join-Path $repoRoot $_) })
+$existingRoots = @($roots | Where-Object { Test-FmsFileDoPath (Join-Path $repoRoot $_) })
 if ($existingRoots.Count -eq 0) {
     Write-Error "assert-source-gates: none of the source roots exist under $repoRoot - nothing was scanned." -ErrorAction Continue
     Write-Host 'assert-source-gates: COULD NOT VERIFY (see the error above)'
@@ -303,27 +306,27 @@ foreach ($rule in $rules) {
         }
     }
 
-    if (-not (Test-Path $baselineFile)) {
+    if (-not (Test-FmsFileDoPath $baselineFile)) {
         Write-Host ("{0}: NO BASELINE yet | actual {1} - run -UpdateBaseline to seed." -f $rule.Name, $current)
         if ($UpdateBaseline) {
             $scope = $null
             try {
                 $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason "assert-source-gates.ps1 seed $($rule.Name)"
-                Set-Content -LiteralPath $baselineFile -Value "$current"
+                Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             }
             finally { Exit-CodeLockScope -Scope $scope }
         }
         continue
     }
 
-    $baseline = [int]((Get-Content -LiteralPath $baselineFile -Raw).Trim())
+    $baseline = [int]((Get-FmsFileDoContent -LiteralPath $baselineFile -Raw).Trim())
 
     if ($UpdateBaseline) {
         if ($current -lt $baseline) {
             $scope = $null
             try {
                 $scope = Enter-CodeLockOrExit -Path $baselineFile -Reason "assert-source-gates.ps1 -UpdateBaseline $($rule.Name)"
-                Set-Content -LiteralPath $baselineFile -Value "$current"
+                Set-FmsFileDoContent -LiteralPath $baselineFile -Value "$current"
             }
             finally { Exit-CodeLockScope -Scope $scope }
             Write-Host ("{0} baseline ratcheted DOWN: {1} -> {2}" -f $rule.Name, $baseline, $current)

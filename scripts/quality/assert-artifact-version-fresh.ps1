@@ -51,7 +51,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -132,10 +132,10 @@ $versionCode = [int]$element.versionCode
 $artifactName = [string]$element.outputFile
 $artifactPath = Join-Path $searchDir $artifactName
 $writeTime = if (Test-FmsFileDoPath -LiteralPath $artifactPath) {
-    (Get-Item -LiteralPath $artifactPath).LastWriteTime
+    (Get-FmsFileDoItemFact -LiteralPath $artifactPath).LastWriteTime
 }
 else {
-    (Get-Item -LiteralPath $metadataPath).LastWriteTime
+    (Get-FmsFileDoItemFact -LiteralPath $metadataPath).LastWriteTime
 }
 
 # The module decides which checked-in constant is the stale one to compare against. AGP writes the

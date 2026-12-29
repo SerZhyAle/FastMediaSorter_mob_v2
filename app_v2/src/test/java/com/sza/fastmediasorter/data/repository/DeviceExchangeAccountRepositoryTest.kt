@@ -92,6 +92,35 @@ class DeviceExchangeAccountRepositoryTest {
     }
 
     @Test
+    fun `automatic re-enrollment preserves stored deviceName while explicit input updates it`() = runTest {
+        val sentNames = mutableListOf<String>()
+        coEvery { client.enroll(any(), any(), any()) } answers {
+            sentNames += thirdArg<DeviceExchangeEnrollment>().deviceName
+            enrolled()
+        }
+        val repository = repository()
+
+        repository.enroll(SERVER_A, LOGIN, null, password, enrollment.copy(deviceName = "Custom Phone"))
+        repository.enroll(
+            SERVER_A,
+            LOGIN,
+            null,
+            password,
+            enrollment.copy(deviceName = "Pixel (FMS)", explicitDeviceName = false),
+        )
+        repository.enroll(
+            SERVER_A,
+            LOGIN,
+            null,
+            password,
+            enrollment.copy(deviceName = "Renamed Phone", explicitDeviceName = true),
+        )
+
+        assertEquals(listOf("Custom Phone", "Custom Phone", "Renamed Phone"), sentNames)
+        assertEquals("Renamed Phone", store.snapshot().single().deviceName)
+    }
+
+    @Test
     fun `removing last exchange account revokes server remote-control grants without touching Drive`() = runTest {
         coEvery { client.revokeOwnDevice(any()) } returns Unit
         enrollAnswers(enrolled())

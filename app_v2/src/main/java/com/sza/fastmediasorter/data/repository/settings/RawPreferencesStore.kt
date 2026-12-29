@@ -58,7 +58,9 @@ object RawPreferencesStore {
         "exchange_grant_password_",
         "device_exchange_e2e_key_",
         "device_exchange_e2e_trusted_",
-        "device_exchange_e2e_grant_senders_"
+        "device_exchange_e2e_grant_senders_",
+        "device_exchange_circle_",
+        "offered_storage_"
     )
 
     private fun isExcluded(name: String): Boolean =

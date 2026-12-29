@@ -26,6 +26,7 @@ class NotesSyncStateStoreTest {
                 "Idea.txt" to SyncedNote(OTHER_ID, 2L, "cd", null, NoteKind.TEXT, emptyList(), CREATED),
             ),
             capacityRejectedDigests = mapOf("Idea.txt" to "rejected"),
+            knownRecipientIds = setOf("dev-a", "dev-b"),
         )
 
         store.write(state)

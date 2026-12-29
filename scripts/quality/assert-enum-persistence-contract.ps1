@@ -58,7 +58,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -86,8 +86,8 @@ if ($Module) { $moduleSpecs = @($moduleSpecs | Where-Object { $_.Name -eq $Modul
 # A module whose source root or rule file is absent is skipped rather than fatal: a synthetic
 # fixture repository legitimately carries only one of them.
 $moduleSpecs = @($moduleSpecs | Where-Object {
-        (Test-Path -LiteralPath (Join-Path $RepoRoot $_.DurableRoot)) -and
-        (Test-Path -LiteralPath (Join-Path $RepoRoot $_.Proguard))
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $_.DurableRoot)) -and
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $_.Proguard))
     })
 
 if ($moduleSpecs.Count -eq 0) {
@@ -284,11 +284,11 @@ function Invoke-ModuleScan {
     # enum that only a flavour declares, and judging such a rule dead would be a false red.
     $declarationRoots = @()
     $srcRoot = Join-Path $RepoRoot $Spec.SrcRoot
-    if (Test-Path -LiteralPath $srcRoot) {
+    if (Test-FmsFileDoPath -LiteralPath $srcRoot) {
         foreach ($set in Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory) {
             foreach ($lang in @('java', 'kotlin')) {
                 $candidate = Join-Path $set.FullName $lang
-                if (Test-Path -LiteralPath $candidate) { $declarationRoots += $candidate }
+                if (Test-FmsFileDoPath -LiteralPath $candidate) { $declarationRoots += $candidate }
             }
         }
     }
@@ -298,7 +298,7 @@ $allEnumFqns = [System.Collections.Generic.HashSet[string]]::new([System.StringC
 $enumsBySimple = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new([System.StringComparer]::Ordinal)
 
 foreach ($file in Get-FmsFileDoChildItem -LiteralPath $declarationRoots -Filter '*.kt' -Recurse -File) {
-    $text = Get-Content -LiteralPath $file.FullName -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
     if ([string]::IsNullOrEmpty($text)) { continue }
     # The brace walk is the expensive half; only a file that declares an enum at all can
     # contribute one, so the rest of the tree never pays for it.
@@ -347,7 +347,7 @@ function Resolve-EnumCandidates {
 
 $durableEnums = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 foreach ($file in Get-FmsFileDoChildItem -LiteralPath $durableRoot -Filter '*.kt' -Recurse -File) {
-    $text = Get-Content -LiteralPath $file.FullName -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
     if ([string]::IsNullOrEmpty($text)) { continue }
     # Pre-filter on the raw text so the brace walk only runs for a file that can reference
     # enum member names or conversions.
@@ -413,7 +413,7 @@ foreach ($file in Get-FmsFileDoChildItem -LiteralPath $durableRoot -Filter '*.kt
     }
 }
 
-$rules = Get-Content -LiteralPath $proguardPath -Raw
+$rules = Get-FmsFileDoContent -LiteralPath $proguardPath -Raw
 $missing = [System.Collections.Generic.List[string]]::new()
 foreach ($enum in ($durableEnums | Sort-Object)) {
     $rule = "(?s)-keepclassmembernames\s+enum\s+$([regex]::Escape($enum))\s*\{\s*<fields>;\s*\}"

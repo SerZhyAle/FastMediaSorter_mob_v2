@@ -5,6 +5,9 @@
 .NOTES
     Exit codes: none - a library loaded with dot-sourcing; it defines functions and never exits.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -13,7 +16,7 @@ function Find-SharedDeviceLease {
     $tool = 'devices/device-lease.ps1'
     if ($env:SZA_HARNESS_ROOT) {
         $candidate = Join-Path $env:SZA_HARNESS_ROOT $tool
-        if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+        if (Test-FmsFileDoPath -LiteralPath $candidate -PathType Leaf) { return $candidate }
     }
 
     $userDir = if ($env:USERPROFILE) { $env:USERPROFILE } else { $env:HOME }
@@ -25,7 +28,7 @@ function Find-SharedDeviceLease {
     }
     foreach ($entry in $versions) {
         $candidate = Join-Path $entry.FullName "tools/harness/$tool"
-        if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+        if (Test-FmsFileDoPath -LiteralPath $candidate -PathType Leaf) { return $candidate }
     }
 }
 

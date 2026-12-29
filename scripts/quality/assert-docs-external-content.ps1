@@ -57,7 +57,7 @@ if (Test-FmsFileDoPath $contentRoot) {
     }
 
     foreach ($rec in $recipes) {
-        $text = Get-Content $rec.FullName -Raw -Encoding utf8
+        $text = Get-FmsFileDoContent $rec.FullName -Raw -Encoding utf8
         if ($text -notmatch '^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$') {
             $errors.Add("File $($rec.Name) missing YAML frontmatter delimiters (---)")
             continue
@@ -82,7 +82,7 @@ if (Test-FmsFileDoPath $contentRoot) {
         foreach ($sm in $snippetMatches) {
             $snipRel = $sm.Groups[1].Value.Trim().Trim('"').Trim("'")
             $snipFull = Join-Path $repoRoot $snipRel
-            if (-not (Test-Path $snipFull)) {
+            if (-not (Test-FmsFileDoPath $snipFull)) {
                 $errors.Add("File $($rec.Name) references missing snippet '$snipRel'")
             }
         }
@@ -92,7 +92,7 @@ if (Test-FmsFileDoPath $contentRoot) {
         foreach ($im in $imgMatches) {
             $imgRel = $im.Groups[1].Value.Trim().Trim('"').Trim("'")
             $imgFull = Join-Path $repoRoot "documentation/$imgRel"
-            if (-not (Test-Path $imgFull)) {
+            if (-not (Test-FmsFileDoPath $imgFull)) {
                 $errors.Add("File $($rec.Name) references missing image '$imgRel'")
             }
         }

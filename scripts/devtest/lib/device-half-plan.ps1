@@ -16,6 +16,9 @@
   Exit codes: none - a library defines functions and returns to its caller.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $script:SweepEmulatorPattern = '^emulator-\d+$'
@@ -66,8 +69,8 @@ function New-StageRecord {
 function Write-StageTimings {
     param([object[]]$Stages, [string]$Path)
     $dir = Split-Path -Parent $Path
-    if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    Set-Content -LiteralPath $Path -Encoding utf8NoBOM -Value (ConvertTo-Json -InputObject @($Stages) -Depth 4)
+    if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
+    Set-FmsFileDoContent -LiteralPath $Path -Encoding utf8NoBOM -Value (ConvertTo-Json -InputObject @($Stages) -Depth 4)
     return $Path
 }
 
@@ -120,16 +123,16 @@ function Save-ConnectedTestReport {
     $xmlCount = 0
     $htmlCopied = $false
 
-    if (Test-Path -LiteralPath $XmlDir) {
+    if (Test-FmsFileDoPath -LiteralPath $XmlDir) {
         $xmlFiles = @(Get-FmsFileDoChildItem -LiteralPath $XmlDir -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
         if ($xmlFiles.Count -gt 0) {
             $xmlDest = Join-Path $DestDir 'xml'
-            New-Item -ItemType Directory -Path $xmlDest -Force | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Path $xmlDest -Force | Out-Null
             foreach ($file in $xmlFiles) {
                 Copy-FmsFileDoItem -Source $file.FullName -Destination (Join-Path $xmlDest $file.Name) -Replace -Permanent
                 $xmlCount++
                 try {
-                    [xml]$doc = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
+                    [xml]$doc = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding utf8
                     foreach ($tc in $doc.SelectNodes('//testcase')) {
                         $hasFailure = ($null -ne $tc.SelectSingleNode('failure')) -or ($null -ne $tc.SelectSingleNode('error'))
                         if ($hasFailure) {
@@ -149,9 +152,9 @@ function Save-ConnectedTestReport {
         }
     }
 
-    if (Test-Path -LiteralPath $HtmlDir) {
+    if (Test-FmsFileDoPath -LiteralPath $HtmlDir) {
         $htmlDest = Join-Path $DestDir 'html'
-        New-Item -ItemType Directory -Path $htmlDest -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $htmlDest -Force | Out-Null
         try { Copy-FmsFileDoItem -Source $HtmlDir -Destination $htmlDest -Replace -Permanent -KeepEmptyDirs }
         catch { Write-Warning "device half: the HTML report was not copied whole - $($_.Exception.Message)" }
         $htmlCopied = $true
@@ -211,16 +214,16 @@ function Save-ConnectedTestReport {
     $xmlCount = 0
     $htmlCopied = $false
 
-    if (Test-Path -LiteralPath $XmlDir) {
+    if (Test-FmsFileDoPath -LiteralPath $XmlDir) {
         $xmlFiles = @(Get-FmsFileDoChildItem -LiteralPath $XmlDir -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
         if ($xmlFiles.Count -gt 0) {
             $xmlDest = Join-Path $DestDir 'xml'
-            New-Item -ItemType Directory -Path $xmlDest -Force | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Path $xmlDest -Force | Out-Null
             foreach ($file in $xmlFiles) {
                 Copy-FmsFileDoItem -Source $file.FullName -Destination (Join-Path $xmlDest $file.Name) -Replace -Permanent
                 $xmlCount++
                 try {
-                    [xml]$doc = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
+                    [xml]$doc = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding utf8
                     foreach ($tc in $doc.SelectNodes('//testcase')) {
                         $hasFailure = ($null -ne $tc.SelectSingleNode('failure')) -or ($null -ne $tc.SelectSingleNode('error'))
                         if ($hasFailure) {
@@ -240,9 +243,9 @@ function Save-ConnectedTestReport {
         }
     }
 
-    if (Test-Path -LiteralPath $HtmlDir) {
+    if (Test-FmsFileDoPath -LiteralPath $HtmlDir) {
         $htmlDest = Join-Path $DestDir 'html'
-        New-Item -ItemType Directory -Path $htmlDest -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $htmlDest -Force | Out-Null
         try { Copy-FmsFileDoItem -Source $HtmlDir -Destination $htmlDest -Replace -Permanent -KeepEmptyDirs }
         catch { Write-Warning "device half: the HTML report was not copied whole - $($_.Exception.Message)" }
         $htmlCopied = $true

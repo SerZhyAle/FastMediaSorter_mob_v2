@@ -31,7 +31,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -52,15 +52,15 @@ $fails = [System.Collections.Generic.List[string]]::new()
 $infos = [System.Collections.Generic.List[string]]::new()
 
 foreach ($file in (Get-FmsFileDoChildItem $portraitDir -Filter *.xml -File | Sort-Object Name)) {
-    $portraitText = Get-Content $file.FullName -Raw
+    $portraitText = Get-FmsFileDoContent $file.FullName -Raw
     if ($portraitText -notmatch $nextFocusPattern) { continue }
 
     $counterpart = Join-Path $landDir $file.Name
-    if (-not (Test-Path $counterpart)) {
+    if (-not (Test-FmsFileDoPath $counterpart)) {
         $infos.Add("$($file.Name) declares nextFocus* with no layout-land counterpart (allowed: prefer no counterpart to a stale one)")
         continue
     }
-    if ((Get-Content $counterpart -Raw) -notmatch $nextFocusPattern) {
+    if ((Get-FmsFileDoContent $counterpart -Raw) -notmatch $nextFocusPattern) {
         $fails.Add("$($file.Name) declares nextFocus* in layout/ but its layout-land/ counterpart carries no nextFocus* declaration")
     }
 }

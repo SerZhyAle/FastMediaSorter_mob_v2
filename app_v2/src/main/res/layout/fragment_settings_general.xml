@@ -861,10 +861,21 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:nextFocusUp="@id/btnSftpExchangeMyDevices"
-                        android:nextFocusDown="@id/btnOpenExternalControl"
+                        android:nextFocusDown="@id/rowAccessMode"
                         app:str_icon="@drawable/ic_exchange_mono"
                         app:str_title="@string/external_control_switch"
                         app:str_subtitle="@string/external_control_switch_note" />
+
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow
+                        android:id="@+id/rowAccessMode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:nextFocusUp="@id/rowRemoteControlEnabled"
+                        android:nextFocusDown="@id/btnOpenExternalControl"
+                        app:sdr_valueAsText="true"
+                        app:sdr_icon="@drawable/ic_exchange_mono"
+                        app:sdr_title="@string/access_mode"
+                        app:sdr_subtitle="@string/access_mode_note" />
 
                     <!-- S5535: COLLAPSIBLE-GROUP 1.4 item G - the three page openers are commands of the whole body, one wrapping row after its last row (the landscape twin already keeps them in one row). -->
                     <androidx.constraintlayout.widget.ConstraintLayout
@@ -893,7 +904,7 @@
                             android:layout_height="wrap_content"
                             android:clickable="true"
                             android:focusable="true"
-                            android:nextFocusUp="@id/rowRemoteControlEnabled"
+                            android:nextFocusUp="@id/rowAccessMode"
                             android:nextFocusRight="@id/btnSftpExchangeFoldersPortal"
                             android:text="@string/external_control_open" />
 
@@ -905,7 +916,7 @@
                             android:layout_height="wrap_content"
                             android:focusable="true"
                             android:clickable="true"
-                            android:nextFocusUp="@id/rowRemoteControlEnabled"
+                            android:nextFocusUp="@id/rowAccessMode"
                             android:nextFocusLeft="@id/btnOpenExternalControl"
                             android:nextFocusRight="@id/btnSftpExchangePortal"
                             android:text="@string/exchange_portal_link_folders_exchange_server" />
@@ -917,7 +928,7 @@
                             android:layout_height="wrap_content"
                             android:focusable="true"
                             android:clickable="true"
-                            android:nextFocusUp="@id/rowRemoteControlEnabled"
+                            android:nextFocusUp="@id/rowAccessMode"
                             android:nextFocusLeft="@id/btnSftpExchangeFoldersPortal"
                             android:text="@string/exchange_portal_link_home_network" />
                     </androidx.constraintlayout.widget.ConstraintLayout>

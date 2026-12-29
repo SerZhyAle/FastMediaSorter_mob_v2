@@ -71,6 +71,9 @@
     JSON contract: research/04__audit-data-schema.md. Script obligations: research/06.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) }; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 function Get-DaFirstPassVariants {
     <#
     .SYNOPSIS
@@ -342,7 +345,7 @@ function Read-DaLedger {
     )
     $records = [System.Collections.Generic.List[object]]::new()
     $lineNo = 0
-    foreach ($line in [System.IO.File]::ReadAllLines($Path, [System.Text.UTF8Encoding]::new($false))) {
+    foreach ($line in @(Read-FmsFileDoLines ($Path) ([System.Text.UTF8Encoding]::new($false)))) {
         $lineNo++
         if ([string]::IsNullOrWhiteSpace($line)) { continue }
         try { $obj = $line | ConvertFrom-Json -ErrorAction Stop }
@@ -403,14 +406,14 @@ function Get-DaInventory {
     $profilePath = & $resolve '.sza-profile.json'
     $claudePath = & $resolve 'CLAUDE.md'
     foreach ($p in @($profilePath, $claudePath)) {
-        if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw "da-inventory: required source missing: $p" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $p -PathType Leaf)) { throw "da-inventory: required source missing: $p" }
     }
-    $prof = [System.IO.File]::ReadAllText($profilePath) | ConvertFrom-Json
+    $prof = (Read-FmsFileDoText ($profilePath)) | ConvertFrom-Json
     if ($null -eq $prof.paths) { throw 'da-inventory: .sza-profile.json has no paths block' }
     foreach ($k in 'allFeatures', 'allFeaturesPrivate', 'allFeaturesSchema', 'featureMatrix') {
         if ([string]::IsNullOrWhiteSpace([string]$prof.paths.$k)) { throw "da-inventory: .sza-profile.json paths.$k is not declared" }
     }
-    $claudeText = [System.IO.File]::ReadAllText($claudePath)
+    $claudeText = (Read-FmsFileDoText ($claudePath))
 
     # Pointers: every inventory path the profile declares, and where CLAUDE.md names it too.
     $pointers = [System.Collections.Generic.List[object]]::new()
@@ -441,7 +444,7 @@ function Get-DaInventory {
     $newest = [datetime]::MinValue
     foreach ($hi in $inputs) {
         $abs = & $resolve $hi.Path
-        $exists = Test-Path -LiteralPath $abs -PathType Leaf
+        $exists = Test-FmsFileDoPath -LiteralPath $abs -PathType Leaf
         if (-not $exists -and $hi.Required) { throw "da-inventory: required source missing: $($hi.Path)" }
         $sha = $null
         if ($exists) {
@@ -459,7 +462,7 @@ function Get-DaInventory {
     }
 
     # Schema vocabularies (area and flavor enums), never restated from memory.
-    $schema = [System.IO.File]::ReadAllText((& $resolve $schemaRel)) | ConvertFrom-Json
+    $schema = (Read-FmsFileDoText ((& $resolve $schemaRel))) | ConvertFrom-Json
     $areaEnum = [string[]]@($schema.properties.area.enum)
     $flavorEnum = [string[]]@($schema.properties.flavors.items.enum)
     if ($areaEnum.Count -eq 0 -or $flavorEnum.Count -eq 0) { throw 'da-inventory: the ledger schema carries no area or flavor enum' }
@@ -469,7 +472,7 @@ function Get-DaInventory {
     # Ledgers.
     $publicRecords = Read-DaLedger -Path (& $resolve $publicRel) -Source public
     $privateAbs = & $resolve $privateRel
-    $privatePresent = Test-Path -LiteralPath $privateAbs -PathType Leaf
+    $privatePresent = Test-FmsFileDoPath -LiteralPath $privateAbs -PathType Leaf
     $privateRecords = @()
     $privateSha = $null
     if ($privatePresent) {
@@ -548,7 +551,7 @@ function Get-DaInventory {
 
     # Watch geometries: the reviewed profiles of wear-shape-profiles.json, in file order.
     $wearPath = & $resolve 'scripts/devtest/wear-shape-profiles.json'
-    $wearJson = [System.IO.File]::ReadAllText($wearPath) | ConvertFrom-Json
+    $wearJson = (Read-FmsFileDoText ($wearPath)) | ConvertFrom-Json
     $geoms = [System.Collections.Generic.List[string]]::new()
     foreach ($p in @($wearJson.profiles)) { if ($p.reviewedByPlay -eq $true) { $geoms.Add([string]$p.id) } }
     if ($geoms.Count -eq 0) { throw 'da-inventory: wear-shape-profiles.json lists no reviewed watch geometry' }
@@ -1170,9 +1173,9 @@ function Write-DaJsonFile {
     )
     $text = ConvertTo-DaJsonText -Value $Value
     $dir = [System.IO.Path]::GetDirectoryName($Path)
-    [void][System.IO.Directory]::CreateDirectory($dir)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($dir))
     $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes($text)
-    [System.IO.File]::WriteAllBytes($Path, $bytes)
+    (Write-FmsFileDoBytes ($Path) ($bytes))
     $hash = [System.Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($bytes)).ToLowerInvariant()
     return [pscustomobject]@{ Path = $Path; Bytes = $bytes.Length; Sha256 = $hash }
 }

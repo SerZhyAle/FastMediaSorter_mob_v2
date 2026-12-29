@@ -46,7 +46,7 @@ $MinClassified = 3
 function Read-Rows {
     if (-not (Test-FmsFileDoPath -LiteralPath $PilotLog)) { return @() }
     $rows = @()
-    foreach ($line in (Get-Content -LiteralPath $PilotLog -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $PilotLog -Encoding UTF8)) {
         if ($line.Trim()) { $rows += ($line | ConvertFrom-Json) }
     }
     return $rows

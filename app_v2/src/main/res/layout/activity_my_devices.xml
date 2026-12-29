@@ -14,7 +14,7 @@
             style="@style/Widget.FastMediaSorter.Toolbar.Primary"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            android:nextFocusDown="@id/rvExchangeServers"
+            android:nextFocusDown="@id/btnMyDevicesAdd"
             app:navigationIcon="@drawable/ic_arrow_back"
             app:stbTitleIcon="@drawable/ic_exchange_mono"
             app:title="@string/exchange_devices_title" />
@@ -26,8 +26,8 @@
         android:id="@+id/scrollExchangeServers"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fillViewport="true"
         android:clipToPadding="false"
+        android:fillViewport="true"
         android:paddingBottom="@dimen/margin_medium"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
@@ -45,6 +45,223 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintWidth_max="@dimen/exchange_devices_content_max_width">
+
+                <!-- FMSAND-6072: WINDOW.md 0.29 section 4a primary personal-mode actions -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:id="@+id/layoutPersonalActions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/margin_medium"
+                    android:layout_marginTop="@dimen/margin_medium"
+                    android:layout_marginBottom="@dimen/margin_small">
+
+                    <androidx.constraintlayout.helper.widget.Flow
+                        android:id="@+id/flowPersonalActions"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        app:constraint_referenced_ids="btnMyDevicesAdd,btnMyDevicesOffered"
+                        app:flow_horizontalBias="0"
+                        app:flow_horizontalGap="@dimen/token_spacing_8"
+                        app:flow_horizontalStyle="packed"
+                        app:flow_verticalAlign="top"
+                        app:flow_verticalGap="@dimen/token_spacing_8"
+                        app:flow_wrapMode="chain"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnMyDevicesAdd"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.Tonal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="@dimen/touch_target_min_height"
+                        android:nextFocusDown="@id/rvLinkedDevices"
+                        android:nextFocusRight="@id/btnMyDevicesOffered"
+                        android:nextFocusUp="@id/toolbar"
+                        android:text="@string/my_devices_add"
+                        app:icon="@drawable/ic_add" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnMyDevicesOffered"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:minHeight="@dimen/touch_target_min_height"
+                        android:nextFocusDown="@id/rvLinkedDevices"
+                        android:nextFocusLeft="@id/btnMyDevicesAdd"
+                        android:nextFocusUp="@id/toolbar"
+                        android:text="@string/offered_screen"
+                        app:icon="@drawable/ic_storage" />
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <!-- FMSAND-6072: P3 quiet upgrade offer for unlinked installations -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardMyDevicesUpgradeOffer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/margin_medium"
+                    android:layout_marginVertical="@dimen/margin_small"
+                    android:visibility="gone"
+                    app:cardCornerRadius="@dimen/card_corner_radius">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/margin_medium">
+
+                        <TextView
+                            android:id="@+id/textMyDevicesUpgradeOffer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/my_devices_upgrade_offer"
+                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnMyDevicesUpgradeAccept"
+                            style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_small"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:minHeight="@dimen/touch_target_min_height"
+                            android:text="@string/link_screen" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- FMSAND-6072: P22 quiet notice when exchange server lacks circle feature -->
+                <TextView
+                    android:id="@+id/textMyDevicesServerUpdate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="@dimen/margin_medium"
+                    android:paddingVertical="@dimen/margin_small"
+                    android:text="@string/my_devices_server_update"
+                    android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:visibility="gone" />
+
+                <!-- FMSAND-6072: live incoming 6-digit SAS confirmation prompt -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardMyDevicesSasPrompt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/margin_medium"
+                    android:layout_marginVertical="@dimen/margin_small"
+                    android:visibility="gone"
+                    app:cardCornerRadius="@dimen/card_corner_radius">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/margin_medium">
+
+                        <TextView
+                            android:id="@+id/textMyDevicesSasPrompt"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium" />
+
+                        <TextView
+                            android:id="@+id/textMyDevicesSasCode"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_small"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_small"
+                            android:gravity="end"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnMyDevicesSasDecline"
+                                style="@style/Widget.FastMediaSorter.Button.DialogCancel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="@dimen/margin_small"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:minHeight="@dimen/touch_target_min_height"
+                                android:nextFocusRight="@id/btnMyDevicesSasConfirm"
+                                android:text="@string/link_decline" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnMyDevicesSasConfirm"
+                                style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:minHeight="@dimen/touch_target_min_height"
+                                android:nextFocusLeft="@id/btnMyDevicesSasDecline"
+                                android:text="@string/link_confirm" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- FMSAND-6072: linked devices empty state + RecyclerView -->
+                <TextView
+                    android:id="@+id/textMyDevicesEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="@dimen/margin_medium"
+                    android:text="@string/my_devices_empty"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvLinkedDevices"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:focusable="true"
+                    android:nestedScrollingEnabled="false"
+                    android:nextFocusDown="@id/cardMyDevicesLog"
+                    android:nextFocusUp="@id/btnMyDevicesAdd"
+                    android:visibility="gone" />
+
+                <!-- FMSAND-6072: P16 Recent requests (T5 without Clear) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardMyDevicesLog"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="@dimen/margin_medium"
+                    android:layout_marginVertical="@dimen/margin_small"
+                    app:cardCornerRadius="@dimen/card_corner_radius">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/margin_medium">
+
+                        <TextView
+                            android:id="@+id/textMyDevicesLogTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:accessibilityHeading="true"
+                            android:text="@string/my_devices_log"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleSmall" />
+
+                        <LinearLayout
+                            android:id="@+id/containerMyDevicesLogRows"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_small"
+                            android:orientation="vertical" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardExchangeSignInReady"
@@ -83,8 +300,8 @@
                             android:layout_marginTop="@dimen/margin_small"
                             android:clickable="true"
                             android:focusable="true"
-                            android:nextFocusUp="@id/toolbar"
                             android:nextFocusDown="@id/rvExchangeServers"
+                            android:nextFocusUp="@id/toolbar"
                             android:visibility="gone" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -132,8 +349,8 @@
                                 android:layout_height="wrap_content"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:nextFocusRight="@id/btnExchangeRemoteControlNotNow"
                                 android:nextFocusDown="@id/rvExchangeServers"
+                                android:nextFocusRight="@id/btnExchangeRemoteControlNotNow"
                                 android:text="@string/external_control_first_signin_yes" />
 
                             <com.google.android.material.button.MaterialButton
@@ -144,8 +361,8 @@
                                 android:layout_marginStart="@dimen/margin_small"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:nextFocusLeft="@id/btnExchangeRemoteControlYes"
                                 android:nextFocusDown="@id/rvExchangeServers"
+                                android:nextFocusLeft="@id/btnExchangeRemoteControlYes"
                                 android:text="@string/external_control_first_signin_not_now" />
                         </LinearLayout>
                     </LinearLayout>
@@ -165,10 +382,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:clipToPadding="false"
-                    android:nestedScrollingEnabled="false"
                     android:focusable="true"
-                    android:nextFocusUp="@id/toolbar"
+                    android:nestedScrollingEnabled="false"
                     android:nextFocusDown="@id/btnExchangeAddServer"
+                    android:nextFocusUp="@id/cardMyDevicesLog"
                     android:paddingVertical="@dimen/margin_small" />
 
                 <!-- S4240: contract DEVICE-EXCHANGE 27 item DE - what the server sees, in these words wherever it is described. -->
@@ -228,6 +445,7 @@
                         android:layout_height="wrap_content"
                         android:clickable="true"
                         android:focusable="true"
+                        android:minHeight="@dimen/touch_target_min_height"
                         android:nextFocusRight="@+id/btnExchangeExternalControl"
                         android:nextFocusUp="@id/rvExchangeServers"
                         android:text="@string/exchange_devices_add_server"
@@ -240,6 +458,7 @@
                         android:layout_height="wrap_content"
                         android:clickable="true"
                         android:focusable="true"
+                        android:minHeight="@dimen/touch_target_min_height"
                         android:nextFocusLeft="@id/btnExchangeAddServer"
                         android:nextFocusRight="@+id/btnExchangeTicketComposer"
                         android:text="@string/external_control_name"
@@ -253,6 +472,7 @@
                         android:layout_height="wrap_content"
                         android:clickable="true"
                         android:focusable="true"
+                        android:minHeight="@dimen/touch_target_min_height"
                         android:nextFocusLeft="@id/btnExchangeExternalControl"
                         android:nextFocusRight="@+id/btnExchangePortalAddServer"
                         android:text="@string/ticket_inbox_row_title"
@@ -266,6 +486,7 @@
                         android:layout_height="wrap_content"
                         android:clickable="true"
                         android:focusable="true"
+                        android:minHeight="@dimen/touch_target_min_height"
                         android:nextFocusLeft="@id/btnExchangeTicketComposer"
                         android:nextFocusRight="@+id/btnExchangePortalServer"
                         android:text="@string/exchange_portal_link_my_devices" />
@@ -277,6 +498,7 @@
                         android:layout_height="wrap_content"
                         android:clickable="true"
                         android:focusable="true"
+                        android:minHeight="@dimen/touch_target_min_height"
                         android:nextFocusLeft="@id/btnExchangePortalAddServer"
                         android:nextFocusRight="@+id/btnExchangePortalWatch"
                         android:text="@string/exchange_portal_link_server" />
@@ -289,6 +511,7 @@
                         android:layout_height="wrap_content"
                         android:clickable="true"
                         android:focusable="true"
+                        android:minHeight="@dimen/touch_target_min_height"
                         android:nextFocusLeft="@id/btnExchangePortalServer"
                         android:text="@string/exchange_portal_link_watch" />
                 </androidx.constraintlayout.widget.ConstraintLayout>

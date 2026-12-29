@@ -261,4 +261,5 @@
         <item quantity="one">%1$d 条命令</item>
         <item quantity="other">%1$d 条命令</item>
     </plurals>
+    <string name="external_control_program_streamsplayer_wear">StreamsPlayer（手表版）</string>
 </resources>

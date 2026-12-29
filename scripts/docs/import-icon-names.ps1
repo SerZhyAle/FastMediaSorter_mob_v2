@@ -94,9 +94,9 @@ function Get-NameText([System.Xml.XmlElement] $node) {
 function Read-Strings([string] $dir) {
     $map = @{}
     $path = Join-Path $resDir $dir
-    if (-not (Test-Path -LiteralPath $path)) { return $map }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return $map }
     foreach ($f in Get-FmsFileDoChildItem -LiteralPath $path -Filter 'strings*.xml' -File | Sort-Object Name) {
-        try { [xml] $x = [System.IO.File]::ReadAllText($f.FullName, $utf8) }
+        try { [xml] $x = (Read-FmsFileDoText ($f.FullName) ($utf8)) }
         catch { Stop-Verdict 1 'FAIL' @("cannot parse $($f.FullName): $($_.Exception.Message)") }
         foreach ($s in @($x.resources.string)) {
             if ($null -eq $s -or $s.GetAttribute('translatable') -eq 'false') { continue }

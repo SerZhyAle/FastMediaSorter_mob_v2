@@ -42,6 +42,9 @@
 
 # ----------------------------------------------------------------------------------------- tree invariants
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 function Get-DaRunTree {
     <#
     .SYNOPSIS
@@ -154,7 +157,7 @@ function Save-DaSceneLogcat {
     #>
     param([Parameter(Mandatory)][string]$Serial, [Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$OutFile)
     $null = Invoke-DaAdbToFile -Serial $Serial -Arguments @('exec-out', 'logcat', '-d', '-v', 'threadtime', '-b', 'main,system,crash') -OutFile $OutFile -TimeoutMs 120000
-    $lines = if (Test-Path -LiteralPath $OutFile) { [System.IO.File]::ReadAllLines($OutFile, [System.Text.UTF8Encoding]::new($false)) } else { @() }
+    $lines = if (Test-FmsFileDoPath -LiteralPath $OutFile) { @(Read-FmsFileDoLines ($OutFile) ([System.Text.UTF8Encoding]::new($false))) } else { @() }
     return [pscustomobject]@{ File = (Split-Path -Leaf $OutFile); Signals = @(Find-DaCrashSignals -Lines $lines -Package $Package) }
 }
 
@@ -236,7 +239,7 @@ function New-DaSceneContext {
     param([Parameter(Mandatory)][string]$Serial, [Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Scene,
         [Parameter(Mandatory)][string]$RunId, [string]$Fault, [string]$Variant = 'standard')
     $runDir = Join-Path (Get-DaPaths).Runs $RunId
-    [void][System.IO.Directory]::CreateDirectory($runDir)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($runDir))
     return @{
         Serial = $Serial; Package = $Package; Scene = $Scene; RunId = $RunId; Fault = $Fault; Variant = $Variant
         RunDir = $runDir; CorrelationId = New-DaCorrelationId
@@ -1390,7 +1393,7 @@ function Invoke-DaHeavyRun {
     if (-not $RunId) { $RunId = New-DaRunId }
     if (-not $RunsRoot) { $RunsRoot = (Get-DaPaths).Runs }
     $runDir = Join-Path $RunsRoot $RunId
-    [void][System.IO.Directory]::CreateDirectory($runDir)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($runDir))
     $steps = [System.Collections.Generic.List[object]]::new()
     $step = { param($name, $code, $detail) $steps.Add([ordered]@{ step = $name; code = [int]$code; detail = [string]$detail; atMonoMs = Get-DaMonotonicMs }) }
     $h = @{

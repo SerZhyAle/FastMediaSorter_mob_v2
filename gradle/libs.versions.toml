@@ -130,7 +130,6 @@ mockk = "1.14.13"
 msal = "8.7.0"
 # MSAL 7+ requires minSdk 24; legacy ships minSdk 23, so it keeps the last 6.x line.
 msal-legacy = "6.2.0"
-nanohttpd = "2.3.1"
 newpipe-extractor = "v0.27.1"
 okhttp-mockwebserver = "4.12.1"
 okhttp-okhttp = "4.12.1"
@@ -144,6 +143,8 @@ rootencoder-common = "2.8.1"
 rootencoder-library = "2.8.1"
 rtsp-server = "1.4.3"
 smbj = "0.15.0"
+# FMSAND-6053: pinned shared Android core engine artifacts (ANDROID-CORE-ENGINE rule 18).
+sza-core = "0.1.0"
 tesseract-tesseract4android = "4.9.0"
 timber = "5.0.1"
 zip4j = "2.11.6"
@@ -280,7 +281,6 @@ mlkit-translate = { group = "com.google.mlkit", name = "translate", version.ref 
 mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
 msal = { group = "com.microsoft.identity.client", name = "msal", version.ref = "msal" }
 msal-legacy = { group = "com.microsoft.identity.client", name = "msal", version.ref = "msal-legacy" }
-nanohttpd = { group = "org.nanohttpd", name = "nanohttpd", version.ref = "nanohttpd" }
 newpipe-extractor = { group = "com.github.TeamNewPipe", name = "NewPipeExtractor", version.ref = "newpipe-extractor" }
 okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver", version.ref = "okhttp-mockwebserver" }
 okhttp-okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp-okhttp" }
@@ -294,6 +294,9 @@ rootencoder-common = { group = "com.github.pedroSG94.RootEncoder", name = "commo
 rootencoder-library = { group = "com.github.pedroSG94.RootEncoder", name = "library", version.ref = "rootencoder-library" }
 rtsp-server = { group = "com.github.pedroSG94", name = "RTSP-Server", version.ref = "rtsp-server" }
 smbj = { group = "com.hierynomus", name = "smbj", version.ref = "smbj" }
+sza-core-model = { group = "com.sza.core", name = "core-model", version.ref = "sza-core" }
+sza-core-exchange = { group = "com.sza.core", name = "core-exchange", version.ref = "sza-core" }
+sza-core-exchange-android = { group = "com.sza.core", name = "core-exchange-android", version.ref = "sza-core" }
 tesseract-tesseract4android = { group = "cz.adaptech", name = "tesseract4android", version.ref = "tesseract-tesseract4android" }
 timber = { group = "com.jakewharton.timber", name = "timber", version.ref = "timber" }
 zip4j = { group = "net.lingala.zip4j", name = "zip4j", version.ref = "zip4j" }

@@ -169,9 +169,9 @@ function Reset-Sandbox {
     # next case as a live holder.
     foreach ($name in @('Build.Phone', 'Build.Wear', 'Code.Phone', 'Code.Wear', 'Code.Scripts', 'Build', 'Code')) {
         $lockPath = Join-Path $sandbox "temp/$($name.ToUpper()).LOCK"
-        if (Test-Path -LiteralPath $lockPath) { Remove-FmsFileDoItem -Path $lockPath -Permanent }
+        if (Test-FmsFileDoPath -LiteralPath $lockPath) { Remove-FmsFileDoItem -Path $lockPath -Permanent }
         $queueDir = Join-Path $sandbox "temp/$($name.ToUpper()).QUEUE"
-        if (Test-Path -LiteralPath $queueDir) { Remove-FmsFileDoItem -Path @(Get-FmsFileDoChildItem -LiteralPath $queueDir -Filter '*.json' -File | ForEach-Object FullName) -Permanent }
+        if (Test-FmsFileDoPath -LiteralPath $queueDir) { Remove-FmsFileDoItem -Path @(Get-FmsFileDoChildItem -LiteralPath $queueDir -Filter '*.json' -File | ForEach-Object FullName) -Permanent }
     }
 }
 

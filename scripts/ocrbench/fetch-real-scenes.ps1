@@ -131,13 +131,13 @@ foreach ($scene in $scenes) {
     $target = Join-Path $CacheRoot ("{0}{1}" -f $scene.sceneId, $ext)
     $expected = ([string]$scene.sha256).ToLowerInvariant()
 
-    if ((Test-Path -LiteralPath $target -PathType Leaf) -and ((Get-Sha256 -Path $target) -eq $expected)) {
+    if ((Test-FmsFileDoPath -LiteralPath $target -PathType Leaf) -and ((Get-Sha256 -Path $target) -eq $expected)) {
         $cached++
         Write-Host "  cached  $($scene.sceneId)"
         continue
     }
     $source = Join-Path $sceneRoot $scene.relativePath
-    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $source -PathType Leaf)) {
         $failed.Add("$($scene.sceneId) - not found at $source")
         Write-Host "  FAILED  $($scene.sceneId) - not found" -ForegroundColor Red
         continue

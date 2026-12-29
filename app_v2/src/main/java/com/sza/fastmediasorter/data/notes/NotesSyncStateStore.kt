@@ -40,6 +40,7 @@ data class NotesSyncState(
     val notesRevision: Long,
     val notes: Map<String, SyncedNote>,
     val capacityRejectedDigests: Map<String, String> = emptyMap(),
+    val knownRecipientIds: Set<String> = emptySet(),
 ) {
     companion object {
         val EMPTY = NotesSyncState(entryIdentity = null, notesRevision = 0L, notes = emptyMap())
@@ -99,6 +100,10 @@ class NotesSyncStateStore(private val file: File) {
             }
             add(KEY_CAPACITY_REJECTED, rejected)
         }
+        if (state.knownRecipientIds.isNotEmpty()) {
+            val recipients = JsonArray().apply { state.knownRecipientIds.sorted().forEach(::add) }
+            add(KEY_KNOWN_RECIPIENTS, recipients)
+        }
     }
 
     private fun noteJson(note: SyncedNote): JsonObject = JsonObject().apply {
@@ -122,8 +127,18 @@ class NotesSyncStateStore(private val file: File) {
             notesRevision = json.get(KEY_NOTES_REVISION)?.asLong ?: 0L,
             notes = notes,
             capacityRejectedDigests = capacityRejectedDigestsOf(json),
+            knownRecipientIds = knownRecipientIdsOf(json),
         )
     }
+
+    private fun knownRecipientIdsOf(json: JsonObject): Set<String> =
+        json.get(KEY_KNOWN_RECIPIENTS)?.takeIf(JsonElement::isJsonArray)?.asJsonArray
+            ?.mapNotNull { element ->
+                element.takeIf(JsonElement::isJsonPrimitive)?.asJsonPrimitive
+                    ?.takeIf(JsonPrimitive::isString)?.asString
+            }
+            ?.toSet()
+            .orEmpty()
 
     private fun capacityRejectedDigestsOf(json: JsonObject): Map<String, String> =
         json.get(KEY_CAPACITY_REJECTED)?.takeIf(JsonElement::isJsonObject)?.asJsonObject
@@ -154,6 +169,7 @@ class NotesSyncStateStore(private val file: File) {
         const val KEY_NOTES_REVISION = "notesRevision"
         const val KEY_NOTES = "notes"
         const val KEY_CAPACITY_REJECTED = "capacityRejectedDigests"
+        const val KEY_KNOWN_RECIPIENTS = "knownRecipientIds"
         const val KEY_NOTE_ID = "noteId"
         const val KEY_REVISION = "revision"
         const val KEY_SHA256 = "syncedSha256"

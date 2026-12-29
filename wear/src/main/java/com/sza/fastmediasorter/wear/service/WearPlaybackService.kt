@@ -34,6 +34,7 @@ import com.sza.fastmediasorter.wear.domain.playback.WEAR_PLAYBACK_STALL_TIMEOUT_
 import com.sza.fastmediasorter.wear.domain.playback.WEAR_PLAYER_STUCK_BUFFERING_TIMEOUT_MS
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSession
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSessionState
+import com.sza.fastmediasorter.wear.domain.playback.WearElapsedCarry
 import com.sza.fastmediasorter.wear.domain.playback.WearPlaybackStallPolicy
 import com.sza.fastmediasorter.wear.domain.playback.WearPlaybackStallWatchdog
 import com.sza.fastmediasorter.wear.domain.playback.WearStreamFailure
@@ -157,6 +158,10 @@ class WearPlaybackService : MediaSessionService() {
      */
     private var progressTicker: PlaybackProgressTicker? = null
 
+    /** FMSAND-6099: the carry of the live item at [carryUri]; null while a seekable item plays. */
+    private var elapsedCarry: WearElapsedCarry? = null
+    private var carryUri: String? = null
+
     /**
      * S2848: the only teardown path for a session that wants to play and makes no sound. The three
      * paths below it - ended/idle, an explicit pause, the task being removed - all leave that state
@@ -267,6 +272,11 @@ class WearPlaybackService : MediaSessionService() {
                 if (currentStreamMediaKind != null && currentStreamChannelUrl != null) {
                     currentStreamChannelUrl = normalizeWearStreamUrl(file.uri.toString())
                 }
+                // The handed-off item reports its own transition here and keeps its carry; another station starts over.
+                if (itemUri != carryUri) {
+                    carryUri = itemUri
+                    elapsedCarry = WearElapsedCarry().takeIf { currentStreamMediaKind != null }
+                }
                 backgroundSessionState.start(
                     WearBackgroundSession(
                         fileId = file.id,
@@ -277,7 +287,8 @@ class WearPlaybackService : MediaSessionService() {
                         positionMs = 0L,
                         isPlaying = player?.playWhenReady == true,
                         networkSourceId = trackManager?.networkSourceId,
-                        streamChannelUrl = currentStreamChannelUrl
+                        streamChannelUrl = currentStreamChannelUrl,
+                        elapsedCarry = elapsedCarry
                     )
                 )
             }
@@ -396,6 +407,9 @@ class WearPlaybackService : MediaSessionService() {
         // all, and prepare() on a null kind would claim one for a file already on disk.
         streamMediaKind?.let(streamPlaybackSession::prepare)
         val positionMs = intent.getLongExtra(EXTRA_POSITION_MS, 0L)
+        carryUri = uri
+        elapsedCarry = intent.takeIf { it.hasExtra(EXTRA_ELAPSED_CARRY_MS) }
+            ?.let { WearElapsedCarry(it.getLongExtra(EXTRA_ELAPSED_CARRY_MS, 0L)) }
         backgroundSessionState.start(
             WearBackgroundSession(
                 fileId = intent.getLongExtra(EXTRA_FILE_ID, NO_FILE_ID),
@@ -405,7 +419,8 @@ class WearPlaybackService : MediaSessionService() {
                 isPlaying = true,
                 broadcastRoute = broadcastRoute,
                 networkSourceId = networkSourceId,
-                streamChannelUrl = streamChannelUrl
+                streamChannelUrl = streamChannelUrl,
+                elapsedCarry = elapsedCarry
             )
         )
         val title = handedTitle
@@ -424,7 +439,8 @@ class WearPlaybackService : MediaSessionService() {
             .build()
         exoPlayer.setMediaItem(mediaItem)
         exoPlayer.prepare()
-        exoPlayer.seekTo(positionMs)
+        // A live item is left at its own edge: zero would send a windowed live source back to the window's start.
+        if (elapsedCarry == null) exoPlayer.seekTo(positionMs)
         exoPlayer.playWhenReady = true
     }
 
@@ -511,7 +527,7 @@ class WearPlaybackService : MediaSessionService() {
             selected = null,
             isPlaying = isPlaying,
             fileName = name,
-            positionMs = currentPositionMs(),
+            positionMs = elapsedCarry?.elapsedAt(currentPositionMs()) ?: currentPositionMs(),
             durationMs = player?.duration?.coerceAtLeast(0) ?: 0L,
             mediaType = "AUDIO"
         )
@@ -662,6 +678,7 @@ class WearPlaybackService : MediaSessionService() {
         private const val EXTRA_TITLE = "com.sza.fastmediasorter.wear.extra.TITLE"
         private const val EXTRA_NETWORK_SOURCE_ID = "com.sza.fastmediasorter.wear.extra.NETWORK_SOURCE_ID"
         const val EXTRA_STREAM_CHANNEL_URL = "com.sza.fastmediasorter.wear.extra.STREAM_CHANNEL_URL"
+        const val EXTRA_ELAPSED_CARRY_MS = "com.sza.fastmediasorter.wear.extra.ELAPSED_CARRY_MS"
 
         /** The id the audio screen uses for "no file", so a session with none matches no screen. */
         const val NO_FILE_ID = -1L

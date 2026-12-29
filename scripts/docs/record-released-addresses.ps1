@@ -62,7 +62,7 @@ if ([string]::IsNullOrWhiteSpace($Release)) {
     exit 2
 }
 foreach ($dir in $SiteRoot, $RecordRoot) {
-    if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) {
         Write-Host "record-released-addresses: tree not found: $dir" -ForegroundColor Red
         exit 2
     }

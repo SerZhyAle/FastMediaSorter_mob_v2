@@ -34,6 +34,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Set-FmsFileDoFileTime { param([Alias('LiteralPath')][string]$Path,[datetime]$Time,[switch]$Utc,[switch]$Force) if ($Utc) { (Get-Item -LiteralPath $Path -Force).LastWriteTimeUtc = $Time } else { (Get-Item -LiteralPath $Path -Force).LastWriteTime = $Time } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -395,7 +398,7 @@ try {
     # S3079: the expected code set is read from the profile, not written as a literal. The profile
     # declared Code.Fixture after these cases were written, and seven of them went red over a
     # domain the harness had resolved correctly.
-    $profileLocks = (Get-Content -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json).locks
+    $profileLocks = (Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json).locks
     $declaredCodeDomains = @($profileLocks.domains | Where-Object { $_.type -eq 'Code' } |
         Sort-Object { [int]$_.rank } | ForEach-Object { [string]$_.name })
     $fullCodeCount = $declaredCodeDomains.Count
@@ -612,12 +615,12 @@ try {
 function Get-AgentLockSourcePath {
     param([Parameter(Mandatory)][string]$RepoRoot)
     $local = Join-Path $RepoRoot 'scripts/utils/agent-lock.ps1'
-    $body = Get-Content -LiteralPath $local -Raw
+    $body = Get-FmsFileDoContent -LiteralPath $local -Raw
     if ($body -notmatch 'Forwarder to the canon-shipped harness') { return $local }
     $candidates = @()
     if ($env:SZA_HARNESS_ROOT) { $candidates += $env:SZA_HARNESS_ROOT }
     $cache = Join-Path $env:USERPROFILE '.claude\plugins\cache\sza-unified-rules\sza'
-    if (Test-Path -LiteralPath $cache) {
+    if (Test-FmsFileDoPath -LiteralPath $cache) {
         $candidates += @(Get-ChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
             Sort-Object Name -Descending | ForEach-Object { Join-Path $_.FullName 'tools\harness' })
     }
@@ -625,13 +628,13 @@ function Get-AgentLockSourcePath {
     $candidates += (Join-Path $checkout 'tools\harness')
     foreach ($c in $candidates) {
         $p = Join-Path $c 'locks\agent-lock.ps1'
-        if (Test-Path -LiteralPath $p) { return $p }
+        if (Test-FmsFileDoPath -LiteralPath $p) { return $p }
     }
     throw "agent-lock.tests: the local agent-lock.ps1 is a forwarder and the shipped harness was not found in: $($candidates -join '; ')"
 }
 
 $agentLockSourcePath = Get-AgentLockSourcePath -RepoRoot $repoRoot
-$guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
+$guardSource = Get-FmsFileDoContent -LiteralPath $agentLockSourcePath -Raw
     Assert-Case -Name 'the helper is only consulted after the snapshot is judged unusable' `
         -Ok ($guardSource -match '(?s)if \(\$launcherMissing\.Count -gt 0\) \{\s*\r?\n\s*Resolve-PersistedJavaHomeRepair') `
         -Detail 'the repair is not guarded by the unusable-snapshot condition'
@@ -669,7 +672,7 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
             reason = 'S2058-simulated-unrelated-holder'; host = $env:COMPUTERNAME
             sessionId = $null; transcriptPath = $null
         } | ConvertTo-Json -Compress
-        Set-Content -LiteralPath $fakeLockPath -Value $fakeLockBody -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $fakeLockPath -Value $fakeLockBody -Encoding utf8NoBOM
         $originalHeldBy = $env:FMS_BUILD_LOCK_HELD_BY
         try {
             $env:FMS_BUILD_LOCK_HELD_BY = "$PID`:1"
@@ -721,14 +724,14 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
     $oldMarker = Join-Path $tempDir "CODE.PHONE.TURN-test-old-s2405.json"
     $freshMarker = Join-Path $tempDir "CODE.PHONE.TURN-test-fresh-s2405.json"
     try {
-        Set-Content -LiteralPath $oldMarker -Value '{"outcome":"granted"}' -Encoding utf8NoBOM
-        Set-Content -LiteralPath $freshMarker -Value '{"outcome":"granted"}' -Encoding utf8NoBOM
-        (Get-Item -LiteralPath $oldMarker).LastWriteTime = (Get-Date).AddMinutes(-30)
+        Set-FmsFileDoContent -LiteralPath $oldMarker -Value '{"outcome":"granted"}' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $freshMarker -Value '{"outcome":"granted"}' -Encoding utf8NoBOM
+        Set-FmsFileDoFileTime -LiteralPath $oldMarker -Time ((Get-Date).AddMinutes(-30))
 
         [void](Remove-StaleTurnMarkers -Name 'Code.Phone')
 
-        $oldDeleted = -not (Test-Path -LiteralPath $oldMarker)
-        $freshKept = Test-Path -LiteralPath $freshMarker
+        $oldDeleted = -not (Test-FmsFileDoPath -LiteralPath $oldMarker)
+        $freshKept = Test-FmsFileDoPath -LiteralPath $freshMarker
 
         Assert-Case -Name 'S2405: Remove-StaleTurnMarkers deletes turn marker older than cutoff' `
             -Ok $oldDeleted -Detail 'old turn marker was not deleted'
@@ -787,14 +790,14 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
     $mainTranscript = Join-Path $transcriptRoot "$fakeSession.jsonl"
     $subagentDir = Join-Path (Join-Path $transcriptRoot $fakeSession) 'subagents'
     try {
-        New-Item -ItemType Directory -Path $subagentDir -Force | Out-Null
-        Set-Content -LiteralPath $mainTranscript -Value '{}' -Encoding utf8NoBOM
+        New-FmsFileDoItem -ItemType Directory -Path $subagentDir -Force | Out-Null
+        Set-FmsFileDoContent -LiteralPath $mainTranscript -Value '{}' -Encoding utf8NoBOM
         $subagentFile = Join-Path $subagentDir 'agent-fixture.jsonl'
-        Set-Content -LiteralPath $subagentFile -Value '{}' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $subagentFile -Value '{}' -Encoding utf8NoBOM
         # The shape of the incident: the session's own file went quiet an hour ago while its
         # subagent kept writing.
-        (Get-Item -LiteralPath $mainTranscript).LastWriteTime = (Get-Date).AddHours(-1)
-        $subagentWrite = (Get-Item -LiteralPath $subagentFile).LastWriteTime
+        Set-FmsFileDoFileTime -LiteralPath $mainTranscript -Time ((Get-Date).AddHours(-1))
+        $subagentWrite = (Get-FmsFileDoItemFact -LiteralPath $subagentFile).LastWriteTime
 
         $newest = Get-AgentSessionTranscriptLastWrite -TranscriptPath $mainTranscript
         Assert-Case -Name 'S2408: transcript freshness counts the subagent subtree' `
@@ -830,18 +833,18 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
     # negative on purpose - a signal that lights on a healthy tree is switched off within a day,
     # and then the incident it exists for passes unremarked.
     $stallRoot = Join-Path $repoRoot 'temp/S2413/stall-predicate'
-    New-Item -ItemType Directory -Path $stallRoot -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $stallRoot -Force | Out-Null
     try {
         $quietOwner = 'stall-quiet-owner-session'
         $quietTranscript = Join-Path $stallRoot 'quiet.jsonl'
-        Set-Content -LiteralPath $quietTranscript -Value '{}' -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath $quietTranscript -Value '{}' -Encoding utf8
         # Well past Code.Scripts' LockStaleMinutes of 10, and past its SessionStaleMinutes of 15 too,
         # so the case cannot pass by accident on a machine whose clock granularity differs.
-        (Get-Item -LiteralPath $quietTranscript).LastWriteTime = (Get-Date).AddMinutes(-40)
+        Set-FmsFileDoFileTime -LiteralPath $quietTranscript -Time ((Get-Date).AddMinutes(-40))
 
         $freshOwner = 'stall-fresh-owner-session'
         $freshTranscript = Join-Path $stallRoot 'fresh.jsonl'
-        Set-Content -LiteralPath $freshTranscript -Value '{}' -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath $freshTranscript -Value '{}' -Encoding utf8
 
         $waiter = @([pscustomobject]@{ seq = 7; sessionId = 'stall-waiter-session'; waitedMinutes = 6 })
 
@@ -938,15 +941,15 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
         $s2577Err = Join-Path $repoRoot 'temp/S2577-sweep-stderr.log'
         try {
             Remove-FmsFileDoItem -Path $s2577Sandbox -Permanent -IgnoreErrors
-            New-Item -ItemType Directory -Path $s2577Sandbox -Force | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Path $s2577Sandbox -Force | Out-Null
             Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination $s2577Sandbox -Replace -Permanent
-            Set-Content -LiteralPath $s2577Probe -Value $s2577ProbeBody -Encoding utf8NoBOM
+            Set-FmsFileDoContent -LiteralPath $s2577Probe -Value $s2577ProbeBody -Encoding utf8NoBOM
 
             $proc = Invoke-BoundedProbe -StdOut $s2577Out -StdErr $s2577Err `
                 -ArgumentList @('-NoProfile', '-File', $s2577Probe, '-HarnessPath', $agentLockSourcePath, '-Sandbox', $s2577Sandbox)
             $verdict = $null
             if ($proc.ExitCode -eq 0) {
-                try { $verdict = (Get-Content -LiteralPath $s2577Out -Raw).Trim() | ConvertFrom-Json }
+                try { $verdict = (Get-FmsFileDoContent -LiteralPath $s2577Out -Raw).Trim() | ConvertFrom-Json }
                 catch { $verdict = $null }
             }
 
@@ -998,15 +1001,15 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
         $s2582Err = Join-Path $repoRoot 'temp/S2582-stall-stderr.log'
         try {
             Remove-FmsFileDoItem -Path $s2582Sandbox -Permanent -IgnoreErrors
-            New-Item -ItemType Directory -Path $s2582Sandbox -Force | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Path $s2582Sandbox -Force | Out-Null
             Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination $s2582Sandbox -Replace -Permanent
-            Set-Content -LiteralPath $s2582Probe -Value $s2582ProbeBody -Encoding utf8NoBOM
+            Set-FmsFileDoContent -LiteralPath $s2582Probe -Value $s2582ProbeBody -Encoding utf8NoBOM
 
             $proc = Invoke-BoundedProbe -StdOut $s2582Out -StdErr $s2582Err `
                 -ArgumentList @('-NoProfile', '-File', $s2582Probe, '-HarnessPath', $agentLockSourcePath, '-Sandbox', $s2582Sandbox)
             $v = $null
             if ($proc.ExitCode -eq 0) {
-                try { $v = (Get-Content -LiteralPath $s2582Out -Raw).Trim() | ConvertFrom-Json }
+                try { $v = (Get-FmsFileDoContent -LiteralPath $s2582Out -Raw).Trim() | ConvertFrom-Json }
                 catch { $v = $null }
             }
             $probeNote = "probe exited $($proc.ExitCode), verdict '$($v | ConvertTo-Json -Compress)'"
@@ -1059,8 +1062,8 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
         $s2697Passed = $false
         try {
             Remove-FmsFileDoItem -Path $s2697Sandbox -Permanent -IgnoreErrors
-            New-Item -ItemType Directory -Path $s2697Sandbox -Force | Out-Null
-            $fixtureProfile = Get-Content -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
+            New-FmsFileDoItem -ItemType Directory -Path $s2697Sandbox -Force | Out-Null
+            $fixtureProfile = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
             # S3079: added only when absent. The live profile now declares Code.Fixture itself, and a
             # second copy resolved every fixture path to "Code.Fixture, Code.Fixture": the acquire
             # collided with itself and lock-status never returned, hanging the whole suite.
@@ -1070,14 +1073,14 @@ $guardSource = Get-Content -LiteralPath $agentLockSourcePath -Raw
             if (-not @($fixtureProfile.locks.pathRules | Where-Object { $_.domain -eq 'Code.Fixture' })) {
                 $fixtureProfile.locks.pathRules = @([pscustomobject]@{ pattern = '^temp/lock-fixture/'; domain = 'Code.Fixture' }) + @($fixtureProfile.locks.pathRules)
             }
-            $fixtureProfile | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath (Join-Path $s2697Sandbox '.sza-profile.json') -Encoding utf8NoBOM
-            Set-Content -LiteralPath $s2697Probe -Value $s2697ProbeBody -Encoding utf8NoBOM
+            $fixtureProfile | ConvertTo-Json -Depth 20 | Set-FmsFileDoContent -LiteralPath (Join-Path $s2697Sandbox '.sza-profile.json') -Encoding utf8NoBOM
+            Set-FmsFileDoContent -LiteralPath $s2697Probe -Value $s2697ProbeBody -Encoding utf8NoBOM
 
             $proc = Invoke-BoundedProbe -StdOut $s2697Out -StdErr $s2697Err `
                 -ArgumentList @('-NoProfile', '-File', $s2697Probe, '-LocksDir', (Split-Path -Parent $agentLockSourcePath), '-Sandbox', $s2697Sandbox)
             $v = $null
             if ($proc.ExitCode -eq 0) {
-                try { $v = (Get-Content -LiteralPath $s2697Out -Raw).Trim() | ConvertFrom-Json }
+                try { $v = (Get-FmsFileDoContent -LiteralPath $s2697Out -Raw).Trim() | ConvertFrom-Json }
                 catch { $v = $null }
             }
             $probeNote = "probe exited $($proc.ExitCode), verdict '$($v | ConvertTo-Json -Compress)'"

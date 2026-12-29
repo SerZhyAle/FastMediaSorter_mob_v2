@@ -17,7 +17,7 @@ function Read-DocumentationSearchIndex {
     $directory = Split-Path $Path -Parent
     foreach ($chunk in $payload.chunks) {
         if ($chunk.file -notmatch '^search-pages-(en|ru|uk)-\d+\.json$') { throw "Invalid search shard name: $($chunk.file)" }
-        $part = Get-Content -LiteralPath (Join-Path $directory $chunk.file) -Raw -Encoding utf8 | ConvertFrom-Json
+        $part = Get-FmsFileDoContent -LiteralPath (Join-Path $directory $chunk.file) -Raw -Encoding utf8 | ConvertFrom-Json
         if (-not $part.PSObject.Properties['pages']) { throw "Search shard has no pages: $($chunk.file)" }
         foreach ($page in $part.pages) { $pages.Add($page) }
     }

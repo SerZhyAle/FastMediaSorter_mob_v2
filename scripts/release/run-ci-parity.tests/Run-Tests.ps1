@@ -17,17 +17,20 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $script = Join-Path $PSScriptRoot '..\run-ci-parity.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Host "run-ci-parity tests: script under test missing: $script" -ForegroundColor Yellow
     exit 2
 }
 
 $sandbox = Join-Path ([IO.Path]::GetTempPath()) ("run-ci-parity-tests-{0}" -f $PID)
-New-Item -ItemType Directory -Force -Path $sandbox | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $sandbox | Out-Null
 
 $failures = New-Object System.Collections.Generic.List[string]
 $script:cases = 0
@@ -38,7 +41,7 @@ function Assert-Case([string] $Name, [bool] $Condition, [string] $Detail = '') {
 
 function Invoke-Parity([object[]] $Steps, [string[]] $Extra = @()) {
     $planPath = Join-Path $sandbox ('plan-{0}.json' -f [guid]::NewGuid().ToString('N'))
-    ConvertTo-Json -InputObject @($Steps) -Depth 4 | Set-Content -LiteralPath $planPath -Encoding utf8
+    ConvertTo-Json -InputObject @($Steps) -Depth 4 | Set-FmsFileDoContent -LiteralPath $planPath -Encoding utf8
     $text = (& pwsh -NoProfile -File $script -RepoRoot $sandbox -PlanPath $planPath @Extra 2>&1 | Out-String)
     return @{ Code = $LASTEXITCODE; Text = $text }
 }
@@ -50,7 +53,7 @@ function New-Step([string] $Name, [int] $Code) {
 function Get-RunLogText {
     $dir = Join-Path $sandbox 'temp/metrics/ci-parity-runs'
     $latest = Get-FmsFileDoChildItem -LiteralPath $dir -Filter '*.log' -ErrorAction SilentlyContinue -File | Sort-Object LastWriteTime | Select-Object -Last 1
-    if ($latest) { return Get-Content -LiteralPath $latest.FullName -Raw }
+    if ($latest) { return Get-FmsFileDoContent -LiteralPath $latest.FullName -Raw }
     return ''
 }
 
@@ -60,7 +63,7 @@ try {
     Assert-Case 'list exits 0' ($listExit -eq 0) "exit $listExit"
     $names = 'static-gates', 'lint-rules', 'unit-wear', 'lint-wear', 'unit-phone', 'lint-phone'
     Assert-Case 'list names all six steps' (@($names | Where-Object { $list -notmatch [regex]::Escape($_) }).Count -eq 0) $list
-    Assert-Case 'list runs nothing' (-not (Test-Path -LiteralPath (Join-Path $sandbox 'temp/metrics/ci-parity-runs')))
+    Assert-Case 'list runs nothing' (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $sandbox 'temp/metrics/ci-parity-runs')))
 
     $green = Invoke-Parity @((New-Step 'a' 0), (New-Step 'b' 0))
     Assert-Case 'all green exits 0' ($green.Code -eq 0) "exit $($green.Code)"

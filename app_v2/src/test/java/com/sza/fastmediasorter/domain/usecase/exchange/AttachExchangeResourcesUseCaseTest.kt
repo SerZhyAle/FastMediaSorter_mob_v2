@@ -1,9 +1,14 @@
 package com.sza.fastmediasorter.domain.usecase.exchange
 
+import com.sza.core.exchange.circle.CircleCrypto
+import com.sza.core.exchange.circle.CircleIdentity
+import com.sza.core.exchange.circle.CircleMembershipState
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePinStore
 import com.sza.fastmediasorter.data.repository.DeviceExchangeAccountRepository
 import com.sza.fastmediasorter.data.repository.ExchangeDirectoryRepository
+import com.sza.fastmediasorter.data.security.e2e.E2eBytes
 import com.sza.fastmediasorter.domain.model.AttachmentPin
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeAttachmentState
@@ -385,6 +390,63 @@ class AttachExchangeResourcesUseCaseTest {
         useCase.sync(listing)
         assertEquals("SZAMEDIA", resources.resources.single().exchangeDeviceName)
     }
+
+    @Test
+    fun `personal mode auto-attaches verified circle folders without entry autoAttach and skips PIN or unverified`() =
+        runTest {
+            val circleId = E2eBytes.b64url(ByteArray(CircleCrypto.CIRCLE_ID_LENGTH) { 4 })
+            val secret = ByteArray(CircleCrypto.SECRET_LENGTH) { 9 }
+            val personalState = CircleMembershipState.strict()
+                .link(CircleIdentity(circleId, secret, 1L), emptyMap())
+            val circleStore = object : DeviceExchangeCircleStore {
+                override suspend fun existing(deviceId: String): CircleMembershipState? = personalState
+                override suspend fun save(deviceId: String, state: CircleMembershipState): Boolean = true
+                override suspend fun forget(deviceId: String) = Unit
+            }
+            val personalUseCase = AttachExchangeResourcesUseCase(
+                directory = mockk<ExchangeDirectoryRepository>(),
+                accounts = accounts,
+                resources = resources,
+                addResource = AddResourceUseCase(resources),
+                credentials = credentials,
+                settings = FakeSettingsRepository(),
+                capabilities = mockk<CapabilityAvailability>(relaxed = true),
+                pinStore = pins,
+                verifyPin = verifyPin,
+                circleStore = circleStore,
+            )
+            // Pre-existing strict read-only share must keep its user settings intact when synced.
+            resources.setResources(
+                listOf(
+                    MediaResource(
+                        id = 10L,
+                        name = "Strict ReadOnly",
+                        path = "sftp://192.168.1.9:2222/StrictFolder",
+                        type = ResourceType.SFTP,
+                        hostKeyFingerprint = FINGERPRINT,
+                        isReadOnly = true,
+                        isWritable = false,
+                        exchangeAccount = entry.identity,
+                        exchangeResourceId = "r-strict-existing",
+                    )
+                )
+            )
+            val listing = listingOf(
+                record("r-circle-open").copy(root = "Photos", circleVerified = true),
+                protectedRecord("r-circle-pin").copy(root = "Vault", circleVerified = true),
+                record("r-retained").copy(root = "Legacy", circleVerified = false),
+                record("r-strict-existing").copy(root = "StrictFolder", circleVerified = true),
+            )
+
+            personalUseCase.sync(listing)
+
+            val attachedIds = resources.resources.mapNotNull { it.exchangeResourceId }.toSet()
+            assertEquals(setOf("r-strict-existing", "r-circle-open"), attachedIds)
+            val strictKept = resources.resources.first { it.exchangeResourceId == "r-strict-existing" }
+            assertEquals("Strict ReadOnly", strictKept.name)
+            assertTrue(strictKept.isReadOnly)
+            assertTrue(!strictKept.isWritable)
+        }
 
     private fun protectedRecord(id: String) =
         record(id).copy(pinProtected = true, protectionScheme = SftpRendezvousResource.PROTECTION_PIN_V1)

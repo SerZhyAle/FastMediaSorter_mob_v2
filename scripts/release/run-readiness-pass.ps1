@@ -78,7 +78,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -135,10 +135,10 @@ function Save-ReadinessReport([string]$Status, [int]$ExitCode, [string]$Note = '
         steps         = @($steps)
         drafts        = @($drafts)
     }
-    [System.IO.Directory]::CreateDirectory($runDir) | Out-Null
+    (New-FmsFileDoItem -ItemType Directory -Force -Path ($runDir)) | Out-Null
     $json = $report | ConvertTo-Json -Depth 5
-    [System.IO.File]::WriteAllText((Join-Path $runDir 'report.json'), $json, [System.Text.UTF8Encoding]::new($false))
-    [System.IO.File]::WriteAllText((Join-Path $readinessDir 'last.json'), $json, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $runDir 'report.json')) ($json) ([System.Text.UTF8Encoding]::new($false)))
+    (Write-FmsFileDoText ((Join-Path $readinessDir 'last.json')) ($json) ([System.Text.UTF8Encoding]::new($false)))
 }
 
 function Exit-Readiness([string]$Status, [int]$ExitCode, [string]$Note = '') {
@@ -192,7 +192,7 @@ function Invoke-ReadinessStep([string]$Name, [string]$Script, [string[]]$Argumen
 function Add-ReadinessDraft([string]$Slug, [string]$Title, [object]$Record, [string]$Remedy) {
     $tail = @()
     $logFull = Join-Path $root $Record.log
-    if (Test-Path -LiteralPath $logFull) { $tail = @(Get-Content -LiteralPath $logFull -Tail 40) }
+    if (Test-FmsFileDoPath -LiteralPath $logFull) { $tail = @(Get-FmsFileDoContent -LiteralPath $logFull -Tail 40) }
     $text = @(
         "The nightly readiness pass ($stamp) found: $Title."
         ''
@@ -207,7 +207,7 @@ function Add-ReadinessDraft([string]$Slug, [string]$Title, [object]$Record, [str
         '```text'
     ) + $tail + @('```')
     $textFile = Join-Path $runDir "draft-$Slug.md"
-    [System.IO.File]::WriteAllLines($textFile, [string[]]$text, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoLines ($textFile) ([string[]]$text) ([System.Text.UTF8Encoding]::new($false)))
     $out = & $pwshExe -NoProfile -File (Join-Path $root 'scripts/utils/capture-draft.ps1') -Slug $Slug -TextFile $textFile `
         -DedupQuery ($Slug -replace '-', ' ') -AppendToOpen -AllowClosedDuplicate -Verify 'build - a release-tier command must pass' `
         -Complexity 'medium - repair named by the failing command' 2>&1 | Out-String
@@ -245,7 +245,7 @@ $content = Invoke-ReadinessStep -Name 'content' -Script 'scripts/quality/assert-
 if ([int]$content.exitCode -eq 1) {
     $pending = @($modules | Where-Object {
             $lex = Join-Path $root "temp/S1627/$_/new_lexemes_en.txt"
-            (Test-Path -LiteralPath $lex) -and @(Get-Content -LiteralPath $lex | Where-Object { $_.Trim() }).Count -gt 0
+            (Test-FmsFileDoPath -LiteralPath $lex) -and @(Get-FmsFileDoContent -LiteralPath $lex | Where-Object { $_.Trim() }).Count -gt 0
         })
     if ($pending.Count -gt 0 -and -not $SkipTranslate) {
         $files = ($pending | ForEach-Object { "temp/S1627/$_/new_lexemes_en.txt (module $_)" }) -join '; '
@@ -292,7 +292,7 @@ try {
     if ($tag) {
         $diff = @(@(& git diff --name-only "$tag..HEAD" 2>$null) + @(& git diff --name-only HEAD 2>$null) |
                 ForEach-Object { ("$_".Trim() -replace '\\', '/') } |
-                Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $root $_) -PathType Leaf) } | Sort-Object -Unique)
+                Where-Object { $_ -and (Test-FmsFileDoPath -LiteralPath (Join-Path $root $_) -PathType Leaf) } | Sort-Object -Unique)
     }
 }
 finally { Pop-Location }

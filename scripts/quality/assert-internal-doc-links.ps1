@@ -52,7 +52,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -95,7 +95,7 @@ function Get-Slugs([string] $FullPath) {
     $slugs = [System.Collections.Generic.HashSet[string]]::new()
     $seen = @{}
     $inFence = $false
-    foreach ($line in [IO.File]::ReadAllLines($FullPath)) {
+    foreach ($line in @(Read-FmsFileDoLines ($FullPath))) {
         if ($line -match '^\s*(```|~~~)') { $inFence = -not $inFence; continue }
         if ($inFence) { continue }
         if ($line -match '^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$') {
@@ -130,7 +130,7 @@ function Get-LinkCandidates([string] $FullPath) {
     $candidates = [System.Collections.Generic.List[object]]::new()
     $directory = Get-LinkBaseDirectory $FullPath
     $inFence = $false
-    foreach ($line in [IO.File]::ReadAllLines($FullPath)) {
+    foreach ($line in @(Read-FmsFileDoLines ($FullPath))) {
         if ($line -match '^\s*(```|~~~)') { $inFence = -not $inFence; continue }
         if ($inFence) { continue }
         $prose = [regex]::Replace($line, '`[^`]*`', '')
@@ -182,7 +182,7 @@ if ($scoped) {
 # --- baseline ------------------------------------------------------------------------------------
 $baseline = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 if (Test-FmsFileDoPath -LiteralPath $BaselinePath) {
-    foreach ($line in [IO.File]::ReadAllLines($BaselinePath)) {
+    foreach ($line in @(Read-FmsFileDoLines ($BaselinePath))) {
         $row = $line.Trim()
         if ($row -and -not $row.StartsWith('#')) { [void]$baseline.Add($row) }
     }

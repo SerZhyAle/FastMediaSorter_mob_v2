@@ -4,6 +4,8 @@ import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.network.NetworkStateMonitor
 import com.sza.fastmediasorter.data.cloud.GoogleDriveSftpRendezvousDataSource
 import com.sza.fastmediasorter.data.cloud.helpers.DriveAppDataFailure
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectoryWatcher
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeNotEnrolledException
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeRefusedException
@@ -25,7 +27,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -33,8 +38,10 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -54,6 +61,7 @@ class ExchangeDirectoryRepository internal constructor(
     private val sealed: ExchangeSealedContentOpener,
     scope: CoroutineScope,
     reconnect: DirectoryReconnectTrigger = DirectoryReconnectTrigger(),
+    private val circleChanges: Flow<String> = emptyFlow(),
 ) {
 
     @Inject
@@ -65,6 +73,7 @@ class ExchangeDirectoryRepository internal constructor(
         sealed: ExchangeSealedContentOpener,
         @ApplicationScope scope: CoroutineScope,
         networkStateMonitor: NetworkStateMonitor,
+        circleStore: DeviceExchangeCircleStore,
     ) : this(
         accounts = accounts,
         watcher = watcher,
@@ -76,6 +85,7 @@ class ExchangeDirectoryRepository internal constructor(
             signal = networkStateMonitor.reconnectSignal,
             ensureMonitoring = networkStateMonitor::ensureMonitoring,
         ),
+        circleChanges = circleStore.stateChanges,
     )
 
     internal var nowMs: () -> Long = System::currentTimeMillis
@@ -139,7 +149,7 @@ class ExchangeDirectoryRepository internal constructor(
         var backoffMs = INITIAL_RETRY_MS
         while (currentCoroutineContext().isActive) {
             try {
-                watcher.watch(entry).collect { delivered ->
+                reopenOnCircleChange(entry, watcher.watch(entry)).collect { delivered ->
                     backoffMs = INITIAL_RETRY_MS
                     val directory = sealed.open(entry, delivered)
                     emit(
@@ -168,6 +178,28 @@ class ExchangeDirectoryRepository internal constructor(
                 delay(backoffMs)
                 backoffMs = (backoffMs * RETRY_MULTIPLIER).coerceAtMost(MAX_RETRY_MS)
             }
+        }
+    }
+
+    // Re-emits the latest directory snapshot when circle membership or epoch rotates for [entry], so
+    // ExchangeSealedContentOpener immediately re-evaluates circle.tag and sealedAccess without a TLS reconnect.
+    private fun reopenOnCircleChange(
+        entry: DeviceExchangeAccountEntry,
+        upstream: Flow<DeviceExchangeDirectory>,
+    ): Flow<DeviceExchangeDirectory> = channelFlow {
+        val latest = AtomicReference<DeviceExchangeDirectory?>(null)
+        val reopenJob = launch {
+            circleChanges
+                .filter { it == entry.deviceId }
+                .collect { latest.get()?.let { send(it) } }
+        }
+        try {
+            upstream.collect { delivered ->
+                latest.set(delivered)
+                send(delivered)
+            }
+        } finally {
+            reopenJob.cancel()
         }
     }
 

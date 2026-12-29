@@ -47,7 +47,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = "Stop"
 
@@ -59,7 +59,7 @@ function Resolve-GitHubCredential {
     # Throws if neither path resolves.
 
     # 1) gh CLI session
-    $ghOnPath = Get-Command gh -ErrorAction SilentlyContinue
+    $ghOnPath = Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue
     if ($ghOnPath) {
         $null = & gh auth status 2>$null
         if ($LASTEXITCODE -eq 0) {

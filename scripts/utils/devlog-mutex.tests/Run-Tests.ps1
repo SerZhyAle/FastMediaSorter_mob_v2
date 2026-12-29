@@ -29,6 +29,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -36,7 +39,7 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $helper = Join-Path $repoRoot 'scripts/utils/devlog-mutex.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
@@ -60,7 +63,7 @@ function Resolve-CanonDevLogWriter {
     $candidates = @()
     if ($env:SZA_HARNESS_ROOT) { $candidates += $env:SZA_HARNESS_ROOT }
     $cache = Join-Path $env:USERPROFILE '.claude\plugins\cache\sza-unified-rules\sza'
-    if (Test-Path -LiteralPath $cache) {
+    if (Test-FmsFileDoPath -LiteralPath $cache) {
         $candidates += @(Get-FmsFileDoChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
             ForEach-Object {
                 $parsed = $null
@@ -74,7 +77,7 @@ function Resolve-CanonDevLogWriter {
     if ($env:SZA_CANON_ROOT) { $candidates += (Join-Path $env:SZA_CANON_ROOT 'tools\harness') }
     foreach ($dir in $candidates) {
         $probe = Join-Path $dir 'devlog\add_to_dev_log.ps1'
-        if (Test-Path -LiteralPath $probe) { return $probe }
+        if (Test-FmsFileDoPath -LiteralPath $probe) { return $probe }
     }
     return $null
 }
@@ -83,7 +86,7 @@ function Get-FunctionText([string]$Path, [string]$Name) {
     # Harness functions are declared at column 0 and closed by a '}' at column 0, so the block is
     # read by that shape rather than by parsing - the point is to run the WRITER's own lines, not
     # to restate them here, which is the whole reason this case exists.
-    $lines = [System.IO.File]::ReadAllLines($Path)
+    $lines = @(Read-FmsFileDoLines ($Path))
     $start = -1
     for ($i = 0; $i -lt $lines.Count; $i++) {
         if ($lines[$i] -match "^function\s+$([regex]::Escape($Name))\b") { $start = $i; break }
@@ -141,17 +144,17 @@ Start-Sleep -Seconds 3
 Exit-DevLogWriteLock
 "@
 $sandbox = Join-Path ([System.IO.Path]::GetTempPath()) ("devlog-mutex-" + [Guid]::NewGuid().ToString().Substring(0, 8))
-New-Item -ItemType Directory -Path $sandbox -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $sandbox -Force | Out-Null
 try {
     $marker = Join-Path $sandbox 'held.txt'
     $holderPath = Join-Path $sandbox 'holder.ps1'
-    Set-Content -LiteralPath $holderPath -Value $holderBody.Replace('{MARKER}', $marker.Replace('\', '\\')) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $holderPath -Value $holderBody.Replace('{MARKER}', $marker.Replace('\', '\\')) -Encoding utf8NoBOM
     $holder = Start-Process -FilePath $pwshExe -PassThru -WindowStyle Hidden `
         -ArgumentList @('-NoProfile', '-File', $holderPath)
     try {
         $deadline = (Get-Date).AddSeconds(20)
-        while (-not (Test-Path -LiteralPath $marker) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 50 }
-        if (-not (Test-Path -LiteralPath $marker)) {
+        while (-not (Test-FmsFileDoPath -LiteralPath $marker) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 50 }
+        if (-not (Test-FmsFileDoPath -LiteralPath $marker)) {
             Assert-That 'C1 the holder took the lock' $false 'the holder never reported holding it'
         } else {
             $sw = [System.Diagnostics.Stopwatch]::StartNew()

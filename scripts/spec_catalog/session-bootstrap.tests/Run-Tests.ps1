@@ -25,18 +25,21 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $bootstrap = Join-Path $root 'scripts\spec_catalog\session-bootstrap.ps1'
-if (-not (Test-Path -LiteralPath $bootstrap)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $bootstrap)) {
     Write-Error "session-bootstrap.tests: script under test not found at $bootstrap" -ErrorAction Continue
     exit 2
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else {
     'pwsh'
@@ -91,11 +94,11 @@ function Invoke-Bootstrap {
 
 try {
     # ---- sandbox -------------------------------------------------------------
-    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
-    New-Item -ItemType Directory -Path $sandbox -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $sandbox -Force | Out-Null
     foreach ($journal in @('spec-catalog.jsonl', 'spec-catalog-archive.jsonl', 'spec-catalog-burned-ids.jsonl')) {
         $source = Join-Path $root "PLAN\$journal"
-        if (Test-Path -LiteralPath $source) { Copy-FmsFileDoItem -Source $source -Destination (Join-Path $sandbox $journal) -Replace -Permanent }
+        if (Test-FmsFileDoPath -LiteralPath $source) { Copy-FmsFileDoItem -Source $source -Destination (Join-Path $sandbox $journal) -Replace -Permanent }
     }
     $env:FMS_SPEC_CATALOG_DIR = $sandbox
     $env:CLAUDE_CODE_SESSION_ID = $probeSession
@@ -119,10 +122,10 @@ try {
         Assert-That -Case 'B' -What 'lease skipped' -Condition ($b.json.lease.status -eq 'skipped') -Detail $b.json.lease.status
         Assert-That -Case 'B' -What 'claimed flag false' -Condition (-not $b.json.claimed)
         $probeLeases = @()
-        if (Test-Path -LiteralPath $leaseDir) {
+        if (Test-FmsFileDoPath -LiteralPath $leaseDir) {
             $probeLeases = @(Get-FmsFileDoChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue -File |
                 Where-Object {
-                    try { ((Get-Content -LiteralPath $_.FullName -Raw) | ConvertFrom-Json).sessionId -eq $probeSession }
+                    try { ((Get-FmsFileDoContent -LiteralPath $_.FullName -Raw) | ConvertFrom-Json).sessionId -eq $probeSession }
                     catch { $false }
                 })
         }
@@ -173,16 +176,16 @@ try {
     $env:FMS_SPEC_CATALOG_DIR = $savedCatalogDir
     $env:CLAUDE_CODE_SESSION_ID = $savedSessionId
 
-    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
-    if (Test-Path -LiteralPath $sessionStateFile) { Remove-FmsFileDoItem -Path $sessionStateFile -Permanent -IgnoreErrors }
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
+    if (Test-FmsFileDoPath -LiteralPath $sessionStateFile) { Remove-FmsFileDoItem -Path $sessionStateFile -Permanent -IgnoreErrors }
 
     # The teardown asserts against the REAL surfaces, because a leak that goes unmeasured is how
     # the preview suite silently burned 21 spec ids before S1534.
     $leaked = @()
-    if (Test-Path -LiteralPath $leaseDir) {
+    if (Test-FmsFileDoPath -LiteralPath $leaseDir) {
         $leaked = @(Get-FmsFileDoChildItem -LiteralPath $leaseDir -Filter '*.json' -ErrorAction SilentlyContinue -File |
             Where-Object {
-                try { ((Get-Content -LiteralPath $_.FullName -Raw) | ConvertFrom-Json).sessionId -eq $probeSession }
+                try { ((Get-FmsFileDoContent -LiteralPath $_.FullName -Raw) | ConvertFrom-Json).sessionId -eq $probeSession }
                 catch { $false }
             })
     }
@@ -190,7 +193,7 @@ try {
         Remove-FmsFileDoItem -Path $stray.FullName -Permanent -IgnoreErrors
         $failures.Add("teardown - probe lease leaked into the live store: $($stray.Name)")
     }
-    if (Test-Path -LiteralPath $sessionStateFile) {
+    if (Test-FmsFileDoPath -LiteralPath $sessionStateFile) {
         $failures.Add('teardown - probe session state file survived deletion')
     }
 }

@@ -44,7 +44,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; Set-Alias -Name Save-FmsFileDoUrl -Value Invoke-WebRequest }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -89,7 +89,7 @@ $wanted = @('media3-decoder', 'media3-exoplayer', 'media3-common')
 $cpEntries = @($androidJar)
 foreach ($name in $wanted) {
     $dir = Join-Path $cacheRoot "androidx.media3\$name\$Media3Version"
-    $aar = if (Test-Path $dir) {
+    $aar = if (Test-FmsFileDoPath $dir) {
         Get-FmsFileDoChildItem -Path $dir -Filter '*.aar' -Recurse -ErrorAction SilentlyContinue -File | Select-Object -First 1
     } else { $null }
     $aarPath = if ($aar) {
@@ -98,22 +98,22 @@ foreach ($name in $wanted) {
         $dl = Join-Path $CpDir "$name-$Media3Version.aar"
         $url = "https://dl.google.com/dl/android/maven2/androidx/media3/$name/$Media3Version/$name-$Media3Version.aar"
         try {
-            Invoke-WebRequest -Uri $url -OutFile $dl
+            Save-FmsFileDoUrl -Uri $url -OutFile $dl
         } catch {
             Write-Error "artifact not in Gradle cache ($dir) and download failed: $_" -ErrorAction Continue
             exit 1
         }
         $dl
     }
-    if (-not (Test-Path $aarPath)) {
+    if (-not (Test-FmsFileDoPath $aarPath)) {
         Write-Error "artifact not found: ${name}:${Media3Version}" -ErrorAction Continue
         exit 1
     }
     $extract = Join-Path $CpDir $name
-    New-Item -ItemType Directory -Force -Path $extract | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $extract | Out-Null
     Expand-FmsFileDoZip -Archive $aarPath -Destination $extract -Force
     $inner = Join-Path $extract 'classes.jar'
-    if (-not (Test-Path $inner)) {
+    if (-not (Test-FmsFileDoPath $inner)) {
         Write-Error "no classes.jar inside $aarPath" -ErrorAction Continue
         exit 1
     }
@@ -125,7 +125,7 @@ foreach ($name in $wanted) {
 $annotationJar = $null
 foreach ($annSub in @('androidx.annotation\annotation-jvm', 'androidx.annotation\annotation')) {
     $annRoot = Join-Path $cacheRoot $annSub
-    if (Test-Path $annRoot) {
+    if (Test-FmsFileDoPath $annRoot) {
         $annotationJar = Get-FmsFileDoChildItem -Path $annRoot -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue -File |
             Where-Object { $_.Name -notmatch 'sources|javadoc' } |
             Sort-Object FullName -Descending |
@@ -137,7 +137,7 @@ if (-not $annotationJar) {
     $annVer = '1.9.1'
     $annPath = Join-Path $CpDir "annotation-jvm-$annVer.jar"
     try {
-        Invoke-WebRequest -Uri "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/$annVer/annotation-jvm-$annVer.jar" -OutFile $annPath
+        Save-FmsFileDoUrl -Uri "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/$annVer/annotation-jvm-$annVer.jar" -OutFile $annPath
     } catch {
         Write-Error "annotation-jvm jar missing from cache and download failed: $_" -ErrorAction Continue
         exit 1
@@ -149,7 +149,7 @@ if (-not $annotationJar) {
 
 foreach ($extraPkg in @('org.checkerframework\checker-qual', 'com.google.errorprone\error_prone_annotations')) {
     $pkgDir = Join-Path $cacheRoot $extraPkg
-    if (Test-Path $pkgDir) {
+    if (Test-FmsFileDoPath $pkgDir) {
         $extraJar = Get-FmsFileDoChildItem -Path $pkgDir -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue -File |
             Where-Object { $_.Name -notmatch 'sources|javadoc' } |
             Sort-Object FullName -Descending |
@@ -175,7 +175,7 @@ if (-not $guavaJar) {
     $guavaVer = '33.8.0-android'
     $guavaPath = Join-Path $CpDir "guava-$guavaVer.jar"
     try {
-        Invoke-WebRequest -Uri "https://repo1.maven.org/maven2/com/google/guava/guava/$guavaVer/guava-$guavaVer.jar" -OutFile $guavaPath
+        Save-FmsFileDoUrl -Uri "https://repo1.maven.org/maven2/com/google/guava/guava/$guavaVer/guava-$guavaVer.jar" -OutFile $guavaPath
     } catch {
         Write-Error "guava jar missing from cache and download failed: $_" -ErrorAction Continue
         exit 1
@@ -219,9 +219,11 @@ $cp = ($cpEntries -join ';')
 $srcList = Join-Path $Scratch 'sources.txt'
 $sources.FullName | Set-FmsFileDoContent -Path $srcList -Encoding UTF8
 
-& $javac -nowarn -source 11 -target 11 -encoding UTF-8 -classpath $cp -d $ClassesDir "@$srcList" 2>&1 |
-    Tee-Object -FilePath (Join-Path $Scratch 'javac.log')
-if ($LASTEXITCODE -ne 0) {
+$javacExit = Invoke-FmsFileDoRunLogged -FilePath $javac -ArgumentList @(
+    '-nowarn', '-source', '11', '-target', '11', '-encoding', 'UTF-8',
+    '-classpath', $cp, '-d', $ClassesDir, "@$srcList"
+) -LogPath (Join-Path $Scratch 'javac.log')
+if ($javacExit -ne 0) {
     Write-Error "javac failed - see $Scratch\javac.log" -ErrorAction Continue
     exit 3
 }
@@ -258,7 +260,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host ''
-Write-Host "[OK] classes.jar  : $JarPath ($([math]::Round((Get-Item $JarPath).Length / 1KB, 1)) KB)"
+Write-Host "[OK] classes.jar  : $JarPath ($([math]::Round((Get-FmsFileDoItemFact $JarPath).Length / 1KB, 1)) KB)"
 Write-Host "[OK] manifest     : $ManifestPath"
 Write-Host "[OK] staged into  : ~/vpx-build/stage-in/"
 Write-Host ''

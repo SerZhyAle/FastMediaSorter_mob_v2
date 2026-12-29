@@ -73,6 +73,30 @@ enum class RemoteScheduleHalt(val wire: String) {
     }
 }
 
+/**
+ * Shared structured reason token for a halted schedule (`state.haltReason`) or a non-ok history run
+ * (`runs[].reason`), per `DEVICE-EXCHANGE` 1.50 item `JJ`. Unknown tokens degrade to `null`.
+ */
+enum class RemoteScheduleReason(val wire: String) {
+    SOURCE_MISSING("source-missing"),
+    SOURCE_UNREACHABLE("source-unreachable"),
+    SOURCE_DENIED("source-denied"),
+    DESTINATION_MISSING("destination-missing"),
+    DESTINATION_UNREACHABLE("destination-unreachable"),
+    DESTINATION_DENIED("destination-denied"),
+    RESOURCE_REMOVED("resource-removed"),
+    PIN_REQUIRED("pin-required"),
+    PERMISSION_REQUIRED("permission-required"),
+    DISK_FULL("disk-full"),
+    INVALID_DEFINITION("invalid-definition"),
+    ;
+
+    companion object {
+        fun fromWire(value: String?): RemoteScheduleReason? =
+            entries.firstOrNull { it.wire == value }
+    }
+}
+
 /** What started a recorded run (`DEVICE-EXCHANGE` 1.15 item `FR`). */
 enum class RemoteScheduleTrigger(val wire: String) {
     SCHEDULE("schedule"),
@@ -164,6 +188,7 @@ data class RemoteScheduleState(
     val lastFailedCount: Int = 0,
     val running: Boolean = false,
     val halt: RemoteScheduleHalt = RemoteScheduleHalt.NONE,
+    val haltReason: RemoteScheduleReason? = null,
 )
 
 /** One remote schedule returned by `list` or `save`. */
@@ -181,6 +206,7 @@ data class RemoteScheduleRun(
     val outcome: RemoteScheduleRunOutcome,
     val files: Int,
     val failed: Int,
+    val reason: RemoteScheduleReason? = null,
 )
 
 data class RemoteSchedulePlacesResult(

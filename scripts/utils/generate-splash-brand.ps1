@@ -38,7 +38,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -55,7 +55,7 @@ if (-not (Test-FmsFileDoPath $resRoot)) {
     exit 2
 }
 foreach ($source in @($font, $master, $tokens)) {
-    if (-not (Test-Path $source)) {
+    if (-not (Test-FmsFileDoPath $source)) {
         Write-Error "generate-splash-brand: input not found: $source" -ErrorAction Continue
         exit 2
     }
@@ -69,9 +69,9 @@ foreach ($source in @($font, $master, $tokens)) {
 . (Join-Path $PSScriptRoot 'lib/python-interpreter.ps1')
 $candidates = @(
     (Join-Path $repoRoot '.venv/Scripts/python.exe'),
-    (Get-Command python -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }),
-    (Get-Command py -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source })
-) | ForEach-Object { $_ } | Where-Object { $_ -and (Test-Path $_) -and -not (Test-StoreAliasPath -Path $_) } | Select-Object -Unique
+    (Find-FmsFileDoProgram python -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }),
+    (Find-FmsFileDoProgram py -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source })
+) | ForEach-Object { $_ } | Where-Object { $_ -and (Test-FmsFileDoPath $_) -and -not (Test-StoreAliasPath -Path $_) } | Select-Object -Unique
 
 $pythonExe = $null
 foreach ($candidate in $candidates) {
@@ -95,7 +95,7 @@ if ($code -ne 0) {
 if (-not $Check) {
     # PRODUCT-IDENTITY rule 35: the identity manifest records which master the splash drawables were drawn from.
     $written = @(Get-FmsFileDoChildItem -Path $resRoot -Directory -Filter 'drawable*' |
-        ForEach-Object { Join-Path $_.FullName 'ic_splash_app_brand.xml' } | Where-Object { Test-Path $_ })
+        ForEach-Object { Join-Path $_.FullName 'ic_splash_app_brand.xml' } | Where-Object { Test-FmsFileDoPath $_ })
     & $pythonExe (Join-Path $repoRoot 'scripts/identity/composed_stamps.py') @written
     if ($LASTEXITCODE -ne 0) {
         Write-Error 'generate-splash-brand: the drawables were written but their identity stamp was not' -ErrorAction Continue

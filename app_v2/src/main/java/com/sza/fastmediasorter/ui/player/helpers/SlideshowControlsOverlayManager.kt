@@ -30,6 +30,7 @@ class SlideshowControlsOverlayManager(
     private var controls: PlayerSlideshowControlsContentBinding? = null
     private var inflatedFrom: ViewStub? = null
     private var lastBottomInsetPx = 0
+    private var lastCutoutExtraBottomPx = 0
     private val rowLayoutChangeListener = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
         syncBackgroundMusicTrackPosition()
     }
@@ -93,8 +94,9 @@ class SlideshowControlsOverlayManager(
     }
 
     /**
-     * Keeps `tvBackgroundMusicTrack` above `slideshowControlsRow` while the control pill is visible
-     * and clear of bottom system bars when the pill auto-hides.
+     * Keeps `tvBackgroundMusicTrack` above `slideshowControlsRow` while the control pill is visible.
+     * `bottomPanelsContainer` already sits below the pill and reserves `systemBars.bottom` in both
+     * orientations, so only extra bottom display cutout clearance is added when the row is hidden.
      */
     fun syncBackgroundMusicTrackPosition() {
         val trackView = activity.safeViews.tvBackgroundMusicTrack
@@ -114,9 +116,9 @@ class SlideshowControlsOverlayManager(
                 val rowBottomMargin = (row.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
                 lastBottomInsetPx + rowBottomMargin + fallbackHeight + gapPx
             }
-            maxOf(baseMargin + lastBottomInsetPx, clearancePx)
+            maxOf(baseMargin + lastCutoutExtraBottomPx, clearancePx)
         } else {
-            baseMargin + lastBottomInsetPx
+            baseMargin + lastCutoutExtraBottomPx
         }
         val params = trackView.layoutParams as? ViewGroup.MarginLayoutParams ?: return
         if (params.bottomMargin != targetBottomMargin) {
@@ -141,6 +143,8 @@ class SlideshowControlsOverlayManager(
             detachBindingListeners()
             controls = null
             inflatedFrom = null
+            lastBottomInsetPx = 0
+            lastCutoutExtraBottomPx = 0
         }
         return controls
     }
@@ -165,7 +169,12 @@ class SlideshowControlsOverlayManager(
             val safe = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
+            val systemBottom = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
             lastBottomInsetPx = safe.bottom
+            // bottomPanelsContainer reserves systemBars.bottom below tvBackgroundMusicTrack in both
+            // orientations; keep only extra displayCutout bottom clearance to avoid doubling it.
+            val panelConsumed = if (activity.safeViews.bottomPanelsContainer.isVisible) systemBottom else 0
+            lastCutoutExtraBottomPx = (safe.bottom - panelConsumed).coerceAtLeast(0)
             view.updatePadding(left = safe.left, top = safe.top, right = safe.right, bottom = safe.bottom)
             syncBackgroundMusicTrackPosition()
             insets

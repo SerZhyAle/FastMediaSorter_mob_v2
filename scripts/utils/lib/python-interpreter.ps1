@@ -27,6 +27,9 @@
     Exit codes: none - this file defines functions and returns nothing on load.
 #>
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 function Test-StoreAliasPath {
     <#
     .SYNOPSIS
@@ -64,13 +67,13 @@ function Get-WorkingPythonPath {
         if (-not [string]::IsNullOrWhiteSpace($extra)) { $candidates.Add($extra) }
     }
     foreach ($name in @('python', 'py')) {
-        foreach ($command in @(Get-Command $name -CommandType Application -All -ErrorAction SilentlyContinue)) {
+        foreach ($command in @(Find-FmsFileDoProgram $name -CommandType Application -All -ErrorAction SilentlyContinue)) {
             if ($command.Source) { $candidates.Add($command.Source) }
         }
     }
 
     foreach ($candidate in $candidates) {
-        if (-not (Test-Path -LiteralPath $candidate)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $candidate)) { continue }
         if (Test-StoreAliasPath -Path $candidate) { continue }
         return $candidate
     }

@@ -37,7 +37,7 @@ if (Test-FmsFileDoPath -LiteralPath $registryPath) {
     $normalizedChanged = @($changedFiles | ForEach-Object { ($_ -replace '\\', '/') -replace '^\./', '' })
     $matchedRecords = @()
     $generatedRegistryPaths = @()
-    foreach ($line in (Get-Content -LiteralPath $registryPath -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $registryPath -Encoding UTF8)) {
         $trimmed = "$line".Trim()
         if (-not $trimmed) { continue }
         try { $record = $trimmed | ConvertFrom-Json } catch { continue }

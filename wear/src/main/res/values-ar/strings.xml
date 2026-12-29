@@ -1254,4 +1254,16 @@
     <string name="wear_marks_channels_added">القنوات المضافة إلى هذا الجهاز: %1$d.</string>
     <string name="wear_marks_awaits_others">ستصل القوائم عند اتصال جهاز آخر من أجهزتك.</string>
     <string name="wear_marks_not_published">لم يتم إرسال التغييرات من هذا الجهاز. %1$s</string>
+    <string name="wear_exchange_access_mode">وضع الوصول</string>
+    <string name="wear_exchange_access_mode_personal">شخصي</string>
+    <string name="wear_exchange_access_mode_strict">صارم</string>
+    <string name="wear_exchange_circle_server_update">يحتاج هذا الخادم إلى تحديث للوضع الشخصي. يستمر البرنامج في العمل كما كان.</string>
+    <string name="wear_exchange_program_fms_android">Fast Media Sorter &amp; Organizer لنظام Android</string>
+    <string name="wear_exchange_program_fms_wear">Fast Media Sorter &amp; Organizer للساعة</string>
+    <string name="wear_exchange_program_fms_windows">Fast Media Sorter &amp; Sharing لنظام Windows</string>
+    <string name="wear_exchange_program_fms_web">FastMediaSorter للويب</string>
+    <string name="wear_exchange_program_streamsplayer_android">StreamsPlayer لنظام Android</string>
+    <string name="wear_exchange_program_streamsplayer_wear">StreamsPlayer للساعة</string>
+    <string name="wear_exchange_program_streamsplayer_windows">StreamsPlayer لنظام Windows</string>
+    <string name="wear_exchange_program_cyrflip_windows">CyrFlip لنظام Windows</string>
 </resources>

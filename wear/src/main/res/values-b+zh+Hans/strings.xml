@@ -1250,4 +1250,16 @@
     <string name="wear_marks_channels_added">已添加到此设备的频道：%1$d。</string>
     <string name="wear_marks_awaits_others">当你的另一台设备连接后，列表就会送达。</string>
     <string name="wear_marks_not_published">此设备的更改未发送。%1$s</string>
+    <string name="wear_exchange_access_mode">访问模式</string>
+    <string name="wear_exchange_access_mode_personal">个人</string>
+    <string name="wear_exchange_access_mode_strict">严格</string>
+    <string name="wear_exchange_circle_server_update">此服务器需要更新才能使用个人模式。程序照常继续工作。</string>
+    <string name="wear_exchange_program_fms_android">Fast Media Sorter &amp; Organizer（Android 版）</string>
+    <string name="wear_exchange_program_fms_wear">Fast Media Sorter &amp; Organizer（手表版）</string>
+    <string name="wear_exchange_program_fms_windows">Fast Media Sorter &amp; Sharing（Windows 版）</string>
+    <string name="wear_exchange_program_fms_web">FastMediaSorter 网页版</string>
+    <string name="wear_exchange_program_streamsplayer_android">StreamsPlayer（Android 版）</string>
+    <string name="wear_exchange_program_streamsplayer_wear">StreamsPlayer（手表版）</string>
+    <string name="wear_exchange_program_streamsplayer_windows">StreamsPlayer（Windows 版）</string>
+    <string name="wear_exchange_program_cyrflip_windows">CyrFlip（Windows 版）</string>
 </resources>

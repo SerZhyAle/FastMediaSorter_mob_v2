@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "contract": "DEVICE-EXCHANGE 1.45 (item JC)",
+  "description": "Offsets that are not on a 65552-byte sealed segment border are refused with existing section 7.10 token invalid-payload; negative offsets close the stream as invalid envelopes per section 7.1.",
+  "welcomeFeatures": [
+    "sealed",
+    "files",
+    "file-resume"
+  ],
+  "cases": [
+    {
+      "name": "clear-segment-size-instead-of-sealed-size",
+      "request": {
+        "schemaVersion": 2,
+        "type": "file-get",
+        "transferId": "gmaW4n1KHPuGxHcOKFhXUA",
+        "offset": 65536
+      },
+      "expectedResponse": {
+        "schemaVersion": 2,
+        "type": "refused",
+        "reason": "invalid-payload"
+      },
+      "clientRecovery": "Clear local checkpoint for transferId and retry once from offset 0."
+    },
+    {
+      "name": "offset-one-byte",
+      "request": {
+        "schemaVersion": 2,
+        "type": "file-get",
+        "transferId": "gmaW4n1KHPuGxHcOKFhXUA",
+        "offset": 1
+      },
+      "expectedResponse": {
+        "schemaVersion": 2,
+        "type": "refused",
+        "reason": "invalid-payload"
+      },
+      "clientRecovery": "Clear local checkpoint for transferId and retry once from offset 0."
+    },
+    {
+      "name": "negative-offset-invalid-envelope",
+      "request": {
+        "schemaVersion": 2,
+        "type": "file-get",
+        "transferId": "gmaW4n1KHPuGxHcOKFhXUA",
+        "offset": -65552
+      },
+      "expectedBehavior": "Server closes the stream without sending file-data (invalid envelope per section 7.1)."
+    }
+  ]
+}

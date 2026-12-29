@@ -20,6 +20,9 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -68,7 +71,7 @@ function New-Fixture {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ('s4100-' + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($root)
     foreach ($dir in 'docs/flavors', 'docs/content/recipes', 'docs/content/recipes-ru', 'documentation/area', 'assets', 'app_v2') {
-        New-Item -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
     }
     $files = [ordered]@{
         'docs/flavors/flavor-matrix.json'      = $matrixText
@@ -82,7 +85,7 @@ function New-Fixture {
         'documentation/area/recipe-ru.html'    = "<html><body>$($badgeRow -f 'Standard и noLegal', '')</body></html>"
     }
     foreach ($name in $files.Keys) {
-        Set-Content -LiteralPath (Join-Path $root $name) -Value $files[$name] -Encoding utf8 -NoNewline
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root $name) -Value $files[$name] -Encoding utf8 -NoNewline
     }
     Copy-FmsFileDoItem -Source $GradleFile -Destination (Join-Path $root 'app_v2/build.gradle.kts') -Replace -Permanent
     return $root
@@ -113,14 +116,14 @@ function Invoke-Case {
 }
 
 function Add-Text([string]$Root, [string]$Relative, [string]$Text) {
-    Set-Content -LiteralPath (Join-Path $Root $Relative) -Value $Text -Encoding utf8 -NoNewline
+    Set-FmsFileDoContent -LiteralPath (Join-Path $Root $Relative) -Value $Text -Encoding utf8 -NoNewline
 }
 
 function Edit-Text([string]$Root, [string]$Relative, [string]$Old, [string]$New) {
     $path = Join-Path $Root $Relative
-    $text = [IO.File]::ReadAllText($path)
+    $text = (Read-FmsFileDoText ($path))
     if (-not $text.Contains($Old)) { throw "fixture edit: '$Old' not found in $Relative" }
-    [IO.File]::WriteAllText($path, $text.Replace($Old, $New))
+    (Write-FmsFileDoText ($path) ($text.Replace($Old, $New)))
 }
 
 try {

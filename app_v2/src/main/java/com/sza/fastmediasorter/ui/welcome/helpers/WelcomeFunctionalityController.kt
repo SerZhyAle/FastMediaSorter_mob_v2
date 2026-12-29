@@ -400,7 +400,7 @@ class WelcomeFunctionalityController @Inject constructor(
         statusView: TextView,
     ) {
         when (progress) {
-            is DownloadProgress.Queued, is DownloadProgress.Verifying -> {
+            DownloadProgress.Queued, DownloadProgress.WaitingForNetwork, DownloadProgress.Verifying -> {
                 progressBar.isIndeterminate = true
                 statusView.text = statusView.context.getString(R.string.welcome_func_downloading, 0)
             }

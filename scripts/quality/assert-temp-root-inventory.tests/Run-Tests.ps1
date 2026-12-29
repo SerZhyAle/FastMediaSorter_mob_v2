@@ -23,17 +23,20 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $gate = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-temp-root-inventory.ps1'
-if (-not (Test-Path -LiteralPath $gate)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $gate)) {
     Write-Error "gate not found: $gate" -ErrorAction Continue
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 
 # The fixture lives under the ticket's own scratch directory (CLAUDE.md Rule 10), not at temp/ root
@@ -44,8 +47,8 @@ $failures = 0
 $cases = 0
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
-    New-Item -ItemType Directory -Path $fixture -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $fixture -Force | Out-Null
 }
 
 function Invoke-Gate {
@@ -82,10 +85,10 @@ try {
 
     Assert-Case 'E2 a declared fixed name passes' {
         Reset-Fixture
-        New-Item -ItemType Directory -Path (Join-Path $fixture 'AGENT-CHAT') -Force | Out-Null
-        New-Item -ItemType Directory -Path (Join-Path $fixture 'DEVICE.REGISTRY') -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $fixture 'RELEASE-FREEZE-FINGERPRINTS.json') -Value '{}' -Encoding UTF8
-        Set-Content -LiteralPath (Join-Path $fixture 'STOP-AGENT-WATCHDOG') -Value '' -Encoding UTF8
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixture 'AGENT-CHAT') -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixture 'DEVICE.REGISTRY') -Force | Out-Null
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'RELEASE-FREEZE-FINGERPRINTS.json') -Value '{}' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'STOP-AGENT-WATCHDOG') -Value '' -Encoding UTF8
         $r = Invoke-Gate
         if ($r.Code -ne 0) { return "expected exit 0, got $($r.Code): $($r.Text)" }
         return $null
@@ -93,9 +96,9 @@ try {
 
     Assert-Case 'E3 a retained pattern passes' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $fixture 'check_fast_app_v2_Code_20260912_120000.log') -Value 'x' -Encoding UTF8
-        Set-Content -LiteralPath (Join-Path $fixture 'build_debug_20260912_120000.log') -Value 'x' -Encoding UTF8
-        Set-Content -LiteralPath (Join-Path $fixture 'fastmediasorter_20260912.log') -Value 'x' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'check_fast_app_v2_Code_20260912_120000.log') -Value 'x' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'build_debug_20260912_120000.log') -Value 'x' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'fastmediasorter_20260912.log') -Value 'x' -Encoding UTF8
         $r = Invoke-Gate
         if ($r.Code -ne 0) { return "expected exit 0, got $($r.Code): $($r.Text)" }
         return $null
@@ -103,11 +106,11 @@ try {
 
     Assert-Case 'E4 a ticket DIRECTORY passes and a ticket-shaped FILE fails' {
         Reset-Fixture
-        New-Item -ItemType Directory -Path (Join-Path $fixture 'S9999') -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixture 'S9999') -Force | Out-Null
         $r = Invoke-Gate
         if ($r.Code -ne 0) { return "a ticket directory should pass: expected exit 0, got $($r.Code): $($r.Text)" }
 
-        Set-Content -LiteralPath (Join-Path $fixture 'S9999_leftover.txt') -Value 'x' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'S9999_leftover.txt') -Value 'x' -Encoding UTF8
         $r = Invoke-Gate
         if ($r.Code -ne 1) { return "a ticket-shaped file should fail: expected exit 1, got $($r.Code): $($r.Text)" }
         if ($r.Text -notmatch 'S9999_leftover\.txt') { return 'the refusal does not name the offending file' }
@@ -117,7 +120,7 @@ try {
 
     Assert-Case 'E5 an undeclared loose file fails and is named' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $fixture 'not-declared-anywhere.out') -Value 'x' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'not-declared-anywhere.out') -Value 'x' -Encoding UTF8
         $r = Invoke-Gate
         if ($r.Code -ne 1) { return "expected exit 1, got $($r.Code): $($r.Text)" }
         if ($r.Text -notmatch 'not-declared-anywhere\.out') { return 'the refusal does not name the offending file' }
@@ -126,7 +129,7 @@ try {
 
     Assert-Case 'E6 an undeclared directory fails and is named' {
         Reset-Fixture
-        New-Item -ItemType Directory -Path (Join-Path $fixture 'not-declared-dir') -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixture 'not-declared-dir') -Force | Out-Null
         $r = Invoke-Gate
         if ($r.Code -ne 1) { return "expected exit 1, got $($r.Code): $($r.Text)" }
         if ($r.Text -notmatch 'not-declared-dir') { return 'the refusal does not name the offending directory' }
@@ -134,14 +137,14 @@ try {
     }
 
     Assert-Case 'E7 a missing root cannot verify' {
-        if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
+        if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
         $r = Invoke-Gate
         if ($r.Code -ne 2) { return "expected exit 2, got $($r.Code): $($r.Text)" }
         return $null
     }
 }
 finally {
-    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors }
+    if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors }
 }
 
 if ($failures -gt 0) {

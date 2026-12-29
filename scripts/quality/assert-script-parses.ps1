@@ -49,6 +49,9 @@ param(
     [switch] $Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -62,14 +65,14 @@ $defaultRoots = @(
     (Join-Path $repoRoot 'dev/CATALOG/scripts'),
     (Join-Path $repoRoot 'dev/ACTIVITY_CATALOG/scripts')
 )
-$scanRoots = if ($Path) { @($Path) } else { $defaultRoots | Where-Object { Test-Path $_ } }
+$scanRoots = if ($Path) { @($Path) } else { $defaultRoots | Where-Object { Test-FmsFileDoPath $_ } }
 if ($scanRoots.Count -eq 0) {
     Write-Error "script-parses: cannot run - no scan root found under: $repoRoot" -ErrorAction Continue
     Write-Host "assert-script-parses: COULD NOT VERIFY (no scan root found under: $repoRoot)"
     exit 2
 }
 foreach ($r in $scanRoots) {
-    if (-not (Test-Path $r)) {
+    if (-not (Test-FmsFileDoPath $r)) {
         Write-Error "script-parses: cannot run - scan root not found: $r" -ErrorAction Continue
         Write-Host "assert-script-parses: COULD NOT VERIFY (scan root not found: $r)"
         exit 2
@@ -77,7 +80,7 @@ foreach ($r in $scanRoots) {
 }
 
 $files = @(foreach ($root in $scanRoots) {
-    if (Test-Path $root -PathType Leaf) {
+    if (Test-FmsFileDoPath $root -PathType Leaf) {
         Get-Item -LiteralPath $root
     } else {
         # Skip scripts/<subject>.tests/ - a regression suite for this very gate has to carry an

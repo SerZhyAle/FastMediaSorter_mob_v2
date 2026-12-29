@@ -83,7 +83,8 @@ class WearExchangeAccountClient @Inject constructor(
         }
     }
 
-    // S4240: a watch without a key declares neither `e2eKey` nor `e2e-v1` (item DF), so it is never a recipient.
+    // S4240 + DEVICE-EXCHANGE 1.43: a watch without a key declares neither `e2eKey` nor `e2e-v1`/`circle-v1`,
+    // so it is never a sealed recipient. Watch roles never include `resource-producer` or remote-control target.
     private fun enrollEnvelope(
         entry: WearExchangeEntry,
         pairingCode: String,
@@ -100,7 +101,13 @@ class WearExchangeAccountClient @Inject constructor(
         add(KEY_ROLES, JsonArray().apply { ROLES.forEach(::add) })
         add(KEY_RECEIVER, receiver())
         key?.let {
-            add(KEY_CAPABILITIES, JsonArray().apply { add(E2eDeviceKey.CAPABILITY) })
+            add(
+                KEY_CAPABILITIES,
+                JsonArray().apply {
+                    add(E2eDeviceKey.CAPABILITY)
+                    add(WearExchangeEntry.CAPABILITY_CIRCLE_V1)
+                },
+            )
             add(E2eDeviceKey.KEY_E2E_KEY, it.toWire())
         }
     }

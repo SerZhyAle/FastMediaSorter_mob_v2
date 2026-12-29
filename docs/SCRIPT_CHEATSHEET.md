@@ -1368,6 +1368,9 @@ scripts/devtest/android-device.ps1
   Params:
     -Verb                    [String] = 'help'
     -DeviceId                [String] = ''
+    -Avd                     [String] = ''
+    -BootTimeoutSec          [Int32] = 300
+    -WaitSec                 [Int32] = 0
     -Package                 [String] = ''
     -Release                 [SwitchParameter]
     -Module                  [String] = ''
@@ -1420,7 +1423,7 @@ scripts/devtest/android-device.ps1
     -NoRestore               [SwitchParameter]
     -KeepLease               [SwitchParameter]
     -Help             (req)  [SwitchParameter]
-  Exit: 0 - OK; 1 - adb not found, bad arguments, or module/device mismatch; 2 - no online device (or requested DeviceId offline); 3 - device held by another session's lease or ambiguous multi-device selection; 4 - target package not installed; 5 - destructive verb refused (`clear`, missing `-Yes`, or protected device serial); 6 - `pull`: remote path does not exist; 7 - underlying adb failure or uiautomator refusal; 8 - `tap-id` / `tap-label` / `set-text`: node absent, sliver, or under soft keyboard; 9 - `clip-check`: OFF-GLASS defect; 10 - `clip-check -Strict`: CLIPPED defect in current frame; 11 - `font-scale` / `animations-off`: physical device mutation refused without `-Yes`; 12 - `rotary`: target is not a watch; 13 - `state-check` / `restore`: drift remains or `-NoRestore` found drift; 14 - `type` / `set-text`: readback verification mismatch
+  Exit: 0 - OK; 1 - adb not found, bad arguments, or module/device mismatch; 2 - no online device (or requested DeviceId offline); 3 - device held by another session's lease or ambiguous multi-device selection; 4 - target package not installed; 5 - destructive verb refused (`clear`, missing `-Yes`, or protected device serial); 6 - `pull`: remote path does not exist; 7 - underlying adb failure, adb call over its time limit, uiautomator refusal, or `boot` that did not complete; 8 - `tap-id` / `tap-label` / `set-text`: node absent, sliver, or under soft keyboard; 9 - `clip-check`: OFF-GLASS defect; 10 - `clip-check -Strict`: CLIPPED defect in current frame; 11 - `font-scale` / `animations-off`: physical device mutation refused without `-Yes`; 12 - `rotary`: target is not a watch; 13 - `state-check` / `restore`: drift remains or `-NoRestore` found drift; 14 - `type` / `set-text`: readback verification mismatch
 ```
 
 ### camera-wysiwyg-selftest.ps1
@@ -6790,7 +6793,7 @@ scripts/quality/detekt-scoped.ps1
     -ChangedFiles         [String[]]
     -RepoRoot             [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
     -ConfigPath           [String]
-    -CacheRoot            [String] = (Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1')
+    -CacheRoot            [String] = $(if ($env:GRADLE_USER_HOME) { Join-Path $env:GRADLE_USER_HOME 'caches/modules-2/files-2.1' } else { Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1' })
     -Fix                  [SwitchParameter]
     -VerdictPath          [String]
     -ReportDir            [String]
@@ -6983,7 +6986,7 @@ scripts/quality/prune-detekt-baseline.ps1
     -BaselinePath         [String]
     -SourceRoot           [String]
     -ConfigPath           [String]
-    -CacheRoot            [String] = (Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1')
+    -CacheRoot            [String] = $(if ($env:GRADLE_USER_HOME) { Join-Path $env:GRADLE_USER_HOME 'caches/modules-2/files-2.1' } else { Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1' })
     -Json                 [String]
   Exit: 0 - reported, or pruned. No entry in the fresh scoped run is missing from the operational
 ```
@@ -8338,11 +8341,11 @@ scripts/quality/lib/detekt-classpath.ps1
 ```
 
 ### detekt-report.ps1
-S1077: reading detekt's Checkstyle XML report, split out of assert-detekt.ps1 so it can be tested.
+Collect the files detekt reported NEW findings in, for the given modules.
 
 ```
 scripts/quality/lib/detekt-report.ps1
-  S1077: reading detekt's Checkstyle XML report, split out of assert-detekt.ps1 so it can be tested.
+  Collect the files detekt reported NEW findings in, for the given modules.
   (no param block)
 ```
 
@@ -9857,6 +9860,7 @@ scripts/spec_catalog/archive.ps1
     -AllowMissingArtefact         [SwitchParameter]
     -Reason                       [String]
     -FromShipment                 [SwitchParameter]
+    -Sync                         [SwitchParameter]
   Exit: 0 every id archived (including any archived under -AllowMissingArtefact, which is behaviour
 ```
 
@@ -9871,6 +9875,7 @@ scripts/spec_catalog/bulk-update.ps1
     -StatusNote         [String] = $null
     -BatchFile   (req)  [String]
     -BatchJson   (req)  [String]
+    -Sync               [SwitchParameter]
 ```
 
 ### check-audit-recorded.ps1
@@ -9912,7 +9917,8 @@ scripts/spec_catalog/check-capability-recorded.ps1
 ```
 scripts/spec_catalog/check-evidence-durable.ps1
   Params:
-    -Id  (req)  [String]
+    -Id               (req)  [String]
+    -AssumeRelocated         [SwitchParameter]
 ```
 
 ### check-headings-unique.ps1
@@ -9982,6 +9988,7 @@ scripts/spec_catalog/close-and-log.ps1
     -SkipFuncLog             [SwitchParameter]
     -StatusOnly              [SwitchParameter]
     -PostStatus              [SwitchParameter]
+    -Sync                    [SwitchParameter]
     -Help             (req)  [SwitchParameter]
 ```
 
@@ -9993,6 +10000,7 @@ scripts/spec_catalog/close.ps1
     -Id      (req)  [String]
     -Status  (req)  [String]  {Verified|Archived}
     -Reason         [String]
+    -Sync           [SwitchParameter]
 ```
 
 ### complete.ps1
@@ -10036,16 +10044,19 @@ Insert a new spec catalog record. Supply the spec path with -File, or with -Slug
 scripts/spec_catalog/insert.ps1
   Insert a new spec catalog record. Supply the spec path with -File, or with -Slug to auto-build PLAN/Sxxxx_<slug>.md from the freshly allocated id.
   Params:
-    -Name               [String]
-    -File               [String]
-    -Status             [String] = 'Draft'
-    -Tier               [Int32] = -1
-    -Priority           [Int32] = 50  {range 0..100}
-    -Id                 [String]
-    -Slug               [String]
-    -Source             [String] = ''
-    -StatusNote         [String] = ''
-    -Help               [SwitchParameter]
+    -Name                   [String]
+    -File                   [String]
+    -Status                 [String] = 'Draft'
+    -Tier                   [Int32] = -1
+    -Priority               [Int32] = 50  {range 0..100}
+    -Id                     [String]
+    -Slug                   [String]
+    -Source                 [String] = ''
+    -CriticalDefect         [String] = ''  {|data-loss|build-break}
+    -FollowUpKind           [String] = 'finding'  {finding|split}
+    -StatusNote             [String] = ''
+    -Sync                   [SwitchParameter]
+    -Help                   [SwitchParameter]
 ```
 
 ### list-blockneedusertest.ps1
@@ -10155,24 +10166,32 @@ operator CLI for the release plan: the queue file and the two views the ledger r
 scripts/spec_catalog/release-queue.ps1
   operator CLI for the release plan: the queue file and the two views the ledger renders.
   Params:
-    -Reconcile           [SwitchParameter]
-    -SyncLeases          [SwitchParameter]
-    -Validate            [SwitchParameter]
-    -List                [SwitchParameter]
-    -Ready               [SwitchParameter]
-    -WithLeases          [SwitchParameter]
-    -SetCurrent   (req)  [Int32]
-    -Ship         (req)  [SwitchParameter]
-    -Release      (req)  [String] = ''
-    -Version             [String] = ''
-    -Exclude             [String] = ''
-    -DryRun              [SwitchParameter]
-    -KeepCurrent         [SwitchParameter]
-    -Seed         (req)  [SwitchParameter]
-    -Show         (req)  [String]  {Ready|Done}
-    -Since               [String] = ''
-    -Apply               [SwitchParameter]
-    -Help         (req)  [SwitchParameter]
+    -Reconcile            [SwitchParameter]
+    -SyncLeases           [SwitchParameter]
+    -Validate      (req)  [SwitchParameter]
+    -Json                 [SwitchParameter]
+    -MoveTicket    (req)  [String]
+    -Delta                [Nullable`1] = $null
+    -BeforeTicket         [String] = ''
+    -AfterTicket          [String] = ''
+    -Position             [String] = ''  {|Top|Bottom}
+    -ToPackage            [String] = ''
+    -List                 [SwitchParameter]
+    -Ready                [SwitchParameter]
+    -WithLeases           [SwitchParameter]
+    -SetCurrent    (req)  [Int32]
+    -Ship          (req)  [SwitchParameter]
+    -Release       (req)  [String] = ''
+    -Version              [String] = ''
+    -Exclude              [String] = ''
+    -DryRun               [SwitchParameter]
+    -KeepCurrent          [SwitchParameter]
+    -Seed          (req)  [SwitchParameter]
+    -Show          (req)  [String]  {Ready|Done}
+    -Since                [String] = ''
+    -Apply                [SwitchParameter]
+    -Sync                 [SwitchParameter]
+    -Help          (req)  [SwitchParameter]
 ```
 
 ### run-spec-all-queue.ps1
@@ -10377,6 +10396,8 @@ scripts/spec_catalog/update.ps1
     -Title                  [String]
     -StatusNote             [String] = $null
     -ExpectedStatus         [String]
+    -Sync                   [SwitchParameter]
+    -Check                  [SwitchParameter]
     -Help                   [SwitchParameter]
 ```
 
@@ -11346,11 +11367,11 @@ scripts/utils/filedo-cli.ps1
 ```
 
 ### filedo-guard.ps1
-File-service checks, reads, atomic writes, and directory creation answered by FileDO (FMSAND-6003).
+File-service checks, reads, atomic writes, directory creation and downloads answered by FileDO.
 
 ```
 scripts/utils/filedo-guard.ps1
-  File-service checks, reads, atomic writes, and directory creation answered by FileDO (FMSAND-6003).
+  File-service checks, reads, atomic writes, directory creation and downloads answered by FileDO.
   (no param block)
 ```
 
@@ -12039,6 +12060,7 @@ scripts/utils/run-spec-queue.ps1
     -RepoRoot                      [String] = ''
     -AgentJson                     [String] = ''
     -ExitOnLimit                   [SwitchParameter]
+    -Compact                       [SwitchParameter]
     -Help                          [SwitchParameter]
   Exit: 2 = invalid invocation - the Claude CLI or the preflight script could not be found or
 ```

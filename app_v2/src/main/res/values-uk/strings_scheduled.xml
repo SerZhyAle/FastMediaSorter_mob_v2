@@ -196,5 +196,18 @@
     <string name="remote_schedule_outcome_cancelled">Скасовано</string>
     <string name="remote_schedule_outcome_none">Ще не запускалося</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (файлів: %4$d, помилок: %5$d)</string>
+    <string name="remote_schedule_status_halted_with_reason">Зупинено: %1$s</string>
+    <string name="remote_schedule_history_row_with_reason">%1$s - %2$s · %3$s · %4$s (файлів: %5$d, помилок: %6$d)</string>
+    <string name="remote_schedule_reason_source_missing">Папку-джерело не знайдено на тому пристрої</string>
+    <string name="remote_schedule_reason_source_unreachable">Папку-джерело не знайдено або вона недоступна на тому пристрої</string>
+    <string name="remote_schedule_reason_source_denied">Немає доступу до папки-джерела на тому пристрої</string>
+    <string name="remote_schedule_reason_destination_missing">Папку призначення не знайдено на тому пристрої</string>
+    <string name="remote_schedule_reason_destination_unreachable">Папку призначення не знайдено або вона недоступна на тому пристрої</string>
+    <string name="remote_schedule_reason_destination_denied">Немає доступу до папки призначення на тому пристрої</string>
+    <string name="remote_schedule_reason_resource_removed">Папку з цього розкладу видалено на тому пристрої</string>
+    <string name="remote_schedule_reason_pin_required">Потрібен PIN-код папки або його відхилено на тому пристрої</string>
+    <string name="remote_schedule_reason_permission_required">Потрібен дозвіл або повторний вхід на тому пристрої</string>
+    <string name="remote_schedule_reason_disk_full">Не вистачило вільного місця на тому пристрої</string>
+    <string name="remote_schedule_reason_invalid_definition">Налаштування розкладу не підтримуються на тому пристрої</string>
     <string name="scheduled_ops_repeat_every">Повторювати кожні</string>
 </resources>

@@ -57,7 +57,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -234,7 +234,7 @@ try {
     $leaseDir = Get-SzaPath 'leasesDir'
     if (Test-FmsFileDoPath -LiteralPath $leaseDir) {
         foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $leaseDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
-            $lease = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+            $lease = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
             if ([string]$lease.sessionId -eq $sessionId) { $heldLeases += [string]$lease.id }
         }
     }

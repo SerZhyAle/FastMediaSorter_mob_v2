@@ -99,7 +99,7 @@ $sourcePath = Join-Path $Root 'scripts/site/family-footer.json'
 $rendererPath = Join-Path $PSScriptRoot '../site/render-family-footer.ps1'
 $configPath = Join-Path $Root '_config.yml'
 foreach ($required in $sourcePath, $rendererPath, $configPath, (Join-Path $Root 'README.md')) {
-    if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { Stop-CannotVerify "not found: $required" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $required -PathType Leaf)) { Stop-CannotVerify "not found: $required" }
 }
 
 Write-Host "subject: root=$Root catalog=$CatalogRoot pages=$($pages.Count)"
@@ -175,8 +175,8 @@ if (-not $mapRows.Contains($canonicalKey)) {
 $emailPattern = '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
 foreach ($file in @($pages + 'README.md')) {
     $full = Join-Path $Root $file
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { Stop-CannotVerify "page not found: $file" }
-    $text = Get-Content -LiteralPath $full -Raw -Encoding utf8
+    if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) { Stop-CannotVerify "page not found: $file" }
+    $text = Get-FmsFileDoContent -LiteralPath $full -Raw -Encoding utf8
     if (-not $text.Contains($contactEmail)) { Add-Finding 'CONTACT' "${file}: does not state $contactEmail" }
     if ($text.IndexOf($contactGitHub, [StringComparison]::OrdinalIgnoreCase) -lt 0) { Add-Finding 'CONTACT' "${file}: does not link $contactGitHub" }
     $others = @([regex]::Matches($text, $emailPattern) | ForEach-Object { $_.Value } |

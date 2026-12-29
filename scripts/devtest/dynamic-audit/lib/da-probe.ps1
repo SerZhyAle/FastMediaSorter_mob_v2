@@ -44,6 +44,9 @@
     injection and HandleInputStart is inside the host-observed number only.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 function Set-DaTimerResolution {
     <#
     .SYNOPSIS
@@ -603,7 +606,7 @@ function Invoke-DaCalibration {
     if (-not $RunId) { $RunId = New-DaRunId }
     $paths = Get-DaPaths
     $runDir = Join-Path $paths.Runs $RunId
-    New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $runDir -Force | Out-Null
     if (-not (Test-DaComponentResolves -Serial $Serial -Component $ControlComponent)) {
         $stock = Resolve-DaStockSettingsComponent -Serial $Serial
         if (-not $stock) { return [pscustomobject]@{ Code = $codes.Refused; Reason = "control component $ControlComponent does not resolve on this image, and no settings activity resolves either"; RecordPath = $null } }
@@ -757,7 +760,7 @@ function Invoke-DaControlRun {
     if (-not $subject.installed) { return (& $refuse "$Package is not installed") }
     if (-not $RunId) { $RunId = New-DaRunId }
     $runDir = Join-Path (Get-DaPaths).Runs $RunId
-    New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $runDir -Force | Out-Null
     $recordsFile = Join-Path $runDir 'control-records.jsonl'
     $writer = [System.IO.StreamWriter]::new($recordsFile, $true, [System.Text.UTF8Encoding]::new($false))
     $writer.NewLine = "`n"

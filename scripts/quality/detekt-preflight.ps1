@@ -67,7 +67,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 $ErrorActionPreference = 'Stop'
 
@@ -98,7 +98,7 @@ foreach ($entry in ($ChangedFiles | Where-Object { $_ })) { $expanded += ($entry
 $targets = @()
 foreach ($f in ($expanded | Where-Object { $_ })) {
     $p = if ([System.IO.Path]::IsPathRooted($f)) { $f } else { Join-Path $RepoRoot $f }
-    if (-not (Test-Path -LiteralPath $p)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $p)) {
         $msg = "detekt-preflight: file not found: $f - refusing to report a clean preflight over a file it could not read."
         Write-Error $msg -ErrorAction Continue
         exit 2
@@ -116,29 +116,56 @@ if ($targets.Count -eq 0) {
 # would take this script's process down with it.
 $degradedReason = $null
 $scopedRunner = Join-Path $PSScriptRoot 'detekt-scoped.ps1'
+$maxScopedArgsChars = 24000
 if (-not (Test-FmsFileDoPath -LiteralPath $scopedRunner)) {
     $degradedReason = "scoped runner not found at $scopedRunner"
 }
 else {
-    $scopedOutput = @(& pwsh -NoProfile -File $scopedRunner -ChangedFiles ($targets -join ',') 2>&1)
-    switch ($LASTEXITCODE) {
-        0 {
-            $scopedOutput | ForEach-Object { Write-Host $_ }
-            exit 0
+    # Convert to repo-relative forward-slash paths and chunk to stay well under Windows' 32,767-char
+    # CreateProcess command-line ceiling (avoids pwsh "StandardOutputEncoding is only supported..." crash).
+    $repoPrefix = $RepoRoot.TrimEnd('\', '/') + [System.IO.Path]::DirectorySeparatorChar
+    $relTargets = foreach ($t in $targets) {
+        if ($t.StartsWith($repoPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+            $t.Substring($repoPrefix.Length).Replace('\', '/')
+        } else {
+            $t.Replace('\', '/')
         }
-        1 {
-            $scopedOutput | ForEach-Object { Write-Host $_ }
-            if ($Gate) { exit 1 }
-            exit 0
+    }
+    $chunks = [System.Collections.Generic.List[string[]]]::new()
+    $cur = [System.Collections.Generic.List[string]]::new()
+    $curLen = 0
+    foreach ($p in $relTargets) {
+        if ($cur.Count -gt 0 -and ($curLen + $p.Length + 1) -gt $maxScopedArgsChars) {
+            $chunks.Add($cur.ToArray())
+            $cur = [System.Collections.Generic.List[string]]::new()
+            $curLen = 0
         }
-        default {
-            # Exit 2 from the runner means it could not check, which is neither a pass nor a
-            # failure. Keep its own words - they name the missing piece - then fall through to the
-            # lexical scan so the step still says something rather than nothing.
-            $degradedReason = (@($scopedOutput | Where-Object { $_ -match 'COULD NOT VERIFY' }) |
-                Select-Object -First 1)
-            if (-not $degradedReason) { $degradedReason = "scoped runner exited $LASTEXITCODE" }
-        }
+        $cur.Add($p)
+        $curLen += $p.Length + 1
+    }
+    if ($cur.Count -gt 0) { $chunks.Add($cur.ToArray()) }
+
+    $allScopedOutput = [System.Collections.Generic.List[object]]::new()
+    $anyFailed = $false
+    foreach ($chunk in $chunks) {
+        $chunkArg = $chunk -join ','
+        $scopedOutput = @(& pwsh -NoProfile -File $scopedRunner -ChangedFiles $chunkArg 2>&1)
+        $chunkExit = $LASTEXITCODE
+        foreach ($line in $scopedOutput) { $allScopedOutput.Add($line) }
+        if ($chunkExit -eq 0) { continue }
+        if ($chunkExit -eq 1) { $anyFailed = $true; continue }
+        # Exit 2 from the runner means it could not check, which is neither a pass nor a
+        # failure. Keep its own words - they name the missing piece - then fall through to the
+        # lexical scan so the step still says something rather than nothing.
+        $degradedReason = (@($scopedOutput | Where-Object { $_ -match 'COULD NOT VERIFY' }) |
+            Select-Object -First 1)
+        if (-not $degradedReason) { $degradedReason = "scoped runner exited $chunkExit" }
+        break
+    }
+    if (-not $degradedReason) {
+        $allScopedOutput | ForEach-Object { Write-Host $_ }
+        if ($anyFailed -and $Gate) { exit 1 }
+        exit 0
     }
 }
 
@@ -219,11 +246,11 @@ if (-not $IgnoreBaseline) {
     else {
         foreach ($module in 'app_v2', 'wear') {
             $p = Join-Path $RepoRoot "config/detekt/baseline-$module.xml"
-            if (Test-Path -LiteralPath $p) { $baselineFiles += $p }
+            if (Test-FmsFileDoPath -LiteralPath $p) { $baselineFiles += $p }
         }
     }
     foreach ($bp in $baselineFiles) {
-        foreach ($id in [regex]::Matches((Get-Content -LiteralPath $bp -Raw), '<ID>(.*?)</ID>', 'Singleline')) {
+        foreach ($id in [regex]::Matches((Get-FmsFileDoContent -LiteralPath $bp -Raw), '<ID>(.*?)</ID>', 'Singleline')) {
             $text = $id.Groups[1].Value
             $colon = $text.IndexOf(':')
             if ($colon -lt 0) { continue }
@@ -270,7 +297,7 @@ function Add-Finding([string] $file, [int] $line, [string] $rule, [string] $deta
 }
 
 foreach ($path in $targets) {
-    $lines = [System.IO.File]::ReadAllLines($path)
+    $lines = @(Read-FmsFileDoLines ($path))
     if ($lines.Count -eq 0) { continue }
     $fileName = [System.IO.Path]::GetFileName($path)
     $masked = Get-MaskedLines $lines

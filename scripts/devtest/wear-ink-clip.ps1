@@ -104,6 +104,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -190,10 +193,10 @@ if (-not $OutDir) { $OutDir = Join-Path $repoRoot 'temp/scratch' }
 
 $deviceShape = $null
 if (-not $Image) {
-    if (-not (Test-Path $adbScript)) {
+    if (-not (Test-FmsFileDoPath $adbScript)) {
         Complete-Run 2 "adb helper not found at $adbScript" 'could-not-verify'
     }
-    if (-not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
+    if (-not (Test-FmsFileDoPath $OutDir)) { New-FmsFileDoItem -ItemType Directory -Path $OutDir -Force | Out-Null }
     $shotArgs = @('shot', '-OutDir', $OutDir, '-Json')
     if ($DeviceId) { $shotArgs += @('-DeviceId', $DeviceId) }
     $shotRaw = (& pwsh -NoProfile -File $adbScript @shotArgs 2>$null | Out-String)
@@ -204,7 +207,7 @@ if (-not $Image) {
             $shotFile = [string]$shotParsed.data.file
         }
     } catch { $shotFile = '' }
-    if (-not $shotFile -or -not (Test-Path $shotFile)) {
+    if (-not $shotFile -or -not (Test-FmsFileDoPath $shotFile)) {
         Complete-Run 2 'could not capture a frame from the device' 'could-not-verify'
     }
     $Image = $shotFile
@@ -212,7 +215,7 @@ if (-not $Image) {
     if ($DensityDpi -le 0) { $DensityDpi = Get-DensityFromDevice $DeviceId }
 }
 
-if (-not (Test-Path $Image)) {
+if (-not (Test-FmsFileDoPath $Image)) {
     Complete-Run 2 "image not found: $Image" 'could-not-verify'
 }
 $result.image = (Resolve-Path $Image).Path

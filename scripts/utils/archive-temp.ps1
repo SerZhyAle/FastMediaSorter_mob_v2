@@ -50,7 +50,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -196,8 +196,8 @@ $failed = 0
 foreach ($entry in $plan) {
     $targetDir = Join-Path $dest $entry.Category
     try {
-        if (-not (Test-Path -LiteralPath $targetDir)) {
-            New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
+        if (-not (Test-FmsFileDoPath -LiteralPath $targetDir)) {
+            New-FmsFileDoItem -ItemType Directory -Path $targetDir -Force | Out-Null
         }
         Move-FmsFileDoItem -Source $entry.Item.FullName -Destination $targetDir -Replace -Permanent
         $moved++

@@ -53,6 +53,9 @@ param(
     [switch] $DryRun
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -88,7 +91,7 @@ function Get-MatchesInFile {
     )
     $regex = Get-FlavorTokenRegex
     $records = @()
-    if (-not (Test-Path -LiteralPath $AbsolutePath)) { return $records }
+    if (-not (Test-FmsFileDoPath -LiteralPath $AbsolutePath)) { return $records }
     $lineNo = 0
     foreach ($text in [System.IO.File]::ReadLines($AbsolutePath)) {
         $lineNo++
@@ -112,7 +115,7 @@ function Get-LegacyAuditCount {
     # Non-blocking full scan of every main-source Kotlin file. Returns the total
     # forbidden-token match count across app_v2/src/main/java.
     $root = Join-Path $repoRoot $mainJavaRoot
-    if (-not (Test-Path -LiteralPath $root)) { return 0 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $root)) { return 0 }
     $count = 0
     $regex = Get-FlavorTokenRegex
     foreach ($f in (Get-FmsFileDoFilePath -Path $root -Filter '*.kt')) {
@@ -132,7 +135,7 @@ try {
     # ----- TEST SEAM: -ScanFile ------------------------------------------------
     if ($PSBoundParameters.ContainsKey('ScanFile')) {
         $mode = if ($LegacyAudit) { 'scanfile-legacy' } else { 'scanfile' }
-        if ([string]::IsNullOrWhiteSpace($ScanFile) -or -not (Test-Path -LiteralPath $ScanFile)) {
+        if ([string]::IsNullOrWhiteSpace($ScanFile) -or -not (Test-FmsFileDoPath -LiteralPath $ScanFile)) {
             Write-GuardHost "USAGE: -ScanFile target not found: $ScanFile"
             exit $EXIT_USAGE
         }
@@ -210,10 +213,10 @@ try {
     if ($DryRun) {
         Write-GuardHost "DRY-RUN: would write artifact to temp/flavor-guard/report.json"
     } else {
-        if (-not (Test-Path -LiteralPath $artifactDir)) {
-            New-Item -ItemType Directory -Path $artifactDir -Force | Out-Null
+        if (-not (Test-FmsFileDoPath -LiteralPath $artifactDir)) {
+            New-FmsFileDoItem -ItemType Directory -Path $artifactDir -Force | Out-Null
         }
-        ($report | ConvertTo-Json -Depth 8 -Compress) | Set-Content -LiteralPath $artifactPath -Encoding UTF8
+        ($report | ConvertTo-Json -Depth 8 -Compress) | Set-FmsFileDoContent -LiteralPath $artifactPath -Encoding UTF8
     }
 
     # ----- Output -------------------------------------------------------------

@@ -35,13 +35,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } }; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
@@ -67,15 +70,15 @@ $sandboxRoot = Join-Path $repoRoot 'temp/scratch/S2581-check-block-note'
 $sandboxPlan = Join-Path $sandboxRoot 'PLAN'
 
 try {
-    if (Test-Path -LiteralPath $sandboxRoot) {
+    if (Test-FmsFileDoPath -LiteralPath $sandboxRoot) {
         Remove-FmsFileDoItem -Path $sandboxRoot -Permanent
     }
-    New-Item -ItemType Directory -Force -Path $sandboxPlan | Out-Null
-    New-Item -ItemType Directory -Force -Path (Join-Path $sandboxRoot 'temp') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $sandboxPlan | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandboxRoot 'temp') | Out-Null
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination (Join-Path $sandboxRoot '.sza-profile.json') -Replace -Permanent
     # A project-root marker, so the harness's upward walk cannot escape into the real repository
     # even if SZA_PROJECT_ROOT were ever dropped.
-    Set-Content -LiteralPath (Join-Path $sandboxRoot 'CLAUDE.md') -Value '# sandbox' -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandboxRoot 'CLAUDE.md') -Value '# sandbox' -Encoding utf8
 } catch {
     Write-Error "Could not prepare the sandbox: $($_.Exception.Message)" -ErrorAction Continue
     exit 2
@@ -94,13 +97,13 @@ function Reset-Sandbox {
     $lines = New-Object System.Collections.Generic.List[string]
     foreach ($id in $fixtures.Keys) {
         $rel = 'PLAN/' + $id + '_' + $fixtures[$id][0] + '.md'
-        [System.IO.File]::WriteAllText((Join-Path $sandboxRoot ($rel.Replace('/', '\'))), $fixtures[$id][1], $utf8)
+        (Write-FmsFileDoText ((Join-Path $sandboxRoot ($rel.Replace('/', '\')))) ($fixtures[$id][1]) ($utf8))
         $lines.Add((@{
             id = $id; name = $fixtures[$id][0]; status = 'Approved'; priority = 50
             file = $rel; created = '2026-09-05'; updated = '2026-09-05 10:00'
         } | ConvertTo-Json -Compress))
     }
-    [System.IO.File]::WriteAllLines((Join-Path $sandboxPlan 'spec-catalog.jsonl'), $lines, $utf8)
+    (Write-FmsFileDoLines ((Join-Path $sandboxPlan 'spec-catalog.jsonl')) ($lines) ($utf8))
 }
 
 # S2402: the local check-block-note.ps1 is a generated forwarder, so the SUBJECT of these cases is
@@ -132,7 +135,7 @@ try {
     if ($canonRoot) { $gateCandidates += (Join-Path $canonRoot 'tools\harness\spec_catalog\check-block-note.ps1') }
 } catch { }
 foreach ($cand in $gateCandidates) {
-    if ($cand -and (Test-Path -LiteralPath $cand)) { $gateSourcePath = $cand; break }
+    if ($cand -and (Test-FmsFileDoPath -LiteralPath $cand)) { $gateSourcePath = $cand; break }
 }
 
 if (-not $gateSourcePath) {
@@ -226,13 +229,13 @@ try {
     # the shared resolver over the LIVE tree: a suite that only exercised fixtures could pass while
     # the two disagreed in production, which is the divergence the leaf exists to prevent.
     . $linksPs1
-    $liveRows = @(Get-Content (Join-Path $repoRoot 'PLAN/spec-catalog.jsonl') | ForEach-Object { $_ | ConvertFrom-Json })
+    $liveRows = @(Get-FmsFileDoContent (Join-Path $repoRoot 'PLAN/spec-catalog.jsonl') | ForEach-Object { $_ | ConvertFrom-Json })
     $disagree = 0
     foreach ($row in ($liveRows | Where-Object { $_.status -eq 'BlockByOtherTask' })) {
         $specPath = Join-Path $repoRoot ($row.file -replace '/', '\')
-        if (-not (Test-Path -LiteralPath $specPath)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $specPath)) { continue }
         $note = if ($row.PSObject.Properties.Name -contains 'statusNote') { [string]$row.statusNote } else { '' }
-        $ids = @(Get-BlockerLinks -SpecText ([System.IO.File]::ReadAllText($specPath)) -StatusNote $note -SelfId $row.id)
+        $ids = @(Get-BlockerLinks -SpecText ((Read-FmsFileDoText ($specPath))) -StatusNote $note -SelfId $row.id)
         # A live BlockByOtherTask resolving no blocker is exactly what the gate refuses and what the
         # picker skips - the two must classify it identically, whichever way it falls.
         if ($ids.Count -eq 0) { $disagree++ }

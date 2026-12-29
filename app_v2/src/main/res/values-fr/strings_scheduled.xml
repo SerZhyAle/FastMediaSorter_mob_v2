@@ -193,5 +193,18 @@
     <string name="remote_schedule_outcome_cancelled">Annulée</string>
     <string name="remote_schedule_outcome_none">Pas encore exécutée</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (%4$d fichiers, %5$d en échec)</string>
+    <string name="remote_schedule_status_halted_with_reason">Arrêtée : %1$s</string>
+    <string name="remote_schedule_history_row_with_reason">%1$s - %2$s · %3$s · %4$s (%5$d fichiers, %6$d en échec)</string>
+    <string name="remote_schedule_reason_source_missing">Dossier source introuvable sur cet appareil</string>
+    <string name="remote_schedule_reason_source_unreachable">Dossier source introuvable ou indisponible sur cet appareil</string>
+    <string name="remote_schedule_reason_source_denied">Aucun accès au dossier source sur cet appareil</string>
+    <string name="remote_schedule_reason_destination_missing">Dossier de destination introuvable sur cet appareil</string>
+    <string name="remote_schedule_reason_destination_unreachable">Dossier de destination introuvable ou indisponible sur cet appareil</string>
+    <string name="remote_schedule_reason_destination_denied">Aucun accès au dossier de destination sur cet appareil</string>
+    <string name="remote_schedule_reason_resource_removed">Un dossier de ce planning a été supprimé sur cet appareil</string>
+    <string name="remote_schedule_reason_pin_required">Le code PIN du dossier est manquant ou refusé sur cet appareil</string>
+    <string name="remote_schedule_reason_permission_required">Une autorisation ou une connexion est requise sur cet appareil</string>
+    <string name="remote_schedule_reason_disk_full">Espace libre insuffisant sur cet appareil</string>
+    <string name="remote_schedule_reason_invalid_definition">Les paramètres du planning ne sont pas pris en charge sur cet appareil</string>
     <string name="scheduled_ops_repeat_every">Répéter toutes les</string>
 </resources>

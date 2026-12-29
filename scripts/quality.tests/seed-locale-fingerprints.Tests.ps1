@@ -20,6 +20,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -53,10 +56,10 @@ $seeder = Join-Path $repoRoot 'scripts/utils/seed-locale-tranche.ps1'
 $pwshExe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 
-if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
-if (Test-Path -LiteralPath $mapDir) { Remove-FmsFileDoItem -Path $mapDir -Permanent }
-New-Item -ItemType Directory -Path $valuesDir -Force | Out-Null
-New-Item -ItemType Directory -Path $mapDir -Force | Out-Null
+if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $mapDir) { Remove-FmsFileDoItem -Path $mapDir -Permanent }
+New-FmsFileDoItem -ItemType Directory -Path $valuesDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $mapDir -Force | Out-Null
 
 # s2327_quoted carries AAPT's backslash escape on purpose: the recorded hash must be taken from the
 # decoded plain text the exporter puts in its `en` field, not from the raw element body.
@@ -72,12 +75,12 @@ $source = @'
     </plurals>
 </resources>
 '@
-[System.IO.File]::WriteAllText((Join-Path $valuesDir $sourceFile), $source, $utf8)
+(Write-FmsFileDoText ((Join-Path $valuesDir $sourceFile)) ($source) ($utf8))
 
 function Write-Map {
     param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][hashtable]$Map)
     $path = Join-Path $mapDir "$Name.json"
-    [System.IO.File]::WriteAllText($path, ($Map | ConvertTo-Json -Depth 5), $utf8)
+    (Write-FmsFileDoText ($path) (($Map | ConvertTo-Json -Depth 5)) ($utf8))
     return $path
 }
 
@@ -108,7 +111,7 @@ function Get-StoredHash {
 }
 
 Write-Host "`n=== Test 1: a seeded key is recorded with its English fingerprint ===" -ForegroundColor Cyan
-if (Test-Path -LiteralPath $storePath) { Remove-FmsFileDoItem -Path $storePath -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $storePath) { Remove-FmsFileDoItem -Path $storePath -Permanent }
 $map1 = Write-Map -Name 'run1' -Map @{ s2327_plain = 'Jetzt aktualisieren' }
 $exit1 = Invoke-Seeder -MapPath $map1
 Assert-Equal "Seeding a single key exits 0" 0 $exit1
@@ -157,15 +160,15 @@ Assert-Equal "The 'other' slot is recorded" (Get-EnglishStringFingerprint -Text 
 
 Write-Host "`n=== Test 6: -DryRun writes no registry ===" -ForegroundColor Cyan
 $dryStore = Join-Path $repoRoot 'temp/scratch/s2327-fingerprints-dry.json'
-if (Test-Path -LiteralPath $dryStore) { Remove-FmsFileDoItem -Path $dryStore -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $dryStore) { Remove-FmsFileDoItem -Path $dryStore -Permanent }
 $map6 = Write-Map -Name 'run6' -Map @{ s2327_plain = 'Jetzt aktualisieren' }
 $exit6 = Invoke-Seeder -MapPath $map6 -DryRun -Store $dryStore
 Assert-Equal "-DryRun exits 0" 0 $exit6
-Assert-Equal "-DryRun created no registry file" $false (Test-Path -LiteralPath $dryStore)
+Assert-Equal "-DryRun created no registry file" $false (Test-FmsFileDoPath -LiteralPath $dryStore)
 
 Remove-FmsFileDoItem -Path $fixtureRoot -Permanent
 Remove-FmsFileDoItem -Path $mapDir -Permanent
-if (Test-Path -LiteralPath $storePath) { Remove-FmsFileDoItem -Path $storePath -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $storePath) { Remove-FmsFileDoItem -Path $storePath -Permanent }
 
 Write-Host "seed-locale-fingerprints.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -gt 0) { exit 1 }

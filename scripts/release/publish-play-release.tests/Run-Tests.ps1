@@ -37,6 +37,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -48,7 +51,7 @@ $ps1Script = Join-Path $repoRoot 'scripts/release/publish-play-release.ps1'
 $venvPython = Join-Path $repoRoot '.venv/Scripts/python.exe'
 
 foreach ($required in @($pyScript, $ps1Script, $venvPython)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Host "publish-play-release.tests: CANNOT RUN - not found: $required"
         exit 2
     }
@@ -111,7 +114,7 @@ print('numretries=%d' % mod.API_NUM_RETRIES)
 
 $probeFile = Join-Path ([IO.Path]::GetTempPath()) ("s2346-classifier-probe-{0}.py" -f $PID)
 try {
-    Set-Content -LiteralPath $probeFile -Value $probe -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $probeFile -Value $probe -Encoding utf8
     $probeOut = & $venvPython $probeFile $pyScript 2>&1 | Out-String
     $probeExit = $LASTEXITCODE
 }
@@ -151,7 +154,7 @@ Assert-That 'the retry count is positive' `
 # --- Cases 14-17: which calls ask for the retry, and which must not ------------------------------
 # Comments are stripped and whitespace collapsed first: every call chain in this script is written
 # across several lines, and the constants' own comments name .execute() in prose.
-$pyCode = (Get-Content -LiteralPath $pyScript |
+$pyCode = (Get-FmsFileDoContent -LiteralPath $pyScript |
     Where-Object { $_ -notmatch '^\s*#' }) -join ' '
 $pyCode = [regex]::Replace($pyCode, '\s+', ' ')
 
@@ -190,7 +193,7 @@ Assert-That 'the hand-rolled chunk loop is gone' `
     'it retried any exception five times with no pause, spending requests on payload Play had already rejected'
 
 # --- Cases 20-21: the wrapper carries code 2 outward ---------------------------------------------
-$ps1Code = Get-Content -LiteralPath $ps1Script -Raw
+$ps1Code = Get-FmsFileDoContent -LiteralPath $ps1Script -Raw
 
 Assert-That 'the wrapper has a branch that exits 2' `
     ($ps1Code -match '(?m)^\s*exit 2\s*$') `
@@ -307,7 +310,7 @@ print('nogocalls=%d' % len(nogo))
 
 $packageProbeFile = Join-Path ([IO.Path]::GetTempPath()) ("s4009-package-probe-{0}.py" -f $PID)
 try {
-    Set-Content -LiteralPath $packageProbeFile -Value $packageProbe -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $packageProbeFile -Value $packageProbe -Encoding utf8
     $packageOut = & $venvPython $packageProbeFile $pyScript 2>&1 | Out-String
     $packageExit = $LASTEXITCODE
 }
@@ -356,7 +359,7 @@ Assert-That 'the wrapper hands -Go to the uploader' `
     'a wrapper that drops -Go refuses every publication it is asked to make'
 
 Assert-That 'the package literal is declared once in the uploader' `
-    ([regex]::Matches((Get-Content -LiteralPath $pyScript -Raw), [regex]::Escape("'com.sza.fastmediasorter'")).Count -eq 1) `
+    ([regex]::Matches((Get-FmsFileDoContent -LiteralPath $pyScript -Raw), [regex]::Escape("'com.sza.fastmediasorter'")).Count -eq 1) `
     'a second copy of the literal is a second place the package can drift from the argument'
 
 # --- Cases 28-31: the committed-bundle record and the FGS snapshot confirmation (S4499) ----------

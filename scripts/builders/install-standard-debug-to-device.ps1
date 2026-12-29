@@ -18,7 +18,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
 
 . "$PSScriptRoot\..\utils\project-paths.ps1"
 . "$PSScriptRoot\..\utils\find-build-artifact.ps1"
@@ -83,7 +83,7 @@ if (-not $ApkPath -or -not (Test-FmsFileDoPath -Path $ApkPath)) {
     exit 1
 }
 
-$apkSizeMb = [math]::Round((Get-Item $ApkPath).Length / 1MB, 1)
+$apkSizeMb = [math]::Round((Get-FmsFileDoItemFact $ApkPath).Length / 1MB, 1)
 Write-Host "APK: $ApkPath ($apkSizeMb MB)" -ForegroundColor Green
 
 # -r: replace existing, -d: downgrade allowed (handy for debug iterations).

@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -43,10 +44,12 @@ import com.sza.fastmediasorter.wear.ui.common.WEAR_LIST_NO_ANCHOR
 import com.sza.fastmediasorter.wear.ui.common.WearListColumn
 import com.sza.fastmediasorter.wear.ui.common.WearScreenScaffold
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
+import com.sza.fastmediasorter.wear.ui.common.wearDialogListContentPadding
 import com.sza.fastmediasorter.wear.ui.theme.WearAppTheme
 
 private val SECTION_GAP = 6.dp
 private val STATUS_ICON_SIZE = 32.dp
+private val COMPACT_STATUS_ICON_SIZE = 24.dp
 private val ACTION_ICON_SIZE = 24.dp
 private val STATUS_LABEL_TOP_PADDING = 4.dp
 private val TEXT_HORIZONTAL_PADDING = 8.dp
@@ -78,22 +81,28 @@ fun ListenRequestScreen(
         }
     }
 
+    val awaitsConsent = !viewModel.startsAutomatically
+
     WearScreenScaffold(
         contentPadding = PaddingValues(0.dp),
         scrollState = listState,
-        positionIndicator = { PositionIndicator(listState) }
+        positionIndicator = { PositionIndicator(listState) },
+        // Opaque on purpose: a consent question must not have the wallpaper moving behind it.
+        background = Color.Black
     ) {
+        // Status and actions are centred as one block. Auto-centring would anchor the status alone and
+        // push the second chip off a round display.
         WearListColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
-            verticalArrangement = Arrangement.spacedBy(SECTION_GAP),
-            centered = true
+            contentPadding = wearDialogListContentPadding(),
+            verticalArrangement = Arrangement.spacedBy(SECTION_GAP, Alignment.CenterVertically)
         ) {
-            item { ListenStatus(state = state) }
+            item { ListenStatus(state = state, awaitsConsent = awaitsConsent) }
             item {
                 ListenActions(
                     state = state,
-                    awaitsConsent = !viewModel.startsAutomatically,
+                    awaitsConsent = awaitsConsent,
                     onAllow = viewModel::confirm,
                     onDecline = {
                         viewModel.decline()
@@ -115,10 +124,15 @@ fun ListenRequestScreen(
  * The live state carries three signals that survive the loss of colour: the glyph, the words beneath
  * it, and a `contentDescription` on the merged row saying the microphone is on. The tint is a fourth
  * added on top, never a replacement - a watch with a colour filter still reads the first three.
+ *
+ * A state with two chips under it gets the compact form so all of it fits a round 227 dp display at
+ * rest: a smaller label, and no glyph on the consent question, whose words already name the microphone.
  */
 @Composable
-private fun ListenStatus(state: ListenRequestUiState) {
+private fun ListenStatus(state: ListenRequestUiState, awaitsConsent: Boolean) {
     val live = state is ListenRequestUiState.Live
+    val asksConsent = awaitsConsent && state is ListenRequestUiState.Requesting
+    val compact = live || asksConsent
     // Resolved outside the semantics lambda, which is not a composable scope and cannot read a
     // resource; the description is only applied while the microphone is actually open.
     val microphoneOn = stringResource(R.string.wear_listen_active_description)
@@ -132,17 +146,19 @@ private fun ListenStatus(state: ListenRequestUiState) {
             },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            imageVector = statusIconOf(state),
-            // Null on purpose: the label directly beneath says the same thing, and describing the
-            // glyph as well would make TalkBack read the state twice.
-            contentDescription = null,
-            tint = if (live) WearAppTheme.colors.recording else LocalContentColor.current,
-            modifier = Modifier.size(STATUS_ICON_SIZE)
-        )
+        if (!asksConsent) {
+            Icon(
+                imageVector = statusIconOf(state),
+                // Null on purpose: the label directly beneath says the same thing, and describing the
+                // glyph as well would make TalkBack read the state twice.
+                contentDescription = null,
+                tint = if (live) WearAppTheme.colors.recording else LocalContentColor.current,
+                modifier = Modifier.size(if (compact) COMPACT_STATUS_ICON_SIZE else STATUS_ICON_SIZE)
+            )
+        }
         Text(
             text = stringResource(statusLabelOf(state)),
-            style = MaterialTheme.typography.title3,
+            style = if (compact) MaterialTheme.typography.caption1 else MaterialTheme.typography.title3,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()

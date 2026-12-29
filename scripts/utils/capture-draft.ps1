@@ -103,7 +103,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -140,7 +140,7 @@ if ($Complexity -and $Complexity -notmatch '^(light|medium|hard) - \S') {
 
 $attachments = @($Attach -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 foreach ($path in $attachments) {
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { Stop-BadInvocation "attachment '$path' does not exist" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) { Stop-BadInvocation "attachment '$path' does not exist" }
 }
 
 $isBugfix = $Slug -match '^(bugfix|hotfix)-'
@@ -183,7 +183,7 @@ if ($AppendToOpen) {
     $current = [ordered]@{}
     $journal = Join-Path $RepoRoot 'PLAN/spec-catalog.jsonl'
     if (Test-FmsFileDoPath -LiteralPath $journal) {
-        foreach ($line in [System.IO.File]::ReadAllLines($journal, [System.Text.Encoding]::UTF8)) {
+        foreach ($line in @(Read-FmsFileDoLines ($journal) ([System.Text.Encoding]::UTF8))) {
             if (-not $line.Trim()) { continue }
             try { $row = $line | ConvertFrom-Json } catch { continue }
             if ($row.PSObject.Properties.Name -contains 'id' -and $row.PSObject.Properties.Name -contains 'name') { $current[[string]$row.id] = $row }
@@ -251,7 +251,7 @@ foreach ($path in $attachments) {
     $name = '{0:D2}__{1}' -f $index, [System.IO.Path]::GetFileName($path)
     $destRel = "PLAN/${id}_$Slug/attachments/$name"
     $dest = Join-Path $RepoRoot $destRel
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
     Copy-FmsFileDoItem -Source $path -Destination $dest -Permanent
     $attachmentLines.Add("- $([System.IO.Path]::GetFileName($path)) - ``$destRel``")
 }

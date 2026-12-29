@@ -55,6 +55,9 @@ param(
     [string]$OutDir
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $ErrorActionPreference = 'Stop'
@@ -92,7 +95,7 @@ try {
     Stop-Sweep $_.Exception.Message
 }
 
-$config = Get-Content (Join-Path $PSScriptRoot 'monkey-seeds.json') -Raw | ConvertFrom-Json
+$config = Get-FmsFileDoContent (Join-Path $PSScriptRoot 'monkey-seeds.json') -Raw | ConvertFrom-Json
 $targetPackage = if ($Package) { $Package } else { $config.package }
 $script:LogDir = "/sdcard/Android/data/$targetPackage/files/logs"
 if (-not (@(Invoke-Adb shell pm path $targetPackage) -match '^package:')) { Stop-Sweep "$targetPackage is not installed on $Serial." }
@@ -104,9 +107,10 @@ if ($Events -le 0) { $Events = [int]$config.events }
 if (-not $OutDir) {
     $OutDir = Join-Path $PSScriptRoot "../../temp/scratch/monkey-sweep/$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 }
-$OutDir = (New-Item -ItemType Directory -Force $OutDir).FullName
+$OutDir = (New-FmsFileDoItem -ItemType Directory -Force $OutDir).FullName
 $summary = Join-Path $OutDir 'summary.txt'
 $version = (@(Invoke-Adb shell dumpsys package $targetPackage) -match 'versionName=' | Select-Object -First 1).Trim()
+# Keeps Tee-Object below: writes single PowerShell summary lines to stdout and summary.txt, not a child program.
 "serial=$Serial package=$targetPackage $version events=$Events throttleMs=$($config.throttleMs)" | Tee-Object -FilePath $summary -Append
 
 # LeakCanary adds a second launcher activity to debug builds; monkey would spend the run in the
@@ -140,10 +144,10 @@ foreach ($s in $sections) {
                 continue
             }
             Invoke-Adb shell am start -W -a android.intent.action.VIEW -t "'$($s.mime)'" -d "'file://$dir/$first'" -n $component |
-                Out-File (Join-Path $OutDir "$tag-start.txt")
+                Set-FmsFileDoContent -LiteralPath (Join-Path $OutDir "$tag-start.txt")
         }
         else {
-            Invoke-Adb shell am start -W -n $component | Out-File (Join-Path $OutDir "$tag-start.txt")
+            Invoke-Adb shell am start -W -n $component | Set-FmsFileDoContent -LiteralPath (Join-Path $OutDir "$tag-start.txt")
         }
         Wait-FmsFileDoDuration -Seconds 3
 
@@ -153,7 +157,7 @@ foreach ($s in $sections) {
         $monkeyArgs += @('-v', "$Events")
         $output = @(Invoke-Adb shell monkey @monkeyArgs)
         $seconds = [int]((Get-Date) - $started).TotalSeconds
-        $output | Set-Content (Join-Path $OutDir "$tag-monkey.txt")
+        $output | Set-FmsFileDoContent (Join-Path $OutDir "$tag-monkey.txt")
 
         $crashBuffer = @(Invoke-Adb logcat -b crash -d) | Where-Object { $_ -and $_ -notlike '---------*' }
         $newFiles = @(Get-CrashFile | Where-Object { $_ -notin $before })
@@ -161,7 +165,7 @@ foreach ($s in $sections) {
         $ownCrash = @($output -match "^// CRASH: $([regex]::Escape($targetPackage))")
         $ownAnr = @($output -match "^// NOT RESPONDING: $([regex]::Escape($targetPackage))")
         $ownBuffer = @($crashBuffer -match [regex]::Escape($targetPackage))
-        if ($crashBuffer) { $crashBuffer | Set-Content (Join-Path $OutDir "$tag-crashbuffer.txt") }
+        if ($crashBuffer) { $crashBuffer | Set-FmsFileDoContent (Join-Path $OutDir "$tag-crashbuffer.txt") }
         $injected = "$($output -match '^Events injected: \d+' | Select-Object -Last 1)" -replace '\D'
         # A system stall ends monkey early without naming the app; that seed proved nothing.
         # The count is checked too: a "finished" line was seen after 3 of 2000 events.

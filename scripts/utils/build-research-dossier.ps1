@@ -40,7 +40,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -375,7 +375,7 @@ function Get-ScoredFileMatches {
     $results = New-Object System.Collections.Generic.List[object]
 
     foreach ($directory in $Directories) {
-        if (-not (Test-Path $directory)) {
+        if (-not (Test-FmsFileDoPath $directory)) {
             continue
         }
 
@@ -387,7 +387,7 @@ function Get-ScoredFileMatches {
             $score = Get-TextMatchScore -Text $file.Name -TopicValue $TopicValue -Tokens $Tokens
 
             try {
-                $content = Get-Content -Path $file.FullName -Raw -Encoding UTF8
+                $content = Get-FmsFileDoContent -Path $file.FullName -Raw -Encoding UTF8
             }
             catch {
                 $content = ''
@@ -431,7 +431,7 @@ function Resolve-CatalogSourcePath {
     }
 
     $candidate = Join-Path $Root (Join-Path $moduleRoot $Record.path)
-    if (Test-Path $candidate) {
+    if (Test-FmsFileDoPath $candidate) {
         return Resolve-RelativePath -AbsolutePath $candidate
     }
 
@@ -453,7 +453,7 @@ function Resolve-ActivitySourcePath {
 
     $packagePath = ($Record.package -replace '\.', '/')
     $candidate = Join-Path $Root (Join-Path $moduleRoot (Join-Path $packagePath ($Record.class + '.kt')))
-    if (Test-Path $candidate) {
+    if (Test-FmsFileDoPath $candidate) {
         return Resolve-RelativePath -AbsolutePath $candidate
     }
 

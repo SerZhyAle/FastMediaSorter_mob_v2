@@ -24,6 +24,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -50,7 +53,7 @@ function Assert-Equal($Expected, $Actual, [string]$What) {
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gate = Join-Path $repoRoot 'scripts/quality/assert-a11y-semantics.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("a11y-semantics-fixture-{0}" -f $PID)
 $layoutDir = Join-Path $fixtureRoot 'app_v2/src/main/res/layout'
@@ -66,27 +69,27 @@ function Initialize-FixtureRepo {
 }
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
-    New-Item -ItemType Directory -Path $layoutDir -Force | Out-Null
-    New-Item -ItemType Directory -Path $kotlinDir -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $layoutDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $kotlinDir -Force | Out-Null
     Initialize-FixtureRepo
-    Set-Content -LiteralPath $allowlist -Value @('# fixture allowlist') -Encoding UTF8
-    Set-Content -LiteralPath $baseline -Value '0' -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $allowlist -Value @('# fixture allowlist') -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $baseline -Value '0' -Encoding UTF8
 }
 
 function Set-Layout([string]$Name, [string[]]$Body) {
     $lines = @('<?xml version="1.0" encoding="utf-8"?>',
         '<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent">') +
         $Body + @('</LinearLayout>')
-    Set-Content -LiteralPath (Join-Path $layoutDir $Name) -Value $lines -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $layoutDir $Name) -Value $lines -Encoding UTF8
 }
 
 function Set-CustomView([string]$Name, [string[]]$Body) {
-    Set-Content -LiteralPath (Join-Path $kotlinDir $Name) -Value $Body -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $kotlinDir $Name) -Value $Body -Encoding UTF8
 }
 
-function Set-Baseline([int]$Value) { Set-Content -LiteralPath $baseline -Value "$Value" -Encoding UTF8 }
-function Set-Allowlist([string[]]$Rows) { Set-Content -LiteralPath $allowlist -Value $Rows -Encoding UTF8 }
+function Set-Baseline([int]$Value) { Set-FmsFileDoContent -LiteralPath $baseline -Value "$Value" -Encoding UTF8 }
+function Set-Allowlist([string[]]$Rows) { Set-FmsFileDoContent -LiteralPath $allowlist -Value $Rows -Encoding UTF8 }
 
 function Invoke-Gate([string[]]$Extra) {
     $argv = @('-NoProfile', '-NonInteractive', '-File', $gate, '-Gate',

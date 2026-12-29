@@ -31,11 +31,11 @@ foreach ($stem in 'index', 'overview') {
     foreach ($suffix in '', '-ru', '-uk') {
         $relative = "$stem$suffix.html"
         $file = Join-Path $root $relative
-        $old = [IO.File]::ReadAllText($file)
+        $old = (Read-FmsFileDoText ($file))
         $new = ConvertTo-DocumentationShell -Html $old -RelativePath $relative -DocumentationRoot $root
         if ($Check) {
             if (-not (Test-ShellCurrent $old $new)) { Write-Host "OUTDATED: $relative"; $failed = $true }
-        } else { [IO.File]::WriteAllText($file, $new, [Text.UTF8Encoding]::new($false)) }
+        } else { (Write-FmsFileDoText ($file) ($new) ([Text.UTF8Encoding]::new($false))) }
     }
 }
 if ($failed) { exit 1 }

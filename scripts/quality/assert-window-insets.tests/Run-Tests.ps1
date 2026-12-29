@@ -28,13 +28,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
@@ -166,12 +169,12 @@ if (-not $lock.Acquired) {
     exit 2
 }
 try {
-    [System.IO.File]::WriteAllText($fixtureAbs, $badFixtureBody)
+    (Write-FmsFileDoText ($fixtureAbs) ($badFixtureBody))
     $badExit = Invoke-Gate $fixtureRel
     Assert-That 'E1 gate exits 1 on a new uncovered listener (untracked fixture, full count is new)' `
         ($badExit -eq 1) "expected 1, got $badExit"
 
-    [System.IO.File]::WriteAllText($fixtureAbs, $curedFixtureBody)
+    (Write-FmsFileDoText ($fixtureAbs) ($curedFixtureBody))
     $curedExit = Invoke-Gate $fixtureRel
     Assert-That 'E2 gate exits 0 once the fixture names displayCutout()' `
         ($curedExit -eq 0) "expected 0, got $curedExit"
@@ -179,7 +182,7 @@ try {
 finally {
     Remove-FmsFileDoItem -Path $fixtureAbs -Permanent -IgnoreErrors
     Exit-AgentLock -Name 'Code' -Domains @('Code.Phone')
-    $stillThere = Test-Path -LiteralPath $fixtureAbs
+    $stillThere = Test-FmsFileDoPath -LiteralPath $fixtureAbs
     Assert-That 'E3 fixture removed - no stray source left behind' (-not $stillThere) 'fixture file still exists after cleanup'
 }
 

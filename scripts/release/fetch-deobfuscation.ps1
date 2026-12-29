@@ -89,7 +89,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 if ($Help) {
     & (Join-Path $PSScriptRoot '..\utils\help.ps1') -Name 'scripts/release/fetch-deobfuscation.ps1'
@@ -241,9 +241,9 @@ function Get-Releases {
     $releases = @()
     foreach ($dir in (Get-FmsFileDoChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue)) {
         $manifestPath = Join-Path $dir.FullName 'manifest.json'
-        if (-not (Test-Path -LiteralPath $manifestPath)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath)) { continue }
         try {
-            $manifest = [System.IO.File]::ReadAllText($manifestPath) | ConvertFrom-Json
+            $manifest = (Read-FmsFileDoText ($manifestPath)) | ConvertFrom-Json
         }
         catch {
             Write-Warning "fetch-deobfuscation: unreadable manifest, skipped: $manifestPath"

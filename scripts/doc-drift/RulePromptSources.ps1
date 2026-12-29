@@ -89,7 +89,7 @@ function Get-RulePromptSources {
         if ($surfacePath -match '[\*\?]') {
             # Glob - expand to concrete files.
             $matches = @(Get-FmsFileDoChildItem -Path $absPattern -File -ErrorAction SilentlyContinue)
-        } elseif (Test-Path -LiteralPath $absPattern -PathType Leaf) {
+        } elseif (Test-FmsFileDoPath -LiteralPath $absPattern -PathType Leaf) {
             $matches = @(Get-Item -LiteralPath $absPattern)
         } else {
             $matches = @()
@@ -129,7 +129,7 @@ function Get-RulePromptScriptInventory {
 
     foreach ($root in $Manifest.ScriptRoots) {
         $absRoot = Join-Path $RepoRoot ([string]$root)
-        if (-not (Test-Path -LiteralPath $absRoot -PathType Container)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $absRoot -PathType Container)) { continue }
         # S1850: .sh as well as .ps1. Find-MissingDocumentedScript matches both extensions, so an
         # inventory of .ps1 alone made every documented .sh a structural false positive - there was no
         # arrangement of the tree under which scripts/ci/fetch-prebuilt-libs.sh could ever resolve.

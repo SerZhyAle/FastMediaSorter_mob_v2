@@ -24,6 +24,8 @@ data class DeviceExchangeEnvelope(
 
     fun int(key: String): Int? = primitive(key)?.takeIf(JsonPrimitive::isNumber)?.asString?.toIntOrNull()
 
+    fun long(key: String): Long? = primitive(key)?.takeIf(JsonPrimitive::isNumber)?.asString?.toLongOrNull()
+
     fun boolean(key: String): Boolean? = primitive(key)?.takeIf(JsonPrimitive::isBoolean)?.asBoolean
 
     fun obj(key: String): JsonObject? = members.get(key)?.takeIf(JsonElement::isJsonObject)?.asJsonObject
@@ -153,6 +155,20 @@ data class DeviceExchangeEnvelope(
         const val TYPE_FILE_STATES = "file-states"
         const val TYPE_FILE_OK = "file-ok"
 
+        // DEVICE-EXCHANGE 1.43 section 67 (`circle-v1`): personal access circle frames.
+        const val TYPE_CIRCLE_RECORD_PUT = "circle-record-put"
+        const val TYPE_CIRCLE_OK = "circle-ok"
+        const val TYPE_CIRCLE_JOIN_REQUEST = "circle-join-request"
+        const val TYPE_CIRCLE_SAS_START = "circle-sas-start"
+        const val TYPE_CIRCLE_SAS_ACCEPT = "circle-sas-accept"
+        const val TYPE_CIRCLE_SAS_REVEAL = "circle-sas-reveal"
+        const val TYPE_CIRCLE_SAS_ABORT = "circle-sas-abort"
+        const val TYPE_CIRCLE_BOX_PUT = "circle-box-put"
+        const val TYPE_CIRCLE_BOX_ARRIVED = "circle-box-arrived"
+        const val TYPE_CIRCLE_BOX_LIST = "circle-box-list"
+        const val TYPE_CIRCLE_BOX_QUEUE = "circle-box-queue"
+        const val TYPE_CIRCLE_BOX_ACK = "circle-box-ack"
+
         const val KEY_GRANT_ID = "grantId"
         const val KEY_GUEST = "guest"
         const val KEY_KIND = "kind"
@@ -161,6 +177,9 @@ data class DeviceExchangeEnvelope(
         const val KEY_TRANSFER_ID = "transferId"
         const val KEY_TARGET_DEVICE_ID = "targetDeviceId"
         const val KEY_SOURCE_DEVICE_ID = "sourceDeviceId"
+        const val KEY_TO_DEVICE_ID = "toDeviceId"
+        const val KEY_FROM_DEVICE_ID = "fromDeviceId"
+        const val KEY_TO_DEVICE_IDS = "toDeviceIds"
         const val KEY_AT = "at"
         const val KEY_BOX = "box"
         const val KEY_STAGE = "stage"
@@ -169,8 +188,21 @@ data class DeviceExchangeEnvelope(
         const val KEY_MORE = "more"
         const val KEY_SINCE = "since"
         const val KEY_SIZE = "size"
+        const val KEY_OFFSET = "offset"
         const val KEY_STORED_AT = "storedAt"
         const val KEY_KEYFRAME_HINT = "keyframeHint"
+
+        // DEVICE-EXCHANGE 1.43 circle-v1 and keepDevices keys.
+        const val KEY_CIRCLE = "circle"
+        const val KEY_KEEP_DEVICES = "keepDevices"
+        const val KEY_LINK_ID = "linkId"
+        const val KEY_PROOF = "proof"
+        const val KEY_SESSION_ID = "sessionId"
+        const val KEY_COMMIT = "commit"
+        const val KEY_NONCE = "nonce"
+        const val KEY_BOX_ID = "boxId"
+        const val KEY_CONTEXT_REF = "contextRef"
+        const val KEY_EPOCH = "epoch"
 
         const val REASON_BAD_CREDENTIALS = "bad-credentials"
         const val REASON_DEVICE_REVOKED = "device-revoked"
@@ -224,6 +256,10 @@ data class DeviceExchangeEnvelope(
             TYPE_FILE_LIST, TYPE_FILE_QUEUE, TYPE_FILE_OUTGOING, TYPE_FILE_OUTGOING_LIST,
             TYPE_FILE_GET, TYPE_FILE_DATA, TYPE_FILE_ACK, TYPE_FILE_CANCEL,
             TYPE_FILE_STATE, TYPE_FILE_STATES, TYPE_FILE_OK,
+            TYPE_CIRCLE_RECORD_PUT, TYPE_CIRCLE_OK, TYPE_CIRCLE_JOIN_REQUEST,
+            TYPE_CIRCLE_SAS_START, TYPE_CIRCLE_SAS_ACCEPT, TYPE_CIRCLE_SAS_REVEAL, TYPE_CIRCLE_SAS_ABORT,
+            TYPE_CIRCLE_BOX_PUT, TYPE_CIRCLE_BOX_ARRIVED, TYPE_CIRCLE_BOX_LIST,
+            TYPE_CIRCLE_BOX_QUEUE, TYPE_CIRCLE_BOX_ACK,
         )
 
         /** An envelope of [type] whose members [build] writes, in the order it writes them. */

@@ -62,7 +62,7 @@ function Test-InSymmetryScope([string]$path) {
 
 $scanRoots = @(foreach ($m in $scopedModules) {
     $srcDir = Join-Path $repoRoot "$m/src"
-    if (Test-Path $srcDir) {
+    if (Test-FmsFileDoPath $srcDir) {
         Get-FmsFileDoChildItem -LiteralPath $srcDir -Directory |
             Where-Object { Test-InSymmetryScope ("$m/src/" + $_.Name) } |
             ForEach-Object { $_.FullName }
@@ -115,7 +115,7 @@ if ($ChangedFiles) {
 }
 
 $files = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
-$presentRoots = @($scanRoots | Where-Object { Test-Path $_ })
+$presentRoots = @($scanRoots | Where-Object { Test-FmsFileDoPath $_ })
 if ($presentRoots.Count -gt 0) {
     Get-FmsFileDoChildItem -LiteralPath $presentRoots -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch '[\\/](build|\.gradle|\.kotlin)[\\/]' } |
@@ -126,7 +126,7 @@ $current = 0
 $hits = [System.Collections.Generic.List[string]]::new()
 
 foreach ($file in $files) {
-    $text = Get-Content -LiteralPath $file.FullName -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
     if ([string]::IsNullOrEmpty($text)) { continue }
 
     # S0850: the imbalance itself comes from the shared function; S1559 moved the -List detail there

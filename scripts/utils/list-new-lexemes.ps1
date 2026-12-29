@@ -164,8 +164,8 @@ function Get-PresentKeys([string]$Set, [string]$File, [string]$Tag) {
 
     $keys = [System.Collections.Generic.HashSet[string]]::new()
     $path = Join-Path $repoRoot "$Module/src/$Set/res/$(Get-LocaleResourceDir -Tag $Tag)/$File"
-    if (Test-Path -LiteralPath $path) {
-        foreach ($match in $keyRx.Matches((Get-Content -LiteralPath $path -Raw -Encoding UTF8))) {
+    if (Test-FmsFileDoPath -LiteralPath $path) {
+        foreach ($match in $keyRx.Matches((Get-FmsFileDoContent -LiteralPath $path -Raw -Encoding UTF8))) {
             [void]$keys.Add($match.Groups[1].Value)
         }
     }
@@ -255,7 +255,7 @@ foreach ($record in $records) {
 $baselineIdentities = [System.Collections.Generic.HashSet[string]]::new()
 $baselineFound = Test-FmsFileDoPath -LiteralPath $BaselinePath
 if ($baselineFound) {
-    foreach ($line in (Get-Content -LiteralPath $BaselinePath -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $BaselinePath -Encoding UTF8)) {
         $trimmed = $line.Trim()
         if ($trimmed -and -not $trimmed.StartsWith('#')) { [void]$baselineIdentities.Add($trimmed) }
     }

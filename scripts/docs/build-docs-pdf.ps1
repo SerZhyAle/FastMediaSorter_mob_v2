@@ -56,7 +56,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 if (-not $OutputPath) {
     if ($Lang -eq 'ru') {
@@ -95,11 +95,11 @@ function Find-Browser {
         $candidates.Add((Join-Path $base 'Microsoft/Edge/Application/msedge.exe'))
     }
     foreach ($name in @('google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'microsoft-edge')) {
-        $cmd = Get-Command $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        $cmd = Find-FmsFileDoProgram $name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($cmd) { $candidates.Add($cmd.Source) }
     }
     foreach ($c in $candidates) {
-        if ($c -and (Test-Path -LiteralPath $c -PathType Leaf)) { return (Resolve-Path -LiteralPath $c).Path }
+        if ($c -and (Test-FmsFileDoPath -LiteralPath $c -PathType Leaf)) { return (Resolve-Path -LiteralPath $c).Path }
     }
     return $null
 }
@@ -204,7 +204,7 @@ if (-not $browser) {
 # 1. Published pages in manifest order; the anchor map must be complete before any link is rewritten.
 $pages = [System.Collections.Generic.List[object]]::new()
 $anchorByPath = @{}
-foreach ($line in Get-Content -LiteralPath $manifestPath -Encoding utf8) {
+foreach ($line in Get-FmsFileDoContent -LiteralPath $manifestPath -Encoding utf8) {
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
     $record = $line | ConvertFrom-Json
     if (-not $record.is_published) { continue }
@@ -215,7 +215,7 @@ foreach ($line in Get-Content -LiteralPath $manifestPath -Encoding utf8) {
         $canon = $canon -replace '\.html$', '-uk.html'
     }
     $fullPath = Resolve-RepoPath $canon
-    if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $fullPath -PathType Leaf)) {
         Write-Host "build-docs-pdf: skipped $($record.page_id) - $($record.canonical_path) does not exist" -ForegroundColor Yellow
         continue
     }
@@ -224,7 +224,7 @@ foreach ($line in Get-Content -LiteralPath $manifestPath -Encoding utf8) {
 
     $pageTitle = $record.title
     if ($Lang -ne 'en') {
-        $rawHtml = Get-Content -LiteralPath $fullPath -Raw -Encoding utf8
+        $rawHtml = Get-FmsFileDoContent -LiteralPath $fullPath -Raw -Encoding utf8
         if ($rawHtml -match '(?is)<title>(.*?)</title>') {
             $extracted = [System.Net.WebUtility]::HtmlDecode($Matches[1].Trim())
             $extracted = $extracted -replace '\s*[-—–]\s*Fast\s*Media\s*Sorter.*$', ''
@@ -339,7 +339,7 @@ foreach ($category in $categoryOrder) {
     [void]$sections.AppendLine("<section class=`"pdf-category`" id=`"$categoryAnchor`"><h1 class=`"pdf-category-title`">$categoryTitle</h1>")
 
     foreach ($page in $categoryPages) {
-        $raw = Get-Content -LiteralPath $page.Path -Raw -Encoding utf8
+        $raw = Get-FmsFileDoContent -LiteralPath $page.Path -Raw -Encoding utf8
         $match = $mainRegex.Match($raw)
         if (-not $match.Success) {
             Write-Host "build-docs-pdf: skipped $($page.Id) - no <main class=`"doc-content`"> block" -ForegroundColor Yellow
@@ -446,7 +446,7 @@ if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
     exit 1
 }
 
-if (-not (Test-FmsFileDoPath -LiteralPath $stagingPdf) -or (Get-Item -LiteralPath $stagingPdf).Length -lt 1024) {
+if (-not (Test-FmsFileDoPath -LiteralPath $stagingPdf) -or (Get-FmsFileDoItemFact -LiteralPath $stagingPdf).Length -lt 1024) {
     Write-Host "build-docs-pdf: FAIL - the browser produced no PDF (exit $($process.ExitCode)); book kept at $bookPath" -ForegroundColor Red
     exit 1
 }
@@ -460,6 +460,6 @@ if ([Text.Encoding]::ASCII.GetString($head) -ne '%PDF-') {
 
 New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $outputFull) | Out-Null
 Move-FmsFileDoItem -Source $stagingPdf -Destination $outputFull -Replace -Permanent
-$sizeMb = [Math]::Round((Get-Item -LiteralPath $outputFull).Length / 1MB, 2)
+$sizeMb = [Math]::Round((Get-FmsFileDoItemFact -LiteralPath $outputFull).Length / 1MB, 2)
 Write-Host "build-docs-pdf: PASS - $built pages, $sizeMb MB -> $([IO.Path]::GetRelativePath($repoRoot, $outputFull))" -ForegroundColor Green
 exit 0

@@ -29,6 +29,9 @@
 param(
     [switch]$Quiet
 )
+
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -50,8 +53,8 @@ $findings = [System.Collections.Generic.List[string]]::new()
 foreach ($locale in $locales) {
     foreach ($page in $headPages + $inlinePages) {
         $path = Join-Path $helpRoot "$locale/$page.html"
-        if (-not (Test-Path $path)) { $findings.Add("MISSING    $locale/$page.html"); continue }
-        $html = [System.IO.File]::ReadAllText($path)
+        if (-not (Test-FmsFileDoPath $path)) { $findings.Add("MISSING    $locale/$page.html"); continue }
+        $html = (Read-FmsFileDoText ($path))
         $head = [regex]::Match($html, '<img class="exchange-head"[^>]*width="(\d+)"')
         $inline = [regex]::Match($html, '<img class="exchange-inline"[^>]*width="(\d+)"')
         if ($page -in $headPages) {

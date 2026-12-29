@@ -25,12 +25,15 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $gate = Join-Path $RepoRoot 'scripts/quality/assert-released-addresses.ps1'
 $writer = Join-Path $RepoRoot 'scripts/docs/record-released-addresses.ps1'
-foreach ($p in $gate, $writer) { if (-not (Test-Path -LiteralPath $p)) { Write-Error "missing: $p" -ErrorAction Continue; exit 2 } }
+foreach ($p in $gate, $writer) { if (-not (Test-FmsFileDoPath -LiteralPath $p)) { Write-Error "missing: $p" -ErrorAction Continue; exit 2 } }
 
 $script:failures = 0
 function Assert-That([bool]$Condition, [string]$Name) {
@@ -52,13 +55,13 @@ function Invoke-Writer([string]$Root, [string]$Release, [switch]$Check) {
 
 function Write-Text([string]$Root, [string]$Relative, [string]$Text) {
     $path = Join-Path $Root $Relative
-    $null = New-Item -ItemType Directory -Force (Split-Path -Parent $path)
-    [IO.File]::WriteAllText($path, $Text, [Text.UTF8Encoding]::new($false))
+    $null = New-FmsFileDoItem -ItemType Directory -Force (Split-Path -Parent $path)
+    (Write-FmsFileDoText ($path) ($Text) ([Text.UTF8Encoding]::new($false)))
 }
 
 function Read-Record([string]$Root) {
     $map = @{}
-    foreach ($line in [IO.File]::ReadAllLines((Join-Path $Root 'docs/site-released-addresses.jsonl'))) {
+    foreach ($line in @(Read-FmsFileDoLines ((Join-Path $Root 'docs/site-released-addresses.jsonl')))) {
         if ($line) { $o = $line | ConvertFrom-Json; $map[[string]$o.address] = $o }
     }
     return $map
@@ -71,7 +74,7 @@ $html = "<html><body><main id=`"main-content`"><button id=`"themeBtn`">t</button
 
 function New-Site {
     $root = Join-Path ([IO.Path]::GetTempPath()) ("site-released-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-    $null = New-Item -ItemType Directory -Force $root
+    $null = New-FmsFileDoItem -ItemType Directory -Force $root
     Write-Text $root 'docs/portal/home.md' $page
     Write-Text $root 'documentation/demo/page.html' $html
     Write-Text $root 'docs/CONTRIBUTING_NOTES.md' "# Notes`n`n## Free to change`n"

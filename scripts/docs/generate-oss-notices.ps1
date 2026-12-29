@@ -59,7 +59,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -372,7 +372,7 @@ function Write-IfChanged {
     [CmdletBinding()]
     param([string] $Path, [string] $Content, [switch] $CheckOnly)
 
-    $current = if (Test-Path -LiteralPath $Path) { Get-Content -LiteralPath $Path -Raw } else { $null }
+    $current = if (Test-FmsFileDoPath -LiteralPath $Path) { Get-FmsFileDoContent -LiteralPath $Path -Raw } else { $null }
     $normalizedCurrent = if ($null -ne $current) { $current -replace "`r`n", "`n" } else { $null }
     $normalizedNew = $Content -replace "`r`n", "`n"
 
@@ -381,8 +381,8 @@ function Write-IfChanged {
     if ($CheckOnly) { return $true }
 
     $dir = Split-Path -Parent $Path
-    if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    Set-Content -LiteralPath $Path -Value $normalizedNew -Encoding utf8 -NoNewline
+    if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
+    Set-FmsFileDoContent -LiteralPath $Path -Value $normalizedNew -Encoding utf8 -NoNewline
     return $true
 }
 

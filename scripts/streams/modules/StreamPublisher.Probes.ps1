@@ -5,7 +5,7 @@
 
 
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -276,10 +276,10 @@ function Get-FfprobeExe {
         if ($ffmpeg) { $candidates.Add((Join-Path (Split-Path -Parent $ffmpeg) 'ffprobe.exe')) }
     }
     catch { $null = $_ }
-    $onPath = (Get-Command ffprobe -ErrorAction SilentlyContinue).Source
+    $onPath = (Find-FmsFileDoProgram ffprobe -ErrorAction SilentlyContinue).Source
     if ($onPath) { $candidates.Add($onPath) }
     foreach ($c in $candidates) {
-        if ($c -and (Test-Path $c)) { $script:FfprobeExe = (Resolve-Path $c).Path; return $script:FfprobeExe }
+        if ($c -and (Test-FmsFileDoPath $c)) { $script:FfprobeExe = (Resolve-Path $c).Path; return $script:FfprobeExe }
     }
     return ''
 }

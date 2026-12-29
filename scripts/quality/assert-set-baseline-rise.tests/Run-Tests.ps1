@@ -20,17 +20,20 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } }; function Add-FmsFileDoAppendedText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::AppendAllText($Path,$Content,$Encoding) } else { [IO.File]::AppendAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $gate = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-set-baseline-rise.ps1'
-if (-not (Test-Path -LiteralPath $gate)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $gate)) {
     Write-Error "gate not found: $gate" -ErrorAction Continue
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $fixture = Join-Path $repoRoot 'temp/S4645/rise-fixture'
 $utf8 = [System.Text.UTF8Encoding]::new($false)
@@ -39,8 +42,8 @@ $script:failures = 0
 
 function Write-Fixture([string]$Rel, [string[]]$Lines) {
     $path = Join-Path $fixture $Rel
-    New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
-    [System.IO.File]::WriteAllText($path, (($Lines -join "`n") + "`n"), $utf8)
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+    (Write-FmsFileDoText ($path) ((($Lines -join "`n") + "`n")) ($utf8))
 }
 
 function Invoke-Git([string[]]$GitArgs) {
@@ -55,8 +58,8 @@ function Invoke-Git([string[]]$GitArgs) {
 }
 
 function New-Fixture {
-    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
-    New-Item -ItemType Directory -Path $fixture -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $fixture -Force | Out-Null
     & git -C $fixture init --quiet 2>&1 | Out-Null
     $rows = @(
         '{"file":"scripts/quality/a-baseline.txt","shape":"set","owner":"scripts/quality/assert-a.ps1","write":"hand-only","verdict":"safe"}',
@@ -146,7 +149,7 @@ Assert-Case '-Accept writes the journal row and the next gate run passes' {
     $accept = Invoke-Gate @('-Accept', '-File', 'scripts/quality/a-baseline.txt', '-Reason', 'screen X ships without a page', '-Ticket', 'S1234')
     $problem = Test-Result $accept 0 @('+ gamma')
     if ($problem) { return $problem }
-    $journal = Get-Content -LiteralPath (Join-Path $fixture 'scripts/quality/set-baseline-accepted.jsonl') -Raw
+    $journal = Get-FmsFileDoContent -LiteralPath (Join-Path $fixture 'scripts/quality/set-baseline-accepted.jsonl') -Raw
     if ($journal -notmatch '"id":"gamma"' -or $journal -notmatch '"ticket":"S1234"') { return "journal row missing: $journal" }
     Test-Result (Invoke-Gate @('-Gate')) 0 @('PASS')
 }
@@ -169,7 +172,7 @@ Assert-Case 'a baseline with no copy at HEAD is seeded, never a rise' {
     Reset-Fixture
     $row = '{"file":"scripts/quality/d-baseline.txt","shape":"set","owner":"scripts/quality/assert-d.ps1","write":"hand-only","verdict":"safe"}'
     $inventory = Join-Path $fixture 'scripts/quality/baseline-inventory.jsonl'
-    [System.IO.File]::AppendAllText($inventory, "$row`n", $utf8)
+    (Add-FmsFileDoAppendedText ($inventory) ("$row`n") ($utf8))
     Write-Fixture 'scripts/quality/d-baseline.txt' @('new-one', 'new-two')
     Test-Result (Invoke-Gate @('-Gate')) 0 @('PASS', '1 seeded')
 }

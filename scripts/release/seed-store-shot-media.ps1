@@ -92,7 +92,7 @@ Invoke-Device @('shell', '-Cmd', "mkdir -p '$Root'") | Out-Null
 Write-Host "[3/4] Pushing $($localFiles.Count) file(s).."
 foreach ($folder in $folders) {
     $source = Join-Path $localRoot $folder
-    if (-not (Test-Path $source)) { continue }
+    if (-not (Test-FmsFileDoPath $source)) { continue }
     $out = Invoke-Device @('push', '-Local', $source, '-Remote', $Root) 2>&1
     if ($LASTEXITCODE -ne 0) {
         Write-Host ($out | Out-String)

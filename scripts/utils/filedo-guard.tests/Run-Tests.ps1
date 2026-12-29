@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Test-FmsFileDoPath answers as Test-Path does, through FileDO and natively (FMSAND-6003).
 
@@ -90,6 +90,7 @@ function Get-ExactAnswer([scriptblock]$Call) {
     }
 }
 
+$child0 = (Get-Process -Id $PID).Path
 $failed = 0
 $disable = $env:FILEDO_CLI_DISABLE
 try {
@@ -162,6 +163,53 @@ try {
         if ([BitConverter]::ToString([IO.File]::ReadAllBytes($io1)) -ne [BitConverter]::ToString([IO.File]::ReadAllBytes($io2))) {
             $failed++; Write-Host "FAIL [$way] IO WriteAllText/AppendAllText bytes differ"
         }
+        # WriteAllLines and WriteAllBytes, byte for byte
+        $large = [byte[]]::new(3MB)
+        [Random]::new(7).NextBytes($large)
+        $n = 0
+        foreach ($write in @(
+                @{ Native = { param($p) [IO.File]::WriteAllLines($p, [string[]]@('a', '', 'я')) }; Guard = { param($p) Write-FmsFileDoLines $p ([string[]]@('a', '', 'я')) } }
+                @{ Native = { param($p) [IO.File]::WriteAllLines($p, [string[]]@()) }; Guard = { param($p) Write-FmsFileDoLines $p ([string[]]@()) } }
+                @{ Native = { param($p) [IO.File]::WriteAllLines($p, [string[]]@('b'), [Text.UTF8Encoding]::new($true)) }; Guard = { param($p) Write-FmsFileDoLines $p ([string[]]@('b')) ([Text.UTF8Encoding]::new($true)) } }
+                @{ Native = { param($p) [IO.File]::WriteAllBytes($p, [byte[]](0, 255, 13, 10, 0)) }; Guard = { param($p) Write-FmsFileDoBytes $p ([byte[]](0, 255, 13, 10, 0)) } }
+                @{ Native = { param($p) [IO.File]::WriteAllBytes($p, [byte[]]@()) }; Guard = { param($p) Write-FmsFileDoBytes $p ([byte[]]@()) } }
+                @{ Native = { param($p) [IO.File]::WriteAllBytes($p, $large) }; Guard = { param($p) Write-FmsFileDoBytes $p $large } })) {
+            $n++
+            $b1 = Join-Path $sandbox "b-nat-$way-$n"
+            $b2 = Join-Path $sandbox "b-grd-$way-$n"
+            $null = & $write.Native $b1
+            $printed = @(& $write.Guard $b2)
+            if ($printed.Count) { $failed++; Write-Host "FAIL [$way] write form $n returned a value" }
+            if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($b1)) -cne [Convert]::ToBase64String([IO.File]::ReadAllBytes($b2))) {
+                $failed++; Write-Host "FAIL [$way] write form $n bytes differ"
+            }
+        }
+        if ((Get-Answer { Write-FmsFileDoBytes (Join-Path $sandbox 'none\x.bin') ([byte[]](1)) }) -ne 'throws') { $failed++; Write-Host "FAIL [$way] bytes into a missing folder did not throw" }
+
+        # Program lookup: the same command objects as Get-Command
+        foreach ($form in @(
+                @{ Name = 'pwsh' }, @{ Name = 'git' }, @{ Name = 'git.exe'; CommandType = 'Application' }, @{ Name = 'pwsh'; CommandType = 'Application'; All = $true },
+                @{ Name = 'no-such-program-here' }, @{ Name = 'Get-Answer' }, @{ Name = 'Get-Item' }, @{ Name = $child0 })) {
+            $want = Get-Answer { Get-Command @form -ErrorAction SilentlyContinue | ForEach-Object { "$($_.CommandType)|$($_.Name)|$($_.Source)" } }
+            $got = Get-Answer { Find-FmsFileDoProgram @form -ErrorAction SilentlyContinue | ForEach-Object { "$($_.CommandType)|$($_.Name)|$($_.Source)" } }
+            if ($want -cne $got) { $failed++; Write-Host "FAIL [$way] program '$($form.Name)': cmdlet '$want', guard '$got'" }
+        }
+        # File dates: local, UTC and kindless values on a file and a folder, to the tick
+        $dated = Join-Path $sandbox "dated-$way"
+        $datedFile = Join-Path $dated 'f[1].txt'
+        [void][IO.Directory]::CreateDirectory($dated)
+        [IO.File]::WriteAllText($datedFile, 'x')
+        foreach ($stamp in (Get-Date).AddDays(-30), [datetime]::UtcNow.AddMinutes(-5), [datetime]::new(2026, 7, 1, 10, 11, 12), [datetime]::new(2024, 2, 29)) {
+            foreach ($at in $datedFile, $dated) {
+                (Get-Item -LiteralPath $at).LastWriteTime = $stamp; $want = (Get-Item -LiteralPath $at).LastWriteTimeUtc.Ticks
+                (Get-Item -LiteralPath $at).LastWriteTimeUtc = $stamp; $wantUtc = (Get-Item -LiteralPath $at).LastWriteTimeUtc.Ticks
+                $out = @(Set-FmsFileDoFileTime -LiteralPath $at -Time $stamp); $got = (Get-Item -LiteralPath $at).LastWriteTimeUtc.Ticks
+                Set-FmsFileDoFileTime -LiteralPath $at -Utc -Time $stamp; $gotUtc = (Get-Item -LiteralPath $at).LastWriteTimeUtc.Ticks
+                if ($out.Count -or $got -ne $want -or $gotUtc -ne $wantUtc) { $failed++; Write-Host "FAIL [$way] file date $stamp ($($stamp.Kind)) on '$at'" }
+            }
+        }
+        if ((Get-Answer { Set-FmsFileDoFileTime -LiteralPath (Join-Path $dated 'none') -Time (Get-Date) }) -ne 'throws') { $failed++; Write-Host "FAIL [$way] date of a missing file did not throw" }
+
         $mdNew = Join-Path $sandbox "md-$way\sub"
         $di = New-FmsFileDoItem -ItemType Directory -Force -Path $mdNew
         if (-not ($di -is [IO.DirectoryInfo]) -or -not [IO.Directory]::Exists($mdNew)) {
@@ -181,8 +229,72 @@ try {
     if ($exe) {
         $kinds = Get-FmsGuardKinds -Exe $exe -FullPath @((Join-Path $sandbox 'a.txt'), $sandbox)
         if ($null -eq $kinds -or ($kinds -join ',') -ne 'file,folder') { $failed++; Write-Host "FAIL filedo gave no answer" }
+        $global:FmsGuardState.NoQueryPath = $false
+        $once = Invoke-FmsGuardOnce -Exe $exe -Arguments @('query', 'path', 'git', '--json', 'nohist')
+        if ($once.ExitCode -ne 0 -or $once.Text -notmatch '"matches"') { $failed++; Write-Host 'FAIL filedo query path gave no answer' }
+        if (-not (Invoke-FmsGuardWriteText -Exe $exe -FullPath (Join-Path $sandbox 'b64') -Content 'AAE=' -Base64)) { $failed++; Write-Host 'FAIL filedo write-text --base64 gave no answer' }
         $rParts = @(Invoke-FmsGuardReadText -Exe $exe -FullPath @($rCrlf) -Only 'text' -KeepEol $true)
         if ($rParts.Count -ne 1 -or $null -eq $rParts[0] -or $rParts[0].text -cne "alpha`r`nпривет`r`n") { $failed++; Write-Host "FAIL filedo read-text gave no answer" }
+        # The shared session itself must answer, exactly as .NET reads the file.
+        $session = $env:FILEDO_GUARD_SESSION
+        $env:FILEDO_GUARD_SESSION = '1'
+        try {
+            $rTail = Join-Path $sandbox 'r-notail.txt'
+            [IO.File]::WriteAllText($rTail, "a`r`n`r`nb  `r`n`r`n")
+            foreach ($rf in $rEmpty, $rCrlf, $rLf, $rBom, $rOnlyN, $rTail) {
+                $one = Get-FmsGuardSessionText -Exe $exe -FullPath @($rf) -Only 'text' -KeepEol $true
+                if ($null -eq $one -or $one[0].text -cne [IO.File]::ReadAllText($rf)) { $failed++; Write-Host "FAIL [session] text '$rf'" }
+                $one = Get-FmsGuardSessionText -Exe $exe -FullPath @($rf) -Only 'lines' -KeepEol $false
+                if ($null -eq $one -or (@($one[0].lines) -join "`u{0}") -cne (@([IO.File]::ReadAllLines($rf)) -join "`u{0}")) { $failed++; Write-Host "FAIL [session] lines '$rf'" }
+            }
+            $rMixed = Join-Path $sandbox 'r-mixed.txt'
+            [IO.File]::WriteAllText($rMixed, "a`r`nb`nc`rd")
+            if ((Read-FmsFileDoText $rMixed) -cne [IO.File]::ReadAllText($rMixed)) { $failed++; Write-Host 'FAIL [session] mixed line ends' }
+            if ((@(Read-FmsFileDoLines $rMixed) -join '|') -cne 'a|b|c|d') { $failed++; Write-Host 'FAIL [session] mixed lines' }
+            if ((Get-FmsGuardSessionKinds -Exe $exe -FullPath @($rTail, $sandbox, $rMiss)) -join ',' -ne 'file,folder,none') { $failed++; Write-Host 'FAIL [session] kinds' }
+            [IO.File]::Delete($rTail)
+            if (Test-FmsFileDoPath -LiteralPath $rTail) { $failed++; Write-Host 'FAIL [session] a deleted file still exists' }
+            # Files read in listing order come from batches, and a file changed after its batch is read again.
+            $listed = [string[]](0..39 | ForEach-Object {
+                    $p = Join-Path $sandbox "batch-$_.txt"
+                    [IO.File]::WriteAllText($p, $(switch ($_ % 4) { 0 { "n$_`nя`n" } 1 { "n$_`r`n`r`n" } 2 { "n$_" } 3 { "n$_`r`nx`n" } }), [Text.UTF8Encoding]::new($_ % 5 -eq 0))
+                    $p
+                })
+            [IO.File]::WriteAllText($listed[7], '')
+            [IO.File]::WriteAllBytes($listed[9], [byte[]](0, 1, 2, 255, 0, 10))
+            Add-FmsGuardReadAhead -Path $listed
+            for ($i = 0; $i -lt 40; $i++) {
+                if ($i -eq 12) { [IO.File]::WriteAllText($listed[13], "changed`n"); [IO.File]::Delete($listed[14]) }
+                $want = Get-ExactAnswer { [IO.File]::ReadAllText($listed[$i]) }
+                $got = Get-ExactAnswer { Read-FmsFileDoText $listed[$i] }
+                if ($want -cne $got) { $failed++; Write-Host "FAIL [session] batch text $i : '$want' vs '$got'" }
+            }
+            $global:FmsGuardAhead.Next = -1
+            for ($i = 0; $i -lt 40; $i++) {
+                $want = Get-ExactAnswer { Get-Content -LiteralPath $listed[$i] }
+                $got = Get-ExactAnswer { Get-FmsFileDoContent -LiteralPath $listed[$i] }
+                if ($want -cne $got) { $failed++; Write-Host "FAIL [session] batch lines $i : '$want' vs '$got'" }
+            }
+            if ($global:FmsGuardAhead.Chunk -le 8) { $failed++; Write-Host 'FAIL [session] no batch was ever asked for' }
+            # A server that died is replaced, and the caller sees no difference.
+            (Get-FmsGuardSessionStore).Process.Kill()
+            if (-not (Test-FmsFileDoPath -LiteralPath $rCrlf)) { $failed++; Write-Host 'FAIL [session] no answer after the server died' }
+            Close-FmsGuardSession
+            if (-not (Test-FmsFileDoPath -LiteralPath $rCrlf)) { $failed++; Write-Host 'FAIL [session] no answer after a close' }
+        } finally {
+            $env:FILEDO_GUARD_SESSION = $session
+        }
+        foreach ($way in '0', '1') {
+            $env:FILEDO_GUARD_SESSION = $way
+            $global:LASTEXITCODE = 77
+            $fact = Get-FmsFileDoItemFact -LiteralPath $rCrlf
+            $item = Get-Item -LiteralPath $rCrlf
+            if ($fact.Length -ne $item.Length -or $fact.LastWriteTimeUtc.Ticks -ne $item.LastWriteTimeUtc.Ticks -or
+                $fact.LastWriteTime -ne $item.LastWriteTime -or $fact -is [IO.FileInfo]) { $failed++; Write-Host "FAIL [session=$way] item fact" }
+            if ($global:LASTEXITCODE -ne 77) { $failed++; Write-Host "FAIL [session=$way] LASTEXITCODE was changed" }
+        }
+        $env:FILEDO_GUARD_SESSION = $session
+        if ((Get-Answer { Get-FmsFileDoItemFact -LiteralPath $rMiss }) -ne 'throws') { $failed++; Write-Host 'FAIL item fact of a missing file' }
         # Large batch (>200 paths) exercises --items-from.
         $bigBatch = [string[]](0..249 | ForEach-Object {
                 if ($_ -eq 0) { Join-Path $sandbox 'a.txt' }
@@ -202,5 +314,5 @@ try {
 }
 
 if ($failed) { Write-Host "$failed form(s) differ"; exit 1 }
-Write-Host "OK: $($cases.Count) path + $($readCases.Count) read + 7 write/append/mkdir forms equal both ways"
+Write-Host "OK: $($cases.Count) path + $($readCases.Count) read + 13 write/append/mkdir + 8 program + 8 date forms equal both ways"
 exit 0

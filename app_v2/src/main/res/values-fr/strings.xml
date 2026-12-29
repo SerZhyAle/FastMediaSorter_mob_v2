@@ -1591,13 +1591,13 @@
     <string name="s0413_audio_track_skipped">Fichier ignoré : \"%1$s\" - ce fichier ne peut pas être lu.</string>
     <string name="s0413_audio_queue_unplayable">Rien ne pouvait être joué ici.</string>
     <string name="settings_remote_sources_title">Sources distantes</string>
-    <string name="settings_remote_source_smb_title">Réseau local (SMB)</string>
+    <string name="settings_remote_source_smb_title">Réseau local</string>
     <string name="settings_remote_source_smb_subtitle">Dossiers partagés sur votre réseau domestique ou votre NAS</string>
-    <string name="settings_remote_source_smb_help_title">Sources SMB</string>
+    <string name="settings_remote_source_smb_help_title">Sources du réseau local</string>
     <string name="settings_remote_source_smb_help_message">Ouvrez des dossiers partagés via votre réseau local - par exemple un NAS domestique, un PC Windows avec le partage de fichiers activé, un routeur avec une clé USB, ou tout autre appareil qui expose des partages SMB.</string>
-    <string name="settings_remote_source_ftp_title">Ordinateur sur internet (S)FTP</string>
-    <string name="settings_remote_source_ftp_subtitle">Dossiers de serveur via FTP et SFTP</string>
-    <string name="settings_remote_source_ftp_help_title">Sources (S)FTP</string>
+    <string name="settings_remote_source_ftp_title">Ordinateur sur internet</string>
+    <string name="settings_remote_source_ftp_subtitle">Dossiers sur un ordinateur distant ou un NAS</string>
+    <string name="settings_remote_source_ftp_help_title">Sources sur ordinateur distant</string>
     <string name="settings_remote_source_ftp_help_message">Ouvrez des dossiers sur un serveur via FTP ou SFTP - par exemple un serveur domestique, un NAS, un hébergement web, ou un routeur qui prend en charge le (S)FTP.</string>
     <string name="settings_remote_source_cloud_title">Stockage cloud</string>
     <string name="settings_remote_source_cloud_subtitle">Google Drive, OneDrive, Dropbox</string>
@@ -5110,4 +5110,6 @@
     <string name="stream_marks_row_summary">Synchronisé %1$s\nÉpinglées : %2$d ajoutées, %3$d supprimées.\nFavorites : %4$d ajoutées, %5$d supprimées.</string>
     <string name="stream_marks_awaits_others">Les listes arrivent lorsqu\'un autre de vos appareils est connecté.</string>
     <string name="stream_marks_reconnect">Ce serveur a été connecté avant l\'apparition de la synchronisation des chaînes. Reconnectez le même identifiant dans Mes appareils : l\'appareil est conservé et obtient l\'autorisation.</string>
+    <string name="wear_stream_pins_push_own_sync">Non envoyé : la montre synchronise ses marques de chaînes via son propre serveur.</string>
+    <string name="notes_sync_status_synced_generic">Synchronisé</string>
 </resources>

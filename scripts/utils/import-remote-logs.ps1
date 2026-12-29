@@ -232,7 +232,7 @@ try {
 
         $destName = $entry.Name
         $destPath = Join-Path $destFull $destName
-        if (Test-Path -LiteralPath $destPath -PathType Leaf) {
+        if (Test-FmsFileDoPath -LiteralPath $destPath -PathType Leaf) {
             $destName = Get-CollisionFileName -EntryName $entry.Name -Sha256 $entryHash
             $destPath = Join-Path $destFull $destName
         }

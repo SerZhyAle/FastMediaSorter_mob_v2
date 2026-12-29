@@ -74,7 +74,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -168,12 +168,13 @@ function Test-IsBuildMachinery {
 
 function Stop-Candidate {
     param([int] $Id, [string] $Why)
-    $p = Get-Process -Id $Id -ErrorAction SilentlyContinue
+    $p = Get-FmsFileDoProcesses -ProcessId $Id | Select-Object -First 1
     if (-not $p) { return $false }
-    if ($WhatIf) { Write-WatchdogLine "WOULD KILL $Id ($($p.ProcessName)) - $Why"; return $false }
+    $image = $p.Name -replace '\.exe$', ''
+    if ($WhatIf) { Write-WatchdogLine "WOULD KILL $Id ($image) - $Why"; return $false }
     try {
-        Stop-FmsFileDoProcess -ProcessId $Id -Name $p.ProcessName
-        Write-WatchdogLine "KILLED $Id ($($p.ProcessName)) - $Why"
+        Stop-FmsFileDoProcess -ProcessId $Id -Name $image
+        Write-WatchdogLine "KILLED $Id ($image) - $Why"
         return $true
     } catch {
         Write-WatchdogLine "FAILED to kill $Id - $($_.Exception.Message)"
@@ -203,8 +204,8 @@ function Invoke-StalledHolderReaper {
     $reaped = 0
     foreach ($domain in 'BUILD.PHONE.LOCK', 'BUILD.WEAR.LOCK') {
         $lockPath = Join-Path $tempDir $domain
-        if (-not (Test-Path -LiteralPath $lockPath)) { continue }
-        try { $lock = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-Json } catch { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $lockPath)) { continue }
+        try { $lock = Get-FmsFileDoContent -LiteralPath $lockPath -Raw | ConvertFrom-Json } catch { continue }
         if (-not $lock.pid) { continue }
         $holder = Get-FmsFileDoProcesses -ProcessId ([int]$lock.pid) | Select-Object -First 1
         if (-not $holder -or $null -eq $holder.CreationDate) { continue }
@@ -276,7 +277,7 @@ function Invoke-DeadTicketReaper {
     $queueDirs = @(Get-FmsFileDoChildItem -LiteralPath $tempDir -Directory -Filter '*.QUEUE' -ErrorAction SilentlyContinue)
     foreach ($dir in $queueDirs) {
         foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $dir.FullName -File -ErrorAction SilentlyContinue)) {
-            try { $ticket = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { continue }
+            try { $ticket = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw | ConvertFrom-Json } catch { continue }
             if (-not $ticket.pid) { continue }
             if (Test-FmsFileDoProcessAlive -ProcessId ([int]$ticket.pid)) { continue }
             if ($WhatIf) { Write-WatchdogLine "WOULD DROP $($dir.Name)/$($file.Name) - pid $($ticket.pid) gone"; continue }
@@ -307,9 +308,9 @@ function Get-InstanceModelPolicy {
 
     $default = 'tiered'
     $profilePath = Join-Path $repoRoot '.sza-profile.json'
-    if (-not (Test-Path -LiteralPath $profilePath)) { return $default }
+    if (-not (Test-FmsFileDoPath -LiteralPath $profilePath)) { return $default }
     try {
-        $map = (Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json).runner.instances
+        $map = (Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json).runner.instances
     } catch {
         # A profile that does not parse is a repository-wide failure other scripts report loudly;
         # the watchdog's job is to keep the queue draining, so it falls back rather than exiting.
@@ -354,7 +355,7 @@ Write-WatchdogLine "stop file: $stopFile"
 $pass = 0
 while ($true) {
     $pass++
-    if (Test-Path -LiteralPath $stopFile) {
+    if (Test-FmsFileDoPath -LiteralPath $stopFile) {
         Write-WatchdogLine 'stop file present - exiting'
         break
     }

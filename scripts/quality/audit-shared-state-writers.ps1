@@ -43,7 +43,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -54,7 +54,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $scanRoots = @(
     (Join-Path $repoRoot 'app_v2/src'),
     (Join-Path $repoRoot 'wear/src')
-) | Where-Object { Test-Path $_ }
+) | Where-Object { Test-FmsFileDoPath $_ }
 
 $uiProps = 'visibility|isVisible|isEnabled|alpha|isClickable|isFocusable|text'
 $rxDirectUi = [regex]"binding\.(\w+)\??\.($uiProps)\s*=(?!=)"
@@ -97,7 +97,7 @@ $files = foreach ($root in $scanRoots) {
 }
 
 foreach ($file in $files) {
-    $text = [System.IO.File]::ReadAllText($file.FullName)
+    $text = (Read-FmsFileDoText ($file.FullName))
     $rel = Get-RelPath $file.FullName
     $leaf = $file.BaseName
 

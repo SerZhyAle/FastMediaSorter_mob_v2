@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Second-wave FileDO steps of the project wrapper: pauses, byte reads, appends, process stop, matched files.
+    Second-wave FileDO steps of the project wrapper: pauses, byte reads, appends, process stop, scheduled tasks,
+    matched files.
 
 .DESCRIPTION
     Dot-sourced by filedo-cli.ps1, which stays under the repository's file size limit that way (FMSAND-6002).
@@ -29,6 +30,8 @@ function Wait-FmsFileDoDuration {
     )
     $left = if ($PSCmdlet.ParameterSetName -eq 'Seconds') { [long][Math]::Round($Seconds * 1000) } else { $Milliseconds }
     if ($left -le 0) { return }
+    # An idle watcher must not keep filedo.exe in use for hours: an update could not replace it.
+    if ($left -ge 5000 -and (Test-Path -LiteralPath 'function:Close-FmsGuardSession')) { Close-FmsGuardSession }
     if (-not $script:FmsFileDoNoWaitFor) {
         $clock = [System.Diagnostics.Stopwatch]::StartNew()
         $res = Invoke-FmsFileDoJson -Operation 'wait' -Arguments @('wait', '--for', "${left}ms") -SilentExitCodes @(10)
@@ -97,6 +100,51 @@ function Stop-FmsFileDoProcess {
     }
     $onError = if ($Quiet) { 'SilentlyContinue' } else { 'Stop' }
     Stop-Process -Id $ProcessId -Force -ErrorAction $onError
+}
+
+function Get-FmsFileDoTask {
+    <#
+    .SYNOPSIS
+        State, next and last run and last result of one task in the root folder of the scheduler, or nothing when it is absent.
+    #>
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$TaskName)
+    $res = Invoke-FmsFileDoJson -Operation 'task show' -Arguments @('task', 'show', $TaskName) -SilentExitCodes @(10, 11)
+    if ($res.Available -and $res.ExitCode -eq 11) { return }
+    if ($res.Ok) {
+        $data = Get-FmsFileDoField $res.Json 'data'
+        $local = {
+            param($Stamp)
+            if ($Stamp -is [datetime]) { $Stamp.ToLocalTime() }
+            elseif ($Stamp) { [DateTimeOffset]::Parse([string]$Stamp, [cultureinfo]::InvariantCulture).LocalDateTime }
+            else { $null }
+        }
+        $state = [string](Get-FmsFileDoField $data 'state')
+        if ($state) {
+            return [pscustomobject]@{
+                TaskName       = $TaskName
+                State          = $state.Substring(0, 1).ToUpperInvariant() + $state.Substring(1)
+                NextRunTime    = & $local (Get-FmsFileDoField $data 'nextRunAt')
+                LastRunTime    = & $local (Get-FmsFileDoField $data 'lastRunAt')
+                LastTaskResult = Get-FmsFileDoField $data 'lastResult'
+            }
+        }
+    }
+    $task = Get-ScheduledTask -TaskName $TaskName -TaskPath '\' -ErrorAction SilentlyContinue
+    if (-not $task) { return }
+    $info = Get-ScheduledTaskInfo -TaskName $TaskName -TaskPath '\'
+    [pscustomobject]@{
+        TaskName = $TaskName; State = [string]$task.State; NextRunTime = $info.NextRunTime; LastRunTime = $info.LastRunTime; LastTaskResult = $info.LastTaskResult
+    }
+}
+
+function Remove-FmsFileDoTask {
+    # Unregister-ScheduledTask answered by `filedo task remove`, which keeps the definition for `filedo undo`.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$TaskName)
+    $res = Invoke-FmsFileDoJson -Operation 'task remove' -Arguments @('task', 'remove', $TaskName, '--yes') -SilentExitCodes @(1, 10, 11, 12)
+    if ($res.Available -and $res.ExitCode -eq 0) { return }
+    Unregister-ScheduledTask -TaskName $TaskName -TaskPath '\' -Confirm:$false -ErrorAction Stop
 }
 
 function Get-FmsFileDoMatchedFile {

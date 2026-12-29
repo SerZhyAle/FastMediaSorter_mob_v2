@@ -81,6 +81,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -104,7 +107,7 @@ function Write-Fail([string]$Message) {
 
 function Get-DeclaredExchangePlaces([string]$DocPath) {
     $ids = [System.Collections.Generic.List[string]]::new()
-    foreach ($line in @(Get-Content -LiteralPath $DocPath -Encoding UTF8)) {
+    foreach ($line in @(Get-FmsFileDoContent -LiteralPath $DocPath -Encoding UTF8)) {
         if ($line -match '^\s*-\s+`([a-z0-9-]+)`\s+-') {
             $id = $Matches[1]
             if (-not $ids.Contains($id)) { $ids.Add($id) }
@@ -126,8 +129,8 @@ $recipes = @{
     'help-settings-general' = @{ Kind = 'help-settings-general'; StateDependent = $false }
 }
 
-if (-not (Test-Path -LiteralPath $AdbWrapper -PathType Leaf)) { Write-Fail "adb wrapper not found: $AdbWrapper"; exit 2 }
-if (-not (Test-Path -LiteralPath $PlacesDoc -PathType Leaf)) { Write-Fail "places doc not found: $PlacesDoc"; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $AdbWrapper -PathType Leaf)) { Write-Fail "adb wrapper not found: $AdbWrapper"; exit 2 }
+if (-not (Test-FmsFileDoPath -LiteralPath $PlacesDoc -PathType Leaf)) { Write-Fail "places doc not found: $PlacesDoc"; exit 2 }
 
 $Themes = @($Themes | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ } | Select-Object -Unique)
 $badThemes = @($Themes | Where-Object { $_ -notin @('light', 'dark') })
@@ -152,7 +155,7 @@ if (-not [string]::IsNullOrWhiteSpace($Places)) {
     $targetPlaces = $wanted
 }
 
-New-Item -ItemType Directory -Force -Path $OutDir, $workDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $OutDir, $workDir | Out-Null
 
 function Invoke-AdbVerb {
     param([Parameter(Mandatory)][string]$Verb, [hashtable]$VerbParams = @{}, [switch]$AllowFail)
@@ -223,7 +226,7 @@ function Open-MyDevicesScreen {
 function Save-PlaceShot([string]$Place, [string]$Theme) {
     $shot = Invoke-AdbVerb -Verb 'shot'
     $raw = if ($shot -and $shot.data -and $shot.data.file) { [string]$shot.data.file } else { '' }
-    if (-not $raw -or -not (Test-Path -LiteralPath $raw -PathType Leaf)) {
+    if (-not $raw -or -not (Test-FmsFileDoPath -LiteralPath $raw -PathType Leaf)) {
         throw "screenshot file not produced for $Place ($Theme)"
     }
     $dest = Join-Path $OutDir "$Place-$Theme.png"
@@ -404,7 +407,7 @@ $manifest = [ordered]@{
     entries       = @($results)
 }
 $manifestText = ($manifest | ConvertTo-Json -Depth 6).Replace("`r`n", "`n") + "`n"
-[System.IO.File]::WriteAllText((Join-Path $OutDir 'manifest.json'), $manifestText, [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ((Join-Path $OutDir 'manifest.json')) ($manifestText) ([System.Text.UTF8Encoding]::new($false)))
 
 $md = [System.Collections.Generic.List[string]]::new()
 $md.Add('# EXCHANGE-MARK 0.7 rung 3 captures')
@@ -419,7 +422,7 @@ $md.Add('| --- | --- | --- | --- | --- |')
 foreach ($r in $results) {
     $md.Add("| $($r.place) | $($r.theme) | $($r.status) | $($r.file) | $($r.detail) |")
 }
-[System.IO.File]::WriteAllText((Join-Path $OutDir 'report.md'), (($md -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ((Join-Path $OutDir 'report.md')) ((($md -join "`n") + "`n")) ([System.Text.UTF8Encoding]::new($false)))
 
 Write-Output "capture-exchange-mark: captured=$capturedCount state-dependent=$stateDepCount failed=$failedCount out=$OutDir"
 if ($failedCount -gt 0 -or ($StrictStateDependent -and $stateDepCount -gt 0)) { exit 1 }

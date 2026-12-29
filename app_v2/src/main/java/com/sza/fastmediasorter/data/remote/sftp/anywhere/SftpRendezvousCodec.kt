@@ -4,6 +4,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.sza.core.exchange.directory.DeviceExchangeCircleRecord
 import com.sza.fastmediasorter.data.security.e2e.E2eDeviceKey
 import com.sza.fastmediasorter.domain.model.SftpRendezvousBroadcast
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
@@ -74,6 +75,7 @@ object SftpRendezvousCodec {
     private const val KEY_NAME = "name"
     private const val KEY_PROTECTION = "protection"
     private const val KEY_SCHEME = "scheme"
+    private const val KEY_RECYCLE_BIN = "recycleBin"
     private const val KEY_ACCESS = "access"
     private const val KEY_DESCRIPTOR = "descriptor"
     private const val KEY_ROOT = "root"
@@ -86,6 +88,11 @@ object SftpRendezvousCodec {
     private const val KEY_TO_DEVICE_ID = "toDeviceId"
     private const val KEY_FROM_DEVICE_ID = "fromDeviceId"
     private const val KEY_ACTION = "action"
+    private const val KEY_CIRCLE = "circle"
+    private const val KEY_CIRCLE_VERSION = "v"
+    private const val KEY_CIRCLE_ID = "id"
+    private const val KEY_CIRCLE_EPOCH = "epoch"
+    private const val KEY_CIRCLE_TAG = "tag"
 
     private val KNOWN_PRESENCE = setOf(SftpRendezvousDevice.PRESENCE_ONLINE, SftpRendezvousDevice.PRESENCE_OFFLINE)
     private val KNOWN_OFFLINE_REASONS = setOf(SftpRendezvousDevice.OFFLINE_REASON_TIME_LIMIT)
@@ -208,6 +215,41 @@ object SftpRendezvousCodec {
         // Absent unless offline, so every record without a reason keeps the byte form the rung 1 vectors freeze.
         device.offlineReason?.takeIf { !device.isOnline }?.let { addProperty(KEY_OFFLINE_REASON, it) }
         addProperty(KEY_UPDATED_AT, Iso8601Utc.format(device.updatedAtMs))
+        // Serialized only when present, after updatedAt, so rung 1 records-v1 golden vectors stay byte-identical.
+        device.circle?.let { circle ->
+            val circleObj = circleBody(circle)
+            val circleBytes = circleObj.toString().toByteArray(Charsets.UTF_8).size
+            require(circleBytes <= DeviceExchangeCircleRecord.MAX_JSON_BYTES) {
+                "circle member exceeds ${DeviceExchangeCircleRecord.MAX_JSON_BYTES} bytes"
+            }
+            add(KEY_CIRCLE, circleObj)
+        }
+    }
+
+    /** Encodes a `circle-v1` membership proof member (DEVICE-EXCHANGE 1.43 section 67). */
+    fun circleBody(circle: DeviceExchangeCircleRecord): JsonObject = JsonObject().apply {
+        addProperty(KEY_CIRCLE_VERSION, circle.version)
+        addProperty(KEY_CIRCLE_ID, circle.id)
+        addProperty(KEY_CIRCLE_EPOCH, circle.epoch)
+        addProperty(KEY_CIRCLE_TAG, circle.tag)
+    }
+
+    /** Decodes a `circle-v1` member if valid and within 256 UTF-8 bytes; unknown members are ignored. */
+    fun decodeCircle(element: JsonElement?): DeviceExchangeCircleRecord? {
+        val obj = element?.takeIf { it.isJsonObject }?.asJsonObject
+            ?.takeIf { it.toString().toByteArray(Charsets.UTF_8).size <= DeviceExchangeCircleRecord.MAX_JSON_BYTES }
+        val version = obj?.long(KEY_CIRCLE_VERSION)?.takeIf { it == DeviceExchangeCircleRecord.VERSION.toLong() }
+        val id = obj?.string(KEY_CIRCLE_ID)?.takeIf(String::isNotBlank)
+        val epoch = obj?.long(KEY_CIRCLE_EPOCH)?.takeIf {
+            it in DeviceExchangeCircleRecord.MIN_EPOCH..DeviceExchangeCircleRecord.MAX_EPOCH
+        }
+        val tag = obj?.string(KEY_CIRCLE_TAG)?.takeIf(String::isNotBlank)
+        val hasCoords = version != null && id != null
+        return if (hasCoords && epoch != null && tag != null) {
+            DeviceExchangeCircleRecord(version = version.toInt(), id = id, epoch = epoch, tag = tag)
+        } else {
+            null
+        }
     }
 
     /** The 6.1 `receiver` object, also what `enroll` declares (7.2). */
@@ -259,6 +301,8 @@ object SftpRendezvousCodec {
         // byte form the rung 1 vectors freeze.
         resource.hostKeyFingerprint?.let { addProperty(KEY_HOST_KEY_FINGERPRINT, it) }
         resource.identityRoot?.let { addProperty(KEY_ROOT, it) }
+        // Section 73 item JI: emitted only when true so existing rung 1 vectors stay byte-identical.
+        if (resource.recycleBin) addProperty(KEY_RECYCLE_BIN, true)
     }
 
     private fun broadcastBody(broadcast: SftpRendezvousBroadcast) = JsonObject().apply {
@@ -303,6 +347,7 @@ object SftpRendezvousCodec {
             capabilities = body.strings(KEY_CAPABILITIES),
             e2eKem = E2eDeviceKey.kemOf(body.get(E2eDeviceKey.KEY_E2E_KEY)),
             lastSeenMs = body.string(KEY_LAST_SEEN)?.let(Iso8601Utc::parse),
+            circle = decodeCircle(body.get(KEY_CIRCLE)),
         )
     }
 
@@ -355,6 +400,7 @@ object SftpRendezvousCodec {
             sealedAccess = ((body.get(KEY_SEALED_ACCESS) ?: body.get(KEY_SEALED)) as? JsonObject)
                 ?.takeIf { open }?.toString(),
             grantId = body.string(KEY_GRANT_ID)?.takeIf(String::isNotBlank),
+            recycleBin = body.boolean(KEY_RECYCLE_BIN),
         )
     }
 
@@ -402,6 +448,9 @@ object SftpRendezvousCodec {
 
     private fun JsonObject.long(key: String): Long? =
         get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asLong
+
+    private fun JsonObject.boolean(key: String): Boolean =
+        get(key)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean == true
 
     /** UTC ISO 8601 with `Z` (section 6); written with milliseconds, read with or without them. */
     private object Iso8601Utc {

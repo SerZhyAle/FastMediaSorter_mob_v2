@@ -92,11 +92,11 @@ function Stop-GradleWorkerOrphan {
         [Parameter(Mandatory)][string]$Why
     )
 
-    $proc = Get-Process -Id $Id -ErrorAction SilentlyContinue
+    $proc = Get-FmsFileDoProcesses -ProcessId $Id | Select-Object -First 1
     if (-not $proc) { return $false }
 
     try {
-        Stop-FmsFileDoProcess -ProcessId $Id -Name $proc.ProcessName
+        Stop-FmsFileDoProcess -ProcessId $Id -Name $proc.Name
         Write-Host "Reaped orphaned Gradle test worker $Id - $Why" -ForegroundColor Yellow
         return $true
     }

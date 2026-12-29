@@ -42,6 +42,9 @@ param(
     [string]$Module = 'app_v2'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -50,14 +53,14 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $moduleDir = Join-Path $repoRoot $Module
 
-if (-not (Test-Path -LiteralPath $moduleDir)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $moduleDir)) {
     Write-Error "assert-orphaned-merged-resources: module directory not found at $moduleDir" -ErrorAction Continue
     Write-Host "assert-orphaned-merged-resources: COULD NOT VERIFY (module directory not found at $moduleDir)"
     exit 2
 }
 
 $mergedResDir = Join-Path $moduleDir 'build/intermediates/merged_res'
-if (-not (Test-Path -LiteralPath $mergedResDir)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $mergedResDir)) {
     if (-not $Quiet) {
         Write-Host "assert-orphaned-merged-resources: merged_res directory does not exist ($mergedResDir). Nothing to check." -ForegroundColor Gray
     }
@@ -70,14 +73,14 @@ if (-not (Test-Path -LiteralPath $mergedResDir)) {
 $srcDir = Join-Path $moduleDir 'src'
 $sourceResDirs = [System.Collections.Generic.List[string]]::new()
 
-if (Test-Path -LiteralPath $srcDir) {
+if (Test-FmsFileDoPath -LiteralPath $srcDir) {
     foreach ($rd in Get-FmsFileDoChildItem -Path $srcDir -Recurse -Directory -Filter 'res' -ErrorAction SilentlyContinue) {
         $sourceResDirs.Add($rd.FullName)
     }
 }
 
 $genDir = Join-Path $moduleDir 'build/generated'
-if (Test-Path -LiteralPath $genDir) {
+if (Test-FmsFileDoPath -LiteralPath $genDir) {
     foreach ($rd in Get-FmsFileDoChildItem -Path $genDir -Recurse -Directory -Filter 'res' -ErrorAction SilentlyContinue) {
         $sourceResDirs.Add($rd.FullName)
         # A task's own output is a resource root of its own: generated/res/<task>/xml/<file>.
@@ -131,7 +134,7 @@ foreach ($f in $flatFiles) {
     foreach ($cand in $candidates) {
         foreach ($rd in $sourceResDirs) {
             $testPath = Join-Path $rd (Join-Path $cand $realFile)
-            if (Test-Path -LiteralPath $testPath) {
+            if (Test-FmsFileDoPath -LiteralPath $testPath) {
                 $found = $true
                 break
             }

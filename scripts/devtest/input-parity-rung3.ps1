@@ -84,6 +84,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -112,12 +115,12 @@ function Exit-CouldNotVerify([string]$Reason) {
     exit 2
 }
 
-if (-not (Test-Path -LiteralPath $MatrixPath -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $MatrixPath -PathType Leaf)) {
     Exit-CouldNotVerify "matrix not found: $MatrixPath"
 }
 
 try {
-    $matrix = Get-Content -LiteralPath $MatrixPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $matrix = Get-FmsFileDoContent -LiteralPath $MatrixPath -Raw -Encoding UTF8 | ConvertFrom-Json
 } catch {
     Exit-CouldNotVerify "failed to parse matrix JSON '$MatrixPath': $($_.Exception.Message)"
 }
@@ -151,7 +154,7 @@ if (@($Screens).Count -gt 0) {
     $selectedScreens = @($allModuleScreens | Where-Object { $wantedScreens -contains $_.id })
 }
 
-if (-not $DryRun -and -not (Test-Path -LiteralPath $AdbWrapper -PathType Leaf)) {
+if (-not $DryRun -and -not (Test-FmsFileDoPath -LiteralPath $AdbWrapper -PathType Leaf)) {
     Exit-CouldNotVerify "adb wrapper not found: $AdbWrapper"
 }
 
@@ -164,7 +167,7 @@ function Write-ParityArtifacts {
         [int]$FailCount,
         [int]$SkipCount
     )
-    New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $OutDir | Out-Null
     $runDate = (Get-Date).ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture)
     $checklist = [ordered]@{
         schemaVersion = 1
@@ -187,7 +190,7 @@ function Write-ParityArtifacts {
         entries       = @($Entries)
     }
     $jsonText = ($checklist | ConvertTo-Json -Depth 7).Replace("`r`n", "`n") + "`n"
-    [System.IO.File]::WriteAllText((Join-Path $OutDir 'checklist.json'), $jsonText, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $OutDir 'checklist.json')) ($jsonText) ([System.Text.UTF8Encoding]::new($false)))
 
     $md = [System.Collections.Generic.List[string]]::new()
     $md.Add("# INPUT-PARITY $($matrix.version) Rung 3 Report ($Module)")
@@ -208,7 +211,7 @@ function Write-ParityArtifacts {
     $md.Add('## Registry Row Draft')
     $md.Add('')
     $md.Add("``2026-12-11 (S5520): $Module rung 3 ($ModeLabel) over $($selectedScreens.Count) screens x $($selectedDevices -join ',') - passed=$PassCount, failed=$FailCount, skipped=$SkipCount; S4898 0.4 rows and crown detent excluded.``")
-    [System.IO.File]::WriteAllText((Join-Path $OutDir 'report.md'), (($md -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $OutDir 'report.md')) ((($md -join "`n") + "`n")) ([System.Text.UTF8Encoding]::new($false)))
 }
 
 if ($DryRun) {
@@ -236,7 +239,7 @@ if ($DryRun) {
     exit 0
 }
 
-New-Item -ItemType Directory -Force -Path $OutDir, $workDir, $framesDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $OutDir, $workDir, $framesDir | Out-Null
 
 function Invoke-Adb {
     param(
@@ -295,8 +298,8 @@ function Test-TreeHealth {
         $tVal = if ($n.PSObject.Properties.Name -contains 'text') { "$($n.text)" } else { '' }
         if ($tVal -match 'DEBUG CRASH|isn.t responding|keeps stopping|has stopped') { $crashFound = $true }
     }
-    if ($TreeJson -and $TreeJson.data -and ($TreeJson.data.PSObject.Properties.Name -contains 'file') -and $TreeJson.data.file -and (Test-Path -LiteralPath $TreeJson.data.file -PathType Leaf)) {
-        $xml = Get-Content -LiteralPath $TreeJson.data.file -Raw -Encoding UTF8
+    if ($TreeJson -and $TreeJson.data -and ($TreeJson.data.PSObject.Properties.Name -contains 'file') -and $TreeJson.data.file -and (Test-FmsFileDoPath -LiteralPath $TreeJson.data.file -PathType Leaf)) {
+        $xml = Get-FmsFileDoContent -LiteralPath $TreeJson.data.file -Raw -Encoding UTF8
         if ($xml -match 'focused="true"') { $hasFocus = $true }
         if ($xml -match 'DEBUG CRASH|isn.t responding|keeps stopping|has stopped') { $crashFound = $true }
     }

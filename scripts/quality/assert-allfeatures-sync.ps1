@@ -176,7 +176,7 @@ $sharedBaselineHeader = '# S4633: ids of ungated ledger records whose flavors se
 function Get-RecordGateMap {
     param([Parameter(Mandatory)][string]$Path)
     $map = [ordered]@{}
-    foreach ($l in (Get-Content -LiteralPath $Path -Encoding UTF8)) {
+    foreach ($l in (Get-FmsFileDoContent -LiteralPath $Path -Encoding UTF8)) {
         if ($l.Trim().Length -eq 0) { continue }
         $o = $null
         try { $o = $l | ConvertFrom-Json -ErrorAction Stop } catch { continue }
@@ -194,7 +194,7 @@ function Get-RecordGateMap {
 function Read-LedgerRecord {
     param([Parameter(Mandatory)][string]$Path)
     $records = [System.Collections.Generic.List[object]]::new()
-    foreach ($l in (Get-Content -LiteralPath $Path -Encoding UTF8)) {
+    foreach ($l in (Get-FmsFileDoContent -LiteralPath $Path -Encoding UTF8)) {
         if ($l.Trim().Length -eq 0) { continue }
         try { $records.Add(($l | ConvertFrom-Json -ErrorAction Stop)) } catch { continue }
     }
@@ -334,7 +334,7 @@ foreach ($s in $subjects) {
 $badAreas = [System.Collections.Generic.List[string]]::new()
 $badReach = [System.Collections.Generic.List[string]]::new()
 $lineNo = 0
-foreach ($line in (Get-Content -LiteralPath $dataFile -Encoding UTF8)) {
+foreach ($line in (Get-FmsFileDoContent -LiteralPath $dataFile -Encoding UTF8)) {
     $lineNo++
     if ($line.Trim().Length -eq 0) { continue }
     # A malformed line is check 1's finding, not this one's - reporting it twice would
@@ -372,7 +372,7 @@ $lostGates = [System.Collections.Generic.List[string]]::new()
 $gateBaselineRows = 0
 if (Test-FmsFileDoPath -LiteralPath $gateBaselineFile) {
     $currentGates = Get-RecordGateMap -Path $dataFile
-    foreach ($row in (Get-Content -LiteralPath $gateBaselineFile -Encoding UTF8)) {
+    foreach ($row in (Get-FmsFileDoContent -LiteralPath $gateBaselineFile -Encoding UTF8)) {
         $trimmed = $row.Trim()
         if ($trimmed.Length -eq 0 -or $trimmed.StartsWith('#')) { continue }
         $parts = @($trimmed -split '\s+', 2)
@@ -424,7 +424,7 @@ if ($policyCategories.Count -eq 0) {
 # One read of the ledger for the axis, for the same reason Get-RecordGateMap exists: the record walk
 # above answers about lines, this answers about ids.
 $ledgerWear = [ordered]@{}
-foreach ($l in (Get-Content -LiteralPath $dataFile -Encoding UTF8)) {
+foreach ($l in (Get-FmsFileDoContent -LiteralPath $dataFile -Encoding UTF8)) {
     if ($l.Trim().Length -eq 0) { continue }
     $o = $null
     try { $o = $l | ConvertFrom-Json -ErrorAction Stop } catch { continue }

@@ -37,6 +37,9 @@ param(
     [int]$BootTimeoutSec = 240
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -63,7 +66,7 @@ $pair = @(
 $phone, $watch = $pair
 $leaseIds = ($pair.Name | ForEach-Object { "avd:$_" }) -join ','
 $sdk = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, "$env:LOCALAPPDATA\Android\Sdk") |
-    Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+    Where-Object { $_ -and (Test-FmsFileDoPath $_) } | Select-Object -First 1
 $avdHome = $env:ANDROID_AVD_HOME ? $env:ANDROID_AVD_HOME : (Join-Path $env:USERPROFILE '.android\avd')
 
 function Stop-Unverified([string]$Message) {
@@ -86,9 +89,9 @@ function Invoke-GuestShell($Avd, [string[]]$Command, [int]$TimeoutSec = 10) {
     $output.Result
 }
 
-function Test-AvdExists($Avd) { Test-Path (Join-Path $avdHome "$($Avd.Name).avd\config.ini") }
+function Test-AvdExists($Avd) { Test-FmsFileDoPath (Join-Path $avdHome "$($Avd.Name).avd\config.ini") }
 
-function Test-SnapshotSaved($Avd) { Test-Path (Join-Path $avdHome "$($Avd.Name).avd\snapshots\$snapshot\snapshot.pb") }
+function Test-SnapshotSaved($Avd) { Test-FmsFileDoPath (Join-Path $avdHome "$($Avd.Name).avd\snapshots\$snapshot\snapshot.pb") }
 
 # The port alone proves nothing: another session may run a different AVD on it.
 # The emulator console answers for a hung guest too, which adb shell does not.
@@ -144,7 +147,7 @@ function Stop-Pair {
 # Returns the name of the AVD that did not boot in time, or nothing when both did.
 function Start-Pair([switch]$FromSnapshot, [int]$TimeoutSec) {
     $emulator = Join-Path $sdk 'emulator\emulator.exe'
-    if (-not (Test-Path $emulator)) { Stop-Unverified 'emulator.exe not found' }
+    if (-not (Test-FmsFileDoPath $emulator)) { Stop-Unverified 'emulator.exe not found' }
     foreach ($avd in $pair) {
         if (Test-Booted $avd) { Write-Host "running $($avd.Name)"; continue }
         $arguments = @('-avd', $avd.Name, '-port', $avd.Port)
@@ -176,11 +179,11 @@ function Wait-PairReady([int]$TimeoutSec = 120) {
 
 function Set-AvdSettings($Avd) {
     $config = Join-Path $avdHome "$($Avd.Name).avd\config.ini"
-    $lines = @(Get-Content $config)
+    $lines = @(Get-FmsFileDoContent $config)
     foreach ($key in $Avd.Settings.Keys) {
         $lines = @($lines | Where-Object { $_ -notmatch "^$([regex]::Escape($key))\s*=" }) + "$key=$($Avd.Settings[$key])"
     }
-    Set-Content -Path $config -Value $lines
+    Set-FmsFileDoContent -Path $config -Value $lines
 }
 
 function Get-PairState {
@@ -224,7 +227,7 @@ switch ($Verb) {
                 Write-Host "present $($avd.Name)"
                 continue
             }
-            if (-not (Test-Path $avdManager)) { Stop-Unverified 'avdmanager not found' }
+            if (-not (Test-FmsFileDoPath $avdManager)) { Stop-Unverified 'avdmanager not found' }
             # `echo no` answers the custom-hardware-profile prompt, which would otherwise hang.
             $output = & cmd /c "echo no | `"$avdManager`" create avd -n $($avd.Name) -k `"$($avd.Image)`" -d $($avd.Device)" 2>&1
             if (-not (Test-AvdExists $avd)) { Stop-Unverified "could not create $($avd.Name): $($output -join ' ')" }

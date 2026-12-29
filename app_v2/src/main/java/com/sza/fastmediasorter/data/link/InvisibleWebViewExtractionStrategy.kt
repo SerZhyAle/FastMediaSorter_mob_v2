@@ -22,6 +22,7 @@ import com.sza.fastmediasorter.domain.usecase.link.OpenResult
 import com.sza.fastmediasorter.domain.usecase.link.ProbeResult
 import com.sza.fastmediasorter.domain.usecase.link.SiteBatchItem
 import com.sza.fastmediasorter.domain.usecase.link.UrlExtractionStrategy
+import com.sza.fastmediasorter.util.createWebViewOrNull
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -416,7 +417,11 @@ class InvisibleWebViewExtractionStrategy @Inject constructor(
                     }
                 }
 
-                val web = WebView(appContext)
+                val web = appContext.createWebViewOrNull("Dynamic link extractor")
+                if (web == null) {
+                    finish(emptyList())
+                    return@post
+                }
                 webView = web
                 injectSavedCookies(url, savedCookies)
                 configureWebView(

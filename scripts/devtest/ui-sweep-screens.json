@@ -343,7 +343,7 @@
         },
         {
           "resourceId": "headerRemoteSources",
-          "expect": "Local network (SMB)",
+          "expect": "Local network",
           "expectRes": "settings_remote_source_smb_title"
         },
         {

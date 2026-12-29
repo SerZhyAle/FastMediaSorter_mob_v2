@@ -16,6 +16,7 @@
 #
 # NOT a place to park a ticket that genuinely should carry a probe. If the ticket changed Kotlin,
 # add the probe instead.
+FMSAND-5722  Manifest overlay, Gradle placeholder, and string resource only (app_v2/build.gradle.kts, app_v2/src/photos/AndroidManifest.xml, app_v2/src/photos/res/values/strings.xml); no Kotlin flow touched, so no Timber probe can exist. Verification is on-device Dropbox OAuth sign-in in legacy (J5 Prime) and photos alongside standard with no Dropbox SDK security alert.
 S4619  Migration carrier for five shared UI contracts; no Kotlin touched by this ticket, so no Timber probe can exist. The remaining roll-up waits on the device verdicts of its slices S4624..S4628, each of which carries its own probe.
 S4531  Watch-face resource only (watchface/src/main/res/raw/watchface.xml); no Kotlin flow touched, so no Timber probe can exist. Verification is visual: the rendered face shows the frame around the watch battery bar at 100% and at partial charge, the heavier charging contour, and no bar in ambient.
 S4943  Watch-face resource only (watchface/src/main/res/raw/watchface.xml); no Kotlin flow touched, so no Timber probe can exist. Verification is visual: the rendered face shows the phone battery bar with the same frame and colour rules as the watch bar.

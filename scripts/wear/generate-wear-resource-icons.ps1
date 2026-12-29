@@ -140,9 +140,9 @@ foreach ($stale in $existingCopies | Where-Object { $expectedNames -notcontains 
 }
 foreach ($entry in $entries) {
     $copyPath = Join-Path $targetDrawableDir "$($entry.Resource).xml"
-    if (-not (Test-Path $copyPath)) {
+    if (-not (Test-FmsFileDoPath $copyPath)) {
         $drift.Add("missing copy: $($entry.Resource).xml")
-    } elseif ((Get-Content -LiteralPath $copyPath -Raw) -ne (Get-Content -LiteralPath $entry.Path -Raw)) {
+    } elseif ((Get-FmsFileDoContent -LiteralPath $copyPath -Raw) -ne (Get-FmsFileDoContent -LiteralPath $entry.Path -Raw)) {
         $drift.Add("stale copy: $($entry.Resource).xml")
     }
 }

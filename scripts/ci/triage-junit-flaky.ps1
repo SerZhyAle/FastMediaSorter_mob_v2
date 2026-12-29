@@ -106,7 +106,7 @@ function Get-QuarantineRow {
     if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $rows }
 
     $lineNumber = 0
-    foreach ($line in Get-Content -LiteralPath $Path) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $Path) {
         $lineNumber++
         $trimmed = $line.Trim()
         if (-not $trimmed) { continue }

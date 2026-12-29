@@ -56,7 +56,7 @@ function Remove-PathIfExists {
     param([Parameter(Mandatory = $true)][string]$RelativePath)
 
     $absolutePath = Join-Path $projectRoot $RelativePath
-    if (Test-Path -Path $absolutePath) {
+    if (Test-FmsFileDoPath -Path $absolutePath) {
         Write-Host "Removing $RelativePath" -ForegroundColor DarkGray
         Remove-FmsFileDoItem -Path $absolutePath -Permanent -IgnoreErrors
         return $true

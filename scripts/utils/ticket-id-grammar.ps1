@@ -19,6 +19,9 @@
     Exit codes: 0 dot-sourced successfully; 2 invoked as a script instead of being dot-sourced.
 #>
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 if ($MyInvocation.InvocationName -ne '.') {
     $grammarGuardMessage = @(
         "ticket-id-grammar.ps1 is a dot-source library and has no command-line interface.",
@@ -51,7 +54,7 @@ function Get-TicketIdPatterns {
 
     $root = Resolve-TicketIdGrammarRoot -RepoRoot $RepoRoot
     $profilePath = Join-Path $root '.sza-profile.json'
-    if (-not (Test-Path -LiteralPath $profilePath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $profilePath -PathType Leaf)) {
         return ,@('^S\d{4}$')
     }
 
@@ -67,7 +70,7 @@ function Get-TicketIdPatterns {
 
     $patterns = [System.Collections.Generic.List[string]]::new()
     try {
-        $json = Get-Content -LiteralPath $profilePath -Raw -Encoding utf8 | ConvertFrom-Json
+        $json = Get-FmsFileDoContent -LiteralPath $profilePath -Raw -Encoding utf8 | ConvertFrom-Json
         $grammar = if ($null -ne $json -and $json.PSObject.Properties['grammar']) { $json.grammar } else { $null }
         if ($null -ne $grammar) {
             if ($grammar.PSObject.Properties['ticketIdPattern'] -and -not [string]::IsNullOrWhiteSpace([string]$grammar.ticketIdPattern)) {

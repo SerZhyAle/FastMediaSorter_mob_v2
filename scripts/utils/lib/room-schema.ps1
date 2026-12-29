@@ -29,7 +29,7 @@
 #>
 
 $fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 . (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
 
@@ -206,16 +206,16 @@ function Get-KotlinStringArgument([string]$Body, [string]$Name) {
 
 function Find-KotlinClassSource([string]$ClassName, [string]$PreferredDir, [string]$ModuleSourceDir) {
     $declares = "\b(?:class|object)\s+$ClassName\b"
-    $paths = @(Join-Path $PreferredDir "$ClassName.kt" | Where-Object { Test-Path -LiteralPath $_ })
+    $paths = @(Join-Path $PreferredDir "$ClassName.kt" | Where-Object { Test-FmsFileDoPath -LiteralPath $_ })
     $paths += @(Get-FmsFileDoChildItem -LiteralPath $PreferredDir -Filter '*.kt' -File | ForEach-Object FullName)
     foreach ($path in $paths) {
-        $text = [System.IO.File]::ReadAllText($path)
+        $text = (Read-FmsFileDoText ($path))
         if ($text -cnotmatch $declares) { continue }
         $code = Remove-KotlinComment $text
         if ($code -cmatch $declares) { return $code }
     }
     foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $ModuleSourceDir -Filter "$ClassName.kt" -File -Recurse)) {
-        $code = Remove-KotlinComment ([System.IO.File]::ReadAllText($file.FullName))
+        $code = Remove-KotlinComment ((Read-FmsFileDoText ($file.FullName)))
         if ($code -cmatch $declares) { return $code }
     }
     Stop-RoomSchema 2 "no source file declares $ClassName"

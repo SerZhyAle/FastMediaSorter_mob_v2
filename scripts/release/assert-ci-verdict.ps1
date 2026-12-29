@@ -107,7 +107,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -146,7 +146,7 @@ if (-not $fullSha) { Stop-Unverified "cannot resolve '$Sha' to a commit in $Repo
 
 $gh = $null
 if (-not $RunsJsonPath) {
-    $found = Get-Command gh -ErrorAction SilentlyContinue
+    $found = Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue
     if ($found) { $gh = $found.Source }
     elseif (Test-FmsFileDoPath -LiteralPath (Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe')) { $gh = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe' }
     else { Stop-Unverified 'gh (GitHub CLI) is not on PATH and not in its default install folder' }
@@ -154,8 +154,8 @@ if (-not $RunsJsonPath) {
 
 function Get-RunSnapshot {
     if ($RunsJsonPath) {
-        if (-not (Test-Path -LiteralPath $RunsJsonPath)) { Stop-Unverified "runs file missing: $RunsJsonPath" }
-        $json = Get-Content -LiteralPath $RunsJsonPath -Raw
+        if (-not (Test-FmsFileDoPath -LiteralPath $RunsJsonPath)) { Stop-Unverified "runs file missing: $RunsJsonPath" }
+        $json = Get-FmsFileDoContent -LiteralPath $RunsJsonPath -Raw
     }
     else {
         Push-Location $RepoRoot

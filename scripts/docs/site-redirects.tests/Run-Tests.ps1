@@ -26,6 +26,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Add-FmsFileDoContent -Value Add-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } }; function Add-FmsFileDoAppendedText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::AppendAllText($Path,$Content,$Encoding) } else { [IO.File]::AppendAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -34,7 +37,7 @@ $retire = Join-Path $RepoRoot 'scripts/docs/retire-docs-page.ps1'
 $gate = Join-Path $RepoRoot 'scripts/quality/assert-site-addresses.ps1'
 $notFound = Join-Path $RepoRoot '404.html'
 foreach ($required in @($generator, $retire, $gate, $notFound)) {
-    if (-not (Test-Path -LiteralPath $required)) { Write-Error "missing: $required" -ErrorAction Continue; exit 2 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) { Write-Error "missing: $required" -ErrorAction Continue; exit 2 }
 }
 
 $script:failures = 0
@@ -52,13 +55,13 @@ function Invoke-Tool([string]$Script, [string[]]$Arguments) {
 
 function Write-Text([string]$Root, [string]$Relative, [string]$Text) {
     $path = Join-Path $Root $Relative
-    $null = New-Item -ItemType Directory -Force (Split-Path -Parent $path)
-    [IO.File]::WriteAllText($path, $Text, [Text.UTF8Encoding]::new($false))
+    $null = New-FmsFileDoItem -ItemType Directory -Force (Split-Path -Parent $path)
+    (Write-FmsFileDoText ($path) ($Text) ([Text.UTF8Encoding]::new($false)))
 }
 
 function New-Site {
     $root = Join-Path ([IO.Path]::GetTempPath()) ("site-redirects-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
-    $null = New-Item -ItemType Directory -Force $root
+    $null = New-FmsFileDoItem -ItemType Directory -Force $root
     Copy-FmsFileDoItem -Source $notFound -Destination (Join-Path $root '404.html') -Replace -Permanent
     foreach ($lang in @(@('recipes', ''), @('recipes-ru', '-ru'), @('recipes-uk', '-uk'))) {
         foreach ($slug in 'old-feature', 'new-feature') {
@@ -86,7 +89,7 @@ function Add-Record([string]$Root, [string]$From, $To, [string]$Reason = 'Test m
     $toJson = if ($null -eq $To) { 'null' } else { '"' + $To + '"' }
     $line = '{"from_path":"' + $From + '","to_path":' + $toJson + ',"reason":"' + $Reason + '","ticket":"S4097","date":"2026-10-06"}'
     $path = Join-Path $Root 'docs/site-redirects.jsonl'
-    [IO.File]::AppendAllText($path, $line + "`n", [Text.UTF8Encoding]::new($false))
+    (Add-FmsFileDoAppendedText ($path) ($line + "`n") ([Text.UTF8Encoding]::new($false)))
 }
 
 function Invoke-Generator([string]$Root, [switch]$Check) {
@@ -110,12 +113,12 @@ try {
     Add-Record $site 'documentation/demo/gone.html' 'documentation/demo/new-feature.html'
     $r = Invoke-Generator $site
     Assert-That ($r.Exit -eq 0) 'generator writes the forwarder'
-    $html = Get-Content -LiteralPath (Join-Path $site 'documentation/demo/gone.html') -Raw
+    $html = Get-FmsFileDoContent -LiteralPath (Join-Path $site 'documentation/demo/gone.html') -Raw
     Assert-That ($html -match 'rel="canonical" href="https://[^"]+/documentation/demo/new-feature\.html"') 'forwarder names the target in a canonical reference'
     Assert-That ($html -match 'http-equiv="refresh" content="0; url=new-feature\.html"') 'forwarder refreshes to the relative target'
     Assert-That ($html -match '<a href="new-feature\.html">') 'forwarder links the target'
     Assert-That ($html -match 'name="fms-forwarder" content="moved"' -and $html -match 'noindex') 'forwarder is marked and noindex'
-    $registryText = Get-Content -LiteralPath (Join-Path $site 'docs/DOCUMENT_REGISTRY.jsonl') -Raw
+    $registryText = Get-FmsFileDoContent -LiteralPath (Join-Path $site 'docs/DOCUMENT_REGISTRY.jsonl') -Raw
     Assert-That ($registryText -match '"path":"documentation/demo/gone\.html"') 'registry sitemap_exclude row is derived from the manifest'
     Assert-That ((Invoke-Generator $site -Check).Exit -eq 0) '-Check passes on current forwarders'
     Assert-That ((Invoke-Gate $site).Exit -eq 0) 'gate passes with a current forwarder'
@@ -123,12 +126,12 @@ try {
     Write-Host 'case: retired forwarder'
     Add-Record $site 'documentation/demo/removed.html' $null
     [void](Invoke-Generator $site)
-    $html = Get-Content -LiteralPath (Join-Path $site 'documentation/demo/removed.html') -Raw
+    $html = Get-FmsFileDoContent -LiteralPath (Join-Path $site 'documentation/demo/removed.html') -Raw
     Assert-That ($html -match 'content="retired"' -and $html -notmatch 'http-equiv="refresh"') 'retired page has no refresh'
     Assert-That ($html -match 'href="\.\./index\.html"' -and $html -match 'href="\.\./\.\./index\.html"') 'retired page links the documentation home and the landing page'
 
     Write-Host 'case: stale and malformed'
-    Add-Content -LiteralPath (Join-Path $site 'documentation/demo/gone.html') -Value '<!-- edited -->'
+    Add-FmsFileDoContent -LiteralPath (Join-Path $site 'documentation/demo/gone.html') -Value '<!-- edited -->'
     Assert-That ((Invoke-Generator $site -Check).Exit -eq 1) '-Check exits 1 after a forwarder was edited'
     Assert-That ((Invoke-Gate $site 'redirects').Exit -eq 1) 'gate refuses an outdated forwarder'
     [void](Invoke-Generator $site)
@@ -154,8 +157,8 @@ try {
     $r = Invoke-Gate $live 'redirects'
     Assert-That ($r.Exit -eq 1 -and $r.Output -match 'still a live page') 'gate refuses a forwarder over a live page'
     $rel = New-Site; $sites.Add($rel)
-    $text = (Get-Content -LiteralPath (Join-Path $rel '404.html') -Raw) -replace "href=`"\{\{ '/documentation/' \| relative_url \}\}`"", 'href="documentation/index.html"'
-    [IO.File]::WriteAllText((Join-Path $rel '404.html'), $text)
+    $text = (Get-FmsFileDoContent -LiteralPath (Join-Path $rel '404.html') -Raw) -replace "href=`"\{\{ '/documentation/' \| relative_url \}\}`"", 'href="documentation/index.html"'
+    (Write-FmsFileDoText ((Join-Path $rel '404.html')) ($text))
     $r = Invoke-Gate $rel 'not-found'
     Assert-That ($r.Exit -eq 1 -and $r.Output -match 'not absolute or relative_url-built') 'gate refuses a relative href in 404.html'
     $stray = New-Site; $sites.Add($stray)
@@ -198,29 +201,29 @@ try {
     Assert-That ($r.Exit -eq 1 -and $r.Output -match 'derived sitemap_exclude rows') 'gate refuses help pages that have no derived registry row'
     Assert-That ((Invoke-Generator $help -Check).Exit -eq 1) '-Check exits 1 while the help rows are missing'
     [void](Invoke-Generator $help)
-    $registryText = Get-Content -LiteralPath (Join-Path $help 'docs/DOCUMENT_REGISTRY.jsonl') -Raw
+    $registryText = Get-FmsFileDoContent -LiteralPath (Join-Path $help 'docs/DOCUMENT_REGISTRY.jsonl') -Raw
     Assert-That ($registryText -match '"path":"documentation/help/demo\.html"' -and $registryText -match '"path":"documentation/help/demo-ru\.html"') 'generator derives one registry row per help page'
     Assert-That ((Invoke-Gate $help).Exit -eq 0) 'gate passes once the help rows are derived'
     Assert-That ((Invoke-Generator $help -Check).Exit -eq 0) '-Check passes on current help rows'
     Remove-FmsFileDoItem -Path (Join-Path $help 'documentation/help/demo-ru.html') -Permanent
     Assert-That ((Invoke-Gate $help 'redirects').Exit -eq 1) 'gate refuses a help row whose page was deleted'
     [void](Invoke-Generator $help)
-    $registryText = Get-Content -LiteralPath (Join-Path $help 'docs/DOCUMENT_REGISTRY.jsonl') -Raw
+    $registryText = Get-FmsFileDoContent -LiteralPath (Join-Path $help 'docs/DOCUMENT_REGISTRY.jsonl') -Raw
     Assert-That ($registryText -notmatch 'demo-ru\.html' -and $registryText -match 'documentation/help/demo\.html') 'generator drops the row of a deleted help page and keeps the other'
 
     Write-Host 'case: retire command'
     $ret = New-Site; $sites.Add($ret)
     $r = Invoke-Tool $retire @('-RepoRoot', $ret, '-PageId', 'demo.old-feature', '-To', 'demo.new-feature', '-Ticket', 'S4097', '-SkipRebuild', '-WhatIf')
-    Assert-That ($r.Exit -eq 0 -and (Test-Path (Join-Path $ret 'docs/content/recipes/demo-old-feature.md'))) '-WhatIf prints a plan and deletes nothing'
+    Assert-That ($r.Exit -eq 0 -and (Test-FmsFileDoPath (Join-Path $ret 'docs/content/recipes/demo-old-feature.md'))) '-WhatIf prints a plan and deletes nothing'
     $r = Invoke-Tool $retire @('-RepoRoot', $ret, '-PageId', 'demo.old-feature', '-To', 'demo.new-feature', '-Ticket', 'S4097', '-SkipRebuild')
     Assert-That ($r.Exit -eq 0) 'retire exits 0'
-    Assert-That (-not (Test-Path (Join-Path $ret 'docs/content/recipes-ru/demo-old-feature.md'))) 'retire deletes the ru source'
-    Assert-That (-not (Test-Path (Join-Path $ret 'documentation/demo/old-feature-uk.html'))) 'retire deletes the uk page'
-    $manifest = Get-Content -LiteralPath (Join-Path $ret 'docs/docs-pages-manifest.jsonl') -Raw
+    Assert-That (-not (Test-FmsFileDoPath (Join-Path $ret 'docs/content/recipes-ru/demo-old-feature.md'))) 'retire deletes the ru source'
+    Assert-That (-not (Test-FmsFileDoPath (Join-Path $ret 'documentation/demo/old-feature-uk.html'))) 'retire deletes the uk page'
+    $manifest = Get-FmsFileDoContent -LiteralPath (Join-Path $ret 'docs/docs-pages-manifest.jsonl') -Raw
     Assert-That ($manifest -match '"page_id":"demo.old-feature".*"is_published":false' -and $manifest -match '"page_id":"demo.new-feature".*"is_published":true') 'retire unpublishes only the named page'
-    $records = Get-Content -LiteralPath (Join-Path $ret 'docs/site-redirects.jsonl')
+    $records = Get-FmsFileDoContent -LiteralPath (Join-Path $ret 'docs/site-redirects.jsonl')
     Assert-That ($records.Count -eq 3 -and ($records -match 'old-feature-ru\.html.*new-feature-ru\.html').Count -eq 1) 'retire writes one record per copy, each to the same-language successor'
-    Assert-That ((Get-Content -LiteralPath (Join-Path $ret 'docs/DOCUMENT_REGISTRY.jsonl') -Raw) -notmatch 'demo-old-feature\.md') 'retire removes the source from the registry paths'
+    Assert-That ((Get-FmsFileDoContent -LiteralPath (Join-Path $ret 'docs/DOCUMENT_REGISTRY.jsonl') -Raw) -notmatch 'demo-old-feature\.md') 'retire removes the source from the registry paths'
     [void](Invoke-Generator $ret)
     Assert-That ((Invoke-Gate $ret).Exit -eq 0) 'gate passes after retire and the generator'
     $again = Invoke-Tool $retire @('-RepoRoot', $ret, '-PageId', 'demo.old-feature', '-Ticket', 'S4097', '-SkipRebuild')

@@ -252,16 +252,22 @@
          S0852: anchored ABOVE bottomPanelsContainer for portrait parity - bottom_toBottomOf=parent
          made the elevated bar cover the Copy/Move destination buttons whenever both bands were
          visible. A gone/empty container collapses at the parent bottom, so the bar still rests at
-         the screen edge when no sort panels are shown. -->
+         the screen edge when no sort panels are shown.
+         Landscape uses a compact bottom-start floating pill so it does not consume a full row. -->
     <include
         android:id="@+id/miniNowPlayingBar"
         layout="@layout/view_mini_now_playing"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/mini_now_playing_height"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/mini_now_playing_landscape_height"
+        android:layout_marginStart="@dimen/mini_now_playing_landscape_margin"
+        android:layout_marginEnd="@dimen/mini_now_playing_landscape_margin"
+        android:layout_marginBottom="@dimen/mini_now_playing_landscape_margin"
         android:visibility="gone"
+        app:layout_constrainedWidth="true"
         app:layout_constraintBottom_toTopOf="@+id/bottomPanelsContainer"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent" />
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0" />
 
     <include layout="@layout/player_bottom_panels_container_content" />
 

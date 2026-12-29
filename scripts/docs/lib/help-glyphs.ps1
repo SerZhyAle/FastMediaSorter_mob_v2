@@ -44,7 +44,7 @@ function Read-ViewGlyphIndex {
     $layoutDirs = @(Get-FmsFileDoChildItem -LiteralPath $resRoot -Directory -Filter 'layout*' | ForEach-Object FullName)
     if ($layoutDirs.Count) {
         foreach ($file in Get-FmsFileDoChildItem -LiteralPath $layoutDirs -File -Filter '*.xml') {
-            try { $doc = [xml][System.IO.File]::ReadAllText($file.FullName) }
+            try { $doc = [xml](Read-FmsFileDoText ($file.FullName)) }
             catch { [Console]::Error.WriteLine("ERROR: layout $($file.Name) is not XML: $($_.Exception.Message)"); continue }
             $layoutName = [System.IO.Path]::GetFileNameWithoutExtension($file.Name)
             if (-not $byLayout.ContainsKey($layoutName)) {
@@ -180,9 +180,9 @@ function Test-HelpGlyphExportable {
     if ($Name -notlike 'ic_*' -or $Name -eq 'ic_vr_headset') { return $false }
     foreach ($pattern in $PrivatePatterns) { if ($Name -like $pattern) { return $false } }
     $path = Join-Path $DrawableDir "$Name.xml"
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $false }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) { return $false }
     # A selector or layer-list has no single drawing; the help source names its glyph explicitly.
-    return ([xml][System.IO.File]::ReadAllText($path)).DocumentElement.LocalName -eq 'vector'
+    return ([xml](Read-FmsFileDoText ($path))).DocumentElement.LocalName -eq 'vector'
 }
 
 function Get-HelpGlyphDrawables {
@@ -200,7 +200,7 @@ function Get-HelpGlyphDrawables {
     $viewGlyphIndex = Read-ViewGlyphIndex -RepoRoot $RepoRoot
     $names = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
     foreach ($file in Get-FmsFileDoChildItem -LiteralPath $sourceRoot -File -Filter '*.json') {
-        $source = [System.IO.File]::ReadAllText($file.FullName) | ConvertFrom-Json
+        $source = (Read-FmsFileDoText ($file.FullName)) | ConvertFrom-Json
         if (-not $source.PSObject.Properties['elements']) { continue }
         foreach ($element in @($source.elements)) {
             $drawable = Resolve-HelpElementGlyph -Index $viewGlyphIndex -Source $source -Element $element

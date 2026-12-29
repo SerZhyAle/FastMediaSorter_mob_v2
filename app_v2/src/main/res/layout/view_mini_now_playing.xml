@@ -30,14 +30,17 @@
         android:layout_marginStart="12dp"
         android:scaleType="centerCrop"
         android:importantForAccessibility="no"
+        app:layout_constraintHorizontal_chainStyle="packed"
+        app:layout_constraintHorizontal_bias="0"
         app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/miniTitle"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent" />
 
     <!-- Track title -->
     <TextView
         android:id="@+id/miniTitle"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="10dp"
         android:layout_marginEnd="4dp"
@@ -45,6 +48,7 @@
         android:maxLines="1"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="@color/white"
+        app:layout_constrainedWidth="true"
         app:layout_constraintStart_toEndOf="@id/miniArtwork"
         app:layout_constraintEnd_toStartOf="@id/miniStop"
         app:layout_constraintTop_toTopOf="parent"
@@ -58,9 +62,11 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/now_playing_stop_desc"
         android:focusable="true"
+        android:nextFocusRight="@id/miniPlayPause"
         android:src="@drawable/ic_stop"
         android:visibility="gone"
         app:tint="@color/white"
+        app:layout_constraintStart_toEndOf="@id/miniTitle"
         app:layout_constraintEnd_toStartOf="@id/miniPlayPause"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent" />
@@ -73,8 +79,11 @@
         android:layout_marginEnd="8dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/now_playing_play_pause_desc"
+        android:focusable="true"
+        android:nextFocusLeft="@id/miniStop"
         android:src="@drawable/ic_play"
         app:tint="@color/white"
+        app:layout_constraintStart_toEndOf="@id/miniStop"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent" />

@@ -68,7 +68,7 @@ class WearExchangeAccountClientTest {
     }
 
     @Test
-    fun `enroll with a key declares e2eKey and the capability e2e-v1`() {
+    fun `enroll with a key declares e2eKey and capabilities e2e-v1 and circle-v1 without producer or command`() {
         val asked = serve(
             WearExchangeEnvelope.of(WearExchangeEnvelope.TYPE_ENROLLED) { addProperty("deviceToken", TOKEN) },
         )
@@ -77,7 +77,9 @@ class WearExchangeAccountClientTest {
         client.enroll(entry, CODE, profile, key)
 
         val enroll = checkNotNull(asked.poll(WAIT_SECONDS, TimeUnit.SECONDS))
-        assertEquals("[\"e2e-v1\"]", enroll.members.get("capabilities").toString())
+        assertEquals("[\"e2e-v1\",\"circle-v1\"]", enroll.members.get("capabilities").toString())
+        assertTrue(!enroll.members.get("roles").toString().contains("resource-producer"))
+        assertTrue(!enroll.members.get("capabilities").toString().contains("command-v1"))
         assertEquals(key.kem, enroll.members.getAsJsonObject("e2eKey").get("kem").asString)
         assertEquals(1, enroll.members.getAsJsonObject("e2eKey").get("v").asInt)
     }

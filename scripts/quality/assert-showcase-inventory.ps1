@@ -60,7 +60,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -97,7 +97,7 @@ function Read-Inventory([string]$rel) {
         Stop-CannotVerify "inventory not found: $rel"
     }
     $n = 0
-    foreach ($line in [System.IO.File]::ReadAllLines($full)) {
+    foreach ($line in @(Read-FmsFileDoLines ($full))) {
         $n++
         if ([string]::IsNullOrWhiteSpace($line)) { continue }
         try { $rec = $line | ConvertFrom-Json } catch { Stop-CannotVerify "${rel}:$n is not valid JSON" }
@@ -156,10 +156,10 @@ function Test-Group([string[]]$files, [string]$kind) {
     $referenceFile = $null
     foreach ($rel in $files) {
         $full = Join-Path $Root $rel
-        if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) {
             Stop-CannotVerify "file not found: $rel"
         }
-        $lines = [System.IO.File]::ReadAllLines($full)
+        $lines = @(Read-FmsFileDoLines ($full))
         $bullets = if ($kind -eq 'showcase') { Get-ShowcaseBullets $lines } else { Get-WhatsNewBullets $lines $rel }
         $anchors = [System.Collections.Generic.List[string]]::new()
         foreach ($b in $bullets) {

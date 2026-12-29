@@ -24,6 +24,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -53,9 +56,9 @@ function Assert-That([string]$Name, [bool]$Ok, [string]$Detail) {
 # journal it derives lands here instead of in the repository's metrics directory.
 function New-Sandbox([string]$Name) {
     $sandbox = Join-Path $scratchRoot $Name
-    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
     $libDir = Join-Path $sandbox 'scripts/quality/lib'
-    New-Item -ItemType Directory -Path $libDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $libDir -Force | Out-Null
     Copy-FmsFileDoItem -Source $subject -Destination (Join-Path $libDir 'tool-failure-journal.ps1') -Replace -Permanent
     return $sandbox
 }
@@ -64,7 +67,7 @@ function New-Sandbox([string]$Name) {
 # later case would then write through an earlier case's location. A child process per case keeps
 # each sandbox honest.
 function Invoke-InSandbox([string]$Sandbox, [scriptblock]$Body) {
-    $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+    $pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
         "$env:ProgramFiles\PowerShell\7\pwsh.exe"
     }
     else { 'pwsh' }
@@ -76,7 +79,7 @@ Set-StrictMode -Version Latest
 $($Body.ToString())
 "@
     $scriptFile = Join-Path $Sandbox 'case.ps1'
-    Set-Content -LiteralPath $scriptFile -Value $script -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $scriptFile -Value $script -Encoding utf8
     $output = & $pwshExe -NoProfile -File $scriptFile 2>&1
     return [pscustomobject]@{
         Code   = $LASTEXITCODE
@@ -89,8 +92,8 @@ function Get-JournalPath([string]$Sandbox) {
 }
 
 try {
-    if (Test-Path -LiteralPath $scratchRoot) { Remove-FmsFileDoItem -Path $scratchRoot -Permanent }
-    New-Item -ItemType Directory -Path $scratchRoot -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $scratchRoot) { Remove-FmsFileDoItem -Path $scratchRoot -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $scratchRoot -Force | Out-Null
 }
 catch {
     Write-Error "could not prepare the scratch root: $_" -ErrorAction Continue
@@ -107,7 +110,7 @@ Invoke-InSandbox $sandbox {
 } | Out-Null
 
 $journal = Get-JournalPath $sandbox
-$rowText = if (Test-Path -LiteralPath $journal) { (Get-Content -LiteralPath $journal -Raw).Trim() } else { '' }
+$rowText = if (Test-FmsFileDoPath -LiteralPath $journal) { (Get-FmsFileDoContent -LiteralPath $journal -Raw).Trim() } else { '' }
 $row = $null
 if ($rowText) { $row = $rowText | ConvertFrom-Json }
 
@@ -129,7 +132,7 @@ Invoke-InSandbox $sandbox {
     Write-ToolFailureRecord -Tool 'PowerShell' -Command 'x.ps1' -ExitCode 2 -OutputTail $long -WorkingDirectory '.'
 } | Out-Null
 
-$row = (Get-Content -LiteralPath (Get-JournalPath $sandbox) -Raw).Trim() | ConvertFrom-Json
+$row = (Get-FmsFileDoContent -LiteralPath (Get-JournalPath $sandbox) -Raw).Trim() | ConvertFrom-Json
 Assert-That 'an over-long output is capped at 2000 characters' ($row.outputTail.Length -eq 2000) `
     "length=$($row.outputTail.Length)"
 Assert-That 'the cap keeps the end, where the reason is' ($row.outputTail.EndsWith('THE-REASON-IS-HERE')) `
@@ -143,7 +146,7 @@ Invoke-InSandbox $sandbox {
     }
 } | Out-Null
 
-$lines = @(Get-Content -LiteralPath (Get-JournalPath $sandbox))
+$lines = @(Get-FmsFileDoContent -LiteralPath (Get-JournalPath $sandbox))
 Assert-That 'a 501st row leaves exactly 500 rows' ($lines.Count -eq 500) "rows=$($lines.Count)"
 $lastRow = $lines[-1] | ConvertFrom-Json
 $firstRow = $lines[0] | ConvertFrom-Json
@@ -154,7 +157,7 @@ Assert-That 'the oldest row is the one dropped' ($firstRow.command -eq 'run-2.ps
 # A directory occupying the journal's own path makes every write fail at the OS level, which is the
 # cheapest way to reach the swallow branch without depending on permissions.
 $sandbox = New-Sandbox 'unwritable'
-New-Item -ItemType Directory -Path (Get-JournalPath $sandbox) -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path (Get-JournalPath $sandbox) -Force | Out-Null
 
 $result = Invoke-InSandbox $sandbox {
     Write-ToolFailureRecord -Tool 'Bash' -Command 'x.ps1' -ExitCode 1 -OutputTail 'out' -WorkingDirectory '.'
@@ -164,7 +167,7 @@ Assert-That 'an unwritable journal does not throw' ($result.Output -match 'REACH
     "output was: $($result.Output)"
 Assert-That 'an unwritable journal leaves the caller at exit 0' ($result.Code -eq 0) "exit $($result.Code)"
 
-if (Test-Path -LiteralPath $scratchRoot) { Remove-FmsFileDoItem -Path $scratchRoot -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $scratchRoot) { Remove-FmsFileDoItem -Path $scratchRoot -Permanent }
 
 Write-Host ""
 Write-Host "tool-failure-journal.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

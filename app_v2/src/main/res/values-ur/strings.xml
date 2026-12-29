@@ -1586,13 +1586,13 @@
     <string name="s0413_audio_track_skipped">\"%1$s\" کو چھوڑ دیا گیا - یہ فائل چلائی نہیں جا سکتی۔</string>
     <string name="s0413_audio_queue_unplayable">یہاں کچھ نہیں کھیلا جا سکتا تھا۔</string>
     <string name="settings_remote_sources_title">دور دراز ذرائع</string>
-    <string name="settings_remote_source_smb_title">مقامی نیٹ ورک (SMB)</string>
+    <string name="settings_remote_source_smb_title">مقامی نیٹ ورک</string>
     <string name="settings_remote_source_smb_subtitle">آپ کے گھریلو نیٹ ورک یا NAS پر شیئر کیے گئے فولڈر</string>
-    <string name="settings_remote_source_smb_help_title">SMB ماخذ</string>
+    <string name="settings_remote_source_smb_help_title">مقامی نیٹ ورک کے ماخذ</string>
     <string name="settings_remote_source_smb_help_message">اپنے مقامی نیٹ ورک پر شیئر کیے گئے فولڈر کھولیں - مثلاً گھریلو NAS، فائل شیئرنگ آن والا Windows کمپیوٹر، USB ڈرائیو والا راؤٹر، یا کوئی بھی دوسرا آلہ جو SMB شیئرز فراہم کرتا ہے۔</string>
-    <string name="settings_remote_source_ftp_title">انٹرنیٹ پر کمپیوٹر (S)FTP</string>
-    <string name="settings_remote_source_ftp_subtitle">FTP اور SFTP کے ذریعے سرور کے فولڈر</string>
-    <string name="settings_remote_source_ftp_help_title">(S)FTP ماخذ</string>
+    <string name="settings_remote_source_ftp_title">انٹرنیٹ پر کمپیوٹر</string>
+    <string name="settings_remote_source_ftp_subtitle">ریموٹ کمپیوٹر یا NAS پر موجود فولڈر</string>
+    <string name="settings_remote_source_ftp_help_title">ریموٹ کمپیوٹر کے ماخذ</string>
     <string name="settings_remote_source_ftp_help_message">FTP یا SFTP کے ذریعے سرور پر فولڈر کھولیں - مثلاً گھریلو سرور، NAS، ویب ہوسٹنگ، یا (S)FTP کی حمایت کرنے والا راؤٹر۔</string>
     <string name="settings_remote_source_cloud_title">کلاؤڈ اسٹوریج</string>
     <string name="settings_remote_source_cloud_subtitle">Google Drive، OneDrive، Dropbox</string>
@@ -5150,4 +5150,6 @@
     <string name="stream_marks_row_summary">سنک ہوا %1$s\nپن شدہ: %2$d شامل، %3$d ہٹائے گئے۔\nپسندیدہ: %4$d شامل، %5$d ہٹائے گئے۔</string>
     <string name="stream_marks_awaits_others">فہرستیں تب پہنچتی ہیں جب آپ کا کوئی دوسرا آلہ منسلک ہو۔</string>
     <string name="stream_marks_reconnect">یہ سرور چینل سنک آنے سے پہلے منسلک ہوا تھا۔ میرے آلات میں وہی لاگ ان دوبارہ منسلک کریں: آلہ برقرار رہے گا اور اسے اجازت مل جائے گی۔</string>
+    <string name="wear_stream_pins_push_own_sync">نہیں بھیجا گیا: گھڑی اپنے سٹریم نشانات اپنے ہی سرور کے ذریعے سنک کرتی ہے۔</string>
+    <string name="notes_sync_status_synced_generic">سنک ہو گیا</string>
 </resources>

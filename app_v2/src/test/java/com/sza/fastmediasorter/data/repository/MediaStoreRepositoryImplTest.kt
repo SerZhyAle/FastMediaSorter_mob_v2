@@ -3,6 +3,8 @@ package com.sza.fastmediasorter.data.repository
 import android.content.ContentResolver
 import android.content.Context
 import android.database.MatrixCursor
+import android.os.Bundle
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import com.sza.fastmediasorter.domain.model.MediaType
 import io.mockk.every
@@ -17,6 +19,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /**
  * S3960: a non-recursive folder listing asks MediaStore for direct children only, instead of pulling
@@ -114,5 +117,78 @@ class MediaStoreRepositoryImplTest {
         assertEquals(2, files.size)
         assertFalse(selection.captured.contains("NOT LIKE"))
         assertArrayEquals(arrayOf("/sdcard/DCIM/%"), selectionArgs.captured)
+    }
+
+    private fun fileRow(
+        id: Long,
+        path: String,
+        mime: String? = null,
+        mediaType: Int = MediaStore.Files.FileColumns.MEDIA_TYPE_NONE,
+    ): Map<String, Any?> = mapOf(
+        MediaStore.Files.FileColumns._ID to id,
+        MediaStore.Files.FileColumns.DATA to path,
+        MediaStore.Files.FileColumns.DISPLAY_NAME to File(path).name,
+        MediaStore.Files.FileColumns.SIZE to 0L,
+        MediaStore.Files.FileColumns.DATE_MODIFIED to 1_700_000_000L,
+        MediaStore.Files.FileColumns.MIME_TYPE to mime,
+        MediaStore.Files.FileColumns.MEDIA_TYPE to mediaType,
+    )
+
+    @Test
+    fun `all-files recursive listing excludes directory rows on disk and directory mime rows`() = runTest {
+        val root = kotlin.io.path.createTempDirectory("fms-6037-ms").toFile()
+        val subDir = File(root, "grid_names").apply { mkdirs() }
+        val realFile = File(subDir, "note.txt").apply { writeText("hello") }
+        try {
+            val repository = repositoryReturning(
+                fileRow(1L, subDir.absolutePath, mime = null),
+                fileRow(2L, File(root, "mime_dir").absolutePath, mime = DocumentsContract.Document.MIME_TYPE_DIR),
+                fileRow(3L, realFile.absolutePath, mime = "text/plain"),
+            )
+
+            val files = repository.getFilesInFolder(
+                folderPath = root.absolutePath,
+                allowedTypes = MediaType.entries.toSet(),
+                recursive = true,
+                showHiddenFiles = false,
+            )
+
+            assertEquals(listOf(realFile.absolutePath), files.map { it.path })
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `all-files getAllFilesByTypes excludes directory rows`() = runTest {
+        val root = kotlin.io.path.createTempDirectory("fms-6037-all").toFile()
+        val subDir = File(root, "empty_root").apply { mkdirs() }
+        val realFile = File(root, "readme").apply { writeText("data") }
+        try {
+            val rows = listOf(
+                fileRow(1L, subDir.absolutePath, mime = null),
+                fileRow(2L, File(root, "mime_dir").absolutePath, mime = DocumentsContract.Document.MIME_TYPE_DIR),
+                fileRow(3L, realFile.absolutePath, mime = null),
+            )
+            val resolver = mockk<ContentResolver>()
+            every {
+                resolver.query(any(), any(), any<Bundle>(), any())
+            } answers {
+                val columns = secondArg<Array<String>>()
+                MatrixCursor(columns).apply { rows.forEach { row -> addRow(columns.map { row[it] }) } }
+            }
+            val context = mockk<Context> { every { contentResolver } returns resolver }
+            val repository = MediaStoreRepositoryImpl(context)
+
+            val files = repository.getAllFilesByTypes(
+                allowedTypes = MediaType.entries.toSet(),
+                limit = 100,
+                showHiddenFiles = false,
+            )
+
+            assertEquals(listOf(realFile.absolutePath), files.map { it.path })
+        } finally {
+            root.deleteRecursively()
+        }
     }
 }

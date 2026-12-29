@@ -58,6 +58,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $RepoRoot "scripts/utils/agent-lock.ps1")
 . (Join-Path $RepoRoot "scripts/utils/code-lock-scope.ps1")
@@ -76,7 +79,7 @@ $tracked = @(
 function Get-Fingerprint {
     $sb = [System.Text.StringBuilder]::new()
     foreach ($f in $tracked) {
-        if (Test-Path $f) {
+        if (Test-FmsFileDoPath $f) {
             $h = Get-FmsFileDoSha256 -Path $f -Upper
         } else {
             $h = 'MISSING'
@@ -123,7 +126,7 @@ try {
     # The test is the declared input of step 1: a green task over a skipped test regenerated nothing.
     $reports = @(@('testStandardDebugUnitTest-filtered', 'testStandardDebugUnitTest') |
             ForEach-Object { Join-Path $RepoRoot "app_v2/build/test-results/$_/$testReportName" } |
-            Where-Object { (Test-Path -LiteralPath $_) -and (Get-Item -LiteralPath $_).LastWriteTime -ge $runStart })
+            Where-Object { (Test-FmsFileDoPath -LiteralPath $_) -and (Get-FmsFileDoItemFact -LiteralPath $_).LastWriteTime -ge $runStart })
     $counts = Get-JUnitRunCount -ReportPath $reports
     $countText = "run=$($counts.Run) skipped=$($counts.Skipped)"
     if ($counts.Run -lt 1 -or $counts.Skipped -gt 0) {

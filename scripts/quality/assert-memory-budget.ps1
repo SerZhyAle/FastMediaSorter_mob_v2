@@ -108,7 +108,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -141,7 +141,7 @@ if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) {
 }
 
 $memoryDir = Split-Path -Parent $Path
-$bytes = (Get-Item -LiteralPath $Path).Length
+$bytes = (Get-FmsFileDoItemFact -LiteralPath $Path).Length
 
 $baselineFile = Join-Path $PSScriptRoot 'memory-budget-baseline.txt'
 if ($MaxBytes -le 0) {
@@ -182,7 +182,7 @@ if ($UpdateBaseline) {
 $pathRx = [regex]'(?<![\w/`])((?:app_v2|wear|scripts|docs|dev|PLAN|\.claude|\.github)/[\w./-]+\.\w{1,6})'
 $deadPaths = @()
 foreach ($file in Get-FmsFileDoChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
-    $text = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
     if (-not $text) { continue }
     $missing = @()
     foreach ($m in $pathRx.Matches($text)) {
@@ -198,7 +198,7 @@ foreach ($file in Get-FmsFileDoChildItem -LiteralPath $memoryDir -Filter '*.md' 
             $token = $text.Substring($sepIndex + 1, $m.Index - $sepIndex - 1)
             if ($token -match '://') { continue }
         }
-        if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $candidate))) { $missing += $candidate }
+        if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $candidate))) { $missing += $candidate }
     }
     if ($missing.Count -gt 0) {
         $deadPaths += [pscustomobject]@{ File = $file.Name; Paths = @($missing | Select-Object -Unique) }
@@ -225,7 +225,7 @@ $selfExpiryRx = [regex]'(?i)((?:delete|remove|drop|retire)\s+this\s+(?:memory|fi
 $selfExpiring = @()
 foreach ($file in Get-FmsFileDoChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
     if ($file.Name -eq 'MEMORY.md') { continue }
-    $text = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
     if (-not $text) { continue }
     $m = $selfExpiryRx.Match((Get-TextOutsideCodeSpans $text))
     if (-not $m.Success) { continue }
@@ -245,7 +245,7 @@ $nameToFile = @{}
 $resolvable = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 foreach ($file in Get-FmsFileDoChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
     if ($file.Name -eq 'MEMORY.md') { continue }
-    $text = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
     if (-not $text) { continue }
     $nm = [regex]::Match($text, '(?m)^name:\s*(\S+)\s*$')
     if (-not $nm.Success) { continue }
@@ -264,7 +264,7 @@ $linkRx = [regex]'\[\[([^\]]+)\]\]'
 $brokenLinks = @()
 foreach ($file in Get-FmsFileDoChildItem -LiteralPath $memoryDir -Filter '*.md' -File) {
     if ($file.Name -eq 'MEMORY.md') { continue }
-    $text = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue
     if (-not $text) { continue }
     $missing = @()
     foreach ($m in $linkRx.Matches((Get-TextOutsideCodeSpans $text))) {
@@ -287,7 +287,7 @@ function Get-IndexSectionReport {
     param([string]$IndexPath)
     $sections = [System.Collections.Generic.List[object]]::new()
     $current = $null
-    foreach ($line in (Get-Content -LiteralPath $IndexPath)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $IndexPath)) {
         if ($line -match '^##\s+(.+)$') {
             $current = [pscustomobject]@{
                 Title = $Matches[1].Trim(); Bytes = 0; TopLevel = 0; OwnsIndex = $false

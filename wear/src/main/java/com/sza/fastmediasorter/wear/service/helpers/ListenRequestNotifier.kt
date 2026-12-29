@@ -138,11 +138,12 @@ class ListenRequestNotifier @Inject constructor(
 
     /**
      * S4029: the full-screen window is attached only where the start is automatic. Without it the
-     * request is a heads-up the owner taps, and the window it opens waits for Allow.
+     * request is a heads-up the owner taps, and the window it opens waits for Allow. The body follows
+     * the same split: "is turning on" would be false while nothing starts before Allow.
      */
     private fun build() = NotificationCompat.Builder(context, CHANNEL_ID)
         .setContentTitle(context.getString(R.string.wear_listen_request_notification_title))
-        .setContentText(context.getString(R.string.wear_listen_request_notification_text))
+        .setContentText(context.getString(bodyTextRes()))
         .setSmallIcon(NotificationIcons.STATUS_BAR)
         .setCategory(NotificationCompat.CATEGORY_CALL)
         .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -154,6 +155,12 @@ class ListenRequestNotifier @Inject constructor(
             }
         }
         .build()
+
+    private fun bodyTextRes(): Int = if (capabilities.startsListeningAutomatically) {
+        R.string.wear_listen_request_notification_text
+    } else {
+        R.string.wear_listen_request_caption
+    }
 
     /**
      * FLAG_IMMUTABLE is required from API 31 and correct everywhere - nothing outside this process

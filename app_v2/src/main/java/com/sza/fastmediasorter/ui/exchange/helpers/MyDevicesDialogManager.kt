@@ -25,6 +25,7 @@ import com.sza.fastmediasorter.databinding.DialogExchangeTrustBinding
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionString
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionStringResult
+import com.sza.fastmediasorter.domain.model.ExchangeDeviceNamePolicy
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.ui.addresource.AddResourceActivity
@@ -75,7 +76,7 @@ class MyDevicesDialogManager(
     // The held address, pin and login refill the form, so the same identity re-enrolls its own deviceId.
     fun showSignInAgain(entry: DeviceExchangeAccountEntry) {
         devicesDialog?.dismiss()
-        showSignIn()
+        showSignIn(initialDeviceName = entry.deviceName)
         viewModel.signInAgainString(entry)?.let(::applyIntakeText)
     }
 
@@ -112,11 +113,15 @@ class MyDevicesDialogManager(
 
     fun showSignIn(
         prefill: ExchangeConnectionString? = null,
+        initialDeviceName: String? = null,
         onDismiss: (() -> Unit)? = null,
     ) {
         suppressSignInDismiss = false
         viewModel.resetSignIn()
         val binding = DialogExchangeSignInBinding.inflate(LayoutInflater.from(activity))
+        binding.etExchangeSignInDeviceName.setText(
+            initialDeviceName?.takeIf(String::isNotBlank) ?: viewModel.defaultDeviceName(),
+        )
         val panel = ExchangeFailurePanel(binding.exchangeFailurePanel, activity)
         val intakeManager = ExchangeSignInIntakeManager(activity, binding, viewModel, launchers, panel) { registers ->
             signInDialog?.getButton(AlertDialog.BUTTON_POSITIVE)?.setText(
@@ -153,6 +158,7 @@ class MyDevicesDialogManager(
                 binding.etExchangeSignInLogin,
                 binding.etExchangeSignInSecret,
                 binding.etExchangeSignInPasswordRepeat,
+                binding.etExchangeSignInDeviceName,
                 binding.etExchangeSignInInvitationPassword,
             ),
         )
@@ -237,6 +243,9 @@ class MyDevicesDialogManager(
             rejectSignInSubmit(binding)
             return
         }
+        val deviceName = ExchangeDeviceNamePolicy.sanitizeUserInput(
+            binding.etExchangeSignInDeviceName.text?.toString(),
+        )
         viewModel.signIn(
             ExchangeSignInRequest(
                 endpoint,
@@ -246,6 +255,7 @@ class MyDevicesDialogManager(
                 invitation = registration.invitation,
                 invitationPassword = registration.invitationPassword,
                 stringPin = intake?.pinFor(endpoint),
+                deviceName = deviceName,
             ),
         )
     }

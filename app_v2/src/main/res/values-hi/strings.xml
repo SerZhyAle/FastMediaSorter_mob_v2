@@ -1586,13 +1586,13 @@
     <string name="s0413_audio_track_skipped">\"%1$s\" फ़ाइल को छोड़ दिया गया - यह फ़ाइल नहीं चलाई जा सकती।</string>
     <string name="s0413_audio_queue_unplayable">यहां कुछ भी नहीं बजाया जा सकता था।</string>
     <string name="settings_remote_sources_title">दूरस्थ संसाधन</string>
-    <string name="settings_remote_source_smb_title">स्थानीय नेटवर्क (SMB)</string>
+    <string name="settings_remote_source_smb_title">स्थानीय नेटवर्क</string>
     <string name="settings_remote_source_smb_subtitle">आपके होम नेटवर्क या NAS पर साझा फ़ोल्डर</string>
-    <string name="settings_remote_source_smb_help_title">SMB स्रोत</string>
+    <string name="settings_remote_source_smb_help_title">स्थानीय नेटवर्क के स्रोत</string>
     <string name="settings_remote_source_smb_help_message">अपने स्थानीय नेटवर्क पर साझा फ़ोल्डर खोलें - उदाहरण के लिए घर का NAS, फ़ाइल साझाकरण चालू किया हुआ Windows PC, USB ड्राइव वाला राउटर, या कोई भी अन्य डिवाइस जो SMB शेयर उपलब्ध कराता है।</string>
-    <string name="settings_remote_source_ftp_title">इंटरनेट पर कंप्यूटर (S)FTP</string>
-    <string name="settings_remote_source_ftp_subtitle">FTP और SFTP के ज़रिए सर्वर फ़ोल्डर</string>
-    <string name="settings_remote_source_ftp_help_title">(S)FTP स्रोत</string>
+    <string name="settings_remote_source_ftp_title">इंटरनेट पर कंप्यूटर</string>
+    <string name="settings_remote_source_ftp_subtitle">रिमोट कंप्यूटर या NAS पर फ़ोल्डर</string>
+    <string name="settings_remote_source_ftp_help_title">रिमोट कंप्यूटर के स्रोत</string>
     <string name="settings_remote_source_ftp_help_message">FTP या SFTP के ज़रिए सर्वर पर फ़ोल्डर खोलें - उदाहरण के लिए घर का सर्वर, NAS, वेब होस्टिंग, या (S)FTP समर्थित राउटर।</string>
     <string name="settings_remote_source_cloud_title">क्लाउड स्टोरेज</string>
     <string name="settings_remote_source_cloud_subtitle">Google Drive, OneDrive, Dropbox</string>
@@ -5149,4 +5149,6 @@
     <string name="stream_marks_row_summary">सिंक हुआ %1$s\nपिन किए गए: %2$d जोड़े, %3$d हटाए।\nपसंदीदा: %4$d जोड़े, %5$d हटाए।</string>
     <string name="stream_marks_awaits_others">सूचियाँ तब पहुँचती हैं जब आपका कोई दूसरा डिवाइस कनेक्ट होता है।</string>
     <string name="stream_marks_reconnect">यह सर्वर चैनल सिंक आने से पहले कनेक्ट हुआ था। मेरे डिवाइस में वही लॉगिन दोबारा कनेक्ट करें: डिवाइस बना रहेगा और उसे अनुमति मिल जाएगी।</string>
+    <string name="wear_stream_pins_push_own_sync">नहीं भेजा गया: घड़ी अपने स्ट्रीम मार्क अपने ही सर्वर से सिंक करती है।</string>
+    <string name="notes_sync_status_synced_generic">सिंक हो गया</string>
 </resources>

@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.domain.model.transfer.PacketTooLarge
 import com.sza.fastmediasorter.domain.transfer.OwnDriveDevice
 import com.sza.fastmediasorter.ui.browse.transfer.SendToDeviceActionManager
 import com.sza.fastmediasorter.ui.common.dialog.AppDialog
+import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteDeviceWords
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
 import java.lang.ref.WeakReference
@@ -67,9 +68,13 @@ class BrowseSendToDeviceMenuAction @Inject constructor(
         }
     }
 
-    // S4231: one own device or any of them; the list is the device records on Drive (strategic 3.4).
+    // S4231 + FMSAND-6055 (DN-3): always show program identity beside deviceName in Drive device pickers.
     private fun pickTarget(activity: ComponentActivity, mediaFile: MediaFile, devices: List<OwnDriveDevice>) {
-        val labels = listOf(context.getString(R.string.drive_channel_send_any)) + devices.map { it.displayName }
+        val labels = listOf(context.getString(R.string.drive_channel_send_any)) + devices.map { device ->
+            val program = device.product.takeIf(String::isNotBlank)
+                ?.let { RemoteDeviceWords.program(activity, it) }
+            if (program != null) "${device.displayName} - $program" else device.displayName
+        }
         AppDialog.singleChoice(
             owner = activity,
             context = activity,

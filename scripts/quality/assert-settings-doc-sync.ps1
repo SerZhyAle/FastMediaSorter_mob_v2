@@ -63,7 +63,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $RepoRoot "scripts/utils/agent-lock.ps1")
@@ -191,7 +191,7 @@ if (-not $SkipManifestTest -and $manifestAffected -and -not $manifestDeferred) {
         if (Test-GradleWorkerDeath -Lines $manifestOutput) {
             CannotVerify 'manifest-fresh' "the Gradle test worker died, so SettingsManifestExportTest never judged anything (see PLAN/S1463). No claim is made about settings-manifest.json freshness."
         }
-        $fresh = (Test-FmsFileDoPath $reportFile) -and ((Get-Item $reportFile).LastWriteTime -ge $runStart)
+        $fresh = (Test-FmsFileDoPath $reportFile) -and ((Get-FmsFileDoItemFact $reportFile).LastWriteTime -ge $runStart)
         if (-not $fresh) {
             CannotVerify 'manifest-fresh' "the SettingsManifestExportTest never ran - app_v2 failed to build. Fix the build, then re-run; no claim is made about settings-manifest.json freshness."
         }
@@ -215,7 +215,7 @@ if (-not $SkipManifestTest -and $manifestAffected -and -not $manifestDeferred) {
     # CHECK-VERDICT rule 13: a green task proves freshness only if this run executed the test. The
     # filtered run's report directory is not fixed (S1946), so the one this run wrote is the one read.
     $freshReports = @(@($reportFileFiltered, $reportFileStandard) |
-            Where-Object { (Test-Path -LiteralPath $_) -and (Get-Item -LiteralPath $_).LastWriteTime -ge $runStart })
+            Where-Object { (Test-FmsFileDoPath -LiteralPath $_) -and (Get-FmsFileDoItemFact -LiteralPath $_).LastWriteTime -ge $runStart })
     $counts = Get-JUnitRunCount -ReportPath $freshReports
     $manifestCounts = " run=$($counts.Run) skipped=$($counts.Skipped)"
     if ($counts.Run -lt 1 -or $counts.Skipped -gt 0) {
@@ -253,9 +253,9 @@ try {
         $fresh = Join-Path $tmp $f
         # A missing committed file is not drift someone else can own - the render has never been
         # run for it, or it was deleted - so this branch stays fatal on every path.
-        if (-not (Test-Path $committed)) { Fail 'reference-fresh' "committed docs/$f is missing - run render-settings-reference.ps1" }
-        $a = [System.IO.File]::ReadAllText($committed)
-        $b = [System.IO.File]::ReadAllText($fresh)
+        if (-not (Test-FmsFileDoPath $committed)) { Fail 'reference-fresh' "committed docs/$f is missing - run render-settings-reference.ps1" }
+        $a = (Read-FmsFileDoText ($committed))
+        $b = (Read-FmsFileDoText ($fresh))
         if ($a -ne $b) {
             if ($referenceAffected) { Fail 'reference-fresh' "docs/$f is stale - re-run scripts/docs/render-settings-reference.ps1" }
             $foreignStageFindings.Add("stage 'reference-fresh': docs/$f differs from a fresh render")

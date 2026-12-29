@@ -18,6 +18,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -44,15 +47,15 @@ function Assert-Equal($Expected, $Actual, [string]$What) {
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gate = Join-Path $repoRoot 'scripts/quality/assert-perf-budget.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("perf-budget-fixture-{0}" -f $PID)
 $budgetPath = Join-Path $fixtureRoot 'perf-budgets.json'
 $measuredPath = Join-Path $fixtureRoot 'measured.json'
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
-    New-Item -ItemType Directory -Path $fixtureRoot -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $fixtureRoot -Force | Out-Null
 }
 
 function Set-Budget {
@@ -61,7 +64,7 @@ function Set-Budget {
     if (-not $MeasuredOn) { $MeasuredOn = (Get-Date).ToString('yyyy-MM-dd') }
 
     if ($NoBudgets) {
-        '{ "version": 1, "staleAfterDays": 90, "budgets": [] }' | Set-Content -LiteralPath $budgetPath -Encoding utf8NoBOM
+        '{ "version": 1, "staleAfterDays": 90, "budgets": [] }' | Set-FmsFileDoContent -LiteralPath $budgetPath -Encoding utf8NoBOM
         return
     }
 
@@ -82,7 +85,7 @@ function Set-Budget {
     }
 
     ([ordered]@{ version = 1; staleAfterDays = 90; budgets = @($row) } | ConvertTo-Json -Depth 6) |
-        Set-Content -LiteralPath $budgetPath -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $budgetPath -Encoding utf8NoBOM
 }
 
 function Set-Measurement {
@@ -91,7 +94,7 @@ function Set-Measurement {
     ([ordered]@{
             measuredOn   = (Get-Date).ToString('yyyy-MM-dd')
             measurements = @([ordered]@{ metric = $Metric; value = $Value; unit = $Unit; source = 'fixture' })
-        } | ConvertTo-Json -Depth 6) | Set-Content -LiteralPath $measuredPath -Encoding utf8NoBOM
+        } | ConvertTo-Json -Depth 6) | Set-FmsFileDoContent -LiteralPath $measuredPath -Encoding utf8NoBOM
 }
 
 function Invoke-Budget {
@@ -207,7 +210,7 @@ try {
         }
 
         Reset-Fixture
-        $liveBudgetDoc = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts/quality/perf-budgets.json') -Raw | ConvertFrom-Json
+        $liveBudgetDoc = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot 'scripts/quality/perf-budgets.json') -Raw | ConvertFrom-Json
         $liveMeasurements = @(foreach ($b in @($liveBudgetDoc.budgets)) {
             [ordered]@{ metric = $b.metric; value = [double]$b.budget; unit = $b.unit; source = 'fixture' }
         })
@@ -215,7 +218,7 @@ try {
         ([ordered]@{
                 measuredOn   = (Get-Date).ToString('yyyy-MM-dd')
                 measurements = $liveMeasurements
-            } | ConvertTo-Json -Depth 6) | Set-Content -LiteralPath $liveMeasuredPath -Encoding utf8NoBOM
+            } | ConvertTo-Json -Depth 6) | Set-FmsFileDoContent -LiteralPath $liveMeasuredPath -Encoding utf8NoBOM
 
         $mArgv = @('-NoProfile', '-NonInteractive', '-File', $gate, '-Gate', '-Quiet', '-Measured', $liveMeasuredPath)
         $mOutput = & $pwshExe @mArgv 2>&1 | Out-String

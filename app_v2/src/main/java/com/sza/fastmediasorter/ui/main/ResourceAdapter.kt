@@ -415,18 +415,21 @@ class ResourceAdapter(
         /** The source name the row chip shows; the table's Source column reads the same label. */
         fun sourceLabel(context: Context, resource: MediaResource): String {
             val friendlyDevice = resource.exchangeDeviceName?.takeIf { it.isNotBlank() }
-            if (friendlyDevice != null) return friendlyDevice
-            return context.getString(
-                when (resource.type) {
-                    ResourceType.LOCAL -> R.string.resource_type_local
-                    ResourceType.SMB -> R.string.resource_type_smb
-                    ResourceType.SFTP -> R.string.resource_type_sftp
-                    ResourceType.FTP -> R.string.resource_type_ftp
-                    ResourceType.CLOUD -> R.string.resource_type_cloud
-                    ResourceType.HTTP_STREAM, ResourceType.RTSP_STREAM -> R.string.resource_type_stream
-                    ResourceType.WEAR_WATCH -> R.string.resource_type_wear_watch
-                }
-            )
+            return when {
+                friendlyDevice != null -> friendlyDevice
+                resource.exchangeAccount != null -> context.getString(R.string.add_resource_my_devices)
+                else -> context.getString(sourceTypeLabelRes(resource.type))
+            }
+        }
+
+        private fun sourceTypeLabelRes(type: ResourceType): Int = when (type) {
+            ResourceType.LOCAL -> R.string.resource_type_local
+            ResourceType.SMB -> R.string.resource_type_smb
+            ResourceType.SFTP -> R.string.resource_type_sftp
+            ResourceType.FTP -> R.string.resource_type_ftp
+            ResourceType.CLOUD -> R.string.resource_type_cloud
+            ResourceType.HTTP_STREAM, ResourceType.RTSP_STREAM -> R.string.resource_type_stream
+            ResourceType.WEAR_WATCH -> R.string.resource_type_wear_watch
         }
 
         /** Tints the source chip by type and picks a text colour that stays readable on it. */
@@ -494,13 +497,10 @@ class ResourceAdapter(
             val provider = resource.cloudProvider
             return when {
                 friendlyDevice != null -> {
-                    val folder = com.sza.fastmediasorter.utils.SftpPathUtils.parseSftpPath(resource.path)
-                        ?.remotePath
-                        ?.trim('/')
-                        ?.takeIf { it.isNotEmpty() }
-                        ?: resource.name
+                    val folder = exchangeFolderName(resource)
                     "$friendlyDevice / $folder"
                 }
+                resource.exchangeAccount != null -> exchangeFolderName(resource)
                 resource.type != ResourceType.CLOUD || provider == null -> SafHelper.formatDisplayPath(resource.path)
                 else -> {
                     val account = resource.accountId?.takeIf { it.isNotEmpty() }
@@ -508,6 +508,13 @@ class ResourceAdapter(
                 }
             }
         }
+
+        private fun exchangeFolderName(resource: MediaResource): String =
+            com.sza.fastmediasorter.utils.SftpPathUtils.parseSftpPath(resource.path)
+                ?.remotePath
+                ?.trim('/')
+                ?.takeIf { it.isNotEmpty() }
+                ?: resource.name
 
         /** A predefined virtual resource has no address a user could open; its comment line names it instead. */
         fun showsAddressInList(resource: MediaResource): Boolean =

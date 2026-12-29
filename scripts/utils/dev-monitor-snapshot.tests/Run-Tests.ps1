@@ -29,13 +29,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Set-FmsFileDoFileTime { param([Alias('LiteralPath')][string]$Path,[datetime]$Time,[switch]$Utc,[switch]$Force) if ($Utc) { (Get-Item -LiteralPath $Path -Force).LastWriteTimeUtc = $Time } else { (Get-Item -LiteralPath $Path -Force).LastWriteTime = $Time } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $library = Join-Path $repoRoot 'scripts/utils/dev-monitor-snapshot.ps1'
 $monitor = Join-Path $repoRoot 'scripts/utils/monitor-spec-queue.ps1'
 $chatCli = Join-Path $repoRoot 'scripts/utils/agent-chat.ps1'
@@ -61,28 +64,22 @@ $savedAgentName = $env:FMS_AGENT_NAME
 $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
 try {
     foreach ($d in @('temp/SPEC-TICKET.LEASES', 'temp/CODE.PHONE.QUEUE', 'temp/spec-queue', 'temp/metrics', 'temp/context-signal', 'temp/scratch/watchdog', 'PLAN', 'scope', 'chat')) {
-        New-Item -ItemType Directory -Path (Join-Path $fixture $d) -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixture $d) -Force | Out-Null
     }
     $utf8 = New-Object System.Text.UTF8Encoding($false)
-    [IO.File]::WriteAllText((Join-Path $fixture 'temp/SPEC-TICKET.LEASES/S0001.json'),
-        ('{{"schema":1,"id":"S0001","sessionId":"agent-fx","host":"FX","pid":1,"reason":"//spec-all","claimedAt":{0},"transcriptPath":"","lastSeenAt":{0}}}' -f $nowMs), $utf8)
-    [IO.File]::WriteAllText((Join-Path $fixture 'temp/CODE.PHONE.LOCK'),
-        ('{{"schema":2,"lockType":"Code.Phone","pid":2,"acquiredAt":{0},"reason":"/spec-dev S0001 step 1","host":"FX","sessionId":"agent-fx","transcriptPath":""}}' -f ($nowMs - 120000)), $utf8)
-    [IO.File]::WriteAllText((Join-Path $fixture 'temp/CODE.PHONE.QUEUE/0001-agent-q.json'),
-        ('{{"seq":1,"sessionId":"agent-q","reason":"/spec-dev S0009 edit","enqueuedAt":{0},"lastSeenAt":{1}}}' -f ($nowMs - 300000), ($nowMs - 10000)), $utf8)
-    [IO.File]::WriteAllText((Join-Path $fixture 'temp/spec-queue/runs-a.jsonl'), (@(
+    (Write-FmsFileDoText ((Join-Path $fixture 'temp/SPEC-TICKET.LEASES/S0001.json')) (('{{"schema":1,"id":"S0001","sessionId":"agent-fx","host":"FX","pid":1,"reason":"//spec-all","claimedAt":{0},"transcriptPath":"","lastSeenAt":{0}}}' -f $nowMs)) ($utf8))
+    (Write-FmsFileDoText ((Join-Path $fixture 'temp/CODE.PHONE.LOCK')) (('{{"schema":2,"lockType":"Code.Phone","pid":2,"acquiredAt":{0},"reason":"/spec-dev S0001 step 1","host":"FX","sessionId":"agent-fx","transcriptPath":""}}' -f ($nowMs - 120000))) ($utf8))
+    (Write-FmsFileDoText ((Join-Path $fixture 'temp/CODE.PHONE.QUEUE/0001-agent-q.json')) (('{{"seq":1,"sessionId":"agent-q","reason":"/spec-dev S0009 edit","enqueuedAt":{0},"lastSeenAt":{1}}}' -f ($nowMs - 300000), ($nowMs - 10000))) ($utf8))
+    (Write-FmsFileDoText ((Join-Path $fixture 'temp/spec-queue/runs-a.jsonl')) ((@(
         '{"id":"S0101","model":"opus","statusBefore":"Tactical","statusAfter":"Tactical","moved":false,"outcome":"ok","exitCode":0,"minutes":7,"finishedAt":"2026-09-02T10:03:42"}',
         '{"id":"S0102","model":"opus","statusBefore":"Tactical","statusAfter":"BlockNeedUserTest","moved":true,"outcome":"ok","exitCode":0,"minutes":62,"finishedAt":"2026-09-02T11:05:31"}',
         '{"id":"S0103","model":"sonnet","statusBefore":"Approved","statusAfter":"Approved","moved":false,"outcome":"timeout","exitCode":1,"minutes":90,"finishedAt":"2026-09-02T12:40:00"}'
-    ) -join "`n") + "`n", $utf8)
-    [IO.File]::WriteAllText((Join-Path $fixture 'temp/metrics/gate-executions.jsonl'),
-        '{"timestampUtc":"2026-09-02T12:40:00Z","runner":"post-change","runId":"gate-fx","gate":"neuroslop","status":"FAIL","exitCode":1,"elapsedMs":12,"scope":"set-named"}' + "`n", $utf8)
-    [IO.File]::WriteAllText((Join-Path $fixture 'temp/context-signal/agent-fx.json'),
-        '{"commandDriven":false,"signalled":true}' + "`n", $utf8)
-    [IO.File]::WriteAllText((Join-Path $fixture 'temp/scratch/watchdog/watchdog.log'),
-        '2026-09-02 12:41:00  DROPPED CODE.PHONE.QUEUE/0001.json - enqueuing pid 7 no longer exists' + "`n", $utf8)
-    [IO.File]::WriteAllText((Join-Path $fixture 'temp/STOP-SPEC-QUEUE'), 'stop', $utf8)
-    [IO.File]::WriteAllText((Join-Path $fixture 'PLAN/RELEASE_QUEUE.md'), (@(
+    ) -join "`n") + "`n") ($utf8))
+    (Write-FmsFileDoText ((Join-Path $fixture 'temp/metrics/gate-executions.jsonl')) ('{"timestampUtc":"2026-09-02T12:40:00Z","runner":"post-change","runId":"gate-fx","gate":"neuroslop","status":"FAIL","exitCode":1,"elapsedMs":12,"scope":"set-named"}' + "`n") ($utf8))
+    (Write-FmsFileDoText ((Join-Path $fixture 'temp/context-signal/agent-fx.json')) ('{"commandDriven":false,"signalled":true}' + "`n") ($utf8))
+    (Write-FmsFileDoText ((Join-Path $fixture 'temp/scratch/watchdog/watchdog.log')) ('2026-09-02 12:41:00  DROPPED CODE.PHONE.QUEUE/0001.json - enqueuing pid 7 no longer exists' + "`n") ($utf8))
+    (Write-FmsFileDoText ((Join-Path $fixture 'temp/STOP-SPEC-QUEUE')) ('stop') ($utf8))
+    (Write-FmsFileDoText ((Join-Path $fixture 'PLAN/RELEASE_QUEUE.md')) ((@(
         '# Release Queue',
         'ticket                                   changed         status',
         # S2852: the 35 row deliberately stays in the pre-section shape - it is out of the current
@@ -97,8 +94,8 @@ try {
         'S0003_plain-thing                        26-09-02 08:00  Draft',
         '',
         'current-next-release: 36'
-    ) -join "`n") + "`n", $utf8)
-    [IO.File]::WriteAllText((Join-Path $fixture 'scope/marker.txt'), 'scope', $utf8)
+    ) -join "`n") + "`n") ($utf8))
+    (Write-FmsFileDoText ((Join-Path $fixture 'scope/marker.txt')) ('scope') ($utf8))
 
     $env:FMS_AGENT_CHAT_ROOT = (Join-Path $fixture 'chat')
     $env:FMS_AGENT_ID = 'agent-fx'
@@ -157,15 +154,13 @@ try {
     # A second root rather than an aged main fixture: the holder must have no chat line at all, and
     # every message in the main one belongs to agent-fx.
     $stalledRoot = Join-Path $fixture 'stalled'
-    New-Item -ItemType Directory -Path (Join-Path $stalledRoot 'temp/CODE.SCRIPTS.QUEUE') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $stalledRoot 'temp/CODE.SCRIPTS.QUEUE') -Force | Out-Null
     $agedTranscript = Join-Path $stalledRoot 'aged.jsonl'
-    [IO.File]::WriteAllText($agedTranscript, '{}', $utf8)
-    (Get-Item -LiteralPath $agedTranscript).LastWriteTime = (Get-Date).AddMinutes(-40)
-    [IO.File]::WriteAllText((Join-Path $stalledRoot 'temp/CODE.SCRIPTS.LOCK'),
-        ('{{"schema":2,"lockType":"Code.Scripts","pid":3,"acquiredAt":{0},"reason":"/spec-all S0007 edit","host":"FX","sessionId":"agent-stalled","transcriptPath":"{1}"}}' -f
-            ($nowMs - 2400000), ($agedTranscript -replace '\\', '\\')), $utf8)
-    [IO.File]::WriteAllText((Join-Path $stalledRoot 'temp/CODE.SCRIPTS.QUEUE/0001-agent-w.json'),
-        ('{{"seq":1,"sessionId":"agent-w","reason":"/spec-all S0008 edit","enqueuedAt":{0},"lastSeenAt":{1}}}' -f ($nowMs - 480000), ($nowMs - 5000)), $utf8)
+    (Write-FmsFileDoText ($agedTranscript) ('{}') ($utf8))
+    Set-FmsFileDoFileTime -LiteralPath $agedTranscript -Time ((Get-Date).AddMinutes(-40))
+    (Write-FmsFileDoText ((Join-Path $stalledRoot 'temp/CODE.SCRIPTS.LOCK')) (('{{"schema":2,"lockType":"Code.Scripts","pid":3,"acquiredAt":{0},"reason":"/spec-all S0007 edit","host":"FX","sessionId":"agent-stalled","transcriptPath":"{1}"}}' -f
+            ($nowMs - 2400000), ($agedTranscript -replace '\\', '\\'))) ($utf8))
+    (Write-FmsFileDoText ((Join-Path $stalledRoot 'temp/CODE.SCRIPTS.QUEUE/0001-agent-w.json')) (('{{"seq":1,"sessionId":"agent-w","reason":"/spec-all S0008 edit","enqueuedAt":{0},"lastSeenAt":{1}}}' -f ($nowMs - 480000), ($nowMs - 5000))) ($utf8))
     $stalledSnapshot = Get-DevMonitorSnapshot -RepoRoot $stalledRoot
     $stall = @($stalledSnapshot.stalls)[0]
     Assert-That 'a quiet holder with somebody waiting is reported once' (@($stalledSnapshot.stalls).Count -eq 1 -and $stall.domain -eq 'Code.Scripts' -and $stall.queueDepth -eq 1) (($stalledSnapshot.stalls | ConvertTo-Json -Compress -Depth 3))
@@ -208,7 +203,7 @@ try {
 
     Write-Host 'Empty root'
     $empty = Join-Path $fixture 'empty'
-    New-Item -ItemType Directory -Path (Join-Path $empty 'temp') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $empty 'temp') -Force | Out-Null
     $e = Get-DevMonitorSnapshot -RepoRoot $empty
     Assert-That 'an empty root returns every array, empty' ($e.schema -eq 1 -and @($e.leases).Count -eq 0 -and @($e.locks).Count -eq $domainCount -and @($e.instances).Count -eq 0 -and @($e.stop).Count -eq 0 -and $null -eq $e.nextUp.package -and @($e.nextUp.rows).Count -eq 0) ''
 

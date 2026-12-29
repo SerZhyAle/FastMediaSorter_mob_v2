@@ -17,17 +17,20 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $script = Join-Path $PSScriptRoot '..\assert-ci-verdict.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Host "assert-ci-verdict tests: script under test missing: $script" -ForegroundColor Yellow
     exit 2
 }
 
 $sandbox = Join-Path ([IO.Path]::GetTempPath()) ("assert-ci-verdict-tests-{0}" -f $PID)
-New-Item -ItemType Directory -Force -Path $sandbox | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $sandbox | Out-Null
 $sha = 'a' * 40
 $gate = 'Android CI Quality Gate'
 
@@ -47,7 +50,7 @@ function New-Run([string] $Name, [string] $Status, [string] $Conclusion, [int] $
 
 function Invoke-Verdict([object[]] $Runs, [string[]] $Extra = @(), [string] $Ref = $sha) {
     $path = Join-Path $sandbox ('runs-{0}.json' -f [guid]::NewGuid().ToString('N'))
-    ConvertTo-Json -InputObject @($Runs) -Depth 6 | Set-Content -LiteralPath $path -Encoding utf8
+    ConvertTo-Json -InputObject @($Runs) -Depth 6 | Set-FmsFileDoContent -LiteralPath $path -Encoding utf8
     $text = (& pwsh -NoProfile -File $script -Sha $Ref -RunsJsonPath $path -RepoRoot $sandbox @Extra 2>&1 | Out-String)
     return @{ Code = $LASTEXITCODE; Text = $text }
 }

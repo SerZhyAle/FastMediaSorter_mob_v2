@@ -26,22 +26,22 @@ $closureLibraryPaths = @(
     (Join-Path $repoRoot 'scripts/quality/lib/post-change-code-lock-release.ps1')
 )
 foreach ($libraryPath in $closureLibraryPaths) {
-    if (-not (Test-Path -LiteralPath $libraryPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $libraryPath)) {
         throw "Closure library '$libraryPath' is absent; the facade cannot parse without it."
     }
 }
-$facadeFile = Get-Content -LiteralPath $facadePath -Raw
+$facadeFile = Get-FmsFileDoContent -LiteralPath $facadePath -Raw
 foreach ($libraryPath in $closureLibraryPaths) {
     $libraryName = Split-Path -Leaf $libraryPath
     if ($facadeFile -notmatch [regex]::Escape($libraryName)) {
         throw "The facade does not dot-source '$libraryName', so the library is orphaned."
     }
 }
-$facadeFileLines = (Get-Content -LiteralPath $facadePath).Count
+$facadeFileLines = (Get-FmsFileDoContent -LiteralPath $facadePath).Count
 if ($facadeFileLines -gt 2000) {
     throw "The facade measures $facadeFileLines lines, above the 2000-line ceiling of CLAUDE.md Rule 2."
 }
-$facade = (@($facadeFile) + @($closureLibraryPaths | ForEach-Object { Get-Content -LiteralPath $_ -Raw })) -join [Environment]::NewLine
+$facade = (@($facadeFile) + @($closureLibraryPaths | ForEach-Object { Get-FmsFileDoContent -LiteralPath $_ -Raw })) -join [Environment]::NewLine
 
 foreach ($removedLabel in @(
     'flavor-flag-gate',
@@ -85,10 +85,10 @@ foreach ($movedLabel in @('doc-icons-sync-gate', 'icon-inventory-sync-gate', 'de
     }
 }
 $releaseRunnerPath = Join-Path $PSScriptRoot '../quality/assert-release-scope-gates.ps1'
-if (-not (Test-Path $releaseRunnerPath)) {
+if (-not (Test-FmsFileDoPath $releaseRunnerPath)) {
     throw 'Release-scope gate runner is absent; the moved gates run nowhere.'
 }
-$releaseRunner = Get-Content -LiteralPath $releaseRunnerPath -Raw
+$releaseRunner = Get-FmsFileDoContent -LiteralPath $releaseRunnerPath -Raw
 foreach ($movedScript in @('assert-doc-icons-sync.ps1', 'assert-icon-inventory-sync.ps1', 'assert-device-profile-matrix.ps1')) {
     if ($releaseRunner -notmatch [regex]::Escape($movedScript)) {
         throw "Moved gate '$movedScript' is not listed in the release-scope runner."
@@ -520,9 +520,9 @@ $changelogPath = Join-Path $repoRoot 'dev/CHANGELOG.md'
 # written, so the assertion asks for that row by its own target and reads nothing else.
 $refusedTarget = "post-change-tests-s3022-$([Guid]::NewGuid().ToString().Substring(0, 8))"
 function Test-RefusedRowPresent {
-    if (-not (Test-Path -LiteralPath $changelogPath)) { return $false }
+    if (-not (Test-FmsFileDoPath -LiteralPath $changelogPath)) { return $false }
     $needle = '`' + $refusedTarget + '`'
-    foreach ($line in [System.IO.File]::ReadAllLines($changelogPath)) {
+    foreach ($line in @(Read-FmsFileDoLines ($changelogPath))) {
         if ($line.Contains($needle)) { return $true }
     }
     return $false
@@ -560,7 +560,7 @@ $consoleInit = @([regex]::Matches($facade, '(?m)^\$script:Console\w+ = .*$') | F
 if ($consoleInit.Count -ne 3) { throw "Expected three console-routing assignments, got $($consoleInit.Count)." }
 
 $quietDir = Join-Path $repoRoot 'temp/S3151/post-change-quiet-tests'
-New-Item -ItemType Directory -Force -Path $quietDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $quietDir | Out-Null
 $quietHarnessPath = Join-Path $quietDir 'harness.ps1'
 @"
 param([string] `$ProtocolPath, [switch] `$ShowPasses, [switch] `$Fail)
@@ -588,7 +588,7 @@ if (`$Fail) {
     Write-StepResult -Label 'gate-d' -Status FAIL -ElapsedMs 7 -Details 'File.kt:12 finding' -ExitCode 1
     Write-ProtocolPointer
 }
-"@ | Set-Content -LiteralPath $quietHarnessPath -Encoding utf8
+"@ | Set-FmsFileDoContent -LiteralPath $quietHarnessPath -Encoding utf8
 
 function Invoke-QuietHarness {
     param([string] $Case, [string[]] $Extra)
@@ -596,7 +596,7 @@ function Invoke-QuietHarness {
     Remove-FmsFileDoItem -Path $protocol -Permanent -IgnoreErrors
     $env:FMS_POSTCHANGE_VERBOSE = $null
     $out = & pwsh -NoProfile -File $quietHarnessPath -ProtocolPath $protocol @Extra *>&1 | Out-String
-    $lines = if (Test-Path -LiteralPath $protocol) { @(Get-Content -LiteralPath $protocol) } else { @() }
+    $lines = if (Test-FmsFileDoPath -LiteralPath $protocol) { @(Get-FmsFileDoContent -LiteralPath $protocol) } else { @() }
     return [pscustomobject]@{ Console = $out; Protocol = $lines }
 }
 
@@ -626,12 +626,12 @@ Remove-FmsFileDoItem -Path $quietDir -Permanent -IgnoreErrors
 # The facade may now report a verdict it did not earn, so what has to be proved is the opposite of
 # the usual gate test: not that reuse happens, but that it refuses to happen on any difference.
 $ledgerPath = Join-Path $repoRoot 'scripts/quality/lib/post-change-closure-ledger.ps1'
-if (-not (Test-Path -LiteralPath $ledgerPath)) { throw "The closure ledger '$ledgerPath' is absent." }
+if (-not (Test-FmsFileDoPath -LiteralPath $ledgerPath)) { throw "The closure ledger '$ledgerPath' is absent." }
 if ($facadeFile -notmatch 'post-change-closure-ledger\.ps1') {
     throw 'The facade does not dot-source the closure ledger, so the library is orphaned.'
 }
 
-$runnersSource = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/post-change-step-runners.ps1') -Raw
+$runnersSource = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/post-change-step-runners.ps1') -Raw
 foreach ($wrapper in @('Invoke-Gate', 'Invoke-AdvisoryStep', 'Invoke-FixedInputGate')) {
     # The tier skip (`{ return }`) comes first since S4488, so the reuse check is looked for among the
     # wrapper's opening lines rather than before the first closing brace.
@@ -639,7 +639,7 @@ foreach ($wrapper in @('Invoke-Gate', 'Invoke-AdvisoryStep', 'Invoke-FixedInputG
         throw "$wrapper does not short-circuit on an active reuse, so the batch still runs."
     }
 }
-$poolSource = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/gate-pool.ps1') -Raw
+$poolSource = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot 'scripts/quality/lib/gate-pool.ps1') -Raw
 if ($poolSource -notmatch '(?s)function Start-PooledGate\s*\{[^}]*ClosureReuseActive') {
     throw 'Start-PooledGate does not honour an active reuse, so pooled gates still run in threads.'
 }
@@ -650,15 +650,15 @@ if ($facadeFile -notmatch '(?s)Send-PostChangeChatVerdict -Verdict "PASS, \$elap
 
 $ledgerDir = Join-Path $repoRoot 'temp/S3301/ledger-tests'
 Remove-FmsFileDoItem -Path $ledgerDir -Permanent -IgnoreErrors
-New-Item -ItemType Directory -Force -Path $ledgerDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $ledgerDir | Out-Null
 . $ledgerPath
 $ledgerJournal = Join-Path $ledgerDir 'closures.jsonl'
 function Get-ClosureLedgerPath { return $ledgerJournal }
 
 $fileA = Join-Path $ledgerDir 'a.txt'
 $fileB = Join-Path $ledgerDir 'b.txt'
-Set-Content -LiteralPath $fileA -Value 'alpha' -Encoding utf8 -NoNewline
-Set-Content -LiteralPath $fileB -Value 'beta' -Encoding utf8 -NoNewline
+Set-FmsFileDoContent -LiteralPath $fileA -Value 'alpha' -Encoding utf8 -NoNewline
+Set-FmsFileDoContent -LiteralPath $fileB -Value 'beta' -Encoding utf8 -NoNewline
 
 $env:FMS_POSTCHANGE_NO_REUSE = $null
 $pairPrint = Get-ClosureFingerprint -RepositoryRoot $ledgerDir -Changed @('a.txt', 'b.txt') -ChangeType 'Doc' -Module 'app_v2' -Scoped $true
@@ -681,7 +681,7 @@ if (Find-ReusableClosure -Target 'S9901' -Fingerprint $otherType) { throw 'A dif
 $unscoped = Get-ClosureFingerprint -RepositoryRoot $ledgerDir -Changed @('a.txt', 'b.txt') -ChangeType 'Doc' -Module 'app_v2' -Scoped $false
 if (Find-ReusableClosure -Target 'S9901' -Fingerprint $unscoped) { throw 'A different -ScopeToFile mode was reused.' }
 
-Set-Content -LiteralPath $fileB -Value 'beta!' -Encoding utf8 -NoNewline
+Set-FmsFileDoContent -LiteralPath $fileB -Value 'beta!' -Encoding utf8 -NoNewline
 $changedSet = Get-ClosureFingerprint -RepositoryRoot $ledgerDir -Changed @('a.txt', 'b.txt') -ChangeType 'Doc' -Module 'app_v2' -Scoped $true
 if (Find-ReusableClosure -Target 'S9901' -Fingerprint $changedSet) {
     throw 'One changed byte in the set still matched the record.'
@@ -709,7 +709,7 @@ Remove-FmsFileDoItem -Path $ledgerDir -Permanent -IgnoreErrors
 # the given codes, then the barrier. The verdict must be the last stdout line and must rank FAIL
 # above COULD NOT VERIFY; a child 4 reads as 2 and a code outside 0-4 as FAIL.
 $barrierDir = Join-Path $repoRoot 'temp/S4056/post-change-barrier-tests'
-New-Item -ItemType Directory -Force -Path $barrierDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $barrierDir | Out-Null
 $barrierHarness = Join-Path $barrierDir 'harness.ps1'
 @"
 param([int] `$First, [int] `$Second)
@@ -730,7 +730,7 @@ Invoke-Gate 'gate-y' { `$global:LASTEXITCODE = `$Second }
 Test-FatalFindings
 Write-Host 'post-change: PASS (harness)'
 exit 0
-"@ | Set-Content -LiteralPath $barrierHarness -Encoding utf8
+"@ | Set-FmsFileDoContent -LiteralPath $barrierHarness -Encoding utf8
 
 function Assert-Barrier([string]$Case, [int]$First, [int]$Second, [int]$ExpectedExit, [string]$ExpectedLast) {
     $env:FMS_POSTCHANGE_VERBOSE = $null
@@ -769,7 +769,7 @@ Invoke-Gate 'gate-pass' { Write-Host 'gate-pass: PASS'; `$global:LASTEXITCODE = 
 Test-FatalFindings
 Write-Host ("counts: passed=`$(`$script:PassedCount) skipped=`$(`$script:SkippedSteps.Count) na=`$(`$script:NotApplicableCount)")
 exit 0
-"@ | Set-Content -LiteralPath $naHarness -Encoding utf8
+"@ | Set-FmsFileDoContent -LiteralPath $naHarness -Encoding utf8
 $naOut = @(& pwsh -NoProfile -File $naHarness 6>&1 2>$null | ForEach-Object { "$_" })
 $naLast = @($naOut | Where-Object { $_.Trim() }) | Select-Object -Last 1
 if ($LASTEXITCODE -ne 0) { throw "S4130 not-applicable harness: expected exit 0, got $LASTEXITCODE. Output: $($naOut -join ' | ')" }
@@ -777,7 +777,7 @@ if ($LASTEXITCODE -ne 0) { throw "S4130 not-applicable harness: expected exit 0,
 if ($naLast -ne 'counts: passed=2 skipped=2 na=2') {
     throw "S4130 not-applicable harness: '$naLast', expected 'counts: passed=2 skipped=2 na=2'."
 }
-$facadeText = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts/post-change.ps1') -Raw
+$facadeText = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot 'scripts/post-change.ps1') -Raw
 if ($facadeText -notmatch 'PassedCount -eq 0 -and \$script:NotApplicableCount -gt 0' -or
     $facadeText -notmatch 'post-change: NOT APPLICABLE \(') {
     throw 'S4130: post-change.ps1 no longer answers NOT APPLICABLE when no step passed and one answered it.'
@@ -803,7 +803,7 @@ Write-Host "clean=`$(Read-DetektFixVerdict '$rewriteVerdict')"
 Write-Host "consumed=`$(-not (Test-Path -LiteralPath '$rewriteVerdict'))"
 Invoke-Gate 'gate-x' { `$global:LASTEXITCODE = 1 }
 Test-FatalFindings
-"@ | Set-Content -LiteralPath $rewriteHarness -Encoding utf8
+"@ | Set-FmsFileDoContent -LiteralPath $rewriteHarness -Encoding utf8
 
 function Invoke-RewriteHarness([string]$VerdictJson) {
     $env:FMS_POSTCHANGE_VERBOSE = $null

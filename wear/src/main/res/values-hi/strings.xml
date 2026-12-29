@@ -1249,4 +1249,16 @@
     <string name="wear_marks_channels_added">इस डिवाइस में जोड़े गए चैनल: %1$d।</string>
     <string name="wear_marks_awaits_others">आपका कोई दूसरा डिवाइस कनेक्ट होने पर सूचियाँ आ जाएँगी।</string>
     <string name="wear_marks_not_published">इस डिवाइस के बदलाव नहीं भेजे गए। %1$s</string>
+    <string name="wear_exchange_access_mode">ऐक्सेस मोड</string>
+    <string name="wear_exchange_access_mode_personal">निजी</string>
+    <string name="wear_exchange_access_mode_strict">सख़्त</string>
+    <string name="wear_exchange_circle_server_update">निजी मोड के लिए इस सर्वर को अपडेट की ज़रूरत है। प्रोग्राम पहले की तरह काम करता रहेगा।</string>
+    <string name="wear_exchange_program_fms_android">Android के लिए Fast Media Sorter &amp; Organizer</string>
+    <string name="wear_exchange_program_fms_wear">घड़ी के लिए Fast Media Sorter &amp; Organizer</string>
+    <string name="wear_exchange_program_fms_windows">Windows के लिए Fast Media Sorter &amp; Sharing</string>
+    <string name="wear_exchange_program_fms_web">वेब के लिए FastMediaSorter</string>
+    <string name="wear_exchange_program_streamsplayer_android">Android के लिए StreamsPlayer</string>
+    <string name="wear_exchange_program_streamsplayer_wear">घड़ी के लिए StreamsPlayer</string>
+    <string name="wear_exchange_program_streamsplayer_windows">Windows के लिए StreamsPlayer</string>
+    <string name="wear_exchange_program_cyrflip_windows">Windows के लिए CyrFlip</string>
 </resources>

@@ -58,7 +58,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -129,7 +129,7 @@ function Write-WorkMarker {
         sessionId     = $sessionId
     }
     try {
-        $body | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $MarkerPath -Encoding UTF8
+        $body | ConvertTo-Json -Depth 5 | Set-FmsFileDoContent -LiteralPath $MarkerPath -Encoding UTF8
     }
     catch {
         # A marker that cannot be written must not kill the wait: the caller still re-checks the
@@ -161,7 +161,7 @@ function Invoke-Preflight {
 }
 
 function Get-DeviceBacklogCount {
-    if (-not (Test-Path -LiteralPath $searchPath)) { return 0 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $searchPath)) { return 0 }
     $split = Split-ChildOutput -Stream @(& $pwshExe -NoProfile -File $searchPath -Status BlockNeedUserTest -Format json 2>&1)
     if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($split.StdOut)) { return 0 }
     return @($split.StdOut | ConvertFrom-Json).Count

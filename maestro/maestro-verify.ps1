@@ -8,7 +8,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../scripts/utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = "SilentlyContinue"
 $WarningPreference = "SilentlyContinue"
@@ -27,7 +27,7 @@ $issuesFound = 0
 
 # Check 1: Maestro CLI
 Write-Host "`n📍 Checking Maestro CLI..."
-$maestroCommand = Get-Command maestro -ErrorAction SilentlyContinue
+$maestroCommand = Find-FmsFileDoProgram maestro -ErrorAction SilentlyContinue
 $maestroPerUser = Join-Path $env:USERPROFILE ".maestro\bin\maestro.bat"
 if ($maestroCommand -or (Test-FmsFileDoPath $maestroPerUser)) {
     Write-Host "✅ Maestro CLI installed"
@@ -116,7 +116,7 @@ $testFiles = @(
 
 $missingTests = 0
 foreach ($test in $testFiles) {
-    if (Test-Path $test) {
+    if (Test-FmsFileDoPath $test) {
         Write-Host "✅ $test"
     }
     else {
@@ -140,7 +140,7 @@ $docs = @(
 
 $missingDocs = 0
 foreach ($doc in $docs) {
-    if (Test-Path $doc) {
+    if (Test-FmsFileDoPath $doc) {
         Write-Host "✅ $(Split-Path -Leaf $doc)"
     }
     else {

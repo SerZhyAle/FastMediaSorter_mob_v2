@@ -107,6 +107,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 function Resolve-TargetUserRotation {
@@ -487,8 +490,8 @@ if (-not $OutDir) {
     $safeSerial = ($Serial -replace '[^A-Za-z0-9._-]', '_')
     $OutDir = Join-Path $repoRoot ("temp/scratch/live-device-load/$safeSerial-$Orientation-{0:yyyyMMdd-HHmmss}" -f (Get-Date))
 }
-$OutDir = (New-Item -ItemType Directory -Force $OutDir).FullName
-$evidenceDir = (New-Item -ItemType Directory -Force (Join-Path $OutDir 'evidence')).FullName
+$OutDir = (New-FmsFileDoItem -ItemType Directory -Force $OutDir).FullName
+$evidenceDir = (New-FmsFileDoItem -ItemType Directory -Force (Join-Path $OutDir 'evidence')).FullName
 
 # --- Acquire device lease ------------------------------------------------------------------------
 $leaseScript = Join-Path $PSScriptRoot 'device-lease.ps1'
@@ -609,7 +612,7 @@ try {
 
         $monkeyOut = Invoke-AdbRaw -AdbArgs @('shell', 'monkey', '-p', $Package, '-s', "$waveSeed", '--throttle', '80', '--pct-syskeys', '0', '--pct-appswitch', '2', '--pct-rotation', '0', '-v', "$waveEvents")
         $monkeyLogPath = Join-Path $evidenceDir ("monkey-wave-{0:D2}.txt" -f $wave)
-        $monkeyOut | Set-Content -LiteralPath $monkeyLogPath -Encoding utf8NoBOM
+        $monkeyOut | Set-FmsFileDoContent -LiteralPath $monkeyLogPath -Encoding utf8NoBOM
 
         if (@($monkeyOut -match "device '.*' not found|device offline|no devices/emulators found").Count -gt 0) {
             throw "device '$Serial' disconnected during monkey wave $wave"
@@ -644,19 +647,19 @@ try {
     $null = Invoke-ShellText "screencap -p $remoteShot"
     $localShot = Join-Path $OutDir 'final-screen.png'
     $null = Invoke-AdbRaw -AdbArgs @('pull', $remoteShot, $localShot)
-    if (Test-Path -LiteralPath $localShot -PathType Leaf) { $screenshotSaved = $true }
+    if (Test-FmsFileDoPath -LiteralPath $localShot -PathType Leaf) { $screenshotSaved = $true }
     $null = Invoke-ShellText "rm -f $remoteShot"
 
     $crashBufRaw = Invoke-AdbRaw -AdbArgs @('logcat', '-b', 'crash', '-d')
     $crashBufferLines = @($crashBufRaw | Where-Object { $_ -and $_ -notlike '---------*' })
     if ($crashBufferLines.Count -gt 0) {
-        $crashBufferLines | Set-Content -LiteralPath (Join-Path $evidenceDir 'crash-buffer.txt') -Encoding utf8NoBOM
+        $crashBufferLines | Set-FmsFileDoContent -LiteralPath (Join-Path $evidenceDir 'crash-buffer.txt') -Encoding utf8NoBOM
     }
 
     $anrRaw = Invoke-AdbRaw -AdbArgs @('logcat', '-b', 'events,main,system', '-d')
     $anrLines = @($anrRaw | Where-Object { $_ -match "ANR in $([regex]::Escape($Package))|am_anr.*$([regex]::Escape($Package))" })
     if ($anrLines.Count -gt 0) {
-        $anrLines | Set-Content -LiteralPath (Join-Path $evidenceDir 'anr-lines.txt') -Encoding utf8NoBOM
+        $anrLines | Set-FmsFileDoContent -LiteralPath (Join-Path $evidenceDir 'anr-lines.txt') -Encoding utf8NoBOM
     }
 
     $crashAfter = @((Invoke-ShellText "ls $crashDir 2>/dev/null") -split "`r?`n" | Where-Object { $_ -like 'fastmediasorter_crash_*' })
@@ -738,7 +741,7 @@ $report = [pscustomobject]@{
 }
 
 $jsonPath = Join-Path $OutDir 'report.json'
-$report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $jsonPath -Encoding utf8NoBOM
+$report | ConvertTo-Json -Depth 6 | Set-FmsFileDoContent -LiteralPath $jsonPath -Encoding utf8NoBOM
 
 $mdLines = @(
     "# Live-Device Load Report - $model ($Orientation)",
@@ -759,7 +762,7 @@ $mdLines = @(
     "- **Artifacts:** ``samples.csv``, ``report.json``, $(if ($screenshotSaved) { '``final-screen.png``' } else { 'no screenshot' })"
 )
 $mdPath = Join-Path $OutDir 'report.md'
-$mdLines | Set-Content -LiteralPath $mdPath -Encoding utf8NoBOM
+$mdLines | Set-FmsFileDoContent -LiteralPath $mdPath -Encoding utf8NoBOM
 
 $exitCode = if ($summary.verdict -eq 'PASS') { 0 } else { 1 }
 if ($Json) {

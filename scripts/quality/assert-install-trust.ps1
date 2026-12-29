@@ -66,7 +66,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -108,8 +108,8 @@ function Add-Finding([string]$kind, [string]$message) {
 
 function Read-RootFile([string]$relative) {
     $full = Join-Path $Root $relative
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return $null }
-    return Get-Content -LiteralPath $full -Raw -Encoding utf8
+    if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) { return $null }
+    return Get-FmsFileDoContent -LiteralPath $full -Raw -Encoding utf8
 }
 
 function Get-PlainText([string]$text) {
@@ -206,7 +206,7 @@ foreach ($file in $candidates) {
     $relative = [IO.Path]::GetRelativePath($Root, $file.FullName) -replace '\\', '/'
     if ($declared.Contains($relative)) { continue }
     $scanned++
-    $text = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding utf8
     if ([string]::IsNullOrEmpty($text)) { continue }
     $marker = $decl.Markers | Where-Object { $text.Contains($_) } | Select-Object -First 1
     if ($marker) {
@@ -221,7 +221,7 @@ if (Test-FmsFileDoPath -LiteralPath $manifestDir) {
     $manifests = @(Get-FmsFileDoMatchedFile -Pattern (Join-Path $Root $decl.ManifestGlob))
 }
 foreach ($manifest in $manifests) {
-    $text = Get-Content -LiteralPath $manifest.FullName -Raw -Encoding utf8
+    $text = Get-FmsFileDoContent -LiteralPath $manifest.FullName -Raw -Encoding utf8
     $relative = [IO.Path]::GetRelativePath($Root, $manifest.FullName) -replace '\\', '/'
     foreach ($element in [regex]::Matches($text, '(?s)<uses-permission[^>]*>')) {
         foreach ($permission in $decl.ForbiddenPermissions) {

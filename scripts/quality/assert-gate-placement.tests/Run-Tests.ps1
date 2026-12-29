@@ -17,6 +17,9 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -41,11 +44,11 @@ function New-Fixture {
 
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ("s2870-" + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($root)
-    New-Item -ItemType Directory -Path (Join-Path $root 'scripts/quality/lib') -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $root 'scripts/release') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'scripts/quality/lib') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'scripts/release') -Force | Out-Null
 
     foreach ($g in $GateFiles) {
-        Set-Content -LiteralPath (Join-Path $root "scripts/quality/$g") -Encoding utf8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root "scripts/quality/$g") -Encoding utf8 -Value @(
             '#requires -Version 7.0'
             '# fixture gate'
             'exit 0'
@@ -57,7 +60,7 @@ function New-Fixture {
         $lines = @('#requires -Version 7.0', '$gates = @(')
         foreach ($n in $Names) { $lines += "    '$n'" }
         $lines += ')'
-        Set-Content -LiteralPath $Path -Encoding utf8 -Value $lines
+        Set-FmsFileDoContent -LiteralPath $Path -Encoding utf8 -Value $lines
     }
 
     Write-Runner (Join-Path $root 'scripts/post-change.ps1') $InPostChange
@@ -70,19 +73,19 @@ function New-Fixture {
     # missing journal is a cannot-verify, so every sandbox carries one: S0001 open, S0002 closed
     # (Verified). A case that needs the shrink-only seeded baseline names it via -BaselineEntries.
     if (-not $OmitJournal) {
-        New-Item -ItemType Directory -Path (Join-Path $root 'PLAN') -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $root 'PLAN/spec-catalog.jsonl') -Encoding utf8 -Value @(
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'PLAN') -Force | Out-Null
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root 'PLAN/spec-catalog.jsonl') -Encoding utf8 -Value @(
             '{"id":"S0001","status":"In Progress"}'
             '{"id":"S0002","status":"Verified"}'
         )
     }
     if ($PSBoundParameters.ContainsKey('BaselineEntries')) {
-        Set-Content -LiteralPath (Join-Path $root 'scripts/quality/gate-placement-seeded-baseline.txt') -Encoding utf8 -Value $BaselineEntries
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root 'scripts/quality/gate-placement-seeded-baseline.txt') -Encoding utf8 -Value $BaselineEntries
     }
 
     $registryPath = Join-Path $root 'scripts/quality/gate-placement.jsonl'
     if ($PSBoundParameters.ContainsKey('RawRegistry')) {
-        Set-Content -LiteralPath $registryPath -Value $RawRegistry -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath $registryPath -Value $RawRegistry -Encoding utf8
     }
     elseif (-not $OmitRegistry) {
         # The three aggregators match the assert-* glob, so they need records like any other file
@@ -93,7 +96,7 @@ function New-Fixture {
             (New-Record -Gate 'assert-prerelease-content-gates.ps1' -Scope 'runner' -Kind 'runner' -Reason 'aggregator')
         )
         $lines = foreach ($r in $all) { ([pscustomobject]$r | ConvertTo-Json -Compress -Depth 3) }
-        Set-Content -LiteralPath $registryPath -Value $lines -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath $registryPath -Value $lines -Encoding utf8
     }
 
     return $root
@@ -267,11 +270,11 @@ Assert-Case -Name 'quiet output still carries the finding itself' -Expected 1 `
 # --- 21-23. class mapping beside the registry, and the CI trigger filter (S4057) --------------------
 function Write-ClassMap {
     param([string]$Root, [string[]]$Classes, [string]$WorkflowPaths)
-    New-Item -ItemType Directory -Path (Join-Path $Root '.github/workflows') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $Root '.github/workflows') -Force | Out-Null
     $wf = @('name: fixture', 'on:', '  push:', '    branches: [ main ]')
     if ($WorkflowPaths) { $wf += @('    paths:', "      - '$WorkflowPaths'") }
     $wf += @('jobs:', '  g:', '    runs-on: ubuntu-latest')
-    Set-Content -LiteralPath (Join-Path $Root '.github/workflows/gates.yml') -Encoding utf8 -Value $wf
+    Set-FmsFileDoContent -LiteralPath (Join-Path $Root '.github/workflows/gates.yml') -Encoding utf8 -Value $wf
     $contract = @{ 'per-ticket' = 'agent-closure'; 'fast-batch' = 'per-change'; 'release-scope' = 'release'
         'prerelease-content' = 'release'; 'build' = 'build'; 'hand-run' = 'hand-run'; 'stage' = 'inherited'; 'runner' = 'not-a-check' }
     $lines = foreach ($c in $Classes) {
@@ -279,7 +282,7 @@ function Write-ClassMap {
         if ($c -eq 'fast-batch') { $row.workflow = '.github/workflows/gates.yml'; $row.inputs = @('**') }
         [pscustomobject]$row | ConvertTo-Json -Compress
     }
-    Set-Content -LiteralPath (Join-Path $Root 'scripts/quality/gate-placement-classes.jsonl') -Encoding utf8 -Value $lines
+    Set-FmsFileDoContent -LiteralPath (Join-Path $Root 'scripts/quality/gate-placement-classes.jsonl') -Encoding utf8 -Value $lines
 }
 $allClasses = @('per-ticket', 'fast-batch', 'release-scope', 'prerelease-content', 'build', 'hand-run', 'stage', 'runner')
 
@@ -304,11 +307,11 @@ Assert-Case -Name 'a path filter that cannot cover a whole-tree input fails' -Ex
 $root = New-Fixture -GateFiles @('assert-alpha.ps1') `
     -InPostChange @() `
     -Records @((New-Record -Gate 'assert-alpha.ps1' -Scope 'per-ticket'))
-Set-Content -LiteralPath (Join-Path $root 'scripts/quality/lib/post-change-gate-argvs.ps1') -Encoding utf8 -Value @(
+Set-FmsFileDoContent -LiteralPath (Join-Path $root 'scripts/quality/lib/post-change-gate-argvs.ps1') -Encoding utf8 -Value @(
     '#requires -Version 7.0'
     '$argvAlpha = @(''-NoProfile'', ''-File'', ''scripts/quality/assert-alpha.ps1'', ''-Gate'')'
 )
-Set-Content -LiteralPath (Join-Path $root 'scripts/post-change.ps1') -Encoding utf8 -Value @(
+Set-FmsFileDoContent -LiteralPath (Join-Path $root 'scripts/post-change.ps1') -Encoding utf8 -Value @(
     '#requires -Version 7.0'
     '. (Join-Path $PSScriptRoot ''quality/lib/post-change-gate-argvs.ps1'')'
     'Start-PooledGate @argvAlpha'
@@ -317,7 +320,7 @@ Assert-Case -Name 'gate named in an argv lib but only pooled fails per-ticket (S
     -Result (Invoke-Gate -Root $root) -MustContain 'post-change.ps1 does not reference it'
 
 # --- S4169: a gate named in an argv lib and consumed by Invoke-GateChild passes per-ticket -------
-Set-Content -LiteralPath (Join-Path $root 'scripts/post-change.ps1') -Encoding utf8 -Value @(
+Set-FmsFileDoContent -LiteralPath (Join-Path $root 'scripts/post-change.ps1') -Encoding utf8 -Value @(
     '#requires -Version 7.0'
     '. (Join-Path $PSScriptRoot ''quality/lib/post-change-gate-argvs.ps1'')'
     'Start-PooledGate @argvAlpha'

@@ -68,6 +68,9 @@ param(
     [string]$OutDir
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $ErrorActionPreference = 'Stop'
@@ -102,7 +105,7 @@ try {
 }
 
 if (-not $OutDir) { $OutDir = Join-Path $PSScriptRoot '../../temp/scratch/long-run' }
-$OutDir = (New-Item -ItemType Directory -Force $OutDir).FullName
+$OutDir = (New-FmsFileDoItem -ItemType Directory -Force $OutDir).FullName
 
 $remoteScript = "/data/local/tmp/fms_longrun_$Name.sh"
 $remoteLog = "/data/local/tmp/fms_longrun_$Name.log"
@@ -153,7 +156,7 @@ echo done >> __LOG__
     $body = $body.Replace('__PID__', $remotePid).Replace('__LOG__', $remoteLog).Replace('__CRASH__', $crashDir).
         Replace('__PKG__', $Package).Replace('__COUNT__', "$count").Replace('__SLEEP__', "$sleep").Replace("`r", '')
     $local = Join-Path $OutDir "$Name-sampler.sh"
-    [IO.File]::WriteAllText($local, "$body`n")
+    (Write-FmsFileDoText ($local) ("$body`n"))
     Invoke-Adb push $local $remoteScript | Out-Null
     Invoke-Adb shell "nohup sh $remoteScript > /dev/null 2>&1 &" | Out-Null
     $initialWait = [math]::Min(8, [math]::Max(2, [int]$sleep))
@@ -182,7 +185,7 @@ $samples = @($lines | Where-Object { $_ -like 't=*' } | ForEach-Object {
         [pscustomobject]$row
     })
 if ($samples.Count -eq 0) { Stop-Run "no samples for $Name on $Serial." }
-$lines | Set-Content (Join-Path $OutDir "$Name-samples.log")
+$lines | Set-FmsFileDoContent (Join-Path $OutDir "$Name-samples.log")
 if ($lines -contains 'done') { Invoke-Adb pull "$remoteLog.gfx" (Join-Path $OutDir "$Name-gfxinfo.txt") | Out-Null }
 
 $origin = [long]$samples[0].t

@@ -573,7 +573,7 @@ foreach ($entry in $gates.GetEnumerator()) {
         continue
     }
     $path = Join-Path $PSScriptRoot $entry.Key
-    if (-not (Test-Path $path)) {
+    if (-not (Test-FmsFileDoPath $path)) {
         $results.Add([pscustomobject]@{ Gate = $entry.Key; Status = 'MISSING'; Ms = 0 })
         Write-GateTelemetryRecord -Runner 'assert-release-scope-gates' -Gate $entry.Key `
             -Status 'MISSING' -ExitCode 2 -ElapsedMs 0
@@ -721,7 +721,7 @@ try {
         $repoRoot = Join-Path $PSScriptRoot '../..'
         $scopeList = @()
         foreach ($cs in $candidateScopes) {
-            if (Test-Path -LiteralPath (Join-Path $repoRoot $cs)) {
+            if (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $cs)) {
                 $scopeList += $cs
             }
         }

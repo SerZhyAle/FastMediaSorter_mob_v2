@@ -80,6 +80,9 @@ param(
     [switch]$ReadOnly
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -94,8 +97,8 @@ if ($StaleMinutes -le 0) { $StaleMinutes = $timings.SessionStaleMinutes }
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $leaseDir = Get-DeviceStoreDir -RepoRoot $root -Store LeaseFallback
-if (-not $ReadOnly -and -not (Test-Path -LiteralPath $leaseDir)) {
-    New-Item -ItemType Directory -Path $leaseDir -Force | Out-Null
+if (-not $ReadOnly -and -not (Test-FmsFileDoPath -LiteralPath $leaseDir)) {
+    New-FmsFileDoItem -ItemType Directory -Path $leaseDir -Force | Out-Null
 }
 
 # An adb serial becomes a file name, so anything that could climb out of the lease directory is
@@ -122,7 +125,7 @@ function Get-LeasePath {
 
 function Read-Lease {
     param([Parameter(Mandatory)][string]$Path)
-    try { return (Get-Content -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json) }
+    try { return (Get-FmsFileDoContent -LiteralPath $Path -Raw -ErrorAction Stop | ConvertFrom-Json) }
     catch { return $null }
 }
 
@@ -189,8 +192,8 @@ function Get-LiveLeases {
         $liveness = Get-LeaseLiveness -Lease $lease
         $lastSeen = $null
         if (-not [string]::IsNullOrWhiteSpace([string]$lease.transcriptPath) -and
-            (Test-Path -LiteralPath ([string]$lease.transcriptPath))) {
-            try { $lastSeen = (Get-Item -LiteralPath ([string]$lease.transcriptPath)).LastWriteTime } catch { $lastSeen = $null }
+            (Test-FmsFileDoPath -LiteralPath ([string]$lease.transcriptPath))) {
+            try { $lastSeen = (Get-FmsFileDoItemFact -LiteralPath ([string]$lease.transcriptPath)).LastWriteTime } catch { $lastSeen = $null }
         }
         $lastSeenMinutes = if ($lastSeen) { [math]::Round(((Get-Date) - $lastSeen).TotalMinutes, 1) } else { $null }
         $out += [pscustomobject]@{
@@ -254,7 +257,7 @@ function Update-LeaseHeartbeat {
         try {
             $lease | Add-Member -NotePropertyName 'lastSeenAt' -NotePropertyValue ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()) -Force
             $staging = "$($file.FullName).tmp-$PID"
-            Set-Content -LiteralPath $staging -Value ($lease | ConvertTo-Json -Depth 4 -Compress) -Encoding utf8NoBOM -ErrorAction Stop
+            Set-FmsFileDoContent -LiteralPath $staging -Value ($lease | ConvertTo-Json -Depth 4 -Compress) -Encoding utf8NoBOM -ErrorAction Stop
             Move-FmsFileDoItem -Source $staging -Destination $file.FullName -Replace -Permanent -NoUndo
         }
         catch {
@@ -285,7 +288,7 @@ switch ($Verb) {
         [void](Invoke-LeaseSweep)
         $path = Get-LeasePath -Serial $Id
 
-        if (Test-Path -LiteralPath $path) {
+        if (Test-FmsFileDoPath -LiteralPath $path) {
             $existing = Read-Lease -Path $path
             if ($null -ne $existing -and [string]$existing.sessionId -eq $sessionId) {
                 # Re-claiming our own lease is a no-op, so a resumed run does not fight itself.
@@ -326,7 +329,7 @@ switch ($Verb) {
             exit 1
         }
         $path = Get-LeasePath -Serial $Id
-        if (-not (Test-Path -LiteralPath $path)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
             if ($Json) { [pscustomobject]@{ outcome = 'absent'; id = $Id } | ConvertTo-Json -Compress }
             else { Write-Host "device-lease: $Id holds no lease." -ForegroundColor DarkGray }
             exit 0

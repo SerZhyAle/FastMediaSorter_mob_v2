@@ -57,7 +57,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
@@ -148,9 +148,9 @@ function Test-Redirects {
         $seen[$from] = $true
 
         $target = Join-Path $RepoRoot $from
-        if (-not (Test-Path -LiteralPath $target)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $target)) {
             $findings.Add("redirects: forwarder '$from' is missing; run scripts/docs/generate-site-redirects.ps1.")
-        } elseif ((Remove-DocStamp -Text ([IO.File]::ReadAllText($target))) -cne (Get-ForwarderHtml -Record $record)) {
+        } elseif ((Remove-DocStamp -Text ((Read-FmsFileDoText ($target)))) -cne (Get-ForwarderHtml -Record $record)) {
             $findings.Add("redirects: forwarder '$from' differs from its record; run scripts/docs/generate-site-redirects.ps1.")
         }
         if ($live.ContainsKey($from)) {
@@ -217,7 +217,7 @@ function Test-Retirement {
     foreach ($file in (Get-SiteHtmlFiles -RepoRoot $RepoRoot)) {
         $rel = Get-RepoRelativePath -RepoRoot $RepoRoot -FullName $file.FullName
         if ($rel -match '^documentation/(assets|images)/') { continue }
-        $head = [IO.File]::ReadAllText($file.FullName)
+        $head = (Read-FmsFileDoText ($file.FullName))
         $isForwarder = $head -match $script:ForwarderMarkerRegex
         if ($isForwarder) {
             if (-not $fromSet.ContainsKey($rel)) {
@@ -367,12 +367,12 @@ function Test-ExternalRecords($Records, $Published, $Redirects) {
 
 function Test-ResolverRecord($Record, $Published) {
     $holder = [string]$Record.holder
-    if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot $holder))) {
+    if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $holder))) {
         $findings.Add("held-addresses: resolver holder '$holder' does not exist.")
         return
     }
     $manifestPath = Join-Path $RepoRoot ([string]$Record.manifest)
-    if (-not (Test-Path -LiteralPath $manifestPath)) { Stop-CouldNotVerify "resolver manifest '$($Record.manifest)' is missing." }
+    if (-not (Test-FmsFileDoPath -LiteralPath $manifestPath)) { Stop-CouldNotVerify "resolver manifest '$($Record.manifest)' is missing." }
     $manifest = @{}
     foreach ($page in (Read-JsonlRecords -Path $manifestPath)) { $manifest[[string]$page.page_id] = $page }
 
@@ -411,7 +411,7 @@ function Test-LocaleScheme {
     $languagesPath = Join-Path $RepoRoot ([string]$declaration.languages_source)
     if (-not (Test-FmsFileDoPath -LiteralPath $languagesPath)) { Stop-CouldNotVerify "language list '$($declaration.languages_source)' is missing." }
     $slugs = [System.Collections.Generic.List[string]]::new()
-    foreach ($line in [IO.File]::ReadAllLines($languagesPath)) {
+    foreach ($line in @(Read-FmsFileDoLines ($languagesPath))) {
         if ($line -match '^\s*slug:\s*(\S+)\s*$') { $slugs.Add($Matches[1].ToLowerInvariant()) }
     }
     if ($slugs.Count -eq 0) { Stop-CouldNotVerify "no slug found in '$($declaration.languages_source)'." }

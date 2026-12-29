@@ -139,6 +139,8 @@ class PhoneWearListenerService : WearableListenerService() {
 
     @Inject lateinit var wearResourcePassAckHandler: WearResourcePassAckHandler
 
+    @Inject lateinit var wearCircleHandoverMessageHandler: WearCircleHandoverMessageHandler
+
     @Inject lateinit var wearTouristHealthReceiver: WearTouristHealthReceiver
 
     @Inject lateinit var wearTouristSpotsReceiver: WearTouristSpotsReceiver
@@ -255,9 +257,11 @@ class PhoneWearListenerService : WearableListenerService() {
             // one of them and adding the next one costs no function here.
             else -> applicationScope.launch {
                 val handled = sosCommandFromWatchHandler.handle(event.path, event.data) ||
-                    wearDeleteRequestHandler.handle(event.path, event.data)
-                // S4228: the answer to a resource pass joins the same chain for the same reason.
-                if (!handled) wearResourcePassAckHandler.handle(event.path, event.data)
+                    wearDeleteRequestHandler.handle(event.path, event.data) ||
+                    wearResourcePassAckHandler.handle(event.path, event.data)
+                if (!handled) {
+                    wearCircleHandoverMessageHandler.handle(event.sourceNodeId, event.path, event.data)
+                }
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import android.view.InputDevice
+import android.view.KeyEvent
 import androidx.media3.common.Player
 import com.sza.fastmediasorter.core.input.KeyBindingManager
 import com.sza.fastmediasorter.domain.input.CommandId
@@ -178,5 +180,40 @@ class PlayerKeyboardHandlerViewerKeysTest {
         assertTrue(handler.handleCommand(CommandId.STOP))
         verify(exactly = 0) { player.pause() }
         verify(exactly = 0) { player.seekTo(any<Long>()) }
+    }
+
+    @Test
+    fun `gamepad fallback delete key is ignored`() {
+        val keyManager = mockk<KeyBindingManager>(relaxed = true)
+        every { keyManager.resolve(any(), any()) } returns CommandId.DELETE
+        val localHandler = PlayerKeyboardHandler(callback, keyManager)
+        val fallbackDelete = mockk<KeyEvent>(relaxed = true) {
+            every { keyCode } returns KeyEvent.KEYCODE_DEL
+            every { action } returns KeyEvent.ACTION_DOWN
+            every { metaState } returns 0
+            every { source } returns (InputDevice.SOURCE_KEYBOARD or InputDevice.SOURCE_GAMEPAD)
+            every { flags } returns KeyEvent.FLAG_FALLBACK
+        }
+        on(MediaType.IMAGE)
+        assertFalse(localHandler.handleKeyDown(KeyEvent.KEYCODE_DEL, fallbackDelete))
+        verify(exactly = 0) { callback.onDeleteFile() }
+        verify(exactly = 0) { keyManager.resolve(any(), any()) }
+    }
+
+    @Test
+    fun `keyboard delete key still resolves to delete`() {
+        val keyManager = mockk<KeyBindingManager>(relaxed = true)
+        every { keyManager.resolve(any(), any()) } returns CommandId.DELETE
+        val localHandler = PlayerKeyboardHandler(callback, keyManager)
+        val keyboardDelete = mockk<KeyEvent>(relaxed = true) {
+            every { keyCode } returns KeyEvent.KEYCODE_DEL
+            every { action } returns KeyEvent.ACTION_DOWN
+            every { metaState } returns 0
+            every { source } returns InputDevice.SOURCE_KEYBOARD
+            every { flags } returns 0
+        }
+        on(MediaType.IMAGE)
+        assertTrue(localHandler.handleKeyDown(KeyEvent.KEYCODE_DEL, keyboardDelete))
+        verify(exactly = 1) { callback.onDeleteFile() }
     }
 }

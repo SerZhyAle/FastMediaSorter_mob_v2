@@ -1,3 +1,6 @@
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $modulePath = Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Collections.ps1'
@@ -31,7 +34,7 @@ function Assert-Throws {
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $work = Join-Path $repoRoot ("temp\S2669\collections-spec-" + [System.Guid]::NewGuid().ToString('N'))
 $sourceDir = Join-Path $work 'collections'
-New-Item -ItemType Directory -Path $sourceDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $sourceDir -Force | Out-Null
 $csv = Join-Path $work 'streams.csv'
 $out = Join-Path $work 'collections.json'
 $rules = Join-Path $sourceDir 'rules.json'
@@ -46,12 +49,12 @@ $overlay = Join-Path $sourceDir 'overlay.json'
 "radio","music","Gamma Radio","https://c/3.mp3","ru","russia"
 "tv","news","Delta TV","https://d/4.m3u8","en","kenya"
 "radio","talk","Eps Radio","https://e/5.mp3","uk","ukraine"
-'@ | Set-Content -Path $csv -Encoding utf8
+'@ | Set-FmsFileDoContent -Path $csv -Encoding utf8
 
 function Write-Sources {
     param($RuleSet, $OverlaySet)
-    ($RuleSet | ConvertTo-Json -Depth 8) | Set-Content -Path $rules -Encoding utf8
-    ($OverlaySet | ConvertTo-Json -Depth 8) | Set-Content -Path $overlay -Encoding utf8
+    ($RuleSet | ConvertTo-Json -Depth 8) | Set-FmsFileDoContent -Path $rules -Encoding utf8
+    ($OverlaySet | ConvertTo-Json -Depth 8) | Set-FmsFileDoContent -Path $overlay -Encoding utf8
 }
 
 function Build {
@@ -155,7 +158,7 @@ Describe 'StreamPublisher.Collections' {
         @'
 "category","topic","name","url","language","country"
 "radio","music","Multi","https://m/1.mp3","ru,uk","moldova"
-'@ | Set-Content -Path $csv -Encoding utf8
+'@ | Set-FmsFileDoContent -Path $csv -Encoding utf8
         Write-Sources -RuleSet @(
             [ordered]@{ id = 'uk-audio'; order = 10; names = $names; rule = [ordered]@{ language = @('uk') } }
         ) -OverlaySet @{}

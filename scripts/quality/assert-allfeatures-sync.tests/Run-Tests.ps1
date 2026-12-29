@@ -24,6 +24,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -33,9 +36,9 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $subjectScript = Join-Path $repoRoot 'scripts/quality/assert-allfeatures-sync.ps1'
 $libDir = Join-Path $repoRoot 'scripts/quality/lib'
 foreach ($needed in @($subjectScript, (Join-Path $libDir 'allfeatures-ungated-reach.ps1'), (Join-Path $libDir 'flavor-matrix.ps1'), (Join-Path $libDir 'baseline-set-writer.ps1'))) {
-    if (-not (Test-Path -LiteralPath $needed)) { Write-Host "cannot verify: $needed is missing."; exit 2 }
+    if (-not (Test-FmsFileDoPath -LiteralPath $needed)) { Write-Host "cannot verify: $needed is missing."; exit 2 }
 }
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 . (Join-Path $libDir 'flavor-matrix.ps1')
 . (Join-Path $libDir 'allfeatures-ungated-reach.ps1')
@@ -120,7 +123,7 @@ Assert-Case 'S4633: the full dimension and an unmatched set stay outside check 8
 
 $baselineProbe = Join-Path ([System.IO.Path]::GetTempPath()) ("s2937-baseline-" + [guid]::NewGuid().ToString('N') + '.txt')
 $fixtures.Add($baselineProbe)
-[System.IO.File]::WriteAllText($baselineProbe, "# header`n`nid.one`n  id.two  `n# trailing`n")
+(Write-FmsFileDoText ($baselineProbe) ("# header`n`nid.one`n  id.two  `n# trailing`n"))
 $read = @(Read-UngatedReachBaseline -Path $baselineProbe)
 Assert-Case 'baseline reader skips comments and blanks and trims' ($read.Count -eq 2 -and $read[0] -eq 'id.one' -and $read[1] -eq 'id.two') "got [$($read -join '|')]"
 
@@ -129,8 +132,8 @@ Assert-Case 'baseline reader skips comments and blanks and trims' ($read.Count -
 function Write-Utf8 {
     param([string]$Root, [string]$Relative, [string]$Text)
     $path = Join-Path $Root $Relative
-    $null = New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force
-    [System.IO.File]::WriteAllText($path, $Text, [System.Text.UTF8Encoding]::new($false))
+    $null = New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $path) -Force
+    (Write-FmsFileDoText ($path) ($Text) ([System.Text.UTF8Encoding]::new($false)))
 }
 
 $matrixText = @(
@@ -148,7 +151,7 @@ function New-Tree {
     $fixtures.Add($root)
     foreach ($rel in 'scripts/quality/assert-allfeatures-sync.ps1', 'scripts/quality/lib/allfeatures-ungated-reach.ps1', 'scripts/quality/lib/flavor-matrix.ps1', 'scripts/quality/lib/baseline-set-writer.ps1') {
         $dest = Join-Path $root $rel
-        $null = New-Item -ItemType Directory -Path (Split-Path -Parent $dest) -Force
+        $null = New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $dest) -Force
         Copy-FmsFileDoItem -Source (Join-Path $repoRoot $rel) -Destination $dest -Replace -Permanent
     }
     # Collaborators the rule does not exercise are stubs: the lock library is only called by

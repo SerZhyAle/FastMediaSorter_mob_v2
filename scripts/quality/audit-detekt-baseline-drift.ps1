@@ -138,7 +138,7 @@ $scanRoot = if ($BaselineFile -match 'wear') {
 # --- Parse baseline entries ---
 $idLineRegex = [regex]'<ID>(?<id>.*?)</ID>'
 $baselineEntries = @()
-foreach ($line in Get-Content -LiteralPath $baselinePath) {
+foreach ($line in Get-FmsFileDoContent -LiteralPath $baselinePath) {
     $lineMatch = $idLineRegex.Match($line)
     if (-not $lineMatch.Success) { continue }
     $entry = ConvertFrom-BaselineId -Raw $lineMatch.Groups['id'].Value
@@ -177,7 +177,7 @@ foreach ($entry in $baselineEntries) {
     $stillMatches = $false
     foreach ($fileMatch in $matches) {
         if (-not $entry.Snippet) { continue }
-        $liveText = Get-NormalizedWhitespace (Get-Content -LiteralPath $fileMatch.FullName -Raw)
+        $liveText = Get-NormalizedWhitespace (Get-FmsFileDoContent -LiteralPath $fileMatch.FullName -Raw)
         if ($liveText.Contains($entry.Snippet)) { $stillMatches = $true; break }
     }
 

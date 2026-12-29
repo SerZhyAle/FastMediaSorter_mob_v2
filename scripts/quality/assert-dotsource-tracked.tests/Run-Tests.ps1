@@ -35,13 +35,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else { 'pwsh' }
@@ -72,8 +75,8 @@ function Invoke-Gate([string[]]$Arguments) {
 }
 
 function Write-Script([string]$Path, [string[]]$Lines) {
-    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
-    Set-Content -LiteralPath $Path -Value $Lines -Encoding utf8NoBOM
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $Path) | Out-Null
+    Set-FmsFileDoContent -LiteralPath $Path -Value $Lines -Encoding utf8NoBOM
 }
 
 # The coverage line is a contract too: a gate that silently narrowed its own selection would print
@@ -84,7 +87,7 @@ function Get-Coverage([string]$Text, [string]$Field) {
     return [int]$match.Groups[1].Value
 }
 
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+if (-not (Find-FmsFileDoProgram git -ErrorAction SilentlyContinue)) {
     Write-Host 'git is not on PATH - the fixtures cannot be prepared.' -ForegroundColor Yellow
     exit 2
 }
@@ -95,8 +98,8 @@ $sandbox = Join-Path $repoRoot ('temp/scratch/assert-dotsource-tracked-sandbox-{
 $noGitDir = Join-Path ([System.IO.Path]::GetTempPath()) ('fms-s2616-nogit-{0}' -f $PID)
 $prepared = $false
 try {
-    New-Item -ItemType Directory -Force -Path $sandbox | Out-Null
-    New-Item -ItemType Directory -Force -Path $noGitDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $sandbox | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $noGitDir | Out-Null
 
     & git -C $sandbox init --quiet 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "git init failed in $sandbox" }
@@ -243,8 +246,8 @@ catch {
     Write-Host "  fixture error: $($_.Exception.Message)" -ForegroundColor Yellow
 }
 finally {
-    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
-    if (Test-Path -LiteralPath $noGitDir) { Remove-FmsFileDoItem -Path $noGitDir -Permanent -IgnoreErrors }
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
+    if (Test-FmsFileDoPath -LiteralPath $noGitDir) { Remove-FmsFileDoItem -Path $noGitDir -Permanent -IgnoreErrors }
 }
 
 if (-not $prepared) {

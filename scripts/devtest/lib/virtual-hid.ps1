@@ -25,6 +25,9 @@
     device refused).
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 function Get-VirtualHidDescriptorPath {
     param([Parameter(Mandatory)][string]$Kind)
     return Join-Path $PSScriptRoot "../hid/$Kind.json"
@@ -32,7 +35,7 @@ function Get-VirtualHidDescriptorPath {
 
 function Get-VirtualHidName {
     param([Parameter(Mandatory)][string]$Kind)
-    return (Get-Content -LiteralPath (Get-VirtualHidDescriptorPath $Kind) -Raw | ConvertFrom-Json).name
+    return (Get-FmsFileDoContent -LiteralPath (Get-VirtualHidDescriptorPath $Kind) -Raw | ConvertFrom-Json).name
 }
 
 function Get-VirtualHidFeedPath {

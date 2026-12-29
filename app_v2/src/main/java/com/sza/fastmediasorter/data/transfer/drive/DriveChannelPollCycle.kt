@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.transfer.drive
 
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.cloud.DriveCircleCarrier
 import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePayloadKind
 import com.sza.fastmediasorter.domain.model.transfer.CrossDeviceQueueSnapshot
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentitySource
@@ -18,11 +19,20 @@ class DriveChannelPollCycle @Inject constructor(
     private val responder: DriveChannelResponder,
     private val clipboard: DriveClipboardChannel,
     private val commands: DriveCommandIntake,
+    private val circleCarrier: DriveCircleCarrier,
     private val identity: LocalDeviceIdentitySource,
 ) {
 
     suspend fun run(): Result<CrossDeviceQueueSnapshot> = repository.listQueue().onSuccess { snapshot ->
         val self = identity.current()
+        if (circleCarrier.isAvailable) {
+            val secretBoxes = snapshot.entries
+                .filter { it.manifest.payloadKind == CrossDevicePayloadKind.CIRCLE_SECRET_BOX }
+            if (secretBoxes.isNotEmpty()) {
+                circleCarrier.processSecretBoxes(self.deviceId, secretBoxes, snapshot.serverNowMs)
+                    .onFailure { it.rethrowIfCancellation() }
+            }
+        }
         snapshot.entries
             .filter { it.manifest.payloadKind == CrossDevicePayloadKind.REQUEST }
             .forEach { responder.handle(it, self, snapshot.serverNowMs) }

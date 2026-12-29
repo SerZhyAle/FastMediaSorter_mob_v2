@@ -15,6 +15,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -105,8 +108,8 @@ function New-WearFixture {
 
 function Set-File([string]$root, [string]$relative, [string]$text) {
     $path = Join-Path $root $relative
-    New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
-    Set-Content -LiteralPath $path -Value $text -Encoding utf8
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath $path -Value $text -Encoding utf8
 }
 
 function Invoke-Case([string]$Name, [string]$Root, [int]$ExpectedExit, [string]$ExpectedText, [string[]]$GateArgs = @()) {

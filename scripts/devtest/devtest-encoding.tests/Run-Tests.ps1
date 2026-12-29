@@ -15,6 +15,9 @@
     0 - all audited devtest/utils scripts contain OutputEncoding configuration.
     1 - at least one audited script is missing OutputEncoding configuration.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -47,12 +50,12 @@ $failed = 0
 
 foreach ($relPath in $targetScripts) {
     $fullPath = Join-Path $repoRoot ($relPath -replace '/', '\')
-    if (-not (Test-Path -LiteralPath $fullPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $fullPath)) {
         Write-Host "FAIL | $relPath (file not found)"
         $failed++
         continue
     }
-    $content = Get-Content -LiteralPath $fullPath -Raw
+    $content = Get-FmsFileDoContent -LiteralPath $fullPath -Raw
     if ($content -match '\[Console\]::OutputEncoding\s*=') {
         Write-Host "PASS | $relPath specifies OutputEncoding"
         $passed++

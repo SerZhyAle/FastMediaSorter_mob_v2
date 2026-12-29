@@ -5,7 +5,7 @@
 
 
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
 
 if (-not (Get-Command Get-FmsFileDoZipEntries -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -349,12 +349,12 @@ function Invoke-PublishCatalog {
     # CSV first (entry 0) - always present.
     if (Test-FmsFileDoPath -LiteralPath $zip) { Remove-FmsFileDoItem -Path $zip -Permanent }
     Add-FmsFileDoZipEntry -Archive $zip -Source $CsvPath -Replace
-    Write-Host ("  + {0} ({1:N1} KB) [entry 0]" -f (Split-Path -Leaf $CsvPath), ((Get-Item $CsvPath).Length / 1KB)) -ForegroundColor DarkGray
+    Write-Host ("  + {0} ({1:N1} KB) [entry 0]" -f (Split-Path -Leaf $CsvPath), ((Get-FmsFileDoItemFact $CsvPath).Length / 1KB)) -ForegroundColor DarkGray
 
     # Atlas appended after the CSV, only if it exists and fits the size budget.
     $bundledAtlas = $false
     if (Test-FmsFileDoPath $AtlasFile) {
-        $atlasBytes = (Get-Item $AtlasFile).Length
+        $atlasBytes = (Get-FmsFileDoItemFact $AtlasFile).Length
         if ($atlasBytes -le $MaxAtlasBytes) {
             Add-FmsFileDoZipEntry -Archive $zip -Source $AtlasFile -Replace
             $bundledAtlas = $true
@@ -377,13 +377,13 @@ function Invoke-PublishCatalog {
     if (Test-FmsFileDoPath $CollectionsFile) {
         Add-FmsFileDoZipEntry -Archive $zip -Source $CollectionsFile -Replace
         $bundledCollections = $true
-        Write-Host ("  + {0} ({1:N1} KB) [appended]" -f (Split-Path -Leaf $CollectionsFile), ((Get-Item $CollectionsFile).Length / 1KB)) -ForegroundColor DarkGray
+        Write-Host ("  + {0} ({1:N1} KB) [appended]" -f (Split-Path -Leaf $CollectionsFile), ((Get-FmsFileDoItemFact $CollectionsFile).Length / 1KB)) -ForegroundColor DarkGray
     }
 
     $entryNames = @(Assert-CatalogZipEntries -ZipPath $zip -BundledAtlas $bundledAtlas -BundledCollections $bundledCollections)
     Write-Host ("  zip entries: {0}" -f ($entryNames -join ', ')) -ForegroundColor DarkGray
 
-    $zipBytes = (Get-Item $zip).Length
+    $zipBytes = (Get-FmsFileDoItemFact $zip).Length
     $zipKb = $zipBytes / 1KB
     # S1835: the 128 MB archive ceiling had no producer-side check. The only thing that stopped an
     # oversized upload was gh failing, caught by a generic message that never named the cause. Read as

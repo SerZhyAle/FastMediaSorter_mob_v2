@@ -19,6 +19,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -67,14 +70,14 @@ function Assert-NoMatch([string] $Label, [string] $Pattern, [string] $Text) {
 # $BaselineIds: raw <ID> payloads to seed the operational baseline with.
 function New-FakeRepo([string] $Name, [hashtable] $Sources, [string[]] $BaselineIds) {
     $root = Join-Path $sandbox $Name
-    if (Test-Path $root) { Remove-FmsFileDoItem -Path $root -Permanent }
-    New-Item -ItemType Directory -Path (Join-Path $root 'config/detekt') -Force | Out-Null
+    if (Test-FmsFileDoPath $root) { Remove-FmsFileDoItem -Path $root -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'config/detekt') -Force | Out-Null
     Copy-FmsFileDoItem -Source (Join-Path $RepoRoot 'config/detekt/detekt.yml') -Destination (Join-Path $root 'config/detekt/detekt.yml') -Replace -Permanent
 
     foreach ($rel in $Sources.Keys) {
         $full = Join-Path $root "app_v2/src/$rel"
-        New-Item -ItemType Directory -Path (Split-Path -Parent $full) -Force | Out-Null
-        Set-Content -LiteralPath $full -Value $Sources[$rel] -Encoding UTF8
+        New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $full) -Force | Out-Null
+        Set-FmsFileDoContent -LiteralPath $full -Value $Sources[$rel] -Encoding UTF8
     }
 
     $lines = [System.Collections.Generic.List[string]]::new()
@@ -85,13 +88,12 @@ function New-FakeRepo([string] $Name, [hashtable] $Sources, [string[]] $Baseline
     foreach ($id in $BaselineIds) { $lines.Add("    <ID>$id</ID>") }
     $lines.Add('  </CurrentIssues>')
     $lines.Add('</SmellBaseline>')
-    [System.IO.File]::WriteAllText((Join-Path $root 'config/detekt/baseline-app_v2.xml'),
-        (($lines -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $root 'config/detekt/baseline-app_v2.xml')) ((($lines -join "`n") + "`n")) ([System.Text.UTF8Encoding]::new($false)))
 
     $pin = Select-String -LiteralPath (Join-Path $RepoRoot 'build.gradle.kts') `
         -Pattern 'id\("io\.gitlab\.arturbosch\.detekt"\)\s+version\s+"[^"]+"' | Select-Object -First 1
     if (-not $pin) { throw 'could not read the detekt pin from the real build.gradle.kts' }
-    "plugins { $($pin.Matches[0].Value) apply false }" | Set-Content (Join-Path $root 'build.gradle.kts') -Encoding UTF8
+    "plugins { $($pin.Matches[0].Value) apply false }" | Set-FmsFileDoContent (Join-Path $root 'build.gradle.kts') -Encoding UTF8
     return $root
 }
 
@@ -107,7 +109,7 @@ function Invoke-Runner([string] $Root, [string[]] $Files, [switch] $Apply, [stri
 # Comma-wrapped: `return @(..)` unrolls a one-element array back to a bare string, and every caller
 # here reads .Count off the result.
 function Get-BaselineIds([string] $Root) {
-    $raw = Get-Content -LiteralPath (Join-Path $Root 'config/detekt/baseline-app_v2.xml') -Raw
+    $raw = Get-FmsFileDoContent -LiteralPath (Join-Path $Root 'config/detekt/baseline-app_v2.xml') -Raw
     return , @([regex]::Matches($raw, '<ID>(.*?)</ID>') | ForEach-Object { $_.Groups[1].Value })
 }
 
@@ -144,9 +146,9 @@ Assert-Equal 'A3 the dead entry is gone' 0 (Get-BaselineIds $rootA).Count
 
 Write-Host 'B: a finding the baseline does not hold is a refusal, and nothing is written'
 $rootB = New-FakeRepo 'b-new' @{ 'main/java/com/sza/fastmediasorter/Fixture.kt' = $threeReturns } @($deadId)
-$before = Get-Content -LiteralPath (Join-Path $rootB 'config/detekt/baseline-app_v2.xml') -Raw
+$before = Get-FmsFileDoContent -LiteralPath (Join-Path $rootB 'config/detekt/baseline-app_v2.xml') -Raw
 $b = Invoke-Runner $rootB @('app_v2/src/main/java/com/sza/fastmediasorter/Fixture.kt') -Apply -Reason 'suite B'
-$after = Get-Content -LiteralPath (Join-Path $rootB 'config/detekt/baseline-app_v2.xml') -Raw
+$after = Get-FmsFileDoContent -LiteralPath (Join-Path $rootB 'config/detekt/baseline-app_v2.xml') -Raw
 Assert-Equal 'B1 exit 1 on a new finding' 1 $b.Exit
 Assert-Match 'B2 names the new finding' 'NEW ReturnCount' $b.Output
 Assert-Equal 'B3 baseline byte-identical' $before $after
@@ -182,7 +184,7 @@ Assert-Equal 'E3 baseline untouched' 1 (Get-BaselineIds $rootE).Count
 Write-Host 'F: an unusable dependency cache cannot verify - and never reports a clean prune'
 $rootF = New-FakeRepo 'f-nocache' @{ 'main/java/com/sza/fastmediasorter/Fixture.kt' = $clean } @($deadId)
 $emptyCache = Join-Path $sandbox 'empty-cache'
-New-Item -ItemType Directory -Path $emptyCache -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $emptyCache -Force | Out-Null
 $f = Invoke-Runner $rootF @('app_v2/src/main/java/com/sza/fastmediasorter/Fixture.kt') -Apply -Reason 'suite F' -CacheRoot $emptyCache
 Assert-Equal 'F1 exit 2, not 0' 2 $f.Exit
 Assert-Match 'F2 says cannot verify' 'COULD NOT VERIFY' $f.Output
@@ -250,7 +252,7 @@ $l = Invoke-DeletedRunner $rootL @($gonePath)
 Assert-Equal 'L1 exit 0' 0 $l.Exit $l.Output
 Assert-Match 'L2 says nothing left behind' 'nothing left behind' $l.Output
 
-if (Test-Path $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
+if (Test-FmsFileDoPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 Write-Host 'sandbox removed'
 
 Write-Host ''

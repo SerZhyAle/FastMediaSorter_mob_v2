@@ -129,7 +129,7 @@ if (-not [string]::IsNullOrWhiteSpace($Path)) {
         # session discussed S3137 while its own id was S3141) must not steal the match.
         $confirmed = foreach ($f in $prefiltered) {
             $isRealMatch = $false
-            foreach ($line in (Get-Content -LiteralPath $f.FullName)) {
+            foreach ($line in (Get-FmsFileDoContent -LiteralPath $f.FullName)) {
                 $rec = ConvertFrom-RolloutLine $line
                 if (-not $rec) { continue }
                 $pl = $rec.payload

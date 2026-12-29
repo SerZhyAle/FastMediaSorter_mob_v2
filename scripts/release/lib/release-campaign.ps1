@@ -22,7 +22,7 @@
 #>
 
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }if (-not (Get-Command Move-FmsFileDoItem -ErrorAction SilentlyContinue)) {
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }if (-not (Get-Command Move-FmsFileDoItem -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 }
 
@@ -146,7 +146,7 @@ function Get-ReleaseCampaignPhases {
     param([Parameter(Mandatory)][string] $CampaignId)
     $path = Get-ReleaseCampaignJournalPath
     if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return @() }
-    $rows = foreach ($text in [System.IO.File]::ReadAllLines($path)) {
+    $rows = foreach ($text in @(Read-FmsFileDoLines ($path))) {
         if ([string]::IsNullOrWhiteSpace($text)) { continue }
         $row = $null
         try { $row = $text | ConvertFrom-Json -DateKind String }

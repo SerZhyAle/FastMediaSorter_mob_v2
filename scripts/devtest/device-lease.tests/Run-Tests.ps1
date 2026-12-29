@@ -8,6 +8,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -68,7 +71,7 @@ try {
     exit 0
 }
 finally {
-    if (Test-Path -LiteralPath $fixture -PathType Container) {
+    if (Test-FmsFileDoPath -LiteralPath $fixture -PathType Container) {
         $resolved = (Resolve-Path -LiteralPath $fixture).Path
         $expectedParent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
         if ((Split-Path -Parent $resolved) -eq $expectedParent -and (Split-Path -Leaf $resolved) -like 'fms-device-lease-*') {

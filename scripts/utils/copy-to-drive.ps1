@@ -84,7 +84,7 @@ if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-Fm
 . "$PSScriptRoot\project-paths.ps1"
 . "$PSScriptRoot\filedo-cli.ps1"
 
-$missing = $Path | Where-Object { -not (Test-Path -LiteralPath $_) }
+$missing = $Path | Where-Object { -not (Test-FmsFileDoPath -LiteralPath $_) }
 if ($missing) {
     Write-Error "copy-to-drive: artifact not found: $($missing -join ', ')" -ErrorAction Continue
     exit 1

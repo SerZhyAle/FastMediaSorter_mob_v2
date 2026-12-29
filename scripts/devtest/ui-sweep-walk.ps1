@@ -147,6 +147,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -206,7 +209,7 @@ if ($Detach) {
     # A console of its own: Start-Process without -NoNewWindow gives the child a new hidden console,
     # so the walk no longer shares the fate of the one it was launched from.
     $detachOut = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $repoRoot $OutDir }
-    New-Item -ItemType Directory -Path $detachOut -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $detachOut -Force | Out-Null
     $forward = [System.Collections.Generic.List[string]]::new()
     $forward.AddRange([string[]]@('-NoProfile', '-File', ('"{0}"' -f $PSCommandPath)))
     foreach ($name in $PSBoundParameters.Keys) {
@@ -236,13 +239,13 @@ if ($Detach) {
 }
 
 foreach ($required in @($adbWrapper, $benchScript, $Matrix, $Profiles, $Screens)) {
-    if (-not (Test-Path -LiteralPath $required)) { Stop-Run 2 "required file not found: $required" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) { Stop-Run 2 "required file not found: $required" }
 }
 
 try {
-    $matrixJson = Get-Content -LiteralPath $Matrix -Raw -Encoding UTF8 | ConvertFrom-Json
-    $screensDoc = Get-Content -LiteralPath $Screens -Raw -Encoding UTF8 | ConvertFrom-Json
-    $profilesJson = Get-Content -LiteralPath $Profiles -Raw -Encoding UTF8 | ConvertFrom-Json
+    $matrixJson = Get-FmsFileDoContent -LiteralPath $Matrix -Raw -Encoding UTF8 | ConvertFrom-Json
+    $screensDoc = Get-FmsFileDoContent -LiteralPath $Screens -Raw -Encoding UTF8 | ConvertFrom-Json
+    $profilesJson = Get-FmsFileDoContent -LiteralPath $Profiles -Raw -Encoding UTF8 | ConvertFrom-Json
 }
 catch { Stop-Run 2 "a declared data file is not readable JSON: $($_.Exception.Message)" }
 
@@ -342,7 +345,7 @@ foreach ($k in $deviceForProfile.Keys) { $result.devices[$k] = $deviceForProfile
 # --- output --------------------------------------------------------------------------------------
 
 $outPath = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $repoRoot $OutDir }
-New-Item -ItemType Directory -Path $outPath -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $outPath -Force | Out-Null
 $result.outDir = $outPath
 $script:timelinePath = Join-Path $outPath 'timeline.jsonl'
 
@@ -369,11 +372,11 @@ function Get-ResourceValue {
     # cannot be resolved is indistinguishable from a marker that is not on screen (measured
     # emulator-5554, 2026-09-20, where it refused the whole matrix before the first frame).
     $resDir = Join-Path $repoRoot "app_v2/src/main/res/$Folder"
-    if (-not (Test-Path -LiteralPath $resDir)) { $script:resCache[$cacheKey] = $null; return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $resDir)) { $script:resCache[$cacheKey] = $null; return $null }
     $value = $null
     foreach ($resFile in (Get-FmsFileDoChildItem -LiteralPath $resDir -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue | Sort-Object Name)) {
         try {
-            $xml = [xml](Get-Content -LiteralPath $resFile.FullName -Raw -Encoding UTF8)
+            $xml = [xml](Get-FmsFileDoContent -LiteralPath $resFile.FullName -Raw -Encoding UTF8)
             $node = $xml.SelectNodes("//string[@name='$Name']") | Select-Object -First 1
             if ($node) { $value = $node.InnerText; break }
         }
@@ -507,7 +510,7 @@ function Invoke-FastTap {
         if ($Exact) { $verbArgs += '-Exact' }
         return (Invoke-AdbVerb -Arguments $verbArgs)
     }
-    $xmlText = Get-Content -LiteralPath $dump.file -Raw -Encoding UTF8
+    $xmlText = Get-FmsFileDoContent -LiteralPath $dump.file -Raw -Encoding UTF8
     $hits = [System.Collections.Generic.List[object]]::new()
     $disabledHit = $false
     foreach ($m in [regex]::Matches($xmlText, '<node [^>]*>')) {
@@ -622,8 +625,8 @@ function Invoke-ScrollToVisible {
             # tree as well, or a row that is on screen reads as never reached; the caller then scrolls
             # a settings page to its end and reports a present control missing (measured
             # emulator-5554, 2026-09-20, rowSecureSensitiveScreens).
-            if ($hit.Count -eq 0 -and $dump.file -and (Test-Path -LiteralPath $dump.file)) {
-                $rawTree = Get-Content -LiteralPath $dump.file -Raw -Encoding UTF8
+            if ($hit.Count -eq 0 -and $dump.file -and (Test-FmsFileDoPath -LiteralPath $dump.file)) {
+                $rawTree = Get-FmsFileDoContent -LiteralPath $dump.file -Raw -Encoding UTF8
                 if ($rawTree -match ('resource-id="[^"]*/' + [regex]::Escape($ResourceId) + '"')) { return $dump }
             }
             if ($hit.Count -gt 0) { return $dump }
@@ -639,7 +642,7 @@ function Test-SettingsTabSelected {
     # True when the node drawing $Label, or one of its three nearest ancestors (the TabView that owns
     # the custom tab text), carries selected="true" in the raw tree.
     param([string]$DumpFile, [string]$Label)
-    try { $xml = [xml](Get-Content -LiteralPath $DumpFile -Raw -Encoding UTF8) } catch { return $false }
+    try { $xml = [xml](Get-FmsFileDoContent -LiteralPath $DumpFile -Raw -Encoding UTF8) } catch { return $false }
     foreach ($node in @($xml.SelectNodes('//node') | Where-Object { $_.GetAttribute('text') -eq $Label })) {
         $cursor = $node
         for ($depth = 0; $depth -le 3 -and $cursor -is [System.Xml.XmlElement]; $depth++) {
@@ -848,7 +851,7 @@ function Save-MainScreenRefusal {
     $script:mainRefusalSeq++
     $stamp = '{0:d2}' -f $script:mainRefusalSeq
     $treePath = $null
-    if ($Dump -and $Dump.file -and (Test-Path -LiteralPath $Dump.file)) {
+    if ($Dump -and $Dump.file -and (Test-FmsFileDoPath -LiteralPath $Dump.file)) {
         $treePath = Join-Path $outPath "refusal-main-screen-$stamp.xml"
         Copy-FmsFileDoItem -Source $Dump.file -Destination $treePath -Replace -Permanent
     }
@@ -867,7 +870,7 @@ function Save-MainScreenRefusal {
         "tree:     $treeInfo",
         "current:  $($current.Output)",
         "focus:    $focusInfo"
-    ) -join [Environment]::NewLine | Set-Content -LiteralPath $notePath -Encoding UTF8
+    ) -join [Environment]::NewLine | Set-FmsFileDoContent -LiteralPath $notePath -Encoding UTF8
     return "diagnostic: $notePath"
 }
 
@@ -934,7 +937,7 @@ function Save-Shot {
             # false keeps that one verdict in one place rather than splitting it across two stages.
         }
     }
-    if ($shot.secureWindow -and $shot.treeFile -and (Test-Path -LiteralPath $shot.treeFile)) {
+    if ($shot.secureWindow -and $shot.treeFile -and (Test-FmsFileDoPath -LiteralPath $shot.treeFile)) {
         $treeDest = Join-Path $outPath "$Name.flagsecure.xml"
         Move-FmsFileDoItem -Source $shot.treeFile -Destination $treeDest -Replace -Permanent -NoUndo
         $out.treeFile = $treeDest
@@ -944,7 +947,7 @@ function Save-Shot {
 
 function Save-Tree {
     param([Parameter(Mandatory)][string]$DumpFile, [Parameter(Mandatory)][string]$Name)
-    if (-not (Test-Path -LiteralPath $DumpFile)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $DumpFile)) { return $null }
     $dest = Join-Path $outPath "$Name.xml"
     Copy-FmsFileDoItem -Source $DumpFile -Destination $dest -Replace -Permanent
     return $dest
@@ -1077,8 +1080,8 @@ function Invoke-ExpandSection {
 function Get-NodeBottom {
     # The bottom edge in pixels of the first node carrying $Id, read from the raw tree; $null if absent.
     param([string]$DumpFile, [string]$Id)
-    if (-not $DumpFile -or -not (Test-Path -LiteralPath $DumpFile)) { return $null }
-    $raw = Get-Content -LiteralPath $DumpFile -Raw -Encoding UTF8
+    if (-not $DumpFile -or -not (Test-FmsFileDoPath -LiteralPath $DumpFile)) { return $null }
+    $raw = Get-FmsFileDoContent -LiteralPath $DumpFile -Raw -Encoding UTF8
     $m = [regex]::Match($raw, 'resource-id="[^"]*/' + [regex]::Escape($Id) + '"[^>]*bounds="\[\d+,\d+\]\[\d+,(\d+)\]"')
     if (-not $m.Success) { return $null }
     return [int]$m.Groups[1].Value
@@ -1270,7 +1273,7 @@ function Invoke-SafFolderPick {
         $trace.Add("$($step.name): $verdict :: $(($tap.Output -replace '\s+', ' '))")
         if (-not $tap -or $tap.Exit -ne 0) {
             if ($step.optional) { continue }
-            $trace -join [Environment]::NewLine | Set-Content -LiteralPath $tracePath -Encoding UTF8
+            $trace -join [Environment]::NewLine | Set-FmsFileDoContent -LiteralPath $tracePath -Encoding UTF8
             return "the folder picker stalled at '$($step.name)' (trace: $tracePath): $($tap.Output)"
         }
         Wait-FmsFileDoDuration -Milliseconds (2 * $SettleMs)
@@ -1287,7 +1290,7 @@ function Invoke-SafFolderPick {
                 @($titles | Where-Object { $_ -match ' Downloads?$' }).Count -gt 0)
         }
     }
-    $trace -join [Environment]::NewLine | Set-Content -LiteralPath $tracePath -Encoding UTF8
+    $trace -join [Environment]::NewLine | Set-FmsFileDoContent -LiteralPath $tracePath -Encoding UTF8
     return $null
 }
 
@@ -1415,7 +1418,7 @@ function Invoke-ScrollPass {
     # re-assert is skipped too - no tree read runs inside the pass, so nothing can drift it.
     param($Screen, [string]$Key, [string]$BaseShotFile)
     $pages = [System.Collections.Generic.List[object]]::new()
-    $previousHash = if ($BaseShotFile -and (Test-Path -LiteralPath $BaseShotFile)) { (Get-FmsFileDoHash -Path $BaseShotFile -Algorithm MD5 -Upper) } else { $null }
+    $previousHash = if ($BaseShotFile -and (Test-FmsFileDoPath -LiteralPath $BaseShotFile)) { (Get-FmsFileDoHash -Path $BaseShotFile -Algorithm MD5 -Upper) } else { $null }
     for ($page = 1; $page -le $MaxScrollFrames; $page++) {
         Invoke-ScrollDown
         Wait-FmsFileDoDuration -Milliseconds 400
@@ -1953,7 +1956,7 @@ $journal = [ordered]@{
     rows         = $script:rows
 }
 $journalPath = Join-Path $outPath 'sweep-journal.json'
-$journal | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $journalPath -Encoding UTF8
+$journal | ConvertTo-Json -Depth 8 | Set-FmsFileDoContent -LiteralPath $journalPath -Encoding UTF8
 
 if ($rowCount -ne $expectedRows) {
     Stop-Run 2 "the row-count identity failed: $rowCount rows for $($walkScreens.Count) screens x $($combinations.Count) combinations = $expectedRows; journal: $journalPath"

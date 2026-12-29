@@ -81,7 +81,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -164,7 +164,7 @@ if (-not (Test-FmsFileDoPath -LiteralPath $registryFile -PathType Leaf)) {
 $registered = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $badLine = 0
 $lineNo = 0
-foreach ($rawLine in [System.IO.File]::ReadAllLines($registryFile)) {
+foreach ($rawLine in @(Read-FmsFileDoLines ($registryFile))) {
     $lineNo++
     if (-not $rawLine.Trim()) { continue }
     $row = $null
@@ -194,7 +194,7 @@ if (-not $Snapshot) {
         $newestBelow = {
             param([string] $FileName, [long] $Ceiling)
             Get-FmsFileDoChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue |
-                Where-Object { $_.Name -match '^\d+$' -and [long]$_.Name -lt $Ceiling -and (Test-Path -LiteralPath (Join-Path $_.FullName $FileName) -PathType Leaf) } |
+                Where-Object { $_.Name -match '^\d+$' -and [long]$_.Name -lt $Ceiling -and (Test-FmsFileDoPath -LiteralPath (Join-Path $_.FullName $FileName) -PathType Leaf) } |
                 Sort-Object { [long]$_.Name } -Descending | Select-Object -First 1 |
                 ForEach-Object { Join-Path $_.FullName $FileName }
         }
@@ -214,8 +214,8 @@ if (-not $PSBoundParameters.ContainsKey('Snapshot') -and $ArchiveRoot -and (Test
     $pendingCodes = @(Get-FmsFileDoChildItem -LiteralPath $ArchiveRoot -Directory -ErrorAction SilentlyContinue |
         Where-Object {
             $_.Name -match '^\d+$' -and
-            (Test-Path -LiteralPath (Join-Path $_.FullName "$snapshotStem.pending.json") -PathType Leaf) -and
-            -not (Test-Path -LiteralPath (Join-Path $_.FullName "$snapshotStem.json") -PathType Leaf)
+            (Test-FmsFileDoPath -LiteralPath (Join-Path $_.FullName "$snapshotStem.pending.json") -PathType Leaf) -and
+            -not (Test-FmsFileDoPath -LiteralPath (Join-Path $_.FullName "$snapshotStem.json") -PathType Leaf)
         } | Sort-Object { [long]$_.Name } | ForEach-Object { $_.Name })
 }
 $baseline = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)

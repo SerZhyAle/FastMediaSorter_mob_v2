@@ -46,6 +46,9 @@
     Optional regex a file's forward-slashed repo-relative path must match. Use it for a rule
     scoped tighter than its extension - layout colours live only under res/layout*.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 function New-SourceMatcher {
@@ -115,13 +118,13 @@ function Invoke-SourceScan {
         . (Join-Path $PSScriptRoot 'changed-files.ps1')
         foreach ($cf in (Expand-ChangedFiles -ChangedFiles $ChangedFiles)) {
             $abs = if ([System.IO.Path]::IsPathRooted($cf)) { $cf } else { Join-Path $RepoRoot $cf }
-            if (Test-Path -LiteralPath $abs -PathType Leaf) { [void]$candidates.Add($abs) }
+            if (Test-FmsFileDoPath -LiteralPath $abs -PathType Leaf) { [void]$candidates.Add($abs) }
         }
     }
     else {
         foreach ($root in $Roots) {
             $absRoot = if ([System.IO.Path]::IsPathRooted($root)) { $root } else { Join-Path $RepoRoot $root }
-            if (-not (Test-Path -LiteralPath $absRoot)) { continue }
+            if (-not (Test-FmsFileDoPath -LiteralPath $absRoot)) { continue }
             Get-FmsFileDoChildItem -LiteralPath $absRoot -Recurse -File -ErrorAction SilentlyContinue |
                 Where-Object {
                     $wantedExtensions -contains $_.Extension.ToLower() -and
@@ -151,7 +154,7 @@ function Invoke-SourceScan {
 
         # Read once, match many. This is the saving.
         $text = ''
-        try { $text = Get-Content -LiteralPath $abs -Raw -ErrorAction Stop }
+        try { $text = Get-FmsFileDoContent -LiteralPath $abs -Raw -ErrorAction Stop }
         catch { continue }
         $filesRead++
         if ([string]::IsNullOrEmpty($text)) { continue }

@@ -18,6 +18,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -28,15 +31,15 @@ $gate = Join-Path $qualityDir 'assert-watchface-xsd.ps1'
 $builder = Join-Path $repoRoot 'scripts\builders\build-watchface-release.ps1'
 $markup = Join-Path $repoRoot 'watchface\src\main\res\raw\watchface.xml'
 foreach ($required in @($gate, $builder, $markup)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Error "subject not found: $required" -ErrorAction Continue
         exit 1
     }
 }
 
 $sandbox = Join-Path ([System.IO.Path]::GetTempPath()) "s4953-$([guid]::NewGuid().ToString('N'))"
-New-Item -ItemType Directory -Path $sandbox | Out-Null
-$pin = Get-Content -LiteralPath (Join-Path $qualityDir 'watchface-validator-pin.json') -Raw | ConvertFrom-Json
+New-FmsFileDoItem -ItemType Directory -Path $sandbox | Out-Null
+$pin = Get-FmsFileDoContent -LiteralPath (Join-Path $qualityDir 'watchface-validator-pin.json') -Raw | ConvertFrom-Json
 $failures = 0
 
 function Invoke-Gate {
@@ -48,7 +51,7 @@ function Invoke-Gate {
 function New-Pin {
     param([string]$Name, [string]$Url)
     $path = Join-Path $sandbox $Name
-    @{ url = $Url; sha256 = $pin.sha256 } | ConvertTo-Json | Set-Content -LiteralPath $path
+    @{ url = $Url; sha256 = $pin.sha256 } | ConvertTo-Json | Set-FmsFileDoContent -LiteralPath $path
     return $path
 }
 
@@ -76,11 +79,11 @@ try {
 
     Assert-Case 'an invalid attribute value fails although the validator exits 0' {
         if ($validatorMissing) { return 'SKIP' }
-        $source = Get-Content -LiteralPath $markup -Raw
+        $source = Get-FmsFileDoContent -LiteralPath $markup -Raw
         $broken = ([regex]'align="CENTER"').Replace($source, 'align="RIGHT"', 1)
         if ($broken -ceq $source) { return 'the markup holds no align="CENTER" to break' }
         $path = Join-Path $sandbox 'broken.xml'
-        Set-Content -LiteralPath $path -Value $broken -NoNewline
+        Set-FmsFileDoContent -LiteralPath $path -Value $broken -NoNewline
         $r = Invoke-Gate @{ XmlPath = $path }
         if ($r.Code -ne 1) { "expected exit 1, got $($r.Code): $($r.Text)" }
         elseif ($r.Text -notmatch 'SEVERE') { "the refusal does not quote the validator: $($r.Text)" }
@@ -105,9 +108,9 @@ try {
 
     Assert-Case 'bytes that differ from the pin are never run, cached or fetched' {
         $wrong = Join-Path $sandbox 'wrong.jar'
-        Set-Content -LiteralPath $wrong -Value 'not the validator'
+        Set-FmsFileDoContent -LiteralPath $wrong -Value 'not the validator'
         $cache = Join-Path $sandbox 'cache-tampered'
-        New-Item -ItemType Directory -Path (Join-Path $cache $pin.sha256) -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $cache $pin.sha256) -Force | Out-Null
         Copy-FmsFileDoItem -Source $wrong -Destination (Join-Path $cache "$($pin.sha256)\wff-validator.jar") -Replace -Permanent
         $r = Invoke-Gate @{ PinFile = (New-Pin 'wrong.json' $wrong); CacheDir = $cache }
         if ($r.Code -ne 2) { "expected exit 2, got $($r.Code): $($r.Text)" }
@@ -117,7 +120,7 @@ try {
 
     Assert-Case 'a manifest without a format version is cannot-verify' {
         $path = Join-Path $sandbox 'AndroidManifest.xml'
-        Set-Content -LiteralPath $path -Value '<manifest xmlns:android="http://schemas.android.com/apk/res/android" />'
+        Set-FmsFileDoContent -LiteralPath $path -Value '<manifest xmlns:android="http://schemas.android.com/apk/res/android" />'
         $r = Invoke-Gate @{ ManifestPath = $path }
         if ($r.Code -ne 2) { "expected exit 2, got $($r.Code): $($r.Text)" }
         elseif ($r.Text -notmatch 'format\.version') { "verdict does not name the property: $($r.Text)" }
@@ -125,15 +128,15 @@ try {
 
     $fakeRoot = Join-Path $sandbox 'repo'
     foreach ($dir in 'scripts\builders', 'scripts\quality', 'scripts\release') {
-        New-Item -ItemType Directory -Path (Join-Path $fakeRoot $dir) -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fakeRoot $dir) -Force | Out-Null
     }
     Copy-FmsFileDoItem -Source $builder -Destination (Join-Path $fakeRoot 'scripts\builders') -Replace -Permanent
-    Set-Content -LiteralPath (Join-Path $fakeRoot 'keystore.properties') -Value ''
-    Set-Content -LiteralPath (Join-Path $fakeRoot 'scripts\release\expected-signing-fingerprint.txt') -Value 'AA:BB'
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fakeRoot 'keystore.properties') -Value ''
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fakeRoot 'scripts\release\expected-signing-fingerprint.txt') -Value 'AA:BB'
 
     foreach ($case in @(@{ Gate = 1; Builder = 1 }, @{ Gate = 2; Builder = 2 })) {
         Assert-Case "the bundle builder stops before gradle when the gate exits $($case.Gate)" {
-            Set-Content -LiteralPath (Join-Path $fakeRoot 'scripts\quality\assert-watchface-xsd.ps1') -Value "exit $($case.Gate)"
+            Set-FmsFileDoContent -LiteralPath (Join-Path $fakeRoot 'scripts\quality\assert-watchface-xsd.ps1') -Value "exit $($case.Gate)"
             $text = & pwsh -NoProfile -File (Join-Path $fakeRoot 'scripts\builders\build-watchface-release.ps1') 2>&1 | Out-String
             if ($LASTEXITCODE -ne $case.Builder) { "expected exit $($case.Builder), got ${LASTEXITCODE}: $text" }
             elseif ($text -notmatch 'the bundle is not built') { "the builder stopped for another reason: $text" }

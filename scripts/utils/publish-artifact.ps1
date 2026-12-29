@@ -127,7 +127,7 @@ if (-not [string]::IsNullOrWhiteSpace($VersionStamp) -and $Path.Count -eq 1) {
     else { Write-Warning "publish-artifact: '$VersionStamp' is not a version - no version-named copy" }
 }
 
-$missing = $Path | Where-Object { -not (Test-Path -LiteralPath $_) }
+$missing = $Path | Where-Object { -not (Test-FmsFileDoPath -LiteralPath $_) }
 if ($missing) {
     Write-Error "publish-artifact: artifact not found: $($missing -join ', ')" -ErrorAction Continue
     exit 1

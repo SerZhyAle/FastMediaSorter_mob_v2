@@ -87,9 +87,9 @@ function Get-ModuleIdentity {
             Join-Path $repoRoot $rel
         }
         foreach ($propsPath in $candidates) {
-            if (-not (Test-Path $propsPath)) { continue }
+            if (-not (Test-FmsFileDoPath $propsPath)) { continue }
             $props = @{}
-            Get-Content -Path $propsPath | ForEach-Object {
+            Get-FmsFileDoContent -Path $propsPath | ForEach-Object {
                 if ($_ -match '^\s*([A-Za-z0-9_.-]+)\s*=\s*(.+?)\s*$') { $props[$Matches[1]] = $Matches[2] }
             }
             if ($props.ContainsKey('storeFile') -and $props.ContainsKey('keyAlias')) {

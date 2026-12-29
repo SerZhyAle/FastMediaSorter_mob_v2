@@ -47,7 +47,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -68,7 +68,7 @@ $sets = [ordered]@{}
 foreach ($f in $labelFiles) {
     $code = $f.Name -replace '^labels\.(.+)\.json$', '$1'
     try {
-        $sets[$code] = Get-Content -Raw -Encoding utf8 $f.FullName | ConvertFrom-Json -AsHashtable
+        $sets[$code] = Get-FmsFileDoContent -Raw -Encoding utf8 $f.FullName | ConvertFrom-Json -AsHashtable
     }
     catch {
         Write-Host "render-usage-schemes: $($f.Name) is not valid JSON - $($_.Exception.Message)"
@@ -118,11 +118,11 @@ foreach ($code in $languages) {
         $path = Join-Path $outRoot $file
         $rendered.Add([pscustomobject]@{ file = $file; lang = $code; name = $d.name; style = $d.style })
         if ($Check) {
-            $current = if (Test-Path $path) { [System.IO.File]::ReadAllText($path) } else { $null }
+            $current = if (Test-FmsFileDoPath $path) { (Read-FmsFileDoText ($path)) } else { $null }
             if ($current -ne $svg) { $stale.Add("$OutDir/$file") }
         }
         else {
-            [System.IO.File]::WriteAllText($path, $svg, [System.Text.UTF8Encoding]::new($false))
+            (Write-FmsFileDoText ($path) ($svg) ([System.Text.UTF8Encoding]::new($false)))
             $written++
         }
     }

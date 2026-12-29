@@ -68,6 +68,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -80,7 +83,7 @@ $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $Stamp) { $Stamp = (Get-Date).ToString('yyyyMMdd_HHmmss') }
 $outBase = if ([System.IO.Path]::IsPathRooted($OutRoot)) { $OutRoot } else { Join-Path $RepoRoot $OutRoot }
 $ChildDir = Join-Path $outBase "wear-half_$Stamp"
-New-Item -ItemType Directory -Path $ChildDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $ChildDir -Force | Out-Null
 $timingsPath = Join-Path $outBase "wear-prerelease-stages_$Stamp.json"
 
 $stages = [System.Collections.Generic.List[object]]::new()
@@ -248,8 +251,8 @@ foreach ($s in $shapes) {
     Add-Result -Kind 'verdict' -Exit $codes["verdict-$($s.Profile)"]
     $verdictFile = Join-Path $s.Out 'verdict.json'
     $verdicts[$s.Profile] = $null
-    if ($null -ne $codes["verdict-$($s.Profile)"] -and (Test-Path -LiteralPath $verdictFile)) {
-        try { $verdicts[$s.Profile] = Get-Content -LiteralPath $verdictFile -Raw | ConvertFrom-Json } catch { $verdicts[$s.Profile] = $null }
+    if ($null -ne $codes["verdict-$($s.Profile)"] -and (Test-FmsFileDoPath -LiteralPath $verdictFile)) {
+        try { $verdicts[$s.Profile] = Get-FmsFileDoContent -LiteralPath $verdictFile -Raw | ConvertFrom-Json } catch { $verdicts[$s.Profile] = $null }
     }
 }
 

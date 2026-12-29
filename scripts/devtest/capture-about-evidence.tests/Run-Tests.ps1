@@ -23,6 +23,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -45,7 +48,7 @@ function Assert-Case([string]$Name, [bool]$Condition) {
 function New-TempDir {
     $d = Join-Path ([System.IO.Path]::GetTempPath()) ('s5519-abt-' + [guid]::NewGuid().ToString('N'))
     $tempRoots.Add($d)
-    $null = New-Item -ItemType Directory -Path $d -Force
+    $null = New-FmsFileDoItem -ItemType Directory -Path $d -Force
     return $d
 }
 
@@ -119,7 +122,7 @@ switch ($Verb) {
     default { Write-Output '{"ok":true,"data":{}}'; exit 0 }
 }
 '@
-    [System.IO.File]::WriteAllText($stubPath, $stubBody, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($stubPath) ($stubBody) ([System.Text.UTF8Encoding]::new($false)))
     $env:FMS_ABT_LOG = $logFile
 
     $null = & pwsh -NoProfile -File $scriptPath -AdbWrapper $stubPath 2>&1
@@ -129,20 +132,20 @@ switch ($Verb) {
     $null = & pwsh -NoProfile -File $scriptPath -PhoneDeviceId 'emulator-5554' -WatchDeviceId 'emulator-5556' -Locales 'en,zh-Hans' -OutDir $outSlice -SettleSeconds 0 -AdbWrapper $stubPath 2>&1
     Assert-Case 'phone + watch capture for en,zh-Hans exits 0' ($LASTEXITCODE -eq 0)
 
-    $manifest = Get-Content -LiteralPath (Join-Path $outSlice 'manifest.json') -Raw | ConvertFrom-Json
+    $manifest = Get-FmsFileDoContent -LiteralPath (Join-Path $outSlice 'manifest.json') -Raw | ConvertFrom-Json
     Assert-Case 'phone captures portrait + landscape and watch captures zh-Hans' (
         $manifest.phone.Count -eq 2 -and $manifest.watch.Count -eq 2 -and
-        (Test-Path -LiteralPath (Join-Path $outSlice 'phone/about-zh-Hans-portrait.png')) -and
-        (Test-Path -LiteralPath (Join-Path $outSlice 'phone/about-zh-Hans-landscape.png')) -and
-        (Test-Path -LiteralPath (Join-Path $outSlice 'watch/about-zh-Hans.png'))
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $outSlice 'phone/about-zh-Hans-portrait.png')) -and
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $outSlice 'phone/about-zh-Hans-landscape.png')) -and
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $outSlice 'watch/about-zh-Hans.png'))
     )
     Assert-Case 'manifest names both installed builds and report.md exists' (
         $manifest.phoneBuild.versionName -eq '2.62.1210.0900-NoLegal-DEBUG' -and
         $manifest.watchBuild.versionName -eq '2.62.1210.0900-NoLegal-DEBUG' -and
-        (Test-Path -LiteralPath (Join-Path $outSlice 'report.md'))
+        (Test-FmsFileDoPath -LiteralPath (Join-Path $outSlice 'report.md'))
     )
 
-    $calls = Get-Content -LiteralPath $logFile -Raw
+    $calls = Get-FmsFileDoContent -LiteralPath $logFile -Raw
     Assert-Case 'phone and watch app locales restored in finally' ($calls -match 'emulator-5554 shell cmd locale set-app-locales .* --locales ""' -and $calls -match 'emulator-5556 shell cmd locale set-app-locales .* --locales ""')
 
     $env:FMS_ABT_SHOWN_VER = '1.0.0.0'

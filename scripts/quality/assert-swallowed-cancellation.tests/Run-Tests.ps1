@@ -20,6 +20,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -681,13 +684,13 @@ Write-Host ''
 Write-Host 'Live regression: the real tree stays at or under the committed baseline' -ForegroundColor Yellow
 
 $baselineFile = Join-Path $repoRoot 'scripts/quality/swallowed-cancellation-baseline.txt'
-if (-not (Test-Path -LiteralPath $baselineFile)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $baselineFile)) {
     Write-Error "swallowed-cancellation baseline missing at $baselineFile - seed it with -UpdateBaseline." -ErrorAction Continue
     exit 2
 }
 
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-swallowed-cancellation.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 $liveOutput = @(& $pwshExe -NoProfile -File $gateScript -Gate 2>&1)

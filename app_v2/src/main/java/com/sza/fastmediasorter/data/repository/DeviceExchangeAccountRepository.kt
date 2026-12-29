@@ -148,8 +148,8 @@ class DeviceExchangeAccountRepository internal constructor(
         credential: DeviceExchangeCredential,
         enrollment: DeviceExchangeEnrollment,
         pinFromString: Boolean = false,
-    ): DeviceExchangeEnrollResult = admit(endpoint, login, pin, pinFromString, enrollment) { candidate ->
-        client.enroll(candidate, credential, enrollment)
+    ): DeviceExchangeEnrollResult = admit(endpoint, login, pin, pinFromString, enrollment) { candidate, effective ->
+        client.enroll(candidate, credential, effective)
     }
 
     /**
@@ -164,8 +164,8 @@ class DeviceExchangeAccountRepository internal constructor(
         invitation: DeviceExchangeInvitation,
         enrollment: DeviceExchangeEnrollment,
         pinFromString: Boolean = false,
-    ): DeviceExchangeEnrollResult = admit(endpoint, login, pin, pinFromString, enrollment) { candidate ->
-        client.register(candidate, password, invitation, enrollment)
+    ): DeviceExchangeEnrollResult = admit(endpoint, login, pin, pinFromString, enrollment) { candidate, effective ->
+        client.register(candidate, password, invitation, effective)
     }
 
     private suspend fun admit(
@@ -174,7 +174,7 @@ class DeviceExchangeAccountRepository internal constructor(
         pin: String?,
         pinFromString: Boolean,
         enrollment: DeviceExchangeEnrollment,
-        exchange: suspend (DeviceExchangeAccountEntry) -> DeviceExchangeEnrollResult,
+        exchange: suspend (DeviceExchangeAccountEntry, DeviceExchangeEnrollment) -> DeviceExchangeEnrollResult,
     ): DeviceExchangeEnrollResult {
         require(DeviceExchangeAccountEntry.isValidLogin(login)) { "login breaks the contract rule" }
         val fresh = DeviceExchangeAccountEntry(endpoint.host, endpoint.port, login, SftpShareId.generate(), pin)
@@ -185,6 +185,10 @@ class DeviceExchangeAccountRepository internal constructor(
         // first-contact trust anchor of section 5.5 and a mismatch is refused with no trust prompt.
         val effectivePin = if (heldPin != null && pinFromString) heldPin else pin ?: heldPin
         val stringAnchor = pinFromString && heldPin == null && pin != null
+        // DEVICE-EXCHANGE 1.44 section 68 item JA (DN-5): automatic or non-explicit re-enrollment keeps stored name.
+        val keepHeldName = held != null && !enrollment.explicitDeviceName && !held.deviceName.isNullOrBlank()
+        val effectiveDeviceName = held?.deviceName?.takeIf { keepHeldName && it.isNotBlank() } ?: enrollment.deviceName
+        val effectiveEnrollment = enrollment.copy(deviceName = effectiveDeviceName)
         val candidate = held?.copy(
             host = endpoint.host,
             port = endpoint.port,
@@ -194,12 +198,12 @@ class DeviceExchangeAccountRepository internal constructor(
         ) ?: fresh
         var enrolled = candidate
         Timber.d("Exchange enrollment: %s:%d login=%s heldEntry=%s", endpoint.host, endpoint.port, login, held != null)
-        var result = withContext(ioDispatcher) { exchange(candidate) }
+        var result = withContext(ioDispatcher) { exchange(candidate, effectiveEnrollment) }
         if (held == null && result.isIdCollision()) {
             Timber.d("Exchange enrollment: id-collision, retrying with a new deviceId")
             e2eKeys.forget(candidate.deviceId)
             enrolled = candidate.copy(deviceId = SftpShareId.generate())
-            result = withContext(ioDispatcher) { exchange(enrolled) }
+            result = withContext(ioDispatcher) { exchange(enrolled, effectiveEnrollment) }
         }
         // A key lives as long as its deviceId (item DF); an id that never became an entry takes its key along.
         if (held == null && result !is DeviceExchangeEnrollResult.Enrolled) e2eKeys.forget(enrolled.deviceId)
@@ -215,6 +219,7 @@ class DeviceExchangeAccountRepository internal constructor(
                     features = result.welcome.features,
                     accountKind = result.welcome.accountKind,
                     serverVersion = result.welcome.serverVersion,
+                    deviceName = effectiveDeviceName,
                 ).withAcceptedCertificate(result)
             )
         }
@@ -474,7 +479,7 @@ class DeviceExchangeAccountRepository internal constructor(
 
     private companion object {
         const val CONNECTING_POLL_MS = 50L
-        const val CONNECTING_WAIT_ATTEMPTS = 40
+        const val CONNECTING_WAIT_ATTEMPTS = 120
         val DIRECTORY_ANSWERS = setOf(
             DeviceExchangeEnvelope.TYPE_DIRECTORY,
             DeviceExchangeEnvelope.TYPE_REFUSED,

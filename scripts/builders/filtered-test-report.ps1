@@ -41,7 +41,7 @@
 # build-output-holder.ps1 and gradle-run-verdict.ps1 next to it.
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -78,7 +78,7 @@ function Get-FilteredTestReportFile {
     )
     $files = [System.Collections.Generic.List[System.IO.FileInfo]]::new()
     foreach ($dir in (Get-FilteredTestReportCandidateDir -ProjectRoot $ProjectRoot -Module $Module -TaskDir $TaskDir)) {
-        if (-not (Test-Path -LiteralPath $dir)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { continue }
         $found = @(Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue |
             Where-Object { $_.LastWriteTime -ge $Since })
         foreach ($file in $found) { $files.Add($file) }
@@ -136,7 +136,7 @@ function Get-FailedTestReportFile {
     )
     $all = @(Get-FilteredTestReportFile -ProjectRoot $ProjectRoot -Module $Module -TaskDir $TaskDir -Since $Since)
     return @($all | Where-Object {
-            $xml = Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue
+            $xml = Get-FmsFileDoContent -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue
             $xml -and $xml -match '<(failure|error)[\s>/]'
         })
 }

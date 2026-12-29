@@ -249,6 +249,10 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="geo" />
         </intent>
+        <!-- FMSAND-6073: discover same-phone family apps supporting interactive circle handover (API 30+). -->
+        <intent>
+            <action android:name="com.sza.action.CIRCLE_LOCAL_HANDOVER" />
+        </intent>
     </queries>
 
     <application android:name=".FastMediaSorterApp" android:allowBackup="true" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules" android:banner="@drawable/tv_banner" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:largeHeap="true" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.FastMediaSorter" android:networkSecurityConfig="@xml/network_security_config" android:localeConfig="@xml/locales_config" android:enableOnBackInvokedCallback="true" tools:targetApi="34">
@@ -451,6 +455,32 @@
             android:parentActivityName=".ui.exchange.MyDevicesActivity"
             android:excludeFromRecents="true"
             android:configChanges="keyboardHidden" />
+        <activity
+            android:name=".ui.exchange.OfferedStoragesActivity"
+            android:exported="false"
+            android:label="@string/offered_screen"
+            android:parentActivityName=".ui.exchange.MyDevicesActivity"
+            android:configChanges="keyboardHidden" />
+        <activity
+            android:name=".ui.exchange.LinkDeviceActivity"
+            android:exported="false"
+            android:label="@string/link_screen"
+            android:parentActivityName=".ui.exchange.MyDevicesActivity"
+            android:configChanges="keyboardHidden" />
+        <!-- FMSAND-6073: interactive Activity-result handover for same-phone family apps (DEVICE-EXCHANGE 1.43
+             items IU/IX). No sharedUserId, no signature permission, no certificate allowlist; explicit P8 prompt
+             guards sealing. -->
+        <activity
+            android:name=".ui.exchange.CircleLocalHandoverActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.FastMediaSorter.Transparent"
+            android:label="@string/link_local_handover_title">
+            <intent-filter>
+                <action android:name="com.sza.action.CIRCLE_LOCAL_HANDOVER" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <!-- S0473 Phase 04: opt-in statistics dashboard launched from General settings (visible only when the toggle is on). -->
         <activity android:name=".ui.statistics.StatisticsActivity" android:exported="false" android:label="@string/statistics_title" android:configChanges="orientation|screenSize|keyboardHidden" android:parentActivityName=".ui.settings.SettingsActivity" />
@@ -774,6 +804,7 @@
         <!-- FMSAND-5622: device ask answers; the activity takes a tap that needs unlocking, the receiver dismissal and lock-screen taps -->
         <activity android:name=".ui.remotecontrol.DeviceQuestionAnswerActivity" android:exported="false" android:theme="@style/Theme.FastMediaSorter.Transparent" android:excludeFromRecents="true" android:taskAffinity="" android:noHistory="true" />
         <receiver android:name=".core.notification.DeviceQuestionReceiver" android:exported="false" />
+        <receiver android:name=".core.notification.CircleJoinNoticeReceiver" android:exported="false" />
 
         <!-- FMSAND-5693: Allow / Decline of a remote-schedule request from another device (DEVICE-EXCHANGE 1.15 item FT) -->
         <activity android:name=".ui.scheduledops.RemoteScheduleConsentActivity" android:exported="false" android:theme="@style/Theme.FastMediaSorter.Transparent" android:excludeFromRecents="true" android:taskAffinity="" android:noHistory="true" />

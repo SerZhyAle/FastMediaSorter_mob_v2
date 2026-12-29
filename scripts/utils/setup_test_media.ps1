@@ -46,7 +46,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -74,7 +74,7 @@ $PossibleAdbPath = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 if (Test-FmsFileDoPath $PossibleAdbPath) {
     $AdbExe = $PossibleAdbPath
     Write-Host "ADB: $AdbExe" -ForegroundColor DarkGray
-} elseif (-not (Get-Command "adb" -ErrorAction SilentlyContinue)) {
+} elseif (-not (Find-FmsFileDoProgram "adb" -ErrorAction SilentlyContinue)) {
     Write-Error "ADB not found. Add Android SDK platform-tools to PATH or install to $env:LOCALAPPDATA\Android\Sdk\platform-tools"
 }
 
@@ -119,7 +119,7 @@ function New-MissingSyntheticFixtures {
         @{ Name = 'test_image_09_gray.png';   Color = '#455A64'; Label = 'GRAY 09' },
         @{ Name = 'test_image_10_black.png';  Color = '#212121'; Label = 'BLACK 10' }
     )
-    $needPngs = @($specs | Where-Object { -not (Test-Path -LiteralPath (Join-Path $TargetDir $_.Name)) })
+    $needPngs = @($specs | Where-Object { -not (Test-FmsFileDoPath -LiteralPath (Join-Path $TargetDir $_.Name)) })
     $panoPath = Join-Path $TargetDir 'image1.jpg'
     $needPano = -not (Test-FmsFileDoPath -LiteralPath $panoPath)
     if ($needPngs.Count -eq 0 -and -not $needPano) { return }
@@ -181,7 +181,7 @@ function Push-File {
     $found = $null
     foreach ($cand in $Local) {
         $src = Join-Path $LocalMediaDir $cand
-        if (Test-Path $src) {
+        if (Test-FmsFileDoPath $src) {
             $found = $cand
             break
         }

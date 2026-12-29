@@ -61,13 +61,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $cli = Join-Path $repoRoot 'scripts/spec_catalog/ticket-lease.ps1'
 $preamble = Join-Path $repoRoot 'scripts/spec_catalog/spec-preamble.ps1'
 
@@ -91,13 +94,13 @@ function Set-Identity([string]$Name) {
 
 function Get-LeaseFile([string]$TicketId) {
     $path = Join-Path $sandbox "temp/SPEC-TICKET.LEASES/$TicketId.json"
-    if (-not (Test-Path -LiteralPath $path)) { return $null }
-    return (Get-Content -LiteralPath $path -Raw | ConvertFrom-Json)
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return $null }
+    return (Get-FmsFileDoContent -LiteralPath $path -Raw | ConvertFrom-Json)
 }
 
 function Write-LeaseFile([string]$TicketId, $Lease) {
     $path = Join-Path $sandbox "temp/SPEC-TICKET.LEASES/$TicketId.json"
-    Set-Content -LiteralPath $path -Value ($Lease | ConvertTo-Json -Depth 4 -Compress) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $path -Value ($Lease | ConvertTo-Json -Depth 4 -Compress) -Encoding utf8NoBOM
 }
 
 function Get-JsonPayload([string]$Text) {
@@ -115,7 +118,7 @@ function Get-JsonPayload([string]$Text) {
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $sandbox = Join-Path $repoRoot "temp/S2404/lease-tests/$stamp"
 try {
-    New-Item -ItemType Directory -Path (Join-Path $sandbox 'temp') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $sandbox 'temp') -Force | Out-Null
     $env:FMS_TICKET_LEASE_ROOT = $sandbox
     $env:FMS_AGENT_CHAT_ROOT = Join-Path $sandbox 'AGENT-CHAT'
     Remove-Item Env:FMS_AGENT_CHAT_CAP_PROGRESS -ErrorAction SilentlyContinue
@@ -135,7 +138,7 @@ try {
     $claimA = Invoke-Cli @('-Verb', 'Claim', '-Id', 'S9901', '-Reason', 'lease-tests', '-Json')
     $handoffA = (Get-JsonPayload $claimA.Text).handoffPath
     Assert-That 'fixture: claim exit 0' ($claimA.Exit -eq 0) $claimA.Text
-    Assert-That 'case 8a: claim JSON carries handoffPath' (-not [string]::IsNullOrWhiteSpace($handoffA) -and (Test-Path -LiteralPath $handoffA)) $claimA.Text
+    Assert-That 'case 8a: claim JSON carries handoffPath' (-not [string]::IsNullOrWhiteSpace($handoffA) -and (Test-FmsFileDoPath -LiteralPath $handoffA)) $claimA.Text
 
     Write-Host 'Owner check'
     Set-Identity 'session-B'
@@ -169,17 +172,17 @@ try {
     Assert-That 'case 5: handoff naming another ticket ignored, release refused (exit 4)' ($relForeignId.Exit -eq 4) $relForeignId.Text
 
     # Expired: createdAt pushed past the liveness window.
-    $expired = Get-Content -LiteralPath $handoffA2 -Raw | ConvertFrom-Json
+    $expired = Get-FmsFileDoContent -LiteralPath $handoffA2 -Raw | ConvertFrom-Json
     $expired.createdAt = [DateTimeOffset]::UtcNow.AddMinutes(-1 * ($staleMinutes + 10)).ToUnixTimeMilliseconds()
-    Set-Content -LiteralPath $handoffA2 -Value ($expired | ConvertTo-Json -Compress) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $handoffA2 -Value ($expired | ConvertTo-Json -Compress) -Encoding utf8NoBOM
     $relExpired = Invoke-Cli @('-Verb', 'Release', '-Id', 'S9902', '-Handoff', $handoffA2, '-Json')
     Assert-That 'case 4: expired handoff ignored, release refused (exit 4)' ($relExpired.Exit -eq 4) $relExpired.Text
 
     # Wrong session: a fresh handoff whose sessionId is not the lease owner.
-    $wrong = Get-Content -LiteralPath $handoffA2 -Raw | ConvertFrom-Json
+    $wrong = Get-FmsFileDoContent -LiteralPath $handoffA2 -Raw | ConvertFrom-Json
     $wrong.createdAt = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
     $wrong.sessionId = 'session-C'
-    Set-Content -LiteralPath $handoffA2 -Value ($wrong | ConvertTo-Json -Compress) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $handoffA2 -Value ($wrong | ConvertTo-Json -Compress) -Encoding utf8NoBOM
     $relWrong = Invoke-Cli @('-Verb', 'Release', '-Id', 'S9902', '-Handoff', $handoffA2, '-Json')
     Assert-That 'case 6: handoff naming a foreign session ignored, release refused (exit 4)' ($relWrong.Exit -eq 4) $relWrong.Text
 
@@ -258,7 +261,7 @@ try {
     # judged that lease dead, a sibling runner swept it and a second child took the same ticket.
     Write-Host 'Sweep reads the transcript beside an expired heartbeat'
     $busyTranscript = Join-Path $sandbox 'session-busy.jsonl'
-    Set-Content -LiteralPath $busyTranscript -Value '{}' -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $busyTranscript -Value '{}' -Encoding utf8NoBOM
     Write-LeaseFile 'S9930' ([pscustomobject]@{
             schema         = 1
             id             = 'S9930'
@@ -358,7 +361,7 @@ try {
     # `exit` unreached, so a run that had already FAILED an earlier case and then met an
     # undeployed harness would end in a silent exit 0 - a green verdict that observed nothing.
     $leaseSourcePath = Get-SzaHarnessScript 'locks/ticket-lease.ps1'
-    if ((Get-Content -LiteralPath $leaseSourcePath -Raw) -notmatch 'Test-LeaseOwnerProcessVouches') {
+    if ((Get-FmsFileDoContent -LiteralPath $leaseSourcePath -Raw) -notmatch 'Test-LeaseOwnerProcessVouches') {
         Write-Host "  SKIP S2578 host-window owner (cases 18-25) - the resolved harness predates the fix: $leaseSourcePath" -ForegroundColor DarkGray
         $script:skipped = 8
     }
@@ -478,7 +481,7 @@ try {
     # the project root pointed at the sandbox - the lock and queue files then land beside the leases
     # under it and no sibling session's real Code.Scripts lock is read or written. The path comes
     # from the harness's own resolver for the reason case 18 already gives.
-    if ((Get-Content -LiteralPath $leaseSourcePath -Raw) -notmatch 'Test-LeaseOwnerWorksTicket') {
+    if ((Get-FmsFileDoContent -LiteralPath $leaseSourcePath -Raw) -notmatch 'Test-LeaseOwnerWorksTicket') {
         Write-Host "  SKIP S2608 work signals (cases 26-28) - the resolved harness predates the fix: $leaseSourcePath" -ForegroundColor DarkGray
         $script:skipped += 3
     }

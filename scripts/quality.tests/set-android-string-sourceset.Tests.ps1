@@ -18,6 +18,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -45,8 +48,8 @@ function Assert-Equal {
 function New-SandboxFile {
     param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Content)
     $dir = Split-Path -Parent $Path
-    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
-    Set-Content -LiteralPath $Path -Value $Content -Encoding UTF8
+    if (-not (Test-FmsFileDoPath $dir)) { New-FmsFileDoItem -ItemType Directory -Force $dir | Out-Null }
+    Set-FmsFileDoContent -LiteralPath $Path -Value $Content -Encoding UTF8
 }
 
 # The tool walks up two levels from its own directory to find the repo root, and reads the locale set
@@ -54,10 +57,10 @@ function New-SandboxFile {
 # of the invariants under test here. The whole lib directory is copied rather than a hand-listed subset
 # (S2126).
 function New-Sandbox {
-    if (Test-Path $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
+    if (Test-FmsFileDoPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 
-    New-Item -ItemType Directory -Force (Join-Path $sandbox 'scripts/utils') | Out-Null
-    New-Item -ItemType Directory -Force (Join-Path $sandbox 'scripts/quality/lib') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force (Join-Path $sandbox 'scripts/utils') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force (Join-Path $sandbox 'scripts/quality/lib') | Out-Null
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/set-android-string.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/locale-set.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils/') -Replace -Permanent
@@ -145,16 +148,16 @@ function Invoke-Tool {
 function Get-SandboxText {
     param([Parameter(Mandatory)][string]$RelativePath)
     $path = Join-Path $sandbox $RelativePath
-    if (-not (Test-Path $path)) { return '' }
-    return [System.IO.File]::ReadAllText($path)
+    if (-not (Test-FmsFileDoPath $path)) { return '' }
+    return (Read-FmsFileDoText ($path))
 }
 
 $storePath = Join-Path $sandbox 'scripts/quality/locale-source-fingerprints.json'
 
 function Get-StoredIdentities {
     param([Parameter(Mandatory)][string]$Locale)
-    if (-not (Test-Path -LiteralPath $storePath)) { return @() }
-    $json = Get-Content -LiteralPath $storePath -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
+    if (-not (Test-FmsFileDoPath -LiteralPath $storePath)) { return @() }
+    $json = Get-FmsFileDoContent -LiteralPath $storePath -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
     if (-not ($json -is [hashtable]) -or -not $json.ContainsKey($Locale)) { return @() }
     return @($json[$Locale].Keys)
 }

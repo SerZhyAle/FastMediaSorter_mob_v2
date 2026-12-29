@@ -19,6 +19,9 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -56,7 +59,7 @@ function New-Fixture {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ('s4098-' + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($root)
     foreach ($dir in 'docs', 'assets', '_layouts', 'private') {
-        New-Item -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root $dir) -Force | Out-Null
     }
     $files = [ordered]@{
         'origins.psd1'        = $originsText
@@ -71,7 +74,7 @@ function New-Fixture {
         'private/secret.html' = "<script src=`"https://hidden.example.com/x.js`"></script>`n"
     }
     foreach ($name in $files.Keys) {
-        Set-Content -LiteralPath (Join-Path $root $name) -Value $files[$name] -Encoding utf8 -NoNewline
+        Set-FmsFileDoContent -LiteralPath (Join-Path $root $name) -Value $files[$name] -Encoding utf8 -NoNewline
     }
     return $root
 }
@@ -100,7 +103,7 @@ function Invoke-Case {
 }
 
 function Add-Text([string]$Root, [string]$Relative, [string]$Text) {
-    Set-Content -LiteralPath (Join-Path $Root $Relative) -Value $Text -Encoding utf8 -NoNewline
+    Set-FmsFileDoContent -LiteralPath (Join-Path $Root $Relative) -Value $Text -Encoding utf8 -NoNewline
 }
 
 try {
@@ -174,7 +177,7 @@ try {
 
     Invoke-Case 'an underscore directory other than layouts and includes does not count' {
         param($r)
-        New-Item -ItemType Directory -Path (Join-Path $r '_drafts') -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $r '_drafts') -Force | Out-Null
         Add-Text $r '_drafts/x.html' '<script src="https://draft.example.com/x.js"></script>'
     } 0 'PASS'
 
@@ -188,7 +191,7 @@ try {
 
     $withRuntime = {
         param([string]$Root, [string]$Loader)
-        $text = [IO.File]::ReadAllText((Join-Path $Root 'origins.psd1'))
+        $text = (Read-FmsFileDoText ((Join-Path $Root 'origins.psd1')))
         $record = "    RuntimeOrigins = @(@{ Host = 'quality.example.com'; LoadedBy = '$Loader'; Purpose = 'ad quality'; Receives = 'ip'; Seen = 'test' })`n    AdvertisingPages"
         Add-Text $Root 'origins.psd1' $text.Replace('    AdvertisingPages', $record)
     }

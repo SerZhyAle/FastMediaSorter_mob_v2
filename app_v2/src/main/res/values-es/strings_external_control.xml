@@ -260,4 +260,5 @@
         <item quantity="one">%1$d comando</item>
         <item quantity="other">%1$d comandos</item>
     </plurals>
+    <string name="external_control_program_streamsplayer_wear">StreamsPlayer para reloj</string>
 </resources>

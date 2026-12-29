@@ -1586,13 +1586,13 @@
     <string name="s0413_audio_track_skipped">\"%1$s\" বাদ দেওয়া হয়েছে - এই ফাইলটি চালানো যাবে না।</string>
     <string name="s0413_audio_queue_unplayable">এখানে কিছুই বাজানো সম্ভব ছিল না।</string>
     <string name="settings_remote_sources_title">দূরবর্তী উৎস</string>
-    <string name="settings_remote_source_smb_title">লোকাল নেটওয়ার্ক (SMB)</string>
+    <string name="settings_remote_source_smb_title">লোকাল নেটওয়ার্ক</string>
     <string name="settings_remote_source_smb_subtitle">আপনার হোম নেটওয়ার্ক বা NAS-এ শেয়ার করা ফোল্ডার</string>
-    <string name="settings_remote_source_smb_help_title">SMB উৎস</string>
+    <string name="settings_remote_source_smb_help_title">লোকাল নেটওয়ার্কের উৎস</string>
     <string name="settings_remote_source_smb_help_message">আপনার স্থানীয় নেটওয়ার্কের মাধ্যমে শেয়ার করা ফোল্ডার খুলুন - যেমন একটি হোম NAS, ফাইল শেয়ারিং চালু করা কোনো Windows PC, USB ড্রাইভ লাগানো রাউটার, বা SMB শেয়ার প্রকাশ করে এমন অন্য যেকোনো ডিভাইস।</string>
-    <string name="settings_remote_source_ftp_title">ইন্টারনেটে থাকা কম্পিউটার (S)FTP</string>
-    <string name="settings_remote_source_ftp_subtitle">FTP ও SFTP-এর মাধ্যমে সার্ভারের ফোল্ডার</string>
-    <string name="settings_remote_source_ftp_help_title">(S)FTP উৎস</string>
+    <string name="settings_remote_source_ftp_title">ইন্টারনেটে থাকা কম্পিউটার</string>
+    <string name="settings_remote_source_ftp_subtitle">দূরবর্তী কম্পিউটার বা NAS-এর ফোল্ডার</string>
+    <string name="settings_remote_source_ftp_help_title">দূরবর্তী কম্পিউটারের উৎস</string>
     <string name="settings_remote_source_ftp_help_message">FTP বা SFTP-এর মাধ্যমে সার্ভারের ফোল্ডার খুলুন - যেমন একটি হোম সার্ভার, একটি NAS, ওয়েব হোস্টিং, বা (S)FTP সমর্থন করে এমন রাউটার।</string>
     <string name="settings_remote_source_cloud_title">ক্লাউড স্টোরেজ</string>
     <string name="settings_remote_source_cloud_subtitle">Google Drive, OneDrive, Dropbox</string>
@@ -5150,4 +5150,6 @@
     <string name="stream_marks_row_summary">সিঙ্ক হয়েছে %1$s\nপিন করা: %2$d টি যোগ, %3$d টি সরানো।\nপছন্দসই: %4$d টি যোগ, %5$d টি সরানো।</string>
     <string name="stream_marks_awaits_others">আপনার অন্য কোনো ডিভাইস সংযুক্ত হলে তালিকাগুলো পৌঁছায়।</string>
     <string name="stream_marks_reconnect">চ্যানেল সিঙ্ক আসার আগে এই সার্ভার সংযুক্ত হয়েছিল। আমার ডিভাইসে একই লগইন আবার সংযুক্ত করুন: ডিভাইসটি থাকবে এবং অনুমতি পাবে।</string>
+    <string name="wear_stream_pins_push_own_sync">পাঠানো হয়নি: ঘড়ি নিজের সার্ভারের মাধ্যমে তার স্ট্রিম চিহ্নগুলো সিঙ্ক করে।</string>
+    <string name="notes_sync_status_synced_generic">সিঙ্ক হয়েছে</string>
 </resources>

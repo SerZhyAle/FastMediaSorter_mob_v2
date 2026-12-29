@@ -314,6 +314,183 @@ class DeviceExchangeFileInboxClientTest {
         assertEquals(0, connections.get())
     }
 
+    @Test
+    fun `fetchAndPlace resumes interrupted multi-segment transfer from sealed border`() = runBlocking {
+        val sink = TempIncomingSink(folder.newFolder("incoming-resume"), enableCheckpoints = true)
+        val part1 = ByteArray(RESUME_PART1_BYTES) { (it % RESUME_BYTE_MOD).toByte() }
+        val part2 = ByteArray(RESUME_PART2_BYTES) { ((it + 7) % RESUME_BYTE_MOD).toByte() }
+        val sealed = sealTransfer(TRANSFER_1, listOf("part1.bin" to part1, "part2.bin" to part2))
+        val requestedOffsets = mutableListOf<Long?>()
+        val attempt = AtomicInteger()
+        serveStreams(welcome(listOf("files", "sealed", "file-resume")), mutableListOf()) { request, _, output ->
+            if (request.type == DeviceExchangeEnvelope.TYPE_FILE_GET) {
+                val off = request.long(DeviceExchangeEnvelope.KEY_OFFSET)
+                requestedOffsets += off
+                val currentAttempt = attempt.getAndIncrement()
+                if (currentAttempt == 0) {
+                    write(output, fileDataEnvelope(TRANSFER_1, sealed.bytes.size.toLong(), sealed.box, 0L))
+                    output.write(sealed.bytes, 0, E2eSegmentStream.SEALED_SEGMENT_SIZE + TRUNCATED_TAIL_BYTES)
+                    output.flush()
+                } else {
+                    val served = off ?: 0L
+                    write(output, fileDataEnvelope(TRANSFER_1, sealed.bytes.size.toLong(), sealed.box, served))
+                    output.write(sealed.bytes, served.toInt(), sealed.bytes.size - served.toInt())
+                    output.flush()
+                }
+            }
+        }
+
+        val firstOutcome = runCatching { client.fetchAndPlace(entry, TRANSFER_1, SENDER_ID, keys, sink) }
+        assertTrue(firstOutcome.isFailure)
+        val checkpointCount = sink.partialDir.listFiles()?.count { it.name.startsWith("fx-resume-") } ?: 0
+        assertEquals(1, checkpointCount)
+
+        val second = client.fetchAndPlace(entry, TRANSFER_1, SENDER_ID, keys, sink).result
+        val received = (second as ExchangeFileInboxOutcome.Done).value as ExchangeFileReceiveResult.Received
+        assertEquals(listOf("part1.bin", "part2.bin"), received.fileNames)
+        assertEquals(listOf(null, E2eSegmentStream.SEALED_SEGMENT_SIZE.toLong()), requestedOffsets)
+        assertArrayEquals(part1, File(sink.dir, "part1.bin").readBytes())
+        assertArrayEquals(part2, File(sink.dir, "part2.bin").readBytes())
+        assertEquals(0, sink.partialDir.listFiles()?.count { it.name.startsWith("fx-resume-") } ?: 0)
+    }
+
+    @Test
+    fun `fetchAndPlace clears checkpoint and retries once from 0 on refused invalid-payload`() = runBlocking {
+        val sink = TempIncomingSink(folder.newFolder("incoming-invalid-offset"), enableCheckpoints = true)
+        val part1 = ByteArray(RESUME_PART1_BYTES) { (it % RESUME_BYTE_MOD).toByte() }
+        val part2 = ByteArray(RESUME_PART2_BYTES) { ((it + 3) % RESUME_BYTE_MOD).toByte() }
+        val sealed = sealTransfer(TRANSFER_1, listOf("part1.bin" to part1, "part2.bin" to part2))
+        val requestedOffsets = mutableListOf<Long?>()
+        val attempt = AtomicInteger()
+        serveStreams(welcome(listOf("files", "sealed", "file-resume")), mutableListOf()) { request, _, output ->
+            if (request.type == DeviceExchangeEnvelope.TYPE_FILE_GET) {
+                val off = request.long(DeviceExchangeEnvelope.KEY_OFFSET)
+                requestedOffsets += off
+                when (attempt.getAndIncrement()) {
+                    0 -> {
+                        write(output, fileDataEnvelope(TRANSFER_1, sealed.bytes.size.toLong(), sealed.box, 0L))
+                        output.write(sealed.bytes, 0, E2eSegmentStream.SEALED_SEGMENT_SIZE + TRUNCATED_TAIL_BYTES)
+                        output.flush()
+                    }
+                    1 -> {
+                        write(output, DeviceExchangeEnvelope.refused(DeviceExchangeEnvelope.REASON_INVALID_PAYLOAD))
+                    }
+                    else -> {
+                        write(output, fileDataEnvelope(TRANSFER_1, sealed.bytes.size.toLong(), sealed.box, 0L))
+                        output.write(sealed.bytes)
+                        output.flush()
+                    }
+                }
+            }
+        }
+
+        assertTrue(runCatching { client.fetchAndPlace(entry, TRANSFER_1, SENDER_ID, keys, sink) }.isFailure)
+        val recovered = client.fetchAndPlace(entry, TRANSFER_1, SENDER_ID, keys, sink).result
+        val value = (recovered as ExchangeFileInboxOutcome.Done).value as ExchangeFileReceiveResult.Received
+        assertEquals(listOf("part1.bin", "part2.bin"), value.fileNames)
+        assertEquals(listOf(null, E2eSegmentStream.SEALED_SEGMENT_SIZE.toLong(), null), requestedOffsets)
+        assertArrayEquals(part1, File(sink.dir, "part1.bin").readBytes())
+        assertArrayEquals(part2, File(sink.dir, "part2.bin").readBytes())
+    }
+
+    @Test
+    fun `fetchAndPlace omits offset when server lacks file-resume and handles absent file-data offset`() =
+        runBlocking {
+            val sink = TempIncomingSink(folder.newFolder("incoming-old-server"), enableCheckpoints = true)
+            val part1 = ByteArray(RESUME_PART1_BYTES) { (it % RESUME_BYTE_MOD).toByte() }
+            val sealed = sealTransfer(TRANSFER_1, listOf("part1.bin" to part1))
+            val requestedOffsets = mutableListOf<Long?>()
+            serveStreams(welcome(listOf("files", "sealed")), mutableListOf()) { request, _, output ->
+                if (request.type == DeviceExchangeEnvelope.TYPE_FILE_GET) {
+                    requestedOffsets += request.long(DeviceExchangeEnvelope.KEY_OFFSET)
+                    write(output, fileDataEnvelope(TRANSFER_1, sealed.bytes.size.toLong(), sealed.box, null))
+                    output.write(sealed.bytes)
+                    output.flush()
+                }
+            }
+
+            val outcome = client.fetchAndPlace(entry, TRANSFER_1, SENDER_ID, keys, sink).result
+            val value = (outcome as ExchangeFileInboxOutcome.Done).value as ExchangeFileReceiveResult.Received
+            assertEquals(listOf(null), requestedOffsets)
+            assertEquals(listOf("part1.bin"), value.fileNames)
+            assertArrayEquals(part1, File(sink.dir, "part1.bin").readBytes())
+        }
+
+    @Test
+    fun `fetchAndPlace restarts from 0 when reopened box has a different contentKey`() = runBlocking {
+        val sink = TempIncomingSink(folder.newFolder("incoming-ck-changed"), enableCheckpoints = true)
+        val part1 = ByteArray(RESUME_PART1_BYTES) { (it % RESUME_BYTE_MOD).toByte() }
+        val part2 = ByteArray(RESUME_PART2_BYTES) { ((it + 5) % RESUME_BYTE_MOD).toByte() }
+        val oldSealed = sealTransfer(TRANSFER_1, listOf("part1.bin" to part1, "part2.bin" to part2))
+        val newSealed = sealTransfer(TRANSFER_1, listOf("part1.bin" to part1, "part2.bin" to part2))
+        val requestedOffsets = mutableListOf<Long?>()
+        val attempt = AtomicInteger()
+        serveStreams(welcome(listOf("files", "sealed", "file-resume")), mutableListOf()) { request, _, output ->
+            if (request.type == DeviceExchangeEnvelope.TYPE_FILE_GET) {
+                val off = request.long(DeviceExchangeEnvelope.KEY_OFFSET)
+                requestedOffsets += off
+                when (attempt.getAndIncrement()) {
+                    0 -> {
+                        write(output, fileDataEnvelope(TRANSFER_1, oldSealed.bytes.size.toLong(), oldSealed.box, 0L))
+                        output.write(oldSealed.bytes, 0, E2eSegmentStream.SEALED_SEGMENT_SIZE + TRUNCATED_TAIL_BYTES)
+                        output.flush()
+                    }
+                    1 -> {
+                        val served = off ?: 0L
+                        write(
+                            output,
+                            fileDataEnvelope(TRANSFER_1, newSealed.bytes.size.toLong(), newSealed.box, served),
+                        )
+                        output.write(newSealed.bytes, served.toInt(), newSealed.bytes.size - served.toInt())
+                        output.flush()
+                    }
+                    else -> {
+                        write(output, fileDataEnvelope(TRANSFER_1, newSealed.bytes.size.toLong(), newSealed.box, 0L))
+                        output.write(newSealed.bytes)
+                        output.flush()
+                    }
+                }
+            }
+        }
+
+        assertTrue(runCatching { client.fetchAndPlace(entry, TRANSFER_1, SENDER_ID, keys, sink) }.isFailure)
+        val recovered = client.fetchAndPlace(entry, TRANSFER_1, SENDER_ID, keys, sink).result
+        val value = (recovered as ExchangeFileInboxOutcome.Done).value as ExchangeFileReceiveResult.Received
+        assertEquals(listOf("part1.bin", "part2.bin"), value.fileNames)
+        assertEquals(listOf(null, E2eSegmentStream.SEALED_SEGMENT_SIZE.toLong(), null), requestedOffsets)
+        assertArrayEquals(part1, File(sink.dir, "part1.bin").readBytes())
+        assertArrayEquals(part2, File(sink.dir, "part2.bin").readBytes())
+    }
+
+    @Test
+    fun `fetchAndPlace rejects mismatched non-zero servedOffset without placing`() = runBlocking {
+        val sink = TempIncomingSink(folder.newFolder("incoming-offset-mismatch"), enableCheckpoints = true)
+        val part1 = ByteArray(RESUME_PART1_BYTES) { (it % RESUME_BYTE_MOD).toByte() }
+        val part2 = ByteArray(RESUME_PART2_BYTES) { ((it + 11) % RESUME_BYTE_MOD).toByte() }
+        val sealed = sealTransfer(TRANSFER_1, listOf("part1.bin" to part1, "part2.bin" to part2))
+        val attempt = AtomicInteger()
+        serveStreams(welcome(listOf("files", "sealed", "file-resume")), mutableListOf()) { request, _, output ->
+            if (request.type == DeviceExchangeEnvelope.TYPE_FILE_GET) {
+                if (attempt.getAndIncrement() == 0) {
+                    write(output, fileDataEnvelope(TRANSFER_1, sealed.bytes.size.toLong(), sealed.box, 0L))
+                    output.write(sealed.bytes, 0, E2eSegmentStream.SEALED_SEGMENT_SIZE + TRUNCATED_TAIL_BYTES)
+                    output.flush()
+                } else {
+                    val wrongOffset = E2eSegmentStream.SEALED_SEGMENT_SIZE.toLong() * 2L
+                    write(output, fileDataEnvelope(TRANSFER_1, sealed.bytes.size.toLong(), sealed.box, wrongOffset))
+                    output.flush()
+                }
+            }
+        }
+
+        assertTrue(runCatching { client.fetchAndPlace(entry, TRANSFER_1, SENDER_ID, keys, sink) }.isFailure)
+        val failed = client.fetchAndPlace(entry, TRANSFER_1, SENDER_ID, keys, sink).result
+        val value = (failed as ExchangeFileInboxOutcome.Done).value
+        assertEquals(ExchangeFileReceiveResult.SealedFailed("offset-mismatch"), value)
+        assertEquals(0, sink.dir.listFiles()?.count { it.isFile } ?: 0)
+        assertEquals(1, sink.partialDir.listFiles()?.count { it.name.startsWith("fx-resume-") } ?: 0)
+    }
+
     private fun serveScript(
         welcomeEnvelope: DeviceExchangeEnvelope,
         handler: (DeviceExchangeEnvelope, InputStream, OutputStream) -> Unit,
@@ -448,12 +625,19 @@ class DeviceExchangeFileInboxClientTest {
         add(DeviceExchangeEnvelope.KEY_BOX, JsonObject())
     }
 
-    private fun fileDataEnvelope(transferId: String, size: Long, box: JsonObject) =
-        DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_FILE_DATA) {
-            addProperty(DeviceExchangeEnvelope.KEY_TRANSFER_ID, transferId)
-            addProperty(DeviceExchangeEnvelope.KEY_SIZE, size)
-            add(DeviceExchangeEnvelope.KEY_BOX, box)
+    private fun fileDataEnvelope(
+        transferId: String,
+        size: Long,
+        box: JsonObject,
+        offset: Long? = null,
+    ) = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_FILE_DATA) {
+        addProperty(DeviceExchangeEnvelope.KEY_TRANSFER_ID, transferId)
+        addProperty(DeviceExchangeEnvelope.KEY_SIZE, size)
+        if (offset != null) {
+            addProperty(DeviceExchangeEnvelope.KEY_OFFSET, offset)
         }
+        add(DeviceExchangeEnvelope.KEY_BOX, box)
+    }
 
     private fun fileOkEnvelope(transferId: String) =
         DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_FILE_OK) {
@@ -467,7 +651,10 @@ class DeviceExchangeFileInboxClientTest {
     private fun sha256(bytes: ByteArray): String =
         E2eBytes.hex(MessageDigest.getInstance("SHA-256").digest(bytes))
 
-    private class TempIncomingSink(val dir: File) : IncomingTransferFileSink {
+    private class TempIncomingSink(
+        val dir: File,
+        private val enableCheckpoints: Boolean = false,
+    ) : IncomingTransferFileSink {
         val partialDir = File(dir, ".partial").apply { mkdirs() }
 
         override suspend fun receive(
@@ -483,6 +670,8 @@ class DeviceExchangeFileInboxClientTest {
 
         override suspend fun createStagingFile(prefix: String): File =
             File.createTempFile(prefix, ".part", partialDir)
+
+        override fun checkpointDirectory(): File? = if (enableCheckpoints) partialDir else null
 
         override suspend fun placeStagedBatch(stagedFiles: List<Pair<File, String>>): IncomingBatchResult {
             val placed = mutableListOf<String>()
@@ -508,5 +697,9 @@ class DeviceExchangeFileInboxClientTest {
         const val MAX_BODY = DeviceExchangeFrameCodec.MAX_FRAME_BODY_AUTHENTICATED
         const val MIN_SEALED_SIZE = 16L
         const val EPOCH_MS = 1_700_000_000_000L
+        const val RESUME_PART1_BYTES = 70_000
+        const val RESUME_PART2_BYTES = 62_096
+        const val RESUME_BYTE_MOD = 251
+        const val TRUNCATED_TAIL_BYTES = 128
     }
 }

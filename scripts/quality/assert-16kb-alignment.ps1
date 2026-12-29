@@ -40,7 +40,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = 'Stop'
 
@@ -60,7 +60,7 @@ if (-not $ScanRoot -or $ScanRoot.Count -eq 0) {
 }
 $roots = @()
 foreach ($r in $ScanRoot) {
-    if (Test-Path $r) { $roots += (Resolve-Path $r).Path }
+    if (Test-FmsFileDoPath $r) { $roots += (Resolve-Path $r).Path }
 }
 if ($roots.Count -eq 0) {
     Write-Host '[16k] Nothing to verify: no scan root exists yet (build native libs first).'
@@ -93,12 +93,12 @@ function Resolve-Readelf {
         $hit = Get-FmsFileDoChildItem (Join-Path $sdk 'ndk') -Directory -ErrorAction SilentlyContinue |
             Sort-Object Name -Descending |
             ForEach-Object { Join-Path $_.FullName 'toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-readelf.exe' } |
-            Where-Object { Test-Path $_ } |
+            Where-Object { Test-FmsFileDoPath $_ } |
             Select-Object -First 1
         if ($hit) { return $hit }
     }
     foreach ($name in @('llvm-readelf', 'readelf')) {
-        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        $cmd = Find-FmsFileDoProgram $name -ErrorAction SilentlyContinue
         if ($cmd) { return $cmd.Source }
     }
     return $null

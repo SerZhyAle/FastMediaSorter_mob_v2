@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.data.wear.NoOpTouristTileSyncPublisher
 import com.sza.fastmediasorter.data.wear.NoOpWatchBatteryReportRepository
 import com.sza.fastmediasorter.data.wear.NoOpWatchFaceInstallRepository
 import com.sza.fastmediasorter.data.wear.NoOpWatchHikeInbox
+import com.sza.fastmediasorter.data.wear.NoOpWearCircleHandoverGateway
 import com.sza.fastmediasorter.data.wear.NoOpWearFileTransferRepository
 import com.sza.fastmediasorter.data.wear.NoOpWearWatchMediaScanner
 import com.sza.fastmediasorter.data.wear.NoOpWearableDataLayerRepository
@@ -16,6 +17,7 @@ import com.sza.fastmediasorter.domain.repository.TouristSpotSyncPublisher
 import com.sza.fastmediasorter.domain.repository.TouristTileSyncPublisher
 import com.sza.fastmediasorter.domain.repository.WatchBatteryReportRepository
 import com.sza.fastmediasorter.domain.repository.WatchFaceInstallRepository
+import com.sza.fastmediasorter.domain.repository.WearCircleHandoverGateway
 import com.sza.fastmediasorter.domain.repository.WearFileTransferRepository
 import com.sza.fastmediasorter.domain.repository.WearableDataLayerRepository
 import com.sza.fastmediasorter.domain.scanner.WearWatchMediaScanner
@@ -101,4 +103,10 @@ abstract class WearModule {
     abstract fun bindTouristTileSyncPublisher(
         impl: NoOpTouristTileSyncPublisher
     ): TouristTileSyncPublisher
+
+    @Binds
+    @Singleton
+    abstract fun bindWearCircleHandoverGateway(
+        impl: NoOpWearCircleHandoverGateway
+    ): WearCircleHandoverGateway
 }

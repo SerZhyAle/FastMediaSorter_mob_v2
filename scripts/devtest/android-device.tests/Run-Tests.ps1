@@ -30,6 +30,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -45,18 +48,18 @@ function Resolve-HarnessDir {
     $homeDir = if ($env:USERPROFILE) { $env:USERPROFILE } elseif ($env:HOME) { $env:HOME } else { $null }
     if ($homeDir) {
         $cache = Join-Path $homeDir '.claude/plugins/cache/sza-unified-rules/sza'
-        if (Test-Path -LiteralPath $cache) {
+        if (Test-FmsFileDoPath -LiteralPath $cache) {
             $vers = @(Get-FmsFileDoChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)
             $cands += @($vers | ForEach-Object { Join-Path $_.FullName 'tools/harness' })
         }
     }
     $projPaths = Join-Path $repoRoot 'scripts\utils\project-paths.ps1'
-    if (Test-Path -LiteralPath $projPaths) {
+    if (Test-FmsFileDoPath -LiteralPath $projPaths) {
         $canon = & { param($p) try { . $p; Get-CanonRoot } catch { $null } } $projPaths
         if ($canon) { $cands += (Join-Path $canon 'tools/harness') }
     }
     foreach ($c in $cands) {
-        if (Test-Path -LiteralPath (Join-Path $c 'devices/android-device.ps1')) { return $c }
+        if (Test-FmsFileDoPath -LiteralPath (Join-Path $c 'devices/android-device.ps1')) { return $c }
     }
     return $null
 }
@@ -83,7 +86,7 @@ function Assert-That {
 
 $scratch = Join-Path $repoRoot ("temp\scratch\android-device-tests-{0}" -f $PID)
 $leaseRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("fms-anddev-test-{0}" -f $PID)
-New-Item -ItemType Directory -Path $scratch, $leaseRoot -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $scratch, $leaseRoot -Force | Out-Null
 
 $savedEnv = @{}
 foreach ($k in 'SZA_PROJECT_ROOT', 'SZA_PORTFOLIO_ROOT', 'SZA_HARNESS_ROOT', 'SZA_ANDROID_ADB', 'SZA_ANDROID_CLI', 'SZA_ANDROID_SKIP_START_SERVER', 'SZA_DEVICE_STATE_ROOT', 'ANDROID_HOME', 'ANDROID_SDK_ROOT', 'PATH', 'FMS_ADB_USE_SHARED') {
@@ -119,12 +122,12 @@ try {
     Assert-That ($cfg.logExtraPatterns -contains 'FastMediaSorter') 'profile log.extraPatterns includes FastMediaSorter'
     Assert-That ($cfg.protectedSerials -contains 'R5CY9070WNB') 'profile protectedSerials includes owner daily phone R5CY9070WNB'
 
-    $profJson = Get-Content -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
+    $profJson = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json
     Assert-That ($profJson.harness.entryPoints.'devices/android-device.ps1' -eq 'scripts/devtest/android-device.ps1') 'harness.entryPoints maps devices/android-device.ps1'
 
     # Stub adb executable (cmd shim -> lightweight pwsh) for forwarder + adb.ps1 integration checks
     $stubDir = Join-Path $scratch 'stub'
-    New-Item -ItemType Directory -Path $stubDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $stubDir -Force | Out-Null
     $pmClearMarker = Join-Path $scratch 'pm-clear-called.txt'
     $stubCmd = Join-Path $stubDir 'adb.cmd'
     $stubBody = @"
@@ -181,7 +184,7 @@ if not errorlevel 1 (
 )
 exit /b 0
 "@
-    Set-Content -LiteralPath $stubCmd -Value $stubBody -Encoding ASCII
+    Set-FmsFileDoContent -LiteralPath $stubCmd -Value $stubBody -Encoding ASCII
 
     $env:SZA_ANDROID_ADB = $stubCmd
     $env:ANDROID_HOME = ''
@@ -196,7 +199,7 @@ exit /b 0
 
     $wipeRaw = & $androidDeviceFwd wipe-data -Yes -Json 2>&1
     $wipeExit = $LASTEXITCODE
-    Assert-That ($wipeExit -eq 5 -and (-not (Test-Path -LiteralPath $pmClearMarker))) 'android-device.ps1 refuses wipe-data -Yes on protected R5CY9070WNB (exit 5)' "exit=$wipeExit"
+    Assert-That ($wipeExit -eq 5 -and (-not (Test-FmsFileDoPath -LiteralPath $pmClearMarker))) 'android-device.ps1 refuses wipe-data -Yes on protected R5CY9070WNB (exit 5)' "exit=$wipeExit"
 
     # Case 3: adb.ps1 shared delegation + shared-only verb + hid refusal + legacy protected serial refusal
     $adbReadyRaw = & $adbScript ready -Json 2>&1
@@ -215,7 +218,7 @@ exit /b 0
 
     $legacyWipeRaw = & $adbScript wipe-data -Yes -Json 2>&1
     $legacyWipeExit = $LASTEXITCODE
-    Assert-That ($legacyWipeExit -eq 5 -and (-not (Test-Path -LiteralPath $pmClearMarker))) 'legacy adb.ps1 refuses wipe-data -Yes on protected R5CY9070WNB (exit 5)' "exit=$legacyWipeExit"
+    Assert-That ($legacyWipeExit -eq 5 -and (-not (Test-FmsFileDoPath -LiteralPath $pmClearMarker))) 'legacy adb.ps1 refuses wipe-data -Yes on protected R5CY9070WNB (exit 5)' "exit=$legacyWipeExit"
 }
 finally {
     foreach ($k in $savedEnv.Keys) {

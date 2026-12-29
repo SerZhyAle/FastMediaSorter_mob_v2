@@ -25,6 +25,9 @@
 #>
 # ---------------------------------------------------------------------------------------------- UI driver
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 . (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
 
 function Get-DaAdbScriptPath {
@@ -79,9 +82,9 @@ function Get-DaUiTree {
     if (-not $r.Ok -or -not $r.Data) { return [pscustomobject]@{ Ok = $false; Nodes = @(); File = $null; Checked = @{}; Reason = "uidump exit $($r.ExitCode): $($r.Reason)" } }
     $checked = @{}
     $file = [string]$r.Data.file
-    if ($file -and (Test-Path -LiteralPath $file)) {
+    if ($file -and (Test-FmsFileDoPath -LiteralPath $file)) {
         try {
-            $xml = [xml][System.IO.File]::ReadAllText($file, [System.Text.UTF8Encoding]::new($false))
+            $xml = [xml](Read-FmsFileDoText ($file) ([System.Text.UTF8Encoding]::new($false)))
             foreach ($n in $xml.SelectNodes('//node[@resource-id]')) {
                 $rid = [string]$n.'resource-id'
                 if (-not $rid) { continue }

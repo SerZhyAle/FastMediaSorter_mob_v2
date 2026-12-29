@@ -196,5 +196,18 @@
     <string name="remote_schedule_outcome_cancelled">Отменено</string>
     <string name="remote_schedule_outcome_none">Ещё не запускалось</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (файлов: %4$d, ошибок: %5$d)</string>
+    <string name="remote_schedule_status_halted_with_reason">Остановлено: %1$s</string>
+    <string name="remote_schedule_history_row_with_reason">%1$s - %2$s · %3$s · %4$s (файлов: %5$d, ошибок: %6$d)</string>
+    <string name="remote_schedule_reason_source_missing">Папка-источник не найдена на том устройстве</string>
+    <string name="remote_schedule_reason_source_unreachable">Папка-источник не найдена или недоступна на том устройстве</string>
+    <string name="remote_schedule_reason_source_denied">Нет доступа к папке-источнику на том устройстве</string>
+    <string name="remote_schedule_reason_destination_missing">Папка назначения не найдена на том устройстве</string>
+    <string name="remote_schedule_reason_destination_unreachable">Папка назначения не найдена или недоступна на том устройстве</string>
+    <string name="remote_schedule_reason_destination_denied">Нет доступа к папке назначения на том устройстве</string>
+    <string name="remote_schedule_reason_resource_removed">Папка из этого расписания удалена на том устройстве</string>
+    <string name="remote_schedule_reason_pin_required">Нужен PIN-код папки или он не подошёл на том устройстве</string>
+    <string name="remote_schedule_reason_permission_required">Нужно разрешение или повторный вход на том устройстве</string>
+    <string name="remote_schedule_reason_disk_full">Не хватило свободного места на том устройстве</string>
+    <string name="remote_schedule_reason_invalid_definition">Настройки расписания не поддерживаются на том устройстве</string>
     <string name="scheduled_ops_repeat_every">Повторять каждые</string>
 </resources>

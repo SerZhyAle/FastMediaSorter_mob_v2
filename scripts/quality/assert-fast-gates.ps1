@@ -189,7 +189,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -214,7 +214,7 @@ function Write-Protocol {
     param([string]$Text)
     try {
         $dir = Split-Path -Parent $protocolPath
-        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Force -Path $dir | Out-Null }
         Add-FmsFileDoText -Path $protocolPath -Value $Text
     }
     catch {
@@ -634,7 +634,7 @@ foreach ($entry in $gates.GetEnumerator()) {
     $judgesSet = $split -and ($entry.Key -in $changedFilesAware)
     $scope = if (-not $split) { $null } elseif ($judgesSet) { 'set' } else { 'tree' }
     $path = Join-Path $PSScriptRoot $entry.Key
-    if (-not (Test-Path $path)) {
+    if (-not (Test-FmsFileDoPath $path)) {
         $missing.Add([pscustomobject]@{ Index = $index; Gate = $entry.Key; Status = 'MISSING'; ExitCode = 2; Ms = 0; Output = ''; Scope = $scope })
         $index++
         continue

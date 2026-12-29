@@ -45,7 +45,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -58,7 +58,7 @@ $anyIdPattern = 'android:id="@\+?id/(\w+)"'
 
 function Get-LayoutIds {
     param([string]$Path, [string]$Pattern)
-    return @([regex]::Matches((Get-Content $Path -Raw), $Pattern) |
+    return @([regex]::Matches((Get-FmsFileDoContent $Path -Raw), $Pattern) |
         ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
 }
 
@@ -96,14 +96,14 @@ $sharedFlavorCount = 0
 
 if ((Test-FmsFileDoPath $srcRoot) -and (Test-FmsFileDoPath $mainResRoot)) {
     $flavorResRoots = @(Get-FmsFileDoChildItem $srcRoot -Directory | Where-Object { $_.Name -ne 'main' } |
-            ForEach-Object { Join-Path $_.FullName 'res' } | Where-Object { Test-Path $_ })
+            ForEach-Object { Join-Path $_.FullName 'res' } | Where-Object { Test-FmsFileDoPath $_ })
     $layoutDirs = @(if ($flavorResRoots.Count) { Get-FmsFileDoChildItem -LiteralPath $flavorResRoots -Directory -Filter 'layout*' })
-    $layoutDirs = @($layoutDirs | Where-Object { Test-Path (Join-Path $mainResRoot $_.Name) })
+    $layoutDirs = @($layoutDirs | Where-Object { Test-FmsFileDoPath (Join-Path $mainResRoot $_.Name) })
     $layoutFiles = @(if ($layoutDirs.Count) { Get-FmsFileDoChildItem -LiteralPath $layoutDirs.FullName -Filter *.xml -File })
     foreach ($file in $layoutFiles) {
         $layoutDir = $file.Directory
         $mainFile = Join-Path (Join-Path $mainResRoot $layoutDir.Name) $file.Name
-        if (-not (Test-Path $mainFile)) { continue }
+        if (-not (Test-FmsFileDoPath $mainFile)) { continue }
         $sharedFlavorCount++
         $idsMain = Get-LayoutIds $mainFile $declaredIdPattern
         $idsOverride = Get-LayoutIds $file.FullName $anyIdPattern

@@ -57,7 +57,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Save-FmsFileDoUrl -Value Invoke-WebRequest; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -69,7 +69,7 @@ $kotlinPath = Join-Path $RepoRoot `
 $sourceLabel = ($Url -replace '^https?://(www\.)?', '')
 
 foreach ($path in @($modulePath, $kotlinPath)) {
-    if (-not (Test-Path -LiteralPath $path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
         Write-Host "update-iso6392-table: COULD NOT VERIFY - table file not found: $path"
         exit 2
     }
@@ -80,7 +80,7 @@ $downloaded = $null
 if (-not $listPath) {
     $downloaded = Join-Path ([System.IO.Path]::GetTempPath()) ("iso639-2-{0}.txt" -f [guid]::NewGuid().ToString('N'))
     try {
-        Invoke-WebRequest -Uri $Url -OutFile $downloaded -TimeoutSec 60 | Out-Null
+        Save-FmsFileDoUrl -Uri $Url -OutFile $downloaded -TimeoutSec 60 | Out-Null
     } catch {
         Write-Host "update-iso6392-table: COULD NOT VERIFY - download of $Url failed: $($_.Exception.Message)"
         exit 2
@@ -196,7 +196,7 @@ foreach ($target in $targets) {
     $newText = $outLines -join $eol
     $changed = $newText -ne $state.Text
     if ($changed -and -not $Check) {
-        [System.IO.File]::WriteAllText($target.Path, $newText, [System.Text.UTF8Encoding]::new($state.HasBom))
+        (Write-FmsFileDoText ($target.Path) ($newText) ([System.Text.UTF8Encoding]::new($state.HasBom)))
     }
     $results += [pscustomobject]@{ Name = $target.Name; Changed = $changed }
 }

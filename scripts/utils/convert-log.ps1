@@ -56,7 +56,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
@@ -217,7 +217,7 @@ $outDir = Split-Path $OutputFile -Parent
 if ($outDir -and -not (Test-FmsFileDoPath $outDir)) {
     New-FmsFileDoItem -ItemType Directory -Path $outDir -Force | Out-Null
 }
-$outputLines | Out-File -FilePath $OutputFile -Encoding UTF8
+Set-FmsFileDoContent -LiteralPath $OutputFile -Value @($outputLines) -Encoding UTF8
 
 $lineCount = @($outputLines).Count
 Write-Host "Done: $lineCount lines written to $OutputFile" -ForegroundColor Green

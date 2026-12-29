@@ -34,7 +34,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -65,7 +65,7 @@ $ghExe = $null
 if (-not $WhatIf) {
     # gh is installed but is absent from PATH in both shells here, so resolve it
     # explicitly rather than failing with a misleading "not installed".
-    $ghExe = (Get-Command gh -ErrorAction SilentlyContinue).Source
+    $ghExe = (Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue).Source
     if (-not $ghExe) {
         $fallback = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe'
         if (Test-FmsFileDoPath -LiteralPath $fallback) { $ghExe = $fallback }
@@ -96,7 +96,7 @@ foreach ($soName in $expected.Keys) {
 $mismatch = $false
 foreach ($soName in $expected.Keys) {
     $path = $extracted[$soName]
-    $size = (Get-Item -LiteralPath $path).Length
+    $size = (Get-FmsFileDoItemFact -LiteralPath $path).Length
     $hash = Get-FmsFileDoSha256 -Path $path
     $pin = $expected[$soName]
     Write-Host ("{0,-14} {1,12:N0} bytes  {2}" -f $soName, $size, $hash) -ForegroundColor Cyan

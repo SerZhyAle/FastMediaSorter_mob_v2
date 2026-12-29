@@ -17,6 +17,9 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 $Gate = (Resolve-Path (Join-Path $PSScriptRoot '..\assert-dynamic-audit-coverage.ps1')).Path
@@ -42,7 +45,7 @@ function Invoke-Case {
 
 Invoke-Case 'self-test separates 0, 1 and 2 on synthetic fixtures' @('-SelfTest') 0
 
-if (Test-Path -LiteralPath $auditManifest -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $auditManifest -PathType Leaf) {
     Invoke-Case 'live validate of the first-pass audit data reports open coverage' @('-Validate', '-Quiet') 1
 } else {
     Write-Host 'SKIP  live validate - this checkout holds no dynamic-audit data (dev/ is gitignored)'

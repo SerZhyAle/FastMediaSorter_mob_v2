@@ -67,7 +67,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -134,7 +134,7 @@ function Get-SourceRoot {
     param([string]$ModuleName)
 
     $moduleRoot = Join-Path $repoRoot (Join-Path $ModuleName 'src')
-    if (-not (Test-Path -LiteralPath $moduleRoot)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $moduleRoot)) {
         return @()
     }
     # Every source set that can reach a release build. Test sets are excluded: their JSON never ships.
@@ -300,12 +300,12 @@ function Get-KeepRule {
     # flavor that ships to Play, so honouring it would produce the false green this gate exists to prevent.
     $path = Join-Path $repoRoot (Join-Path $ModuleName 'proguard-rules.pro')
     $rules = [System.Collections.Generic.List[object]]::new()
-    if (-not (Test-Path -LiteralPath $path)) { return $rules }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return $rules }
 
     # Wrapped: Get-Content hands back a bare string for a one-line file and nothing at all for an empty
     # one, and both shapes crashed the walk below on .Count rather than reading as a rules file with one
     # rule or none (S2653, found by the fixture written for the nested-class case).
-    $lines = @(Get-Content -LiteralPath $path)
+    $lines = @(Get-FmsFileDoContent -LiteralPath $path)
     for ($i = 0; $i -lt $lines.Count; $i++) {
         $match = [regex]::Match($lines[$i], '^\s*-(keep[a-z]*)((?:,[a-z]+)*)\s+(?:public |final |abstract )*(?:class|interface|enum)\s+([^\s{]+)(.*)$')
         if (-not $match.Success) { continue }
@@ -443,7 +443,7 @@ function Resolve-CallModel {
 function Get-DeclarationBlock {
     param([object]$Declaration)
 
-    $lines = [System.IO.File]::ReadAllLines((Join-Path $repoRoot $Declaration.file))
+    $lines = @(Read-FmsFileDoLines ((Join-Path $repoRoot $Declaration.file)))
     $start = $Declaration.line - 1
     $block = [System.Collections.Generic.List[string]]::new()
     $paren = 0
@@ -571,7 +571,7 @@ $exemptionPath = Join-Path $PSScriptRoot 'gson-persistence-exemptions-baseline.t
 $exemptions = [ordered]@{}
 if (Test-FmsFileDoPath -LiteralPath $exemptionPath) {
     $lineNumber = 0
-    foreach ($line in (Get-Content -LiteralPath $exemptionPath)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $exemptionPath)) {
         $lineNumber++
         $trimmed = $line.Trim()
         if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
@@ -611,7 +611,7 @@ foreach ($moduleName in $modules) {
         # ReadAllLines rather than Get-Content: the scan opens every Kotlin file in both trees, and
         # the cmdlet's per-line object pipeline is the difference between a gate the fast batch can
         # carry and one it cannot.
-        $fileLines = [System.IO.File]::ReadAllLines($_.FullName)
+        $fileLines = @(Read-FmsFileDoLines ($_.FullName))
         $package = ''
         $imports = @{}
         foreach ($line in $fileLines) {

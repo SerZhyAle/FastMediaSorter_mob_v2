@@ -1,5 +1,8 @@
 # Gradle caches clean script (project-level)
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -23,7 +26,7 @@ $pathsToRemove = @(
 )
 
 foreach ($path in $pathsToRemove) {
-    if (Test-Path -Path $path) {
+    if (Test-FmsFileDoPath -Path $path) {
         Write-Host "Removing: $path" -ForegroundColor Gray
         Remove-FmsFileDoItem -Path $path -Permanent -IgnoreErrors
     }

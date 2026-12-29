@@ -29,7 +29,7 @@
 param([switch]$Gate)
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -52,7 +52,7 @@ $landscapeLocks = New-Object System.Collections.Generic.List[string]
 $manifests = Get-FmsFileDoChildItem -Path $srcRoot -Recurse -Filter 'AndroidManifest.xml' -File -ErrorAction SilentlyContinue
 foreach ($m in $manifests) {
     $i = 0
-    foreach ($line in [System.IO.File]::ReadAllLines($m.FullName)) {
+    foreach ($line in @(Read-FmsFileDoLines ($m.FullName))) {
         $i++
         foreach ($match in [regex]::Matches($line, 'android:screenOrientation\s*=\s*"([^"]+)"')) {
             $value = $match.Groups[1].Value

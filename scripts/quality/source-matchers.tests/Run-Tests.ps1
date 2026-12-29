@@ -6,6 +6,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -401,7 +404,7 @@ $probeRelative = 'scripts/zz-hardcoded-drive-path-probe.ps1'
 $probePath = Get-ProjectPath -Relative $probeRelative
 $gate = Get-ProjectPath -Relative 'scripts/quality/assert-source-gates.ps1'
 try {
-    Set-Content -LiteralPath $probePath -Value '$sink = "c:\GD\WORK\FastMediaSorter"' -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $probePath -Value '$sink = "c:\GD\WORK\FastMediaSorter"' -Encoding UTF8
     $gateOutput = & pwsh -NoProfile -File $gate -Only hardcoded-drive-path -Gate -List 2>&1
     $gateExit = $LASTEXITCODE
     $gateText = ($gateOutput | ForEach-Object { $_.ToString() }) -join "`n"
@@ -415,7 +418,7 @@ try {
 finally {
     Remove-FmsFileDoItem -Path $probePath -Permanent -IgnoreErrors
 }
-if (Test-Path -LiteralPath $probePath) {
+if (Test-FmsFileDoPath -LiteralPath $probePath) {
     throw "hardcoded-drive-path: probe file survived at $probeRelative - remove it before committing."
 }
 

@@ -30,6 +30,9 @@
     CLOCK. Every timestamp is Get-DaMonotonicMs (Stopwatch); the wall clock never times anything.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 function ConvertFrom-DaProcStat {
     <#
     .SYNOPSIS
@@ -320,7 +323,7 @@ function Start-DaSampler {
     $id = Get-DaProcessIdentity -Serial $Serial -Package $Package
     if (-not $id) { throw "sampler: $Package is not running on $Serial" }
     $dir = Split-Path -Parent $OutFile
-    if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
     $sync = [hashtable]::Synchronized(@{
             Stop = $false; Done = $false; Rows = 0; GapPeriods = 0; PlannedTicks = 0; Injected = $false
             ProcessRestarted = $null; Error = $null

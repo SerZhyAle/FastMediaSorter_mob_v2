@@ -33,6 +33,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -40,7 +43,7 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $module = Join-Path $repoRoot 'scripts/utils/script-help-text.ps1'
-if (-not (Test-Path -LiteralPath $module -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $module -PathType Leaf)) {
     Write-Error "script-help-text tests: module not found at '$module' - the harness resolved the repo root as '$repoRoot'." -ErrorAction Continue
     exit 2
 }
@@ -49,8 +52,8 @@ if (-not (Test-Path -LiteralPath $module -PathType Leaf)) {
 $script:pass = 0
 $script:fail = 0
 $sandbox = Join-Path $repoRoot 'temp/S2335/tests'
-if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
-New-Item -ItemType Directory -Path $sandbox -Force | Out-Null
+if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
+New-FmsFileDoItem -ItemType Directory -Path $sandbox -Force | Out-Null
 
 function Assert-That([string]$name, [bool]$ok, [string]$detail) {
     if ($ok) {
@@ -67,7 +70,7 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 # assert-script-described.ps1 skips a library on exactly that test.
 function New-Fixture([string]$Name, [string]$Body) {
     $path = Join-Path $sandbox "$Name.ps1"
-    Set-Content -LiteralPath $path -Value $Body -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $path -Value $Body -Encoding utf8
     return $path
 }
 

@@ -28,4 +28,19 @@ class LauncherTaskbarEdgeTest {
         assertFalse(LauncherTaskbarEdge.TOP.isVertical)
         assertFalse(LauncherTaskbarEdge.BOTTOM.isVertical)
     }
+
+    @Test
+    fun `recentsRemainderPadding splits leftover width so partial columns are clipped out`() {
+        assertEquals(9 to 10, LauncherTaskbarManager.recentsRemainderPadding(S21_RECENTS_WIDTH_PX, SLOT_WIDTH_PX))
+        assertEquals(0 to 0, LauncherTaskbarManager.recentsRemainderPadding(TWO_SLOTS_WIDTH_PX, SLOT_WIDTH_PX))
+        assertEquals(0 to 0, LauncherTaskbarManager.recentsRemainderPadding(NARROW_STRIP_PX, SLOT_WIDTH_PX))
+        assertEquals(0 to 0, LauncherTaskbarManager.recentsRemainderPadding(0, SLOT_WIDTH_PX))
+    }
+
+    private companion object {
+        const val S21_RECENTS_WIDTH_PX = 307
+        const val SLOT_WIDTH_PX = 144
+        const val TWO_SLOTS_WIDTH_PX = 288
+        const val NARROW_STRIP_PX = 100
+    }
 }

@@ -47,13 +47,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Set-FmsFileDoFileTime { param([Alias('LiteralPath')][string]$Path,[datetime]$Time,[switch]$Utc,[switch]$Force) if ($Utc) { (Get-Item -LiteralPath $Path -Force).LastWriteTimeUtc = $Time } else { (Get-Item -LiteralPath $Path -Force).LastWriteTime = $Time } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $cli = Join-Path $repoRoot 'scripts/utils/agent-chat.ps1'
 $identityPs1 = Join-Path $repoRoot 'scripts/utils/agent-identity.ps1'
 
@@ -77,7 +80,7 @@ function Invoke-Child([string]$Command) {
 $run = Get-Date -Format 'yyyyMMdd-HHmmss'
 $root = Join-Path $repoRoot "temp/S2372/chat-tests/$run"
 try {
-    New-Item -ItemType Directory -Path (Join-Path $root 'scope') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'scope') -Force | Out-Null
     $env:FMS_AGENT_CHAT_ROOT = $root
     Remove-Item Env:FMS_AGENT_CHAT_CAP_PROGRESS -ErrorAction SilentlyContinue
     Remove-Item Env:FMS_AGENT_CHAT_CAP_FINDINGS -ErrorAction SilentlyContinue
@@ -152,7 +155,7 @@ try {
     $nick2 = Invoke-Child "Remove-Item Env:FMS_AGENT_NAME -EA SilentlyContinue; `$env:FMS_AGENT_ID='agent-nick'; `$env:FMS_AGENT_CHAT_ROOT='$root'; . '$identityPs1'; (Get-AgentIdentity).name"
     Assert-That 'a second process of the same id answers with the same name' ($nick2 -eq $nick1) "first=$nick1 second=$nick2"
     $nickOther = Invoke-Child "Remove-Item Env:FMS_AGENT_NAME -EA SilentlyContinue; `$env:FMS_AGENT_ID='agent-nick-2'; `$env:FMS_AGENT_CHAT_ROOT='$root'; . '$identityPs1'; (Get-AgentIdentity).name"
-    Assert-That 'a different id gets its own name file' ((Test-Path (Join-Path $root 'names/agent-nick.json')) -and (Test-Path (Join-Path $root 'names/agent-nick-2.json')) -and $nickOther -match '^[a-z]+-[a-z]+-\d{4}-\d{4}$') $nickOther
+    Assert-That 'a different id gets its own name file' ((Test-FmsFileDoPath (Join-Path $root 'names/agent-nick.json')) -and (Test-FmsFileDoPath (Join-Path $root 'names/agent-nick-2.json')) -and $nickOther -match '^[a-z]+-[a-z]+-\d{4}-\d{4}$') $nickOther
     $nickCustom = Invoke-Child "`$env:FMS_AGENT_NAME='owner-bench'; `$env:FMS_AGENT_ID='agent-nick'; `$env:FMS_AGENT_CHAT_ROOT='$root'; . '$identityPs1'; (Get-AgentIdentity).name"
     Assert-That 'FMS_AGENT_NAME overrides the registry' ($nickCustom -eq 'owner-bench') $nickCustom
     $env:FMS_AGENT_ID = 'agent-nick'
@@ -180,8 +183,8 @@ try {
     Write-Host 'Unknown schema and corrupt files are skipped'
     $progressDir = Join-Path $root 'progress'
     $stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfff')
-    Set-Content -LiteralPath (Join-Path $progressDir "${stamp}Z_note_ghost_0001.json") -Value '{"schema":99,"stream":"progress","at":"2026-01-01T00:00:00Z","kind":"note","note":"future"}' -Encoding utf8
-    Set-Content -LiteralPath (Join-Path $progressDir "${stamp}Z_note_ghost_0002.json") -Value '{not json' -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $progressDir "${stamp}Z_note_ghost_0001.json") -Value '{"schema":99,"stream":"progress","at":"2026-01-01T00:00:00Z","kind":"note","note":"future"}' -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $progressDir "${stamp}Z_note_ghost_0002.json") -Value '{not json' -Encoding utf8
     $ghost = @(Get-AgentChatMessages -AgentId ghost -Last 0)
     Assert-That 'schema 99 and corrupt files yield nothing' ($ghost.Count -eq 0) "count=$($ghost.Count)"
     $allRead = Invoke-Cli @('-Verb', 'Read', '-Last', '50')
@@ -189,13 +192,13 @@ try {
 
     Write-Host 'Finding staleness'
     $scopeFile = Join-Path $root 'scope/a.txt'
-    Set-Content -LiteralPath $scopeFile -Value 'v1' -Encoding utf8
-    (Get-Item -LiteralPath $scopeFile).LastWriteTimeUtc = [DateTime]::UtcNow.AddMinutes(-5)
+    Set-FmsFileDoContent -LiteralPath $scopeFile -Value 'v1' -Encoding utf8
+    Set-FmsFileDoFileTime -LiteralPath $scopeFile -Utc -Time ([DateTime]::UtcNow.AddMinutes(-5))
     $f = New-AgentChatMessage -Stream finding -Kind check -Topic 'suite:scope' -Note 'scoped' -Scope @($scopeFile)
     Assert-That 'scope path stored repo-relative with forward slashes' ($f.scope[0] -match '^temp/S2372/chat-tests/' -and $f.scope[0] -notmatch '\\') ($f.scope -join ',')
     $v1 = Test-AgentChatFindingAlive -Finding $f
     Assert-That 'untouched scope -> alive' ($v1.Alive) $v1.Reason
-    (Get-Item -LiteralPath $scopeFile).LastWriteTimeUtc = [DateTime]::UtcNow.AddSeconds(5)
+    Set-FmsFileDoFileTime -LiteralPath $scopeFile -Utc -Time ([DateTime]::UtcNow.AddSeconds(5))
     $v2 = Test-AgentChatFindingAlive -Finding $f
     Assert-That 'scope written after the post -> dead' (-not $v2.Alive -and $v2.Reason -like 'scope changed*') $v2.Reason
     $found = Find-AgentChatFindings -Topic 'suite:*'
@@ -261,7 +264,7 @@ try {
 
     Write-Host 'Canonical device-ready request matching (S2409)'
     $devReadyScript = Join-Path $PSScriptRoot '../../devtest/device-ready.ps1'
-    if (Test-Path -LiteralPath $devReadyScript) {
+    if (Test-FmsFileDoPath -LiteralPath $devReadyScript) {
         . $devReadyScript
         $req1 = Get-CanonicalReadyRequest -DeviceId 'dev1' -Package 'pkgA' -ExpectedVersion '1.0' -CheckMcp $false
         $req2 = Get-CanonicalReadyRequest -DeviceId 'dev1' -Package 'pkgB' -ExpectedVersion '1.0' -CheckMcp $false
@@ -276,8 +279,8 @@ try {
 
     Write-Host 'Release-scope gates finding topic and evidence command parity (S2409)'
     $gatesRunner = Join-Path $PSScriptRoot '../../quality/assert-release-scope-gates.ps1'
-    if (Test-Path -LiteralPath $gatesRunner) {
-        $content = Get-Content -LiteralPath $gatesRunner -Raw
+    if (Test-FmsFileDoPath -LiteralPath $gatesRunner) {
+        $content = Get-FmsFileDoContent -LiteralPath $gatesRunner -Raw
         Assert-That 'release-scope gates script posts gates:release-scope finding topic' ($content -match "'gates:release-scope'") 'topic missing'
         Assert-That 'release-scope gates script passes assert-release-scope-gates.ps1 evidence command' ($content -match "'assert-release-scope-gates\.ps1'") 'evidence command missing'
         Assert-That 'release-scope gates script queries gates:release-scope on reuse' ($content -match "Get-AgentChatCoveringFinding -Topic 'gates:release-scope'") 'reuse query topic missing'
@@ -292,8 +295,8 @@ try {
     }
     [void](Invoke-AgentChatSweep)
     $remaining = @(Get-FmsFileDoChildItem -LiteralPath $progressDir -Filter '*.json' -File | Where-Object { $_.Name -match '_note_' -and $_.Name -notmatch '_ghost_' })
-    $newestKept = Test-Path -LiteralPath $noted[-1]
-    $oldestGone = -not (Test-Path -LiteralPath $noted[0])
+    $newestKept = Test-FmsFileDoPath -LiteralPath $noted[-1]
+    $oldestGone = -not (Test-FmsFileDoPath -LiteralPath $noted[0])
     Assert-That 'progress cap 3 keeps three, the newest among them, the oldest gone' ($remaining.Count -le 3 -and $newestKept -and $oldestGone) "remaining=$($remaining.Count) newestKept=$newestKept oldestGone=$oldestGone"
     Remove-Item Env:FMS_AGENT_CHAT_CAP_PROGRESS -ErrorAction SilentlyContinue
 
@@ -320,7 +323,7 @@ try {
 finally {
     Remove-Item Env:FMS_AGENT_CHAT_ROOT -ErrorAction SilentlyContinue
     Remove-Item Env:FMS_AGENT_CHAT_CAP_PROGRESS -ErrorAction SilentlyContinue
-    if (Test-Path -LiteralPath $root) { Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors }
+    if (Test-FmsFileDoPath -LiteralPath $root) { Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors }
 }
 
 Write-Host "agent-chat tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

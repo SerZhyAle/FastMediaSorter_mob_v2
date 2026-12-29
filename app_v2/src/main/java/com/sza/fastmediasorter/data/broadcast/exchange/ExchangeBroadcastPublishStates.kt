@@ -30,9 +30,11 @@ object ExchangeBroadcastPublishStates {
         else -> ExchangeBroadcastPublishState.Announcing(serverLabel(producer))
     }
 
-    /** `host:port` as item BN allows it on screen; an IPv6 host goes in brackets. */
-    fun serverLabel(entry: DeviceExchangeAccountEntry): String {
-        val host = if (':' in entry.host && !entry.host.startsWith('[')) "[${entry.host}]" else entry.host
-        return "$host:${entry.port}"
-    }
+    /**
+     * Human-readable account or server name for the broadcast status line (DEVICE-EXCHANGE item DU):
+     * prefers the account login, falls back to a non-IP hostname, and returns an empty string when
+     * neither is a friendly name so novice-facing screens never show a raw IP address.
+     */
+    fun serverLabel(entry: DeviceExchangeAccountEntry): String =
+        entry.friendlyDisplayName().orEmpty()
 }

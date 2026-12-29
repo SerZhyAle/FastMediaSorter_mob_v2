@@ -20,6 +20,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -27,7 +30,7 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateSource = Join-Path $repoRoot 'scripts/quality/assert-orientation-layout-pairing.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else { 'pwsh' }
@@ -59,19 +62,19 @@ function New-Sandbox {
     $mainRes = Join-Path $sandbox 'app_v2/src/main/res'
     $landDir = Join-Path $mainRes 'layout-land'
     $manifestDir = Join-Path $sandbox 'app_v2/src/main'
-    New-Item -ItemType Directory -Force -Path $qualityDir, $landDir, $manifestDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $qualityDir, $landDir, $manifestDir | Out-Null
 
     Copy-FmsFileDoItem -Source $gateSource -Destination (Join-Path $qualityDir 'assert-orientation-layout-pairing.ps1') -Replace -Permanent
     # The script under test lists and deletes through this library, so the sandbox needs it beside the copy.
-    New-Item -ItemType Directory -Force -Path (Join-Path $sandbox 'scripts/utils') | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandbox 'scripts/utils') | Out-Null
     Copy-FmsFileDoItem -Source (Join-Path $PSScriptRoot '../../utils/filedo-cli.ps1') -Destination (Join-Path $sandbox 'scripts/utils/filedo-cli.ps1') -Replace -Permanent
     # The exception file always exists in a sandbox so a case controls it precisely (empty = none).
-    Set-Content -LiteralPath (Join-Path $qualityDir 'orientation-layout-pairing-exceptions.txt') -Value $ExceptionFileText -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath (Join-Path $qualityDir 'orientation-layout-pairing-exceptions.txt') -Value $ExceptionFileText -Encoding utf8NoBOM
 
     foreach ($layout in $LandscapeLayouts) {
-        Set-Content -LiteralPath (Join-Path $landDir "$layout.xml") -Value '<LinearLayout />' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath (Join-Path $landDir "$layout.xml") -Value '<LinearLayout />' -Encoding utf8NoBOM
     }
-    Set-Content -LiteralPath (Join-Path $manifestDir 'AndroidManifest.xml') -Value $ManifestBody -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath (Join-Path $manifestDir 'AndroidManifest.xml') -Value $ManifestBody -Encoding utf8NoBOM
     return $sandbox
 }
 

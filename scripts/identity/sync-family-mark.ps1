@@ -36,7 +36,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) } }
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 $ErrorActionPreference = 'Stop'
@@ -69,7 +69,7 @@ $files = [ordered]@{ 'family-mark.json' = $manifestBytes }
 $bad = @()
 foreach ($rel in ($listed.Keys | Sort-Object)) {
     $path = Join-Path $source $rel
-    if (-not (Test-Path -LiteralPath $path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
         Stop-Verdict 2 'COULD NOT VERIFY' "listed file missing in the catalog: $rel"
     }
     $bytes = (Get-FmsFileDoBytes $path)
@@ -85,11 +85,11 @@ $drift = @()
 $written = 0
 foreach ($rel in $files.Keys) {
     $dest = Join-Path $target $rel
-    $same = (Test-Path -LiteralPath $dest) -and ((Get-Sha256 ((Get-FmsFileDoBytes $dest))) -eq (Get-Sha256 $files[$rel]))
+    $same = (Test-FmsFileDoPath -LiteralPath $dest) -and ((Get-Sha256 ((Get-FmsFileDoBytes $dest))) -eq (Get-Sha256 $files[$rel]))
     if ($same) { continue }
     if ($Check) { $drift += $rel; continue }
-    New-Item -ItemType Directory -Force -Path (Split-Path $dest -Parent) | Out-Null
-    [IO.File]::WriteAllBytes($dest, $files[$rel])
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path $dest -Parent) | Out-Null
+    (Write-FmsFileDoBytes ($dest) ($files[$rel]))
     $written++
 }
 if ($Check) {

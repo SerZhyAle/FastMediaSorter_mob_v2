@@ -226,7 +226,7 @@ if ($judgeWear) {
 foreach ($pageHelp in $helpIds) {
     foreach ($locale in $locales) {
         $page = Join-Path $helpRoot "$locale/$pageHelp.html"
-        if (-not (Test-Path -LiteralPath $page -PathType Leaf)) { Add-Finding 'MISSING-PAGE' "$locale/$pageHelp.html (run scripts/docs/help/generate-help-pages.ps1)" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $page -PathType Leaf)) { Add-Finding 'MISSING-PAGE' "$locale/$pageHelp.html (run scripts/docs/help/generate-help-pages.ps1)" }
     }
 }
 
@@ -237,7 +237,7 @@ if (Test-FmsFileDoPath -LiteralPath $helpRoot -PathType Container) {
 $idCache = @{}
 function Get-PageIds([string]$path) {
     if (-not $idCache.ContainsKey($path)) {
-        $text = Get-Content -LiteralPath $path -Raw -Encoding utf8
+        $text = Get-FmsFileDoContent -LiteralPath $path -Raw -Encoding utf8
         $idCache[$path] = [System.Collections.Generic.HashSet[string]]::new([string[]]@([regex]::Matches($text, '\bid="([^"]+)"') | ForEach-Object { $_.Groups[1].Value }))
     }
     return $idCache[$path]
@@ -252,16 +252,18 @@ foreach ($row in $rows) {
         if (-not $anchor -or -not $anchorHelp) { continue }
         foreach ($locale in $locales) {
             $page = [System.IO.Path]::GetFullPath((Join-Path $helpRoot "$locale/$anchorHelp.html"))
-            if ((Test-Path -LiteralPath $page -PathType Leaf) -and -not (Get-PageIds $page).Contains($anchor)) {
+            if ((Test-FmsFileDoPath -LiteralPath $page -PathType Leaf) -and -not (Get-PageIds $page).Contains($anchor)) {
                 Add-Finding 'MISSING-ANCHOR' "$locale/$anchorHelp.html#$anchor (row '$(Get-Field $entry 'id')'): add the element to docs/content/help/$anchorHelp.json and regenerate"
             }
         }
     }
 }
 
+# Pages link to the same few files: each target is asked about once.
+$linkTargetExists = @{}
 foreach ($file in $pageFiles) {
     $rel = [System.IO.Path]::GetRelativePath($Root, $file.FullName).Replace('\', '/')
-    $html = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
+    $html = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding utf8
     if ($html -match '(?i)<script\b') { Add-Finding 'SCRIPT' "${rel}: a page runs no script (contract rule 12)" }
     foreach ($m in [regex]::Matches($html, '(?i)<(\w+)\b[^>]*?\b(src|srcset|poster|href)\s*=\s*"(https?://[^"]*)"')) {
         $tag = $m.Groups[1].Value.ToLowerInvariant()
@@ -278,7 +280,8 @@ foreach ($file in $pageFiles) {
         $pathPart = ($target -split '[?#]', 2)[0]
         $fragment = if ($target.Contains('#')) { $target.Substring($target.IndexOf('#') + 1) } else { '' }
         $resolved = if ($pathPart) { [System.IO.Path]::GetFullPath((Join-Path $file.DirectoryName ([uri]::UnescapeDataString($pathPart)))) } else { $file.FullName }
-        if (-not (Test-Path -LiteralPath $resolved -PathType Leaf)) {
+        if (-not $linkTargetExists.ContainsKey($resolved)) { $linkTargetExists[$resolved] = Test-FmsFileDoPath -LiteralPath $resolved -PathType Leaf }
+        if (-not $linkTargetExists[$resolved]) {
             Add-Finding 'BROKEN-LINK' "${rel}: '$target' resolves to no file"
             continue
         }
@@ -329,7 +332,7 @@ if ($judgeWear) {
     foreach ($s in $wearSurfaces) { $inputs.Add((Join-Path $Root ([string]$s.source))) }
 }
 foreach ($dir in @($helpRoot, (Join-Path $Root 'docs/content/help'))) {
-    if (Test-Path -LiteralPath $dir -PathType Container) {
+    if (Test-FmsFileDoPath -LiteralPath $dir -PathType Container) {
         Get-FmsFileDoChildItem -LiteralPath $dir -Recurse -File | ForEach-Object { $inputs.Add($_.FullName) }
     }
 }

@@ -143,6 +143,9 @@ param(
     [switch]$SkipScriptSuites
 )
 
+$fmsGuard = "$PSScriptRoot/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot 'utils\filedo-cli.ps1')
 
@@ -254,7 +257,7 @@ foreach ($candidate in $changedFiles) {
     else {
         Join-Path $root $candidate
     }
-    if (-not (Test-Path $probe)) {
+    if (-not (Test-FmsFileDoPath $probe)) {
         $badArgs += "$candidate (not found)"
     }
 }
@@ -269,7 +272,7 @@ foreach ($candidate in $deletedFiles) {
     else {
         Join-Path $root $candidate
     }
-    if (Test-Path $probe) {
+    if (Test-FmsFileDoPath $probe) {
         $badArgs += "$candidate (named as deleted but still on disk)"
     }
 }
@@ -280,12 +283,8 @@ if ($badArgs.Count -gt 0) {
     exit 2
 }
 
-$pwsh = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
-    "$env:ProgramFiles\PowerShell\7\pwsh.exe"
-}
-else {
-    "pwsh"
-}
+$pwsh = "$env:ProgramFiles\PowerShell\7\pwsh.exe"
+if (-not (Test-FmsFileDoPath $pwsh)) { $pwsh = "pwsh" }
 
 $totalSw = [System.Diagnostics.Stopwatch]::StartNew()
 
@@ -1065,11 +1064,11 @@ $ratchetRunner = if ($ScopeToFile) { 'Invoke-AdvisoryStep' } else { 'Invoke-Gate
 # analyser over the same files to reach the same verdict. The verdict file says which it was - a
 # run that corrected anything leaves the judging to the preflight and names what it rewrote (S5228).
 $detektFixVerdictPath = Join-Path $root ("temp/scratch/detekt-fix-verdict-{0}.json" -f $PID)
-if (Test-Path -LiteralPath $detektFixVerdictPath) { Remove-FmsFileDoItem -Path $detektFixVerdictPath -Permanent -IgnoreErrors }
+if (Test-FmsFileDoPath -LiteralPath $detektFixVerdictPath) { Remove-FmsFileDoItem -Path $detektFixVerdictPath -Permanent -IgnoreErrors }
 
 if ($runsDetektPreflight -and $changedFiles.Count -gt 0) {
     Invoke-Step "detekt-format" {
-        [System.IO.Directory]::CreateDirectory((Split-Path -Parent $detektFixVerdictPath)) | Out-Null
+        (New-FmsFileDoItem -ItemType Directory -Force -Path ((Split-Path -Parent $detektFixVerdictPath))) | Out-Null
         & $pwsh '-NoProfile' '-File' (Join-Path $root "scripts/quality/detekt-scoped.ps1") `
             '-Fix' '-VerdictPath' $detektFixVerdictPath '-ChangedFiles' ($changedFiles -join ',')
         # A housekeeping pass that could not run (no java, cold dependency cache) must not abort a

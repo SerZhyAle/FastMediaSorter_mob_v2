@@ -29,11 +29,14 @@ param(
     [string]$ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
-$srcRoots = @("$root/app_v2/src", "$root/wear/src") | Where-Object { Test-Path $_ }
+$srcRoots = @("$root/app_v2/src", "$root/wear/src") | Where-Object { Test-FmsFileDoPath $_ }
 
 $violations = New-Object System.Collections.Generic.List[string]
 $rel = { param($p) $p.Substring($root.Length + 1) -replace '\\', '/' }
@@ -52,7 +55,7 @@ if ($scoped) {
     $ktFiles = @($changedSet |
         Where-Object { $_ -like '*.kt' } |
         ForEach-Object { Join-Path $root $_ } |
-        Where-Object { Test-Path -LiteralPath $_ } |
+        Where-Object { Test-FmsFileDoPath -LiteralPath $_ } |
         ForEach-Object { Get-Item -LiteralPath $_ })
 }
 else {
@@ -68,7 +71,7 @@ $iconRefs = @{}
 # because it ran the interpreter over ~600k lines to find the two call sites that exist.
 # A line number is still reported, computed from the match offset only for a match that hit.
 foreach ($f in $ktFiles) {
-    $text = [System.IO.File]::ReadAllText($f.FullName)
+    $text = (Read-FmsFileDoText ($f.FullName))
     if (-not $text.Contains('setSmallIcon')) { continue }
     foreach ($m in [regex]::Matches($text, 'setSmallIcon\(\s*R\.drawable\.([A-Za-z0-9_]+)')) {
         $name = $m.Groups[1].Value
@@ -81,7 +84,7 @@ foreach ($name in $iconRefs.Keys) {
     $drawables = Get-FmsFileDoChildItem -Path $srcRoots -Recurse -File -Filter "$name.xml" -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -match '[\\/]drawable[^\\/]*[\\/]' }
     foreach ($d in $drawables) {
-        $content = [System.IO.File]::ReadAllText($d.FullName)
+        $content = (Read-FmsFileDoText ($d.FullName))
         $noComments = [regex]::Replace($content, '(?s)<!--.*?-->', '')   # ignore ?attr mentions in comments
         if ($noComments -match 'android:tint\s*=\s*"\?attr') {
             $used = ($iconRefs[$name] | Select-Object -First 3) -join ', '
@@ -92,7 +95,7 @@ foreach ($name in $iconRefs.Keys) {
 
 # ---- Part B: FGS notification builders without channel creation ----
 foreach ($f in $ktFiles) {
-    $text = [System.IO.File]::ReadAllText($f.FullName)
+    $text = (Read-FmsFileDoText ($f.FullName))
     # Cheap literal pre-filter before the regexes: only a file naming one of these can violate B.
     if (-not ($text.Contains('setForeground(') -or $text.Contains('startForeground(') -or $text.Contains('ForegroundInfo('))) { continue }
     $startsFgs = $true

@@ -214,6 +214,46 @@ class LocalMediaScannerTest {
     }
 
     @Test
+    fun `scanFolder folder branch drops directory rows from MediaStore`() = runTest {
+        val root = kotlin.io.path.createTempDirectory("fms-6037-scan").toFile()
+        val subDir = File(root, "grid_names").apply { mkdirs() }
+        val realFile = File(subDir, "note.txt").apply { writeText("ok") }
+        try {
+            val dirAsText = MediaFile(
+                name = subDir.name,
+                path = subDir.absolutePath,
+                type = MediaType.TEXT,
+                size = 0L,
+                createdDate = 1700000000000L
+            )
+            val fileItem = MediaFile(
+                name = realFile.name,
+                path = realFile.absolutePath,
+                type = MediaType.TEXT,
+                size = 2L,
+                createdDate = 1700000000000L
+            )
+            coEvery {
+                mediaStoreRepository.getFilesInFolder(any(), any(), any(), any())
+            } returns listOf(dirAsText, fileItem)
+
+            val result = scanner.scanFolder(
+                path = root.absolutePath,
+                supportedTypes = MediaType.entries.toSet(),
+                sizeFilter = null,
+                credentialsId = null,
+                scanSubdirectories = true,
+                showHiddenFiles = false,
+                onProgress = null
+            )
+
+            assertEquals(listOf(realFile.absolutePath), result.map { it.path })
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun `scanFolder recent branch completes a zero size row only when the file exists`() = runTest {
         val supportedTypes = setOf(MediaType.TEXT)
         val onDisk = File.createTempFile("s4727", ".txt").apply { writeText("123") }

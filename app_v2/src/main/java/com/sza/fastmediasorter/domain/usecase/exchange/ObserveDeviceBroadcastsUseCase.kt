@@ -67,6 +67,7 @@ class ObserveDeviceBroadcastsUseCase @Inject constructor(
                         descriptorJson = listed.record.descriptorJson,
                         sealNotice = listed.record.sealIssue?.message,
                         entryKey = device.sourceKey,
+                        deviceProduct = device.device?.product,
                     )
                 }
             }.sortedWith(compareBy({ it.deviceName.orEmpty().lowercase() }, { it.title.orEmpty().lowercase() })),

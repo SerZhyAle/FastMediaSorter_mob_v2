@@ -76,8 +76,8 @@ if (Test-FmsFileDoPath $baselinePath) {
 
 function Get-ResourceNames {
     param([string]$Path)
-    if (-not (Test-Path $Path)) { return @() }
-    [xml]$doc = Get-Content -LiteralPath $Path -Encoding utf8
+    if (-not (Test-FmsFileDoPath $Path)) { return @() }
+    [xml]$doc = Get-FmsFileDoContent -LiteralPath $Path -Encoding utf8
     # Element nodes only - an XML comment also exposes a Name ("#comment") and would be counted.
     return @($doc.resources.ChildNodes |
         Where-Object { $_.NodeType -eq 'Element' -and $_.name } |
@@ -89,7 +89,7 @@ $checked = 0
 
 foreach ($bucket in $shadowableBuckets) {
     $bucketDir = Join-Path $resRoot $bucket
-    if (-not (Test-Path $bucketDir)) { continue }
+    if (-not (Test-FmsFileDoPath $bucketDir)) { continue }
 
     foreach ($file in Get-FmsFileDoChildItem $bucketDir -Filter *.xml -File) {
         foreach ($key in (Get-ResourceNames $file.FullName)) {

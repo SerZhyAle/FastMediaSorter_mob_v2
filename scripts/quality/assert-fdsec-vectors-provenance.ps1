@@ -110,14 +110,14 @@ $findings = @()
 foreach ($file in $rows.Keys) {
     $expected = $rows[$file]
     $vendored = Join-Path $vendoredDir $file
-    $vHash = if ($vendoredMap.ContainsKey($file)) { $vendoredMap[$file] } elseif (Test-Path -LiteralPath $vendored) { Get-Sha256 $vendored } else { $null }
+    $vHash = if ($vendoredMap.ContainsKey($file)) { $vendoredMap[$file] } elseif (Test-FmsFileDoPath -LiteralPath $vendored) { Get-Sha256 $vendored } else { $null }
     if ($null -eq $vHash) {
         $findings += "$file is recorded but not vendored"
     } elseif ($vHash -ne $expected) {
         $findings += "the vendored $file differs from its PROVENANCE.txt row"
     }
     $published = Join-Path $catalogDir $file
-    $pHash = if ($catalogMap.ContainsKey($file)) { $catalogMap[$file] } elseif (Test-Path -LiteralPath $published) { Get-Sha256 $published } else { $null }
+    $pHash = if ($catalogMap.ContainsKey($file)) { $catalogMap[$file] } elseif (Test-FmsFileDoPath -LiteralPath $published) { Get-Sha256 $published } else { $null }
     if ($null -eq $pHash) {
         $findings += "$file is recorded but the catalog no longer publishes it"
     } elseif ($pHash -ne $expected) {

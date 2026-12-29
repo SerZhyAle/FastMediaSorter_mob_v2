@@ -69,7 +69,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $ErrorActionPreference = 'Stop'
 trap { Write-Error $_ -ErrorAction Continue; exit 1 }
@@ -82,7 +82,7 @@ $csvPath = Join-Path $repo 'app_v2/src/main/assets/device_profile_presets.csv'
 $registryPath = Join-Path $repo 'docs/settings/device-profile-nonpresettable.json'
 
 foreach ($p in @($appSettingsPath, $deviceProfilePath, $applierPath, $csvPath, $registryPath)) {
-    if (-not (Test-Path $p)) {
+    if (-not (Test-FmsFileDoPath $p)) {
         Write-Error "Not found: $p" -ErrorAction Continue
         exit 1
     }
@@ -102,7 +102,7 @@ foreach ($m in Select-String -Path $appSettingsPath -Pattern '^\s*val\s+(\w+)\s*
     $fieldName = $m.Matches[0].Groups[1].Value
     $fieldType = $m.Matches[0].Groups[2].Value
     $groupFile = Join-Path $modelDir "$fieldType.kt"
-    if ($fieldType -like '*Settings' -and (Test-Path -LiteralPath $groupFile)) {
+    if ($fieldType -like '*Settings' -and (Test-FmsFileDoPath -LiteralPath $groupFile)) {
         $nested = Select-String -Path $groupFile -Pattern '^\s*val\s+(\w+)\s*:' |
             ForEach-Object { $_.Matches[0].Groups[1].Value }
         foreach ($n in $nested) {

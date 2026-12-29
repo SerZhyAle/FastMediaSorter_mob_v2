@@ -36,6 +36,7 @@ class WearExchangeAccountRepository @Inject constructor(
     private val profile: WearExchangeDeviceProfile,
     private val e2e: WearExchangeE2eStore,
     private val streams: WearExchangeControlStreams,
+    private val circleStore: WearExchangeCircleStore,
 ) {
 
     val entries: Flow<List<WearExchangeEntry>> = store.entries
@@ -67,15 +68,25 @@ class WearExchangeAccountRepository @Inject constructor(
             pinnedCertificate = join.pinnedCertificate,
             pinnedKey = join.pinnedKey,
         )
+        val effectiveProfile = previous?.deviceName
+            ?.takeIf(String::isNotBlank)
+            ?.let { stored -> profile.copy(deviceName = stored) }
+            ?: profile
         var enrolled = candidate
-        var result = client.enroll(candidate, join.pairingCode, profile, e2e.keyFor(candidate.deviceId))
+        var result = client.enroll(candidate, join.pairingCode, effectiveProfile, e2e.keyFor(candidate.deviceId))
         if (previous == null && result.isIdCollision()) {
             e2e.forget(candidate.deviceId)
             enrolled = candidate.copy(deviceId = WearExchangeEntry.newDeviceId())
-            result = client.enroll(enrolled, join.pairingCode, profile, e2e.keyFor(enrolled.deviceId))
+            result = client.enroll(enrolled, join.pairingCode, effectiveProfile, e2e.keyFor(enrolled.deviceId))
         }
         return if (result is WearExchangeEnrollResult.Enrolled) {
-            record(enrolled.copy(outgoing = previous?.outgoing ?: held.none { it.outgoing }), result)
+            record(
+                enrolled.copy(
+                    outgoing = previous?.outgoing ?: held.none { it.outgoing },
+                    deviceName = effectiveProfile.deviceName,
+                ),
+                result,
+            )
         } else {
             // A key lives as long as its deviceId (item DF); an id that never became an entry takes its key along.
             if (previous == null) e2e.forget(enrolled.deviceId)
@@ -104,6 +115,7 @@ class WearExchangeAccountRepository @Inject constructor(
             }
             store.forgetToken(entry.identity)
             e2e.forget(entry.deviceId)
+            circleStore.forget(entry.deviceId)
             store.remove(entry.identity)
             removal
         }

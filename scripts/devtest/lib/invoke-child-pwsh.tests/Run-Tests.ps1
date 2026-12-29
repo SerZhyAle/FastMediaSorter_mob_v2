@@ -25,12 +25,15 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
 
 $lib = Join-Path $PSScriptRoot '..\invoke-child-pwsh.ps1'
-if (-not (Test-Path -LiteralPath $lib)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $lib)) {
     Write-Error "library not found: $lib" -ErrorAction Continue
     exit 1
 }
@@ -45,7 +48,7 @@ $script:caseCount = 0
 function New-Fixture {
     param([string]$Name, [string]$Body)
     $path = Join-Path $fixture $Name
-    Set-Content -LiteralPath $path -Value $Body -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $path -Value $Body -Encoding UTF8
     return $path
 }
 
@@ -69,8 +72,8 @@ function Assert-Case {
 }
 
 try {
-    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
-    New-Item -ItemType Directory -Path $fixture -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $fixture -Force | Out-Null
 
     Assert-Case 'C1 exit 0 and exit 3 propagate' {
         $zero = Invoke-ChildPwsh -Script (New-Fixture 'exit0.ps1' "'ok'; exit 0")
@@ -133,7 +136,7 @@ exit 0
     }
 }
 finally {
-    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
 }
 
 if ($failures -gt 0) {

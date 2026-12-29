@@ -21,6 +21,9 @@
       0 - every case passed.
       1 - at least one case failed.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -32,7 +35,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScript
 $lib = Join-Path $repoRoot 'scripts/devtest/lib/device-half-plan.ps1'
 $half = Join-Path $repoRoot 'scripts/devtest/prerelease-device-half.ps1'
 foreach ($required in @($lib, $half)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Host "FAIL | not found: $required" -ForegroundColor Red
         exit 1
     }
@@ -63,7 +66,7 @@ function Get-RoleError {
 }
 
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ('s4249-half-' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $scratch -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $scratch -Force | Out-Null
 
 # S5223: the suite runs inside the release-scope gates, so it must never read or write the real markers.
 $savedLoadDir = $env:FMS_HOST_LOAD_DIR
@@ -114,7 +117,7 @@ try {
     # --- lanes: real child processes, no device ---------------------------------------------------
     $laneStages = [System.Collections.Generic.List[object]]::new()
     $laneDir = Join-Path $scratch 'lanes'
-    New-Item -ItemType Directory -Path $laneDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $laneDir -Force | Out-Null
     $laneCodes = Invoke-Lanes -ChildDir $laneDir -WorkingDirectory $scratch -Stages $laneStages -Quiet -PollMilliseconds 200 -Lanes @(
         , @([pscustomobject]@{ Name = 'a1'; Device = 'emulator-5554'; Arguments = @('-NoProfile', '-Command', 'exit 0') },
             [pscustomobject]@{ Name = 'a2'; Device = 'emulator-5554'; Arguments = @('-NoProfile', '-Command', 'Write-Output "two words"; exit 3') }),
@@ -126,7 +129,7 @@ try {
     Assert-Equal -Label 'lanes: one stage record per step' -Expected 3 -Actual $laneStages.Count
     Assert-Equal -Label 'lanes: a step env var does not leak into the parent' -Expected '' -Actual "$env:S4249_LANE_PROBE"
     Assert-Equal -Label 'lanes: a quoted argument with spaces reaches the child whole' -Expected 'two words' `
-        -Actual ((Get-Content -LiteralPath (Join-Path $laneDir 'a2_emulator-5554.out') -Raw).Trim())
+        -Actual ((Get-FmsFileDoContent -LiteralPath (Join-Path $laneDir 'a2_emulator-5554.out') -Raw).Trim())
 
     # Requires: a step waits for a step of another lane, and a failed requirement skips it.
     $depStages = [System.Collections.Generic.List[object]]::new()
@@ -160,7 +163,7 @@ try {
         -Expected 'name,device,start,end,seconds,exit' -Actual (@($rec.Keys) -join ',')
     Assert-Equal -Label 'stage record: seconds rounded to one decimal' -Expected '95.2' -Actual ([string]$rec.seconds)
     $timings = Write-StageTimings -Stages @($rec) -Path (Join-Path $scratch 'stages_case.json')
-    $back = @(Get-Content -LiteralPath $timings -Raw | ConvertFrom-Json)
+    $back = @(Get-FmsFileDoContent -LiteralPath $timings -Raw | ConvertFrom-Json)
     Assert-Equal -Label 'stage timings: one record written as a JSON array' -Expected 'shard1/emulator-5554/0' `
         -Actual ("{0}/{1}/{2}" -f $back[0].name, $back[0].device, $back[0].exit)
 
@@ -191,14 +194,14 @@ try {
     Assert-Equal -Label 'host load: a refused walk leaves no walk marker behind' -Expected 0 `
         -Actual @(Get-FmsFileDoChildItem -LiteralPath $env:FMS_HOST_LOAD_DIR -Filter 'device-walk.*.json' -File).Count
 
-    $record = Get-Content -LiteralPath $markerPath -Raw | ConvertFrom-Json
+    $record = Get-FmsFileDoContent -LiteralPath $markerPath -Raw | ConvertFrom-Json
     # Shift past host-load-guard's 1-second FileDO granularity tolerance.
     $record.startTicks = [long]$record.startTicks - ([TimeSpan]::TicksPerSecond * 2)
-    Set-Content -LiteralPath $markerPath -Value (ConvertTo-Json -InputObject $record -Compress) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $markerPath -Value (ConvertTo-Json -InputObject $record -Compress) -Encoding utf8NoBOM
     Assert-Equal -Label 'host load: a reused process id is not the writer' -Expected $true `
         -Actual ($null -eq (Get-LiveHostLoadMarker -Role 'release-gates'))
     Clear-HostLoadMarker -Role 'release-gates'
-    Assert-Equal -Label 'host load: clear removes the own marker' -Expected $false -Actual (Test-Path -LiteralPath $markerPath)
+    Assert-Equal -Label 'host load: clear removes the own marker' -Expected $false -Actual (Test-FmsFileDoPath -LiteralPath $markerPath)
 }
 finally {
     $env:FMS_HOST_LOAD_DIR = $savedLoadDir

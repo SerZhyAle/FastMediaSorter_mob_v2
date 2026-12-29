@@ -42,6 +42,9 @@
     invoked as a script.
 #>
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 function Get-BuildVersionStamp {
     <#
     .SYNOPSIS
@@ -131,9 +134,9 @@ function Get-ArtifactVersion {
 
     if ([string]::IsNullOrWhiteSpace($Dir)) { return $null }
     $metadataPath = Join-Path $Dir 'output-metadata.json'
-    if (-not (Test-Path -LiteralPath $metadataPath)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $metadataPath)) { return $null }
 
-    try { $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json }
+    try { $metadata = Get-FmsFileDoContent -LiteralPath $metadataPath -Raw | ConvertFrom-Json }
     catch { return $null }
 
     # Any element answers: AGP gives every ABI slice of one build the same versionCode and

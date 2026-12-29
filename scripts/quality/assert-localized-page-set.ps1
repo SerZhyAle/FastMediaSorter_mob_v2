@@ -41,7 +41,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -51,7 +51,7 @@ Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = 'localized-page-s
 $setPath = Join-Path $RepoRoot 'scripts/docs/localized-page-set.json'
 $languagesPath = Join-Path $RepoRoot '_data/languages.yml'
 foreach ($p in @($setPath, $languagesPath)) {
-    if (-not (Test-Path -LiteralPath $p -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $p -PathType Leaf)) {
         Write-Host "assert-localized-page-set: COULD NOT VERIFY - not found: $p" -ForegroundColor Red
         exit 2
     }
@@ -60,7 +60,7 @@ foreach ($p in @($setPath, $languagesPath)) {
 $set = Get-FmsFileDoContent -Raw -Encoding utf8 -LiteralPath $setPath | ConvertFrom-Json
 $slugs = [System.Collections.Generic.List[string]]::new()
 $currentCode = $null
-foreach ($line in [System.IO.File]::ReadAllLines($languagesPath)) {
+foreach ($line in @(Read-FmsFileDoLines ($languagesPath))) {
     if ($line -match '^- code:\s*(\S+)') { $currentCode = $Matches[1] }
     elseif ($line -match '^\s+slug:\s*(\S+)' -and $currentCode -and $currentCode -ne 'en') { $slugs.Add($Matches[1]) }
 }
@@ -70,7 +70,7 @@ if ($slugs.Count -eq 0) {
 }
 
 foreach ($doc in $set.documents) {
-    if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot $doc) -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $doc) -PathType Leaf)) {
         Write-Host "assert-localized-page-set: COULD NOT VERIFY - English source missing: $doc" -ForegroundColor Red
         exit 2
     }
@@ -81,16 +81,16 @@ $checked = 0
 foreach ($slug in $slugs) {
     $landing = ($set.landing -replace '\.html$', '') + "-$slug.html"
     $checked++
-    if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot $landing) -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $landing) -PathType Leaf)) {
         $findings.Add("missing  $landing")
     }
     foreach ($doc in $set.documents) {
         $localized = ($doc -replace '\.md$', '') + "-$slug.md"
         $checked++
         $full = Join-Path $RepoRoot $localized
-        if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) {
             $findings.Add("missing  $localized")
-        } elseif ([System.IO.File]::ReadAllText($full).Contains('TODO(S1211-translate)')) {
+        } elseif ((Read-FmsFileDoText ($full)).Contains('TODO(S1211-translate)')) {
             $findings.Add("scaffold $localized")
         }
     }

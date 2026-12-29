@@ -5,6 +5,7 @@ import android.util.Log
 import com.sza.fastmediasorter.wear.core.logging.WearLogTree
 import com.sza.fastmediasorter.wear.core.util.WearLocaleManager
 import com.sza.fastmediasorter.wear.data.bodysensor.HeartRateSessionManager
+import com.sza.fastmediasorter.wear.data.exchange.LegacyWearExchangeStartupMigration
 import com.sza.fastmediasorter.wear.data.exchange.WearAppVisibility
 import com.sza.fastmediasorter.wear.data.power.WearPowerStateObserver
 import com.sza.fastmediasorter.wear.data.wear.WearForegroundWindowHolder
@@ -70,6 +71,9 @@ class FastMediaSorterWearApp : Application() {
 
     /** Lazy, so the encrypted entry store it reads is not opened on the main thread during process start. */
     @Inject lateinit var exchangeRuntime: Lazy<WearExchangeRuntime>
+
+    /** Lazy, so the idempotent legacy-to-core migration runs off the main thread before runtime starts. */
+    @Inject lateinit var legacyExchangeStartupMigration: Lazy<LegacyWearExchangeStartupMigration>
 
     /** Lazy, so nothing is built for it on the main thread during process start. */
     @Inject lateinit var requestComplicationRefresh: Lazy<RequestWearComplicationRefreshUseCase>
@@ -139,7 +143,10 @@ class FastMediaSorterWearApp : Application() {
         // S2047: reset live playback flag on startup so a killed process doesn't leave stale complication state
         applicationScope.launch { nowPlayingRepository.get().clearPlayingFlag() }
 
-        applicationScope.launch { exchangeRuntime.get().start() }
+        applicationScope.launch {
+            legacyExchangeStartupMigration.get().runIfNeeded()
+            exchangeRuntime.get().start()
+        }
 
         // S4939: a button whose tap record the system dropped heals at the next process start.
         applicationScope.launch { requestComplicationRefresh.get().restoreDroppedTapActions() }

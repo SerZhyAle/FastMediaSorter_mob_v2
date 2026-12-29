@@ -10,7 +10,7 @@
 # since the stamp", with no state kept anywhere else.
 
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Set-FmsFileDoFileTime { param([Alias('LiteralPath')][string]$Path,[datetime]$Time,[switch]$Utc,[switch]$Force) if ($Utc) { (Get-Item -LiteralPath $Path -Force).LastWriteTimeUtc = $Time } else { (Get-Item -LiteralPath $Path -Force).LastWriteTime = $Time } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -134,7 +134,7 @@ function Write-DocFile {
         [Parameter(Mandatory)][datetime]$KeepTime
     )
     (Write-FmsFileDoText ($Path) ($Text) ([Text.UTF8Encoding]::new($HasBom)))
-    [IO.File]::SetLastWriteTime($Path, $KeepTime)
+    (Set-FmsFileDoFileTime -LiteralPath ($Path) -Time ($KeepTime))
 }
 
 function Update-DocStampInPlace {
@@ -158,6 +158,6 @@ function Update-DocStampInPlace {
     } finally {
         $fs.Dispose()
     }
-    [IO.File]::SetLastWriteTime($Path, $KeepTime)
+    (Set-FmsFileDoFileTime -LiteralPath ($Path) -Time ($KeepTime))
     return $true
 }

@@ -47,6 +47,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -106,13 +109,13 @@ function Get-PackagingExcludes {
     param([string]$Module)
 
     $path = Get-BuildFilePath -Module $Module
-    if (-not (Test-Path $path)) {
+    if (-not (Test-FmsFileDoPath $path)) {
         Write-Error "assert-packaging-excludes-parity: build file not found - '$path'." -ErrorAction Continue
         Write-Host "assert-packaging-excludes-parity: COULD NOT VERIFY (build file not found - '$path')"
         exit 2
     }
 
-    $text = Get-Content -LiteralPath $path -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $path -Raw
 
     # Scope matters, and a bare literal match is not enough: `jniLibs` declares `excludes` with the
     # same syntax one block below, and app_v2's `**/*.tmp` there is a Windows NDK workaround with no
@@ -148,7 +151,7 @@ function Test-DeclaresCoordinate {
     param([string]$Module, [string]$Coordinate)
 
     $path = Get-BuildFilePath -Module $Module
-    $text = Get-Content -LiteralPath $path -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $path -Raw
     return $text.Contains($Coordinate)
 }
 

@@ -16,6 +16,7 @@ import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleRun
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleRunOutcome
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleTrigger
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
+import com.sza.fastmediasorter.ui.scheduledops.RemoteScheduleReasonText
 import com.sza.fastmediasorter.ui.scheduledops.ScheduledRunHistoryAdapter
 import com.sza.fastmediasorter.ui.scheduledops.ScheduledRunHistoryRow
 import com.sza.fastmediasorter.util.showBoundTo
@@ -47,14 +48,26 @@ class RemoteScheduledRunHistoryDialogManager(private val host: ComponentActivity
         val whenText = parsedMs?.let { formatTime(host, it) } ?: run.startedAt.orEmpty()
         val trigger = triggerLabel(run.trigger)
         val outcome = outcomeLabel(run.outcome)
-        val headline = host.getString(
-            R.string.remote_schedule_history_row,
-            whenText,
-            trigger,
-            outcome,
-            run.files,
-            run.failed,
-        )
+        val headline = if (run.reason != null) {
+            host.getString(
+                R.string.remote_schedule_history_row_with_reason,
+                whenText,
+                trigger,
+                outcome,
+                host.getString(RemoteScheduleReasonText.of(run.reason)),
+                run.files,
+                run.failed,
+            )
+        } else {
+            host.getString(
+                R.string.remote_schedule_history_row,
+                whenText,
+                trigger,
+                outcome,
+                run.files,
+                run.failed,
+            )
+        }
         return ScheduledRunHistoryRow(
             startedAt = parsedMs ?: (System.currentTimeMillis() - index),
             headline = headline,

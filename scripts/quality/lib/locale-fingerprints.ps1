@@ -121,7 +121,7 @@ function Clear-LocaleStoreOrphanedTemp {
     )
 
     $dir = Split-Path -Parent $TargetPath
-    if (-not $dir -or -not (Test-Path -LiteralPath $dir)) { return }
+    if (-not $dir -or -not (Test-FmsFileDoPath -LiteralPath $dir)) { return }
 
     $cutoff = (Get-Date).AddMinutes(-$OlderThanMinutes)
     $pattern = (Split-Path -Leaf $TargetPath) + '.*.tmp'

@@ -899,10 +899,21 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:nextFocusUp="@id/btnSftpExchangeMyDevices"
-                        android:nextFocusDown="@id/btnOpenExternalControl"
+                        android:nextFocusDown="@id/rowAccessMode"
                         app:str_icon="@drawable/ic_exchange_mono"
                         app:str_title="@string/external_control_switch"
                         app:str_subtitle="@string/external_control_switch_note" />
+
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow
+                        android:id="@+id/rowAccessMode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:nextFocusUp="@id/rowRemoteControlEnabled"
+                        android:nextFocusDown="@id/btnOpenExternalControl"
+                        app:sdr_valueAsText="true"
+                        app:sdr_icon="@drawable/ic_exchange_mono"
+                        app:sdr_title="@string/access_mode"
+                        app:sdr_subtitle="@string/access_mode_note" />
 
                     <!-- S5253: landscape packs these three into one row so a wide panel spends
                          width, not height; the row scrolls when a narrow phone cannot fit the
@@ -927,7 +938,7 @@
                                 android:layout_marginEnd="@dimen/margin_small"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:nextFocusUp="@id/rowRemoteControlEnabled"
+                                android:nextFocusUp="@id/rowAccessMode"
                                 android:nextFocusRight="@id/btnSftpExchangeFoldersPortal"
                                 android:text="@string/external_control_open" />
 
@@ -942,7 +953,7 @@
                                 android:clickable="true"
                                 android:nextFocusLeft="@id/btnOpenExternalControl"
                                 android:nextFocusRight="@id/btnSftpExchangePortal"
-                                android:nextFocusUp="@id/rowRemoteControlEnabled"
+                                android:nextFocusUp="@id/rowAccessMode"
                                 android:text="@string/exchange_portal_link_folders_exchange_server" />
 
                             <com.google.android.material.button.MaterialButton
@@ -953,7 +964,7 @@
                                 android:focusable="true"
                                 android:clickable="true"
                                 android:nextFocusLeft="@id/btnSftpExchangeFoldersPortal"
-                                android:nextFocusUp="@id/rowRemoteControlEnabled"
+                                android:nextFocusUp="@id/rowAccessMode"
                                 android:text="@string/exchange_portal_link_home_network" />
                         </LinearLayout>
                     </HorizontalScrollView>

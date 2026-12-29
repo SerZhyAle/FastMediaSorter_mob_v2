@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import android.content.res.Configuration
+import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
@@ -614,6 +616,7 @@ class PlayerControlsSetupManager(
         }
 
         setupCountdownInsets()
+        setupMiniNowPlayingInsets()
 
         // Apply WindowInsets to bottomPanelsContainer
         safeViews.bottomPanelsContainer.let { container ->
@@ -666,6 +669,32 @@ class PlayerControlsSetupManager(
             insets
         }
         safeViews.tvCountdown.post { ViewCompat.requestApplyInsets(safeViews.tvCountdown) }
+    }
+
+    private fun setupMiniNowPlayingInsets() {
+        // Keep the floating landscape pill clear of side system bars and display cutouts.
+        if (activity.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE) return
+        val barRoot = binding.miniNowPlayingBar.root
+        val baseMargin = activity.resources.getDimensionPixelSize(
+            R.dimen.mini_now_playing_landscape_margin
+        )
+        ViewCompat.setOnApplyWindowInsetsListener(barRoot) { view, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            val leftInset = maxOf(systemBars.left, cutout.left)
+            val rightInset = maxOf(systemBars.right, cutout.right)
+            val isRtl = view.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val targetStart = baseMargin + if (isRtl) rightInset else leftInset
+            val targetEnd = baseMargin + if (isRtl) leftInset else rightInset
+            val params = view.layoutParams as? ViewGroup.MarginLayoutParams
+            if (params != null && (params.marginStart != targetStart || params.marginEnd != targetEnd)) {
+                params.marginStart = targetStart
+                params.marginEnd = targetEnd
+                view.layoutParams = params
+            }
+            insets
+        }
+        barRoot.post { ViewCompat.requestApplyInsets(barRoot) }
     }
 
     private companion object {

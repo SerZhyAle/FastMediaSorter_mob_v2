@@ -43,6 +43,9 @@
       0 - every case passed.
       1 - at least one case failed.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -88,7 +91,7 @@ function Assert-Case {
     $script:failed++
 }
 
-if (-not (Test-Path -LiteralPath $gate)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $gate)) {
     Write-Host "FAIL | gate script not found: $gate" -ForegroundColor Red
     exit 1
 }

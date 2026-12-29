@@ -47,20 +47,23 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $helper = Join-Path $repoRoot 'scripts\utils\invoke-isolated-stdout.ps1'
-if (-not (Test-Path -LiteralPath $helper)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $helper)) {
     Write-Error "invoke-isolated-stdout tests: COULD NOT VERIFY - the runner is missing at $helper." -ErrorAction Continue
     exit 2
 }
 
 $scratch = Join-Path $repoRoot 'temp\S2412\tests-scratch'
-if (Test-Path -LiteralPath $scratch) { Remove-FmsFileDoItem -Path $scratch -Permanent }
-New-Item -ItemType Directory -Path $scratch -Force | Out-Null
+if (Test-FmsFileDoPath -LiteralPath $scratch) { Remove-FmsFileDoItem -Path $scratch -Permanent }
+New-FmsFileDoItem -ItemType Directory -Path $scratch -Force | Out-Null
 
 $pwshExe = (Get-Process -Id $PID).Path
 $caseIndex = 0
@@ -82,7 +85,7 @@ function Assert-That {
 function New-ChildScript {
     param([string]$Name, [string]$Body)
     $path = Join-Path $scratch $Name
-    Set-Content -LiteralPath $path -Value $Body -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $path -Value $Body -Encoding utf8
     return $path
 }
 
@@ -104,7 +107,7 @@ function Invoke-Runner {
     }
     if ($RunnerWorkingDirectory) { $call += "-WorkingDirectory '$RunnerWorkingDirectory'" }
     $wrapper = Join-Path $scratch "wrapper-$id.ps1"
-    Set-Content -LiteralPath $wrapper -Value (($call -join ' ') + "`nexit `$LASTEXITCODE") -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $wrapper -Value (($call -join ' ') + "`nexit `$LASTEXITCODE") -Encoding utf8
 
     # -PassThru plus an explicit WaitForExit, never -Wait: PowerShell's -Wait puts the process in a
     # job object and waits for every process in it, so the survivor case would measure the harness
@@ -116,8 +119,8 @@ function Invoke-Runner {
 
     return [pscustomobject]@{
         ExitCode = $proc.ExitCode
-        StdOut   = [string](Get-Content -LiteralPath $outFile -Raw -ErrorAction SilentlyContinue)
-        StdErr   = [string](Get-Content -LiteralPath $errFile -Raw -ErrorAction SilentlyContinue)
+        StdOut   = [string](Get-FmsFileDoContent -LiteralPath $outFile -Raw -ErrorAction SilentlyContinue)
+        StdErr   = [string](Get-FmsFileDoContent -LiteralPath $errFile -Raw -ErrorAction SilentlyContinue)
     }
 }
 
@@ -202,12 +205,12 @@ exit 0
     $script:caseIndex++
     $pipeId = '{0:d2}' -f $script:caseIndex
     $pipeWrapper = Join-Path $scratch "wrapper-$pipeId.ps1"
-    Set-Content -LiteralPath $pipeWrapper `
+    Set-FmsFileDoContent -LiteralPath $pipeWrapper `
         -Value "& '$helper' -ScriptPath '$inheritingOrphan' -LogDirectory '$scratch'`nexit `$LASTEXITCODE" `
         -Encoding utf8
     $pipeSink = Join-Path $scratch "capture-$pipeId.out"
     $pipeCmd = Join-Path $scratch "pipe-case-$pipeId.cmd"
-    Set-Content -LiteralPath $pipeCmd -Value @"
+    Set-FmsFileDoContent -LiteralPath $pipeCmd -Value @"
 @echo off
 "$pwshExe" -NoProfile -File "$pipeWrapper" | sort > "$pipeSink"
 "@ -Encoding ascii
@@ -220,14 +223,14 @@ exit 0
     if (-not $returned) { Stop-Process -Id $pipeProc.Id -Force -ErrorAction SilentlyContinue }
     Assert-That 'a survivor that inherited handles does not hold a PIPED caller' `
         $returned "the pipe was still open $([math]::Round($sw.Elapsed.TotalSeconds, 1))s after the runner returned"
-    $pipedOut = [string](Get-Content -LiteralPath $pipeSink -Raw -ErrorAction SilentlyContinue)
+    $pipedOut = [string](Get-FmsFileDoContent -LiteralPath $pipeSink -Raw -ErrorAction SilentlyContinue)
     Assert-That 'the piped case still delivers the output' ($pipedOut -match 'parent-done') "got '$pipedOut'"
 
     # --- a.ps1 routing -----------------------------------------------------------------------
     # The runner above is only reached when a.ps1 decides the target is gradle-backed, and that
     # decision is read from the target's own text. So it is asserted against REAL repository
     # scripts: a rename that broke the match would otherwise pass here and hang there.
-    $launcherText = Get-Content -LiteralPath (Join-Path $repoRoot 'a.ps1') -Raw
+    $launcherText = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot 'a.ps1') -Raw
     Assert-That 'a.ps1 routes gradle-backed targets through the runner' ($launcherText -match 'invoke-isolated-stdout\.ps1')
     Assert-That 'a.ps1 isolates only when its own stdout is redirected' ($launcherText -match 'IsOutputRedirected')
 
@@ -238,16 +241,16 @@ exit 0
     )
     foreach ($rel in $gradleBacked) {
         $full = Join-Path $repoRoot $rel
-        $body = if (Test-Path -LiteralPath $full) { [string](Get-Content -LiteralPath $full -Raw) } else { '' }
+        $body = if (Test-FmsFileDoPath -LiteralPath $full) { [string](Get-FmsFileDoContent -LiteralPath $full -Raw) } else { '' }
         Assert-That "$rel still reads as gradle-backed" ($body -match 'gradlew' -or $body -match 'Enter-BuildLockOrExit')
     }
 
     $chatPath = Join-Path $repoRoot 'scripts\utils\agent-chat.ps1'
-    $chatBody = if (Test-Path -LiteralPath $chatPath) { [string](Get-Content -LiteralPath $chatPath -Raw) } else { 'gradlew' }
+    $chatBody = if (Test-FmsFileDoPath -LiteralPath $chatPath) { [string](Get-FmsFileDoContent -LiteralPath $chatPath -Raw) } else { 'gradlew' }
     Assert-That 'a non-build target does not read as gradle-backed' ($chatBody -notmatch 'gradlew' -and $chatBody -notmatch 'Enter-BuildLockOrExit')
 }
 finally {
-    if (Test-Path -LiteralPath $scratch) {
+    if (Test-FmsFileDoPath -LiteralPath $scratch) {
         Remove-FmsFileDoItem -Path $scratch -Permanent -IgnoreErrors
     }
 }

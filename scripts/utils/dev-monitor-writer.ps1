@@ -66,7 +66,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 $ErrorActionPreference = 'Stop'
 
@@ -104,9 +104,9 @@ function Get-DeviceParkRows {
 
     $registryDir = Get-DeviceStoreDir -RepoRoot $RepoRoot -Store Registry
     $rows = [ordered]@{}
-    if (Test-Path -LiteralPath $registryDir) {
+    if (Test-FmsFileDoPath -LiteralPath $registryDir) {
         foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $registryDir -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
-            try { $record = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction Stop | ConvertFrom-Json }
+            try { $record = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -ErrorAction Stop | ConvertFrom-Json }
             catch { continue }
             $serial = [string]$record.id
             if (-not $serial) { continue }
@@ -148,7 +148,7 @@ function Write-AtomicText {
     param([string]$Path, [string]$Text)
     $staging = "$Path.tmp-$PID"
     try {
-        [System.IO.File]::WriteAllText($staging, $Text, $utf8NoBom)
+        (Write-FmsFileDoText ($staging) ($Text) ($utf8NoBom))
         Move-FmsFileDoItem -Source $staging -Destination $Path -Replace -Permanent -NoUndo
     }
     catch {
@@ -158,8 +158,8 @@ function Write-AtomicText {
 }
 
 function Read-WriterPid {
-    if (-not (Test-Path -LiteralPath $pidPath)) { return $null }
-    try { return (Get-Content -LiteralPath $pidPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop) }
+    if (-not (Test-FmsFileDoPath -LiteralPath $pidPath)) { return $null }
+    try { return (Get-FmsFileDoContent -LiteralPath $pidPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop) }
     catch { return $null }
 }
 
@@ -203,7 +203,7 @@ function Write-Data {
 
 function Get-SnapshotAgeSeconds {
     if (-not (Test-FmsFileDoPath -LiteralPath $dataPath)) { return $null }
-    return [math]::Round(((Get-Date) - (Get-Item -LiteralPath $dataPath).LastWriteTime).TotalSeconds)
+    return [math]::Round(((Get-Date) - (Get-FmsFileDoItemFact -LiteralPath $dataPath).LastWriteTime).TotalSeconds)
 }
 
 function Open-Page {
@@ -242,7 +242,7 @@ if ($Stop) {
     if (Test-WriterAlive -Info $info) {
         # The loop reads the flag between ticks; a writer that did not leave in three intervals is
         # stuck inside a tick, and the process is the only thing left to stop.
-        Stop-FmsFileDoProcess -ProcessId ([int]$info.pid) -Name ([string](Get-Process -Id ([int]$info.pid) -ErrorAction SilentlyContinue).ProcessName) -Quiet
+        Stop-FmsFileDoProcess -ProcessId ([int]$info.pid) -Name ([string](Get-FmsFileDoProcesses -ProcessId ([int]$info.pid) | Select-Object -First 1).Name) -Quiet
         Write-Host ("dev-monitor-writer: stopped pid {0} (did not leave on its own within {1} s)." -f $info.pid, $wait) -ForegroundColor DarkYellow
     }
     else {
@@ -273,7 +273,7 @@ if ($Loop) {
     Write-Shell -Stamp $startedAt
     Write-Host ("dev-monitor-writer: loop started, pid {0}, every {1} s, page {2}" -f $PID, $IntervalSeconds, $pagePath)
     $tick = 0
-    while (-not (Test-Path -LiteralPath $stopPath)) {
+    while (-not (Test-FmsFileDoPath -LiteralPath $stopPath)) {
         $tick++
         $sw = [System.Diagnostics.Stopwatch]::StartNew()
         try {
@@ -314,7 +314,7 @@ if ($LASTEXITCODE -ne 0) {
 $deadline = (Get-Date).AddSeconds(15)
 $seen = $false
 while ((Get-Date) -lt $deadline) {
-    if ((Test-Path -LiteralPath $dataPath) -and (Test-WriterAlive -Info (Read-WriterPid))) { $seen = $true; break }
+    if ((Test-FmsFileDoPath -LiteralPath $dataPath) -and (Test-WriterAlive -Info (Read-WriterPid))) { $seen = $true; break }
     Wait-FmsFileDoDuration -Milliseconds 250
 }
 if (-not $seen) {

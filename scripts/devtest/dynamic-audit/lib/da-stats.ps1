@@ -42,6 +42,9 @@
     would understate the interval. Moving blocks of consecutive residuals keep that structure.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 function Get-DaDefaultThresholds {
     <#
     .SYNOPSIS
@@ -557,8 +560,8 @@ function Invoke-DaRunAnalysis {
     $codes = Get-DaExitCode
     $scene = Read-DaJson -Path (Join-Path $RunDir 'scene.json')
     $cyclesPath = Join-Path $RunDir 'cycles.jsonl'
-    if (-not $scene -or -not (Test-Path -LiteralPath $cyclesPath)) { return [pscustomobject]@{ Code = $codes.Refused; Reason = "no scene.json or cycles.jsonl in $RunDir"; Path = $null; Analysis = $null } }
-    $rows = @([System.IO.File]::ReadAllLines($cyclesPath, [System.Text.UTF8Encoding]::new($false)) | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json -Depth 64 })
+    if (-not $scene -or -not (Test-FmsFileDoPath -LiteralPath $cyclesPath)) { return [pscustomobject]@{ Code = $codes.Refused; Reason = "no scene.json or cycles.jsonl in $RunDir"; Path = $null; Analysis = $null } }
+    $rows = @(@(Read-FmsFileDoLines ($cyclesPath) ([System.Text.UTF8Encoding]::new($false))) | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json -Depth 64 })
     $cycleRows = @($rows | Where-Object { $_.type -eq 'cycle' })
     $measured = @($cycleRows | Where-Object { $_.phase -eq 'measured' -and $_.point })
     $budgets = Get-DaGrowthBudgets

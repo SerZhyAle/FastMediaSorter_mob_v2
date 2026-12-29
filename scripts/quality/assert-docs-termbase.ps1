@@ -105,7 +105,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -423,7 +423,7 @@ if ($needsStrings) {
     $stringValues = @{}
     $stringPattern = [regex]::new('<string\s+name="([^"]+)"[^>]*?(?:/>|>(.*?)</string>)', [Text.RegularExpressions.RegexOptions]::Singleline)
     foreach ($file in $stringFiles) {
-        $xml = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8)
+        $xml = (Read-FmsFileDoText ($file) ([Text.Encoding]::UTF8))
         foreach ($sm in $stringPattern.Matches($xml)) {
             $value = [Net.WebUtility]::HtmlDecode(($sm.Groups[2].Value -replace '<[^>]+>', '' -replace "\\(['""])", '$1'))
             if (-not $stringValues.ContainsKey($sm.Groups[1].Value)) {
@@ -466,7 +466,7 @@ if (Test-FmsFileDoPath -LiteralPath $definitionFolder -PathType Container) {
 foreach ($file in $definitionFiles) {
     $defRel = Get-Relative $file.FullName
     try {
-        $defs = [IO.File]::ReadAllText($file.FullName, [Text.Encoding]::UTF8) | ConvertFrom-Json -AsHashtable
+        $defs = (Read-FmsFileDoText ($file.FullName) ([Text.Encoding]::UTF8)) | ConvertFrom-Json -AsHashtable
     }
     catch {
         Exit-CannotVerify ("definition file unreadable: {0} ({1})" -f $defRel, $_.Exception.Message)
@@ -630,7 +630,7 @@ if ($matchers.Count -gt 0) {
 $corpusFindings = New-Object System.Collections.Generic.List[string]
 foreach ($page in $pages) {
     try {
-        $content = [IO.File]::ReadAllText($page, [Text.Encoding]::UTF8)
+        $content = (Read-FmsFileDoText ($page) ([Text.Encoding]::UTF8))
     }
     catch {
         Exit-CannotVerify ("unreadable page: {0} ({1})" -f (Get-Relative $page), $_.Exception.Message)
@@ -683,7 +683,7 @@ function Get-EnglishHelpString($Node, [string] $Path, $Into) {
 foreach ($source in $helpSources) {
     $sourceRel = Get-Relative $source
     try {
-        $json = [IO.File]::ReadAllText($source, [Text.Encoding]::UTF8) | ConvertFrom-Json -AsHashtable
+        $json = (Read-FmsFileDoText ($source) ([Text.Encoding]::UTF8)) | ConvertFrom-Json -AsHashtable
     }
     catch {
         Exit-CannotVerify ("help source unreadable: {0} ({1})" -f $sourceRel, $_.Exception.Message)

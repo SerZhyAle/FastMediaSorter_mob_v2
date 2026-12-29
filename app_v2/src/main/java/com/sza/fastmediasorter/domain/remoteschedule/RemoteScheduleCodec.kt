@@ -95,6 +95,7 @@ object RemoteScheduleCodec {
     private const val KEY_LAST_FAILED_COUNT = "lastFailedCount"
     private const val KEY_RUNNING = "running"
     private const val KEY_HALT = "halt"
+    private const val KEY_HALT_REASON = "haltReason"
 
     private const val KEY_STARTED_AT = "startedAt"
     private const val KEY_FINISHED_AT = "finishedAt"
@@ -298,6 +299,7 @@ object RemoteScheduleCodec {
                 outcome = RemoteScheduleRunOutcome.fromWire(obj.str(KEY_OUTCOME)),
                 files = obj.int(KEY_FILES) ?: 0,
                 failed = obj.int(KEY_FAILED) ?: 0,
+                reason = RemoteScheduleReason.fromWire(obj.str(KEY_REASON)),
             )
         }
 
@@ -495,6 +497,7 @@ object RemoteScheduleCodec {
         lastFailedCount = obj.int(KEY_LAST_FAILED_COUNT) ?: 0,
         running = obj.bool(KEY_RUNNING) ?: false,
         halt = RemoteScheduleHalt.fromWire(obj.str(KEY_HALT)),
+        haltReason = RemoteScheduleReason.fromWire(obj.str(KEY_HALT_REASON)),
     )
 
     private fun encodeLocation(location: RemoteScheduleLocation.Resource): JsonObject = JsonObject().apply {

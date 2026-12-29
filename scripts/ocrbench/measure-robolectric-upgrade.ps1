@@ -92,7 +92,7 @@ function Get-DirectorySizeMb([string] $Path) {
 function Get-ExpectedRobolectricClasses([string] $Root) {
     $testRoot = Join-Path $Root 'app_v2\src\test'
     return Get-FmsFileDoChildItem -LiteralPath $testRoot -Recurse -Filter '*.kt' -File |
-        Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -match 'RobolectricTestRunner|@Config\(' } |
+        Where-Object { (Get-FmsFileDoContent -LiteralPath $_.FullName -Raw) -match 'RobolectricTestRunner|@Config\(' } |
         ForEach-Object { $_.BaseName } |
         Sort-Object -Unique
 }
@@ -101,7 +101,7 @@ function Read-JUnitResults([string] $ResultsDir) {
     $results = @{}
     if (-not (Test-FmsFileDoPath $ResultsDir)) { return $results }
     foreach ($file in Get-FmsFileDoChildItem -LiteralPath $ResultsDir -Filter 'TEST-*.xml' -ErrorAction SilentlyContinue -File) {
-        [xml] $xml = Get-Content -LiteralPath $file.FullName -Raw
+        [xml] $xml = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         $suite = $xml.testsuite
         if (-not $suite) { continue }
         $simpleName = ($suite.name -split '\.')[-1]
@@ -173,7 +173,7 @@ try {
         foreach ($source in @(Get-FmsFileDoChildItem -Path (Join-Path $repoRoot $glob) -File -ErrorAction SilentlyContinue)) {
             $relative = $source.FullName.Substring($repoRoot.Length).TrimStart('\', '/')
             $target = Join-Path $worktreePath $relative
-            New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
             Copy-FmsFileDoItem -Source $source.FullName -Destination $target -Replace -Permanent
             Write-Host "  seeded: $relative"
         }
@@ -196,13 +196,10 @@ try {
     Enter-BuildLockOrExit -Reason "measure-robolectric-upgrade.ps1 ($Version)" -Domain Build.Phone
     try {
         Write-Host "measure-robolectric-upgrade: running $gradleTask on robolectric $Version .."
-        Push-Location $worktreePath
-        try {
-            & .\gradlew.bat $gradleTask --no-daemon --continue 2>&1 | Tee-Object -FilePath $gradleLog | Write-Host
-            $gradleExit = $LASTEXITCODE
-        } finally {
-            Pop-Location
-        }
+        $gradleExe = Join-Path $worktreePath 'gradlew.bat'
+        $gradleExit = Invoke-FmsFileDoRunLogged -FilePath $gradleExe -ArgumentList @(
+            $gradleTask, '--no-daemon', '--continue'
+        ) -LogPath $gradleLog -WorkingDirectory $worktreePath
         $suiteRan = $true
     } finally {
         Exit-AgentLock -Name 'Build' -Domains @('Build.Phone')

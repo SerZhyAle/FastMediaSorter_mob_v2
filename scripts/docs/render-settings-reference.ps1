@@ -25,6 +25,9 @@ param(
     [string] $OutDir
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
 if (-not $OutDir) { $OutDir = Join-Path $RepoRoot 'docs' }
@@ -42,13 +45,13 @@ $manifestPath = Join-Path $RepoRoot 'docs/settings/settings-manifest.json'
 $annotPath    = Join-Path $RepoRoot 'docs/settings/settings-annotations.json'
 $flavorDir    = Join-Path $RepoRoot 'app_v2/src'
 
-$entries = (Get-Content $manifestPath -Raw | ConvertFrom-Json).entries
-$annot   = Get-Content $annotPath -Raw | ConvertFrom-Json
+$entries = (Get-FmsFileDoContent $manifestPath -Raw | ConvertFrom-Json).entries
+$annot   = Get-FmsFileDoContent $annotPath -Raw | ConvertFrom-Json
 
 # S0889: per-section leading icon (owner decision - every section carries one; the 3
 # groupings without a settings-header icon get a nearest app drawable). Assets generated
 # by export-doc-icon-pngs.ps1 under docs/icons/doc/.
-$docIconMap = Get-Content (Join-Path $RepoRoot 'docs/icons/doc-icon-map.json') -Raw | ConvertFrom-Json
+$docIconMap = Get-FmsFileDoContent (Join-Path $RepoRoot 'docs/icons/doc-icon-map.json') -Raw | ConvertFrom-Json
 $sectionIcon = @{}
 foreach ($p in $docIconMap.settingsSections.PSObject.Properties) { $sectionIcon[$p.Name] = $p.Value }
 
@@ -56,12 +59,12 @@ foreach ($p in $docIconMap.settingsSections.PSObject.Properties) { $sectionIcon[
 function Get-FlavorSections([string] $flavor) {
     $file = Join-Path $flavorDir "$flavor/java/com/sza/fastmediasorter/di/${flavor}SettingsSearchAvailabilityModule.kt"
     # source-set folder is camelCase (noLegal), class prefix is PascalCase
-    if (-not (Test-Path $file)) {
+    if (-not (Test-FmsFileDoPath $file)) {
         $cap = $flavor.Substring(0,1).ToUpper() + $flavor.Substring(1)
         $file = Join-Path $flavorDir "$flavor/java/com/sza/fastmediasorter/di/${cap}SettingsSearchAvailabilityModule.kt"
     }
-    if (-not (Test-Path $file)) { return @() }
-    $txt = Get-Content $file -Raw
+    if (-not (Test-FmsFileDoPath $file)) { return @() }
+    $txt = Get-FmsFileDoContent $file -Raw
     [regex]::Matches($txt, '@SupportedMediaSection\s+fun\s+\w+\(\)\s*:\s*String\s*=\s*"([^"]+)"') |
         ForEach-Object { $_.Groups[1].Value }
 }
@@ -186,7 +189,7 @@ function Render-Doc([string] $locale, [string[]] $flavorScope, [bool] $isNoLegal
 
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 function Write-Doc([string] $path, [string] $content) {
-    [System.IO.File]::WriteAllText($path, $content, $utf8)
+    (Write-FmsFileDoText ($path) ($content) ($utf8))
     Write-Host "rendered -> $path"
 }
 

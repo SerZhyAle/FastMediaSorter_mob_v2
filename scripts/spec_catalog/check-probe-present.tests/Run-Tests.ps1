@@ -38,13 +38,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
@@ -53,7 +56,7 @@ $libPs1 = Join-Path $repoRoot 'scripts/quality/lib/blockneedusertest-probes.ps1'
 $treeGatePs1 = Join-Path $repoRoot 'scripts/quality/assert-no-ticket-logs.ps1'
 
 foreach ($required in @($gatePs1, $libPs1, $treeGatePs1)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Error "Missing required script: $required" -ErrorAction Continue
         exit 2
     }
@@ -79,11 +82,11 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 # Fixtures: a throwaway source root that looks like a module to the helper.
 # ---------------------------------------------------------------------------
 $fixtureRoot = Join-Path $repoRoot 'temp/scratch/s2324-probe-fixtures'
-if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
 $fixtureSrc = Join-Path $fixtureRoot 'src'
-New-Item -ItemType Directory -Path $fixtureSrc -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $fixtureSrc -Force | Out-Null
 
-Set-Content -LiteralPath (Join-Path $fixtureSrc 'SingleLine.kt') -Value @'
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureSrc 'SingleLine.kt') -Value @'
 package fixture
 
 class SingleLine {
@@ -94,7 +97,7 @@ class SingleLine {
 '@
 
 # The case a per-line grep gets wrong.
-Set-Content -LiteralPath (Join-Path $fixtureSrc 'MultiLine.kt') -Value @'
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureSrc 'MultiLine.kt') -Value @'
 package fixture
 
 class MultiLine {
@@ -106,7 +109,7 @@ class MultiLine {
 }
 '@
 
-Set-Content -LiteralPath (Join-Path $fixtureSrc 'CommentOnly.kt') -Value @'
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureSrc 'CommentOnly.kt') -Value @'
 package fixture
 
 class CommentOnly {
@@ -117,7 +120,7 @@ class CommentOnly {
 }
 '@
 
-Set-Content -LiteralPath (Join-Path $fixtureSrc 'Neighbour.kt') -Value @'
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureSrc 'Neighbour.kt') -Value @'
 package fixture
 
 class Neighbour {
@@ -130,7 +133,7 @@ class Neighbour {
 # S2934: the shape half. This probe IS found by the presence half - it is a real Timber.d carrying a
 # real id - and it is exactly the shape that broke the build when a release swept 176 files, because
 # dropping the line also drops the `val x =` binding that the rest of the function reads.
-Set-Content -LiteralPath (Join-Path $fixtureSrc 'SharedLine.kt') -Value @'
+Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureSrc 'SharedLine.kt') -Value @'
 package fixture
 
 class SharedLine {
@@ -198,13 +201,13 @@ if (-not $hasShapeHalf) {
     # be silently discarded and the case would scan app_v2/ for real.
     $harnessGate = Get-SzaHarnessScript 'spec_catalog/check-probe-present.ps1'
     $sandbox = Join-Path $repoRoot 'temp/scratch/s2934-shape-sandbox'
-    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
-    New-Item -ItemType Directory -Path (Join-Path $sandbox 'PLAN') -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $sandbox 'app_v2/src') -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $sandbox 'PLAN') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $sandbox 'app_v2/src') -Force | Out-Null
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination (Join-Path $sandbox '.sza-profile.json') -Replace -Permanent
     $sandboxRecord = [ordered]@{ id = 'S9006'; title = 'sandbox subject'; status = 'BlockNeedUserTest'; priority = 50; file = 'PLAN/S9006_sandbox.md' }
-    Set-Content -LiteralPath (Join-Path $sandbox 'PLAN/spec-catalog.jsonl') -Value ($sandboxRecord | ConvertTo-Json -Compress) -Encoding utf8
-    Set-Content -LiteralPath (Join-Path $sandbox 'PLAN/S9006_sandbox.md') -Value '**Status:** BlockNeedUserTest' -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'PLAN/spec-catalog.jsonl') -Value ($sandboxRecord | ConvertTo-Json -Compress) -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'PLAN/S9006_sandbox.md') -Value '**Status:** BlockNeedUserTest' -Encoding utf8
     $sandboxSrc = Join-Path $sandbox 'app_v2/src/Sandbox.kt'
 
     $priorProjectRoot = $env:SZA_PROJECT_ROOT
@@ -216,7 +219,7 @@ if (-not $hasShapeHalf) {
         $env:SZA_PROJECT_ROOT = $sandbox
         $env:SZA_HARNESS_ROOT = Split-Path -Parent (Split-Path -Parent $harnessGate)
 
-        Set-Content -LiteralPath $sandboxSrc -Encoding utf8 -Value @'
+        Set-FmsFileDoContent -LiteralPath $sandboxSrc -Encoding utf8 -Value @'
 package sandbox
 
 class Sandbox {
@@ -229,7 +232,7 @@ class Sandbox {
         & $pwshExe -NoProfile -File $harnessGate -Id 'S9006' > $null 2>&1
         $sharedCode = $LASTEXITCODE
 
-        Set-Content -LiteralPath $sandboxSrc -Encoding utf8 -Value @'
+        Set-FmsFileDoContent -LiteralPath $sandboxSrc -Encoding utf8 -Value @'
 package sandbox
 
 class Sandbox {
@@ -253,7 +256,7 @@ class Sandbox {
 
 # --- baseline parse ---------------------------------------------------------
 $baselineFixture = Join-Path $fixtureRoot 'baseline.txt'
-Set-Content -LiteralPath $baselineFixture -Value @'
+Set-FmsFileDoContent -LiteralPath $baselineFixture -Value @'
 # comment line
 S9100  a stated reason
 S9101
@@ -290,7 +293,7 @@ foreach ($line in ($treeOut -split "`r?`n")) {
 
 $catalog = Join-Path $repoRoot 'PLAN/spec-catalog.jsonl'
 $blocked = [System.Collections.Generic.List[string]]::new()
-foreach ($line in Get-Content -LiteralPath $catalog) {
+foreach ($line in Get-FmsFileDoContent -LiteralPath $catalog) {
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
     try { $rec = $line | ConvertFrom-Json } catch { continue }
     if ($rec.status -eq 'BlockNeedUserTest') { $blocked.Add($rec.id) }

@@ -18,6 +18,10 @@
         <exclude domain="sharedpref" path="wear_tourist_saved_spots.xml" />
         <!-- FMSAND-5666: saved hikes stay on the watch -->
         <exclude domain="sharedpref" path="wear_tourist_hikes.xml" />
+        <!-- FMSAND-6069: circle secrets and migrated core exchange stores stay on the watch -->
+        <exclude domain="sharedpref" path="wear_exchange_circle_v1.xml" />
+        <exclude domain="sharedpref" path="wear_exchange_core_entries_v1.xml" />
+        <exclude domain="sharedpref" path="wear_exchange_core_tokens_v1.xml" />
     </cloud-backup>
 
     <device-transfer>
@@ -27,5 +31,9 @@
         <exclude domain="sharedpref" path="wear_tourist_saved_spots.xml" />
         <!-- FMSAND-5666: saved hikes stay on the watch -->
         <exclude domain="sharedpref" path="wear_tourist_hikes.xml" />
+        <!-- FMSAND-6069: circle secrets and migrated core exchange stores stay on the watch -->
+        <exclude domain="sharedpref" path="wear_exchange_circle_v1.xml" />
+        <exclude domain="sharedpref" path="wear_exchange_core_entries_v1.xml" />
+        <exclude domain="sharedpref" path="wear_exchange_core_tokens_v1.xml" />
     </device-transfer>
 </data-extraction-rules>

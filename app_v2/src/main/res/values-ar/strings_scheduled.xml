@@ -194,5 +194,18 @@
     <string name="remote_schedule_outcome_cancelled">أُلغي</string>
     <string name="remote_schedule_outcome_none">لم يُشغّل بعد</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (%4$d من الملفات، فشل %5$d)</string>
+    <string name="remote_schedule_status_halted_with_reason">توقفت: %1$s</string>
+    <string name="remote_schedule_history_row_with_reason">%1$s - %2$s · %3$s · %4$s (%5$d من الملفات، فشل %6$d)</string>
+    <string name="remote_schedule_reason_source_missing">لم يُعثر على مجلد المصدر على ذلك الجهاز</string>
+    <string name="remote_schedule_reason_source_unreachable">مجلد المصدر غير موجود أو غير متاح على ذلك الجهاز</string>
+    <string name="remote_schedule_reason_source_denied">لا يوجد وصول إلى مجلد المصدر على ذلك الجهاز</string>
+    <string name="remote_schedule_reason_destination_missing">لم يُعثر على مجلد الوجهة على ذلك الجهاز</string>
+    <string name="remote_schedule_reason_destination_unreachable">مجلد الوجهة غير موجود أو غير متاح على ذلك الجهاز</string>
+    <string name="remote_schedule_reason_destination_denied">لا يوجد وصول إلى مجلد الوجهة على ذلك الجهاز</string>
+    <string name="remote_schedule_reason_resource_removed">أُزيل أحد مجلدات هذا الجدول على ذلك الجهاز</string>
+    <string name="remote_schedule_reason_pin_required">رمز PIN للمجلد مفقود أو مرفوض على ذلك الجهاز</string>
+    <string name="remote_schedule_reason_permission_required">يلزم إذن أو تسجيل دخول على ذلك الجهاز</string>
+    <string name="remote_schedule_reason_disk_full">لا توجد مساحة فارغة كافية على ذلك الجهاز</string>
+    <string name="remote_schedule_reason_invalid_definition">إعدادات الجدول غير مدعومة على ذلك الجهاز</string>
     <string name="scheduled_ops_repeat_every">التكرار كل</string>
 </resources>

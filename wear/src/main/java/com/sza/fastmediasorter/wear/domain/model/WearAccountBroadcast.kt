@@ -30,11 +30,12 @@ data class WearAccountBroadcast(
     }
 }
 
-/** The broadcasts one device of the account makes, with that device's presence (item CI). */
+/** The broadcasts one device of the account makes, with that device's presence and product (item CI, DN-3). */
 data class WearBroadcasterGroup(
     val deviceName: String?,
     val isOnline: Boolean,
     val broadcasts: List<WearAccountBroadcast>,
+    val product: String? = null,
 )
 
 /** One exchange entry's part of the list; [isLoaded] is false until the entry's first `directory` arrived. */

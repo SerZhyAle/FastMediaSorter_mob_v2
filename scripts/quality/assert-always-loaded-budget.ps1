@@ -123,7 +123,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -154,7 +154,7 @@ if (-not (Test-FmsFileDoPath -LiteralPath $BaselineFile -PathType Leaf)) {
 # --- parse the baseline ------------------------------------------------------------------
 $entries = [System.Collections.Generic.List[object]]::new()
 $lineNo = 0
-foreach ($raw in Get-Content -LiteralPath $BaselineFile) {
+foreach ($raw in Get-FmsFileDoContent -LiteralPath $BaselineFile) {
     $lineNo++
     $line = $raw.Trim()
     if ($line.Length -eq 0 -or $line.StartsWith('#')) { continue }
@@ -206,7 +206,7 @@ if ($Path) {
 function Measure-InjectedBytes([string]$fullPath) {
     # Claude Code strips block-level HTML comments before a memory file enters context, so a
     # maintainer note inside one costs no tokens and must not count here either.
-    $text = [System.IO.File]::ReadAllText($fullPath)
+    $text = (Read-FmsFileDoText ($fullPath))
     $stripped = [regex]::Replace($text, '(?s)<!--.*?-->', '')
     return [System.Text.Encoding]::UTF8.GetByteCount($stripped)
 }
@@ -214,7 +214,7 @@ function Measure-InjectedBytes([string]$fullPath) {
 $measured = [System.Collections.Generic.List[object]]::new()
 foreach ($e in $entries) {
     $full = Join-Path $repoRoot $e.RelPath
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) {
         Write-Error ("assert-always-loaded-budget: '{0}' is listed in the baseline but does not exist - either restore it or drop its line." -f $e.RelPath) -ErrorAction Continue
         Write-Host 'assert-always-loaded-budget: COULD NOT VERIFY (see the error above)'
         exit 2
@@ -237,7 +237,7 @@ if (-not $Path -and (Test-FmsFileDoPath -LiteralPath $rulesDir -PathType Contain
     $listed = @($entries | ForEach-Object { $_.RelPath.ToLowerInvariant() })
     foreach ($rule in Get-FmsFileDoChildItem -LiteralPath $rulesDir -Recurse -File -Filter '*.md') {
         $rel = [System.IO.Path]::GetRelativePath($repoRoot, $rule.FullName) -replace '\\', '/'
-        $text = [System.IO.File]::ReadAllText($rule.FullName)
+        $text = (Read-FmsFileDoText ($rule.FullName))
         $fm = [regex]::Match($text, '(?s)\A---\r?\n(?<body>.*?)\r?\n---')
         $patterns = @()
         if ($fm.Success) {
@@ -264,7 +264,7 @@ if (-not $Path -and (Test-FmsFileDoPath -LiteralPath $rulesDir -PathType Contain
             $prefix = [regex]::Match($pat, '^[^*?\[{]*').Value
             if ($prefix.EndsWith('/')) { $prefix = $prefix.TrimEnd('/') }
             if ([string]::IsNullOrWhiteSpace($prefix)) { continue }
-            if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $prefix))) {
+            if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $prefix))) {
                 $ruleFailures.Add(("{0}: paths entry '{1}' starts with '{2}', which does not exist - this rule can never load; fix the glob." -f $rel, $pat, $prefix))
             }
         }

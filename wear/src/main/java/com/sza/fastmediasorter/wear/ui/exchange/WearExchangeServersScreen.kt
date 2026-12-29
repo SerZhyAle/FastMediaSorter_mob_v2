@@ -46,6 +46,7 @@ import timber.log.Timber
 /** The empty-state line: item 1, under the title item. */
 private const val EMPTY_STATE_ITEM = 1
 private const val STATE_LINE_MAX_LINES = 2
+private const val P22_NOTICE_MAX_LINES = 3
 private val STATE_LINE_HORIZONTAL_PADDING = 16.dp
 private val STATE_LINE_VERTICAL_PADDING = 2.dp
 
@@ -230,8 +231,47 @@ private fun ServerRowItem(
                 .fillMaxWidth()
                 .padding(horizontal = STATE_LINE_HORIZONTAL_PADDING, vertical = STATE_LINE_VERTICAL_PADDING),
         )
+        CircleStateLine(circleState = row.circleState)
         MarksBlock(row = row, onSwitch = { isOn -> onSwitchMarks(row.entry, isOn) })
     }
+}
+
+@Composable
+private fun CircleStateLine(circleState: WearExchangeCircleUiState) {
+    val label = circleStateLabel(circleState) ?: return
+    val isUpdateNotice = circleState == WearExchangeCircleUiState.SERVER_NEEDS_UPDATE
+    Text(
+        text = label,
+        style = MaterialTheme.typography.caption2,
+        color = if (circleState == WearExchangeCircleUiState.PERSONAL) {
+            MaterialTheme.colors.primary
+        } else {
+            MaterialTheme.colors.onSurfaceVariant
+        },
+        textAlign = TextAlign.Center,
+        maxLines = if (isUpdateNotice) P22_NOTICE_MAX_LINES else STATE_LINE_MAX_LINES,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = STATE_LINE_HORIZONTAL_PADDING, vertical = STATE_LINE_VERTICAL_PADDING),
+    )
+}
+
+@Composable
+private fun circleStateLabel(circleState: WearExchangeCircleUiState): String? = when (circleState) {
+    WearExchangeCircleUiState.PERSONAL -> stringResource(
+        R.string.wear_exchange_access_mode_line,
+        stringResource(R.string.wear_exchange_access_mode),
+        stringResource(R.string.wear_exchange_access_mode_personal),
+    )
+    WearExchangeCircleUiState.STRICT -> stringResource(
+        R.string.wear_exchange_access_mode_line,
+        stringResource(R.string.wear_exchange_access_mode),
+        stringResource(R.string.wear_exchange_access_mode_strict),
+    )
+    WearExchangeCircleUiState.SERVER_NEEDS_UPDATE ->
+        stringResource(R.string.wear_exchange_circle_server_update)
+    WearExchangeCircleUiState.GUEST_OR_NONE -> null
 }
 
 @StringRes

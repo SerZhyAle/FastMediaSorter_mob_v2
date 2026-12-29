@@ -178,10 +178,10 @@ function Get-DestructiveDeclaration {
 
     foreach ($tree in $Trees) {
         $full = Join-Path $Root $tree
-        if (-not (Test-Path -LiteralPath $full)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) { continue }
 
         foreach ($file in Get-FmsFileDoChildItem -LiteralPath $full -Recurse -Filter '*.kt' -File) {
-            $text = Get-Content -LiteralPath $file.FullName -Raw
+            $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
             if (-not $text) { continue }
 
             $paired = $script:JournalRx.IsMatch($text)
@@ -219,7 +219,7 @@ function Read-AllowlistRow {
     if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $rows }
 
     $lineNumber = 0
-    foreach ($line in Get-Content -LiteralPath $Path) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $Path) {
         $lineNumber++
         $trimmed = $line.Trim()
         if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
@@ -244,7 +244,7 @@ function Read-AllowlistRow {
     return $rows
 }
 
-$existingTrees = @($script:ScanTrees | Where-Object { Test-Path -LiteralPath (Join-Path $RepoRoot $_) })
+$existingTrees = @($script:ScanTrees | Where-Object { Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $_) })
 if ($existingTrees.Count -eq 0) {
     [Console]::Error.WriteLine("assert-fileop-journal-pairing: COULD NOT VERIFY - not one scanned tree exists under '$RepoRoot' (looked for: $($script:ScanTrees -join ', ')).")
     exit 2

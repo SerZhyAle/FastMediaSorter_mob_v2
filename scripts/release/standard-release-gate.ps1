@@ -67,7 +67,7 @@ $matrixFile   = Join-Path $repoRoot 'docs/release/standard-coverage-matrix.json'
 $align16kTool = Join-Path $repoRoot 'scripts/quality/assert-16kb-alignment.ps1'
 
 foreach ($p in @($snapshotTool, $smokeTool, $matrixFile)) {
-    if (-not (Test-Path $p)) { Write-Host "gate input missing: $p" -ForegroundColor Red; exit 2 }
+    if (-not (Test-FmsFileDoPath $p)) { Write-Host "gate input missing: $p" -ForegroundColor Red; exit 2 }
 }
 
 # 1. surface regression check

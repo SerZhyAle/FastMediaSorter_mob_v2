@@ -1,0 +1,156 @@
+{
+  "contract": "DEVICE-EXCHANGE",
+  "version": "1.43",
+  "spec": "PERSONAL-ACCESS-CIRCLE-2026-12-26.md section 3.3",
+  "circleId": "24Ns3GBEVMb94CSQCJMrog",
+  "cases": [
+    {
+      "name": "valid-server-tag",
+      "expected": "ACCEPT",
+      "localEpoch": 1,
+      "circleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+      "scopeBytesUtf8": "server/exchange.example.test:8443/alice",
+      "deviceId": "cvICdUgbsDuahhItEKwSOg",
+      "kem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+      "capabilities": [
+        "e2e-v1",
+        "circle-v1"
+      ],
+      "circle": {
+        "v": 1,
+        "id": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 1,
+        "tag": "zKcLnzT0t-GGImh3_169nU06KVjIKWOsJ9pjxPFOaeA"
+      }
+    },
+    {
+      "name": "valid-drive-tag",
+      "expected": "ACCEPT",
+      "localEpoch": 1,
+      "circleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+      "scopeBytesUtf8": "drive",
+      "deviceId": "cvICdUgbsDuahhItEKwSOg",
+      "kem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+      "capabilities": [
+        "e2e-v1",
+        "circle-v1"
+      ],
+      "circle": {
+        "v": 1,
+        "id": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 1,
+        "tag": "ZDcrEKEpMbn1jdF4kbTrCvKVr0mdlfmRjZRf-kYDmzw"
+      }
+    },
+    {
+      "name": "negative-wrong-tag",
+      "expected": "REJECT",
+      "reason": "tag-mismatch",
+      "localEpoch": 1,
+      "circleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+      "scopeBytesUtf8": "server/exchange.example.test:8443/alice",
+      "deviceId": "cvICdUgbsDuahhItEKwSOg",
+      "kem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+      "capabilities": [
+        "e2e-v1",
+        "circle-v1"
+      ],
+      "circle": {
+        "v": 1,
+        "id": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 1,
+        "tag": "M6cLnzT0t-GGImh3_169nU06KVjIKWOsJ9pjxPFOaeA"
+      }
+    },
+    {
+      "name": "negative-altered-device-id",
+      "expected": "REJECT",
+      "reason": "tag-mismatch",
+      "localEpoch": 1,
+      "circleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+      "scopeBytesUtf8": "server/exchange.example.test:8443/alice",
+      "deviceId": "cvICdUgbsDuahhItEKwSOg",
+      "kem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+      "capabilities": [
+        "e2e-v1",
+        "circle-v1"
+      ],
+      "circle": {
+        "v": 1,
+        "id": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 1,
+        "tag": "buMaaMhK9KjKDmRoqsGG4XdcNVD_Y7p9HQSbU8XrDM0"
+      },
+      "note": "circle.tag was computed for dev-phone-b but presented on dev-pc-a."
+    },
+    {
+      "name": "negative-altered-kem",
+      "expected": "REJECT",
+      "reason": "tag-mismatch",
+      "localEpoch": 1,
+      "circleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+      "scopeBytesUtf8": "server/exchange.example.test:8443/alice",
+      "deviceId": "cvICdUgbsDuahhItEKwSOg",
+      "kem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV2gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+      "capabilities": [
+        "e2e-v1",
+        "circle-v1"
+      ],
+      "circle": {
+        "v": 1,
+        "id": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 1,
+        "tag": "zKcLnzT0t-GGImh3_169nU06KVjIKWOsJ9pjxPFOaeA"
+      },
+      "note": "One bit flipped in presented kemRaw."
+    },
+    {
+      "name": "negative-altered-account-scope",
+      "expected": "REJECT",
+      "reason": "tag-mismatch",
+      "localEpoch": 1,
+      "circleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+      "scopeBytesUtf8": "server/exchange.example.test:8443/alice",
+      "deviceId": "cvICdUgbsDuahhItEKwSOg",
+      "kem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+      "capabilities": [
+        "e2e-v1",
+        "circle-v1"
+      ],
+      "circle": {
+        "v": 1,
+        "id": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 1,
+        "tag": "t3lJnAioBAuKxfuLs125wrhzGXrh6WRhu6mRQFhCvZo"
+      },
+      "note": "circle.tag was computed for login 'mallory' instead of 'alice'."
+    },
+    {
+      "name": "negative-old-epoch",
+      "expected": "REJECT",
+      "reason": "epoch-mismatch",
+      "localEpoch": 2,
+      "circleSecret": "76WNmdufsnvkXKqsMQbueEReVQuXNPDjhG5C97XPdW0",
+      "scopeBytesUtf8": "server/exchange.example.test:8443/alice",
+      "deviceId": "cvICdUgbsDuahhItEKwSOg",
+      "kem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+      "capabilities": [
+        "e2e-v1",
+        "circle-v1"
+      ],
+      "circle": {
+        "v": 1,
+        "id": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 1,
+        "tag": "zKcLnzT0t-GGImh3_169nU06KVjIKWOsJ9pjxPFOaeA"
+      },
+      "currentEpochRecord": {
+        "v": 1,
+        "id": "24Ns3GBEVMb94CSQCJMrog",
+        "epoch": 2,
+        "tag": "5qjM4-3bNvJLBW3vRxzVvEAnTYIrHwoJW-oW9zenUO0"
+      },
+      "note": "Record carries epoch 1 while verifier is at epoch 2."
+    }
+  ]
+}

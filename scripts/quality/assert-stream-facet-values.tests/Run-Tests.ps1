@@ -14,6 +14,9 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -26,10 +29,10 @@ $sandboxes = [System.Collections.Generic.List[string]]::new()
 function New-Catalog {
     param([string[]]$Lines)
     $dir = Join-Path ([System.IO.Path]::GetTempPath()) ("s4133-" + [guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     $sandboxes.Add($dir)
     $path = Join-Path $dir 'streams.csv'
-    [System.IO.File]::WriteAllLines($path, $Lines, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoLines ($path) ($Lines) ([System.Text.UTF8Encoding]::new($false)))
     return $path
 }
 

@@ -54,7 +54,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -90,7 +90,7 @@ $findings = [System.Collections.Generic.List[pscustomobject]]::new()
 function Add-Finding([string]$File, [string]$Text) { $findings.Add([pscustomobject]@{ File = $File; Text = "${File}: $Text" }) }
 
 $lineNo = 0
-foreach ($line in (Get-Content -LiteralPath $inventoryPath -Encoding UTF8)) {
+foreach ($line in (Get-FmsFileDoContent -LiteralPath $inventoryPath -Encoding UTF8)) {
     $lineNo++
     if (-not $line.Trim()) { continue }
     try { $row = $line | ConvertFrom-Json }
@@ -127,7 +127,7 @@ if ($LASTEXITCODE -ne 0) {
 foreach ($rel in $gitList) { if (Test-BaselineName $rel) { [void]$discovered.Add($rel) } }
 foreach ($dir in 'scripts', 'config') {
     $abs = Join-Path $root $dir
-    if (-not (Test-Path -LiteralPath $abs)) { continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $abs)) { continue }
     foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $abs -Recurse -File -Filter '*baseline*')) {
         $rel = [System.IO.Path]::GetRelativePath($root, $f.FullName) -replace '\\', '/'
         if (Test-BaselineName $rel) { [void]$discovered.Add($rel) }
@@ -138,7 +138,7 @@ foreach ($rel in $discovered) {
     if (-not $rows.ContainsKey($rel)) { Add-Finding $rel "has no row in $inventoryRel - declare its shape, owner, write path and verdict" }
 }
 foreach ($rel in $rows.Keys) {
-    if (-not (Test-Path -LiteralPath (Join-Path $root $rel))) { Add-Finding $rel "is declared in $inventoryRel but does not exist" }
+    if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $root $rel))) { Add-Finding $rel "is declared in $inventoryRel but does not exist" }
 }
 
 if ($findings.Count -eq 0) {

@@ -51,6 +51,7 @@ class RemoteScheduledOperationDialogManager(
     private var selectedConflict: RemoteScheduleConflict = RemoteScheduleConflict.SKIP
     private var selectedHour: Int = DEFAULT_START_HOUR
     private var selectedMinute: Int = 0
+    private var formErrorShowing = false
 
     fun show(
         deviceName: String,
@@ -62,6 +63,7 @@ class RemoteScheduledOperationDialogManager(
         dialog?.dismiss()
         targetDeviceName = deviceName
         editing = existing
+        formErrorShowing = false
         val b = DialogRemoteScheduledOperationBinding.inflate(LayoutInflater.from(activity))
         binding = b
         initializeState(existing)
@@ -88,11 +90,16 @@ class RemoteScheduledOperationDialogManager(
         val b = binding ?: return
         places = newPlaces
         b.progressRemotePlaces.isVisible = loading
-        when {
-            failure != null -> showError(b, ExchangeMessageText.twoParts(activity, failure.message))
-            !loading && newPlaces.isEmpty() && editing == null ->
-                showError(b, activity.getString(R.string.remote_schedule_no_places, targetDeviceName))
-            else -> b.tvRemoteDialogError.isVisible = false
+        // A save or validation refusal owns the error line until the next submit; the section
+        // manager calls this on every uiState emission (including busy=false after a failed
+        // save), so touching the line here would wipe the refusal the user just received.
+        if (!formErrorShowing) {
+            when {
+                failure != null -> showPlacesError(b, ExchangeMessageText.twoParts(activity, failure.message))
+                !loading && newPlaces.isEmpty() && editing == null ->
+                    showPlacesError(b, activity.getString(R.string.remote_schedule_no_places, targetDeviceName))
+                else -> b.tvRemoteDialogError.isVisible = false
+            }
         }
         bindPlaceDropdowns(b)
         refreshReadOnlyHints(b)
@@ -280,6 +287,9 @@ class RemoteScheduledOperationDialogManager(
     }
 
     private fun submit(b: DialogRemoteScheduledOperationBinding) {
+        // A retry withdraws the previous refusal: the line is reused for the next verdict,
+        // and a passing build must not leave a stale error on screen.
+        formErrorShowing = false
         val existing = editing
         if (existing?.definition?.sealed == true) {
             val toggled = existing.definition.copy(enabled = b.switchRemoteOpEnabled.isChecked)
@@ -430,6 +440,12 @@ class RemoteScheduledOperationDialogManager(
     }
 
     private fun showError(b: DialogRemoteScheduledOperationBinding, message: String) {
+        b.tvRemoteDialogError.text = message
+        b.tvRemoteDialogError.isVisible = true
+        formErrorShowing = true
+    }
+
+    private fun showPlacesError(b: DialogRemoteScheduledOperationBinding, message: String) {
         b.tvRemoteDialogError.text = message
         b.tvRemoteDialogError.isVisible = true
     }

@@ -239,7 +239,7 @@ $reasonBaselineFile = Join-Path $PSScriptRoot 'exit-reason-baseline.txt'
 $verdictBaselineFile = Join-Path $PSScriptRoot 'verdict-line-baseline.txt'
 $verdictResidue = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 if (-not $Path -and (Test-FmsFileDoPath -LiteralPath $verdictBaselineFile)) {
-    foreach ($l in (Get-Content -LiteralPath $verdictBaselineFile)) {
+    foreach ($l in (Get-FmsFileDoContent -LiteralPath $verdictBaselineFile)) {
         $t = $l.Trim()
         if ($t -and -not $t.StartsWith('#')) { [void]$verdictResidue.Add($t) }
     }
@@ -251,7 +251,7 @@ $emptySetExemptFile = Join-Path $PSScriptRoot 'empty-set-form-exempt.txt'
 $emptySetExempt = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $emptySetExemptMalformed = [System.Collections.Generic.List[string]]::new()
 if (-not $Path -and (Test-FmsFileDoPath -LiteralPath $emptySetExemptFile)) {
-    foreach ($l in (Get-Content -LiteralPath $emptySetExemptFile)) {
+    foreach ($l in (Get-FmsFileDoContent -LiteralPath $emptySetExemptFile)) {
         $t = $l.Trim()
         if (-not $t -or $t.StartsWith('#')) { continue }
         $parts = $t -split '\s*\|\s*'
@@ -300,7 +300,7 @@ function Test-LibrarySetsStop([string]$path) {
     if ($script:stopModeMemo.ContainsKey($key)) { return $script:stopModeMemo[$key] }
     $verdict = $false
     if (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf) {
-        $libLines = Get-Content -LiteralPath $path -ErrorAction SilentlyContinue
+        $libLines = Get-FmsFileDoContent -LiteralPath $path -ErrorAction SilentlyContinue
         if ($libLines) { $verdict = Test-SetsStopMode $libLines }
     }
     $script:stopModeMemo[$key] = $verdict
@@ -497,7 +497,7 @@ try {
     exit 2
 }
 foreach ($f in $spellingFiles) {
-    $spellLines = Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue
+    $spellLines = Get-FmsFileDoContent -LiteralPath $f.FullName -ErrorAction SilentlyContinue
     if (-not $spellLines) { continue }
     $inBlock = $false
     for ($i = 0; $i -lt $spellLines.Count; $i++) {
@@ -522,7 +522,7 @@ foreach ($f in $spellingFiles) {
     }
 }
 foreach ($f in $files) {
-    $lines = Get-Content -LiteralPath $f.FullName -ErrorAction SilentlyContinue
+    $lines = Get-FmsFileDoContent -LiteralPath $f.FullName -ErrorAction SilentlyContinue
     if (-not $lines) { continue }
 
     # Rule D (S3423, CHECK-VERDICT rule 5): an assert-*.ps1 names itself on its verdict line, with a

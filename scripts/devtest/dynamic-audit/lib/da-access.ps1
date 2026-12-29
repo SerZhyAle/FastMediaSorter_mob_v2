@@ -48,6 +48,9 @@
     default runs scripts/devtest/adb.ps1 clip-check -Json.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) }; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 function Get-DaUCardLanguages {
     <#
     .SYNOPSIS
@@ -129,8 +132,8 @@ function New-DaUCards {
     $root = (Resolve-Path -LiteralPath $RepoRoot).Path
     $rel = 'docs/settings/settings-manifest.json'
     $path = Join-Path $root $rel
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "da-access: settings manifest not found: $rel" }
-    $text = [System.IO.File]::ReadAllText($path, [System.Text.UTF8Encoding]::new($false))
+    if (-not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) { throw "da-access: settings manifest not found: $rel" }
+    $text = (Read-FmsFileDoText ($path) ([System.Text.UTF8Encoding]::new($false)))
     try { $manifest = $text | ConvertFrom-Json -Depth 64 }
     catch { throw "da-access: settings manifest is not valid JSON: $($_.Exception.Message)" }
     if ($null -eq $manifest -or $null -eq $manifest.entries) { throw "da-access: $rel has no entries list" }
@@ -342,9 +345,9 @@ function Write-DaUCards {
     $cardsPath = Join-Path $AuditRoot 'ucards.json'
     Write-DaJson -Path $cardsPath -InputObject $doc
     $protocolPath = Join-Path $ReportsRoot 'u-protocol.md'
-    [void][System.IO.Directory]::CreateDirectory($ReportsRoot)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($ReportsRoot))
     $protocolBytes = $utf8.GetBytes((New-DaUProtocolText -Cards $doc))
-    [System.IO.File]::WriteAllBytes($protocolPath, $protocolBytes)
+    (Write-FmsFileDoBytes ($protocolPath) ($protocolBytes))
 
     foreach ($p in @($cardsPath, $protocolPath)) {
         $bytes = (Get-FmsFileDoBytes $p)
@@ -1395,14 +1398,14 @@ function Invoke-DaAccessProbe {
         }
         $r.FontScales = $scaleResults.ToArray()
 
-        if ($restoreFailed.Count -eq 0 -and (Test-Path -LiteralPath $recordPath -PathType Leaf)) {
+        if ($restoreFailed.Count -eq 0 -and (Test-FmsFileDoPath -LiteralPath $recordPath -PathType Leaf)) {
             Remove-FmsFileDoItem -Path $recordPath -Permanent
         }
     }
     catch {
         $why = "cannot verify: the probe stopped: $($_.Exception.Message)"
         if ($restoreFailed.Count -gt 0) { $why += '; restore incomplete (' + ($restoreFailed -join '; ') + ')' }
-        elseif ($recordPath -and (Test-Path -LiteralPath $recordPath -PathType Leaf)) { Remove-FmsFileDoItem -Path $recordPath -Permanent }
+        elseif ($recordPath -and (Test-FmsFileDoPath -LiteralPath $recordPath -PathType Leaf)) { Remove-FmsFileDoItem -Path $recordPath -Permanent }
         return (& $finish $codes.Refused 'refused' $why)
     }
 

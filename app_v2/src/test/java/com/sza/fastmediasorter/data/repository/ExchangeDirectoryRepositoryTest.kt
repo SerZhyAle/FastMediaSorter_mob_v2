@@ -16,6 +16,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
@@ -205,6 +206,68 @@ class ExchangeDirectoryRepositoryTest {
 
         assertFalse(listings.last().pending)
         assertTrue(listings.last().unreachableSources.isEmpty())
+
+        job.cancel()
+    }
+
+    @Test
+    fun `circle state change re-opens latest directory snapshot without re-subscribing watcher`() = runTest {
+        val watchCount = AtomicInteger(0)
+        val openCount = AtomicInteger(0)
+        val entry = sampleEntry()
+        val accounts = mockk<DeviceExchangeAccountRepository> {
+            every { entries } returns MutableStateFlow(listOf(entry))
+        }
+        val directory = sampleDirectory("b1", "LAB CLOCK")
+        val watcher = mockk<DeviceExchangeDirectoryWatcher> {
+            every { watch(entry) } returns flow {
+                watchCount.incrementAndGet()
+                emit(directory)
+                awaitCancellation()
+            }
+        }
+        val drive = mockk<GoogleDriveSftpRendezvousDataSource> {
+            coEvery { snapshot(any()) } returns Result.failure(
+                IOException("sign-in required", DriveAppDataFailure.AuthRequired()),
+            )
+        }
+        val driveIds = mockk<SftpRendezvousIdentityStore> {
+            coEvery { deviceId() } returns "phone-drive"
+        }
+        val sealed = mockk<ExchangeSealedContentOpener> {
+            coEvery { open(entry, directory) } answers {
+                openCount.incrementAndGet()
+                directory
+            }
+        }
+        val circleChanges = MutableSharedFlow<String>(extraBufferCapacity = 4)
+        val repo = ExchangeDirectoryRepository(
+            accounts = accounts,
+            watcher = watcher,
+            drive = drive,
+            driveIds = driveIds,
+            sealed = sealed,
+            scope = backgroundScope,
+            circleChanges = circleChanges,
+        )
+
+        val listings = mutableListOf<ExchangeDirectoryListing>()
+        val job = launch { repo.observe(MODES).collect(listings::add) }
+        testScheduler.runCurrent()
+
+        assertEquals(1, watchCount.get())
+        assertEquals(1, openCount.get())
+
+        // Unrelated device id does not trigger re-open.
+        circleChanges.tryEmit("other-device")
+        testScheduler.runCurrent()
+        assertEquals(1, openCount.get())
+
+        // Matching device id immediately re-opens latest snapshot without restarting the stream.
+        circleChanges.tryEmit(entry.deviceId)
+        testScheduler.runCurrent()
+        assertEquals(1, watchCount.get())
+        assertEquals(2, openCount.get())
 
         job.cancel()
     }

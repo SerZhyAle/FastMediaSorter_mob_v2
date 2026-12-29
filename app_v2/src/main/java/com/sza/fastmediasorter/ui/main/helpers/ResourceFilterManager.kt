@@ -32,7 +32,6 @@ class ResourceFilterManager {
      * @param enableFavorites Whether favorites are enabled (currently unused)
      * @return Filtered and sorted resource list
      */
-    @Suppress("UNUSED_PARAMETER")
     fun applyFiltersAndSorting(
         resources: List<MediaResource>,
         activeTab: ResourceTab,
@@ -40,7 +39,7 @@ class ResourceFilterManager {
         filterByMediaType: Set<MediaType>? = null,
         filterByName: String? = null,
         sortMode: SortMode = SortMode.MANUAL,
-        enableFavorites: Boolean = false
+        filterByResourceIds: Set<Long>? = null,
     ): List<MediaResource> {
         var filtered = resources
         
@@ -62,6 +61,10 @@ class ResourceFilterManager {
             if (nameFilter.isNotBlank()) {
                 filtered = filtered.filter { it.name.contains(nameFilter, ignoreCase = true) }
             }
+        }
+
+        filterByResourceIds?.let { allowedIds ->
+            filtered = filtered.filter { it.id in allowedIds }
         }
         
         filtered = applySorting(filtered, sortMode)

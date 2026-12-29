@@ -21,6 +21,9 @@
       0 - every case passed.
       1 - at least one case failed.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -32,7 +35,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScript
 $walk = Join-Path $repoRoot 'scripts/devtest/walk.ps1'
 $walksDir = Join-Path $repoRoot 'scripts/devtest/walks'
 
-if (-not (Test-Path -LiteralPath $walk)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $walk)) {
     Write-Host "FAIL | not found: $walk" -ForegroundColor Red
     exit 1
 }
@@ -120,7 +123,7 @@ $treeXml = @'
 </hierarchy>
 '@
 $treeFile = Join-Path ([System.IO.Path]::GetTempPath()) ('walk-suite-' + [guid]::NewGuid().ToString('N') + '.xml')
-[System.IO.File]::WriteAllText($treeFile, $treeXml, [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ($treeFile) ($treeXml) ([System.Text.UTF8Encoding]::new($false)))
 try {
     $nodes = @(Read-TreeNodes $treeFile)
     Assert-Equal 8 $nodes.Count 'every node with bounds is read'
@@ -147,7 +150,7 @@ try {
 </hierarchy>
 '@
     $sliverFile = $treeFile + '.sliver.xml'
-    [System.IO.File]::WriteAllText($sliverFile, $sliver, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($sliverFile) ($sliver) ([System.Text.UTF8Encoding]::new($false)))
     try {
         $cut = Format-Digest -Nodes @(Read-TreeNodes $sliverFile) -Density 420 -Header 'STEP 00 sliver'
         Assert-Equal 0 @($cut.Flags | Where-Object { $_ -like 'small-target:*' }).Count 'a row sliced by the scroll edge is not reported as a small button'
@@ -201,7 +204,7 @@ $s5321Xml = @"
 </hierarchy>
 "@
 $s5321File = Join-Path ([System.IO.Path]::GetTempPath()) ('walk-s5321-' + [guid]::NewGuid().ToString('N') + '.xml')
-[System.IO.File]::WriteAllText($s5321File, $s5321Xml, [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ($s5321File) ($s5321Xml) ([System.Text.UTF8Encoding]::new($false)))
 try {
     $sNodes = @(Read-TreeNodes $s5321File)
     $sDigest = Format-Digest -Nodes $sNodes -Density 420 -Header 'STEP 01 s5321'
@@ -234,7 +237,7 @@ $s5475Xml = @"
 </hierarchy>
 "@
 $s5475File = Join-Path ([System.IO.Path]::GetTempPath()) ('walk-s5475-' + [guid]::NewGuid().ToString('N') + '.xml')
-[System.IO.File]::WriteAllText($s5475File, $s5475Xml, [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ($s5475File) ($s5475Xml) ([System.Text.UTF8Encoding]::new($false)))
 try {
     $d = Format-Digest -Nodes @(Read-TreeNodes $s5475File) -Density 420 -Header 'STEP 01 s5475'
     $dText = ($d.Lines -join "`n")
@@ -260,7 +263,7 @@ for ($gi = 1; $gi -le 25; $gi++) {
 $gridNodes.Add('</node>')
 $gridXml = "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>`n<hierarchy rotation=`"0`">`n" + ($gridNodes -join "`n") + "`n</hierarchy>"
 $gridFile = Join-Path ([System.IO.Path]::GetTempPath()) ('walk-grid-' + [guid]::NewGuid().ToString('N') + '.xml')
-[System.IO.File]::WriteAllText($gridFile, $gridXml, [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ($gridFile) ($gridXml) ([System.Text.UTF8Encoding]::new($false)))
 try {
     $gDigest = Format-Digest -Nodes @(Read-TreeNodes $gridFile) -Density 420 -Header 'STEP 02 grid'
     $gText = ($gDigest.Lines -join "`n")
@@ -274,13 +277,13 @@ finally {
 
 # S5519: opt-in -WithDocs fixture helpers produce valid 2-page PDF and 2-chapter EPUB
 $docsTmp = Join-Path ([System.IO.Path]::GetTempPath()) ('walk-docs-' + [guid]::NewGuid().ToString('N'))
-$null = New-Item -ItemType Directory -Path $docsTmp -Force
+$null = New-FmsFileDoItem -ItemType Directory -Path $docsTmp -Force
 try {
     $pdfFile = Join-Path $docsTmp 'walk_sample.pdf'
     $epubFile = Join-Path $docsTmp 'walk_sample.epub'
     New-WalkSamplePdf -OutFile $pdfFile
     New-WalkSampleEpub -OutFile $epubFile
-    $pdfRaw = [System.IO.File]::ReadAllText($pdfFile, [System.Text.Encoding]::ASCII)
+    $pdfRaw = (Read-FmsFileDoText ($pdfFile) ([System.Text.Encoding]::ASCII))
     Assert-True ($pdfRaw.StartsWith('%PDF-1.4') -and $pdfRaw -match '/Count 2' -and $pdfRaw -match 'xref' -and $pdfRaw.TrimEnd().EndsWith('%%EOF')) 'New-WalkSamplePdf writes a valid 2-page PDF'
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [System.IO.Compression.ZipFile]::OpenRead($epubFile)
@@ -299,7 +302,7 @@ finally {
 
 $ids = @($scenarioFiles | ForEach-Object { $_.BaseName })
 foreach ($f in $scenarioFiles) {
-    $lines = @(Get-Content -LiteralPath $f.FullName -Encoding UTF8)
+    $lines = @(Get-FmsFileDoContent -LiteralPath $f.FullName -Encoding UTF8)
     $id = $f.BaseName
     # The closure stamps a registered document with a first line of its own, so the title is the first real line.
     $titleLine = @($lines | Where-Object { $_ -and $_ -notmatch '^<sub class="doc-stamp">' })[0]
@@ -332,7 +335,7 @@ foreach ($f in $scenarioFiles) {
         $slug = ($key -split ' ', 2)[1]
         Assert-True ($slug -match '^[a-z0-9]+\.[a-z0-9-]+$') "$id checkpoint $key slug is <scenario>.<name>"
     }
-    foreach ($m in [regex]::Matches((Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8), 'walk\.ps1 (?:step|act)[^\r\n`]*?-Name ([A-Za-z0-9._-]+)')) {
+    foreach ($m in [regex]::Matches((Get-FmsFileDoContent -LiteralPath $f.FullName -Raw -Encoding UTF8), 'walk\.ps1 (?:step|act)[^\r\n`]*?-Name ([A-Za-z0-9._-]+)')) {
         $names.Add($m.Groups[1].Value)
     }
     $dupes = @($names | Group-Object | Where-Object { $_.Count -gt 1 } | ForEach-Object { $_.Name })

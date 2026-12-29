@@ -1,4 +1,7 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } }; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
+$ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -26,7 +29,7 @@ $fixturePath = Join-Path $fixtureDirectory "release-queue-lease-fixture-$PID.jso
 $priorFixturePath = $env:FMS_TICKET_LEASE_STATUS_FIXTURE
 # Declared up front: the finally block runs under the StrictMode the dot-sourced _lib.ps1 turns on.
 $sandbox = $null
-$before = [System.IO.File]::ReadAllText($queuePath)
+$before = (Read-FmsFileDoText ($queuePath))
 
 function Assert-Condition {
     param([bool] $Condition, [string] $Message)
@@ -40,12 +43,12 @@ function New-MarkedQueueFixture {
     # when the ticket filter never filtered anything (S2420).
     param([Parameter(Mandatory)][string] $Line)
     $path = Join-Path $fixtureDirectory "release-queue-marked-$PID.md"
-    [System.IO.File]::WriteAllLines($path, @('# sandbox marked queue', '40', $Line))
+    (Write-FmsFileDoLines ($path) (@('# sandbox marked queue', '40', $Line)))
     return $path
 }
 
 try {
-    New-Item -ItemType Directory -Path $fixtureDirectory -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $fixtureDirectory -Force | Out-Null
     $fixture = @(
         [pscustomobject]@{
             id = $fixtureId
@@ -55,7 +58,7 @@ try {
             reason = 'S1518 release queue test fixture'
         }
     ) | ConvertTo-Json -Compress
-    [System.IO.File]::WriteAllText($fixturePath, $fixture)
+    (Write-FmsFileDoText ($fixturePath) ($fixture))
     $env:FMS_TICKET_LEASE_STATUS_FIXTURE = $fixturePath
 
     $defaultOutput = & pwsh -NoProfile -File $queueScript -List -Release $fixtureRelease
@@ -73,7 +76,7 @@ try {
     # StrictMode when that property is absent.
     Assert-Condition ($projectionText -match "$fixtureId.*\[taken 1\.5m, S1518 release queue test fixture, session s1518-r") 'Inline lease marker missing on the taken row.'
     Assert-Condition (($defaultOutput -join "`n") -notmatch '\[taken ') 'Default output grew a lease marker.'
-    Assert-Condition ([System.IO.File]::ReadAllText($queuePath) -eq $before) 'Lease projection rewrote RELEASE_QUEUE.md.'
+    Assert-Condition ((Read-FmsFileDoText ($queuePath)) -eq $before) 'Lease projection rewrote RELEASE_QUEUE.md.'
 
     # ── S1698: -Reconcile must collapse duplicate ticket lines ──────────────────────────────
     # Hermetic: _lib.ps1 is dot-sourced so the release paths can be pointed at a sandbox, and the
@@ -125,7 +128,7 @@ try {
 
 
     $sandbox = Join-Path $repoRoot "temp\S1698\queue-sandbox-$PID"
-    New-Item -ItemType Directory -Path $sandbox -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $sandbox -Force | Out-Null
     $script:ReleaseQueuePath = Join-Path $sandbox 'RELEASE_QUEUE.md'
     # The journal and the two retired files point into the sandbox and are never created there. A
     # missing journal reads as empty; with neither retired file present the one-way legacy import
@@ -148,7 +151,7 @@ try {
         (Format-ReleaseQueueLine -Ticket 'S9003_gamma' -Changed '26-08-01 09:00' -Status 'Draft'),
         (Format-ReleaseQueueLine -Ticket 'S9005_epsilon' -Changed '26-08-01 09:00' -Status 'Draft')
     )
-    [System.IO.File]::WriteAllLines($script:ReleaseQueuePath, $sandboxQueue)
+    (Write-FmsFileDoLines ($script:ReleaseQueuePath) ($sandboxQueue))
 
     # S9002 and S9003 already stand on the finished side, which is now their package fields. S9003
     # is ALSO listed in the queue file: the cross-side duplicate. S9005 finished since the queue
@@ -164,7 +167,7 @@ try {
 
     Invoke-SandboxQueueSync -Records ([object[]]$records)
 
-    $queueAfter = @(Get-Content -LiteralPath $script:ReleaseQueuePath)
+    $queueAfter = @(Get-FmsFileDoContent -LiteralPath $script:ReleaseQueuePath)
     $countIn = {
         param($lines, $id)
         @($lines | Where-Object { $_ -match "^$id`_" }).Count
@@ -175,7 +178,7 @@ try {
     Assert-Condition ((& $countIn $queueAfter 'S9003') -eq 0) 'Cross-side duplicate left a queue line.'
     Assert-Condition ((Get-RecordPackage -Records $records -Id 'S9003') -eq '41') 'A ticket listed on both sides lost its finished-side package.'
     Assert-Condition ((Get-RecordPackage -Records $records -Id 'S9002') -eq '40') 'A finished ticket listed once lost its package.'
-    Assert-Condition (-not [System.IO.File]::Exists($script:ReleaseReadyPath)) 'The queue sync wrote the retired ready file.'
+    Assert-Condition (-not (Test-FmsFileDoPath -LiteralPath ($script:ReleaseReadyPath) -PathType Leaf)) 'The queue sync wrote the retired ready file.'
     # The in-queue duplicate of S9001 and the second side's copy of S9003. A duplicate inside the
     # finished side is no longer representable: a ledger row is keyed by its id.
     Assert-Condition ((Get-ReleaseQueueDuplicatesDropped) -eq 2) "Dropped-duplicate count is wrong: $(Get-ReleaseQueueDuplicatesDropped)"
@@ -223,9 +226,8 @@ try {
             Clear-OwnerGateCache
             # The marker phrase is the owner directive itself, not a test token: the predicate has
             # to match what a real boundary spec says, or the case passes on a shape nothing writes.
-            [System.IO.File]::WriteAllLines((Join-Path $sandbox 'S9101_ordinary.md'), @('# ordinary ticket'))
-            [System.IO.File]::WriteAllLines((Join-Path $sandbox 'S9102_boundary.md'),
-                @('# boundary ticket', '', '**Автоматическая передача отключена** - запускает владелец.'))
+            (Write-FmsFileDoLines ((Join-Path $sandbox 'S9101_ordinary.md')) (@('# ordinary ticket')))
+            (Write-FmsFileDoLines ((Join-Path $sandbox 'S9102_boundary.md')) (@('# boundary ticket', '', '**Автоматическая передача отключена** - запускает владелец.')))
 
             $placementQueue = @(
                 '# sandbox queue',
@@ -241,7 +243,7 @@ try {
                 '# the next package',
                 (Format-ReleaseQueueLine -Ticket 'S9103_later' -Changed '26-08-01 09:00' -Status 'Draft')
             )
-            [System.IO.File]::WriteAllLines($script:ReleaseQueuePath, $placementQueue)
+            (Write-FmsFileDoLines ($script:ReleaseQueuePath) ($placementQueue))
 
             $placementRecords = @(
                 [pscustomobject]@{ id = 'S9101'; status = 'Draft'; file = 'PLAN/S9101_ordinary.md'; updated = '2026-08-01 10:00' },
@@ -250,7 +252,7 @@ try {
                 [pscustomobject]@{ id = 'S9104'; status = 'Draft'; file = 'PLAN/S9104_fresh.md';    updated = '2026-09-11 10:00' }
             )
             Invoke-SandboxQueueSync -Records ([object[]]$placementRecords)
-            $placed = @(Get-Content -LiteralPath $script:ReleaseQueuePath)
+            $placed = @(Get-FmsFileDoContent -LiteralPath $script:ReleaseQueuePath)
 
             $indexOf = {
                 param($lines, $id)
@@ -277,12 +279,12 @@ try {
                 '51',
                 (Format-ReleaseQueueLine -Ticket 'S9103_later' -Changed '26-08-01 09:00' -Status 'Draft')
             )
-            [System.IO.File]::WriteAllLines($script:ReleaseQueuePath, $emptyQueue)
+            (Write-FmsFileDoLines ($script:ReleaseQueuePath) ($emptyQueue))
             Invoke-SandboxQueueSync -Records ([object[]]@(
                     [pscustomobject]@{ id = 'S9103'; status = 'Draft'; file = 'PLAN/S9103_later.md'; updated = '2026-08-01 10:00' },
                     [pscustomobject]@{ id = 'S9104'; status = 'Draft'; file = 'PLAN/S9104_fresh.md'; updated = '2026-09-11 10:00' }
                 ))
-            $emptyAfter = @(Get-Content -LiteralPath $script:ReleaseQueuePath)
+            $emptyAfter = @(Get-FmsFileDoContent -LiteralPath $script:ReleaseQueuePath)
             Assert-Condition ((& $sectionOf $emptyAfter 'S9104') -eq '50') 'A row added to an empty package left its block.'
             Assert-Condition ((& $indexOf $emptyAfter 'S9104') -lt (& $indexOf $emptyAfter 'S9103')) 'A row added to an empty package landed past the next package.'
             Assert-Condition (@($emptyAfter | Where-Object { $_ -match '^\s*50\s*$' }).Count -eq 1) 'An empty package gained a second heading.'
@@ -295,7 +297,7 @@ try {
     Write-Output 'release-queue tests: PASS'
 }
 finally {
-    if ($sandbox -and (Test-Path -LiteralPath $sandbox)) {
+    if ($sandbox -and (Test-FmsFileDoPath -LiteralPath $sandbox)) {
         Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors
     }
     Remove-FmsFileDoItem -Path $fixturePath -Permanent -IgnoreErrors

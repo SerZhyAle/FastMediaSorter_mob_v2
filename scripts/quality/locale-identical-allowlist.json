@@ -3335,5 +3335,79 @@
       "pt",
       "ur"
     ]
-  }
+  },
+  {
+    "key": "offered_rename_hint",
+    "locales": [
+      "de"
+    ]
+  },
+  {
+    "key": "access_mode_personal",
+    "locales": [
+      "es"
+    ]
+  },
+  {
+    "key": "access_mode_strict",
+    "locales": [
+      "fr"
+    ]
+  },
+  "external_control_program_filedo_windows",
+  {
+    "key": "wear_exchange_access_mode_personal",
+    "locales": [
+      "es"
+    ]
+  },
+  {
+    "key": "wear_exchange_access_mode_strict",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "wear_exchange_program_fms_android",
+    "locales": [
+      "ru",
+      "uk"
+    ]
+  },
+  {
+    "key": "wear_exchange_program_fms_windows",
+    "locales": [
+      "ru",
+      "uk"
+    ]
+  },
+  {
+    "key": "wear_exchange_program_fms_web",
+    "locales": [
+      "ru",
+      "uk"
+    ]
+  },
+  {
+    "key": "wear_exchange_program_streamsplayer_android",
+    "locales": [
+      "ru",
+      "uk"
+    ]
+  },
+  {
+    "key": "wear_exchange_program_streamsplayer_windows",
+    "locales": [
+      "ru",
+      "uk"
+    ]
+  },
+  {
+    "key": "wear_exchange_program_cyrflip_windows",
+    "locales": [
+      "ru",
+      "uk"
+    ]
+  },
+  "wear_exchange_program_filedo_windows"
 ]

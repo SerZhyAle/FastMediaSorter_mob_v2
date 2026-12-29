@@ -42,7 +42,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -74,20 +74,20 @@ if ($entries.Count -eq 0) {
 # The CLI is resolved once and only when something is actually missing, so a prepared worktree never
 # pays for a lookup and never fails on an absent CLI it did not need.
 function Resolve-GitHubCli {
-    $onPath = Get-Command gh -ErrorAction SilentlyContinue
+    $onPath = Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue
     if ($onPath) { return $onPath.Source }
     foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA)) {
         if (-not $base) { continue }
         $candidate = Join-Path $base 'GitHub CLI\gh.exe'
-        if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+        if (Test-FmsFileDoPath -LiteralPath $candidate -PathType Leaf) { return $candidate }
     }
     return $null
 }
 
 function Test-AarPresent {
     param([Parameter(Mandatory)][string] $Path)
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
-    return ((Get-Item -LiteralPath $Path).Length -gt 0)
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) { return $false }
+    return ((Get-FmsFileDoItemFact -LiteralPath $Path).Length -gt 0)
 }
 
 $missing = @()
@@ -124,8 +124,8 @@ if (-not $cli) {
 foreach ($m in $missing) {
     $asset = Split-Path -Leaf $m.Entry
     $dir = Split-Path -Parent $m.Full
-    if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) {
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     }
     Write-Host "ensure-prebuilt-libs: fetching $asset from $DeliveryTag .." -ForegroundColor Cyan
     & $cli release download $DeliveryTag --repo $Repo --pattern $asset --dir $dir --clobber

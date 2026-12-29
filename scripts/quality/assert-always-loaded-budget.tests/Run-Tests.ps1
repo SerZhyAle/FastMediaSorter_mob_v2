@@ -28,13 +28,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $gate = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-always-loaded-budget.ps1'
-if (-not (Test-Path -LiteralPath $gate)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $gate)) {
     Write-Error "gate not found: $gate" -ErrorAction Continue
     exit 2
 }
@@ -45,20 +48,20 @@ $script:pass = 0
 $script:fail = 0
 
 function Reset-Sandbox {
-    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
-    New-Item -ItemType Directory -Path (Join-Path $sandbox '.claude/rules') -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $sandbox 'PLAN') -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $sandbox 'PLAN/x.md') -Value 'x'
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $sandbox '.claude/rules') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $sandbox 'PLAN') -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'PLAN/x.md') -Value 'x'
 }
 
 function Write-Page([string]$rel, [int]$bytes, [string]$comment = '') {
     $body = ('a' * $bytes) + $comment
-    [System.IO.File]::WriteAllText((Join-Path $sandbox $rel), $body, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $sandbox $rel)) ($body) ([System.Text.UTF8Encoding]::new($false)))
 }
 
 function Write-Baseline([string]$lines) {
     $p = Join-Path $sandbox 'baseline.txt'
-    [System.IO.File]::WriteAllText($p, $lines, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($p) ($lines) ([System.Text.UTF8Encoding]::new($false)))
     return $p
 }
 
@@ -99,7 +102,7 @@ Assert 'C3 HTML comment bytes are not counted' ($r.Code -eq 0) "exit $($r.Code):
 Reset-Sandbox
 Write-Page 'CLAUDE.md' 100
 [void](Write-Baseline "CLAUDE.md|200|200|somewhere`n")
-Set-Content -LiteralPath (Join-Path $sandbox '.claude/rules/unscoped.md') -Value "# always loaded`nbody"
+Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox '.claude/rules/unscoped.md') -Value "# always loaded`nbody"
 $r = Invoke-Gate @('-Gate')
 Assert 'C4 rules file without paths: not in baseline fails' ($r.Code -eq 1 -and $r.Out -match 'unscoped\.md' -and $r.Out -match "no 'paths:'") "exit $($r.Code): $($r.Out)"
 
@@ -107,7 +110,7 @@ Assert 'C4 rules file without paths: not in baseline fails' ($r.Code -eq 1 -and 
 Reset-Sandbox
 Write-Page 'CLAUDE.md' 100
 [void](Write-Baseline "CLAUDE.md|200|200|somewhere`n")
-Set-Content -LiteralPath (Join-Path $sandbox '.claude/rules/dead.md') -Value "---`npaths:`n  - `"PLAM/**`"`n---`nbody"
+Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox '.claude/rules/dead.md') -Value "---`npaths:`n  - `"PLAM/**`"`n---`nbody"
 $r = Invoke-Gate @('-Gate')
 Assert 'C5 rules file with a dead paths prefix fails' ($r.Code -eq 1 -and $r.Out -match 'PLAM' -and $r.Out -match 'never load') "exit $($r.Code): $($r.Out)"
 
@@ -115,7 +118,7 @@ Assert 'C5 rules file with a dead paths prefix fails' ($r.Code -eq 1 -and $r.Out
 Reset-Sandbox
 Write-Page 'CLAUDE.md' 100
 [void](Write-Baseline "CLAUDE.md|200|200|somewhere`n")
-Set-Content -LiteralPath (Join-Path $sandbox '.claude/rules/good.md') -Value "---`npaths:`n  - `"PLAN/**`"`n  - `"CLAUDE.md`"`n---`nbody"
+Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox '.claude/rules/good.md') -Value "---`npaths:`n  - `"PLAN/**`"`n  - `"CLAUDE.md`"`n---`nbody"
 $r = Invoke-Gate @('-Gate')
 Assert 'C6 rules file with valid paths: is accepted' ($r.Code -eq 0) "exit $($r.Code): $($r.Out)"
 
@@ -132,7 +135,7 @@ Reset-Sandbox
 Write-Page 'CLAUDE.md' 100
 $bl = Write-Baseline "CLAUDE.md|2000|2000|somewhere`n"
 $r = Invoke-Gate @('-UpdateBaseline', '-SlackBytes', '50')
-$after = [System.IO.File]::ReadAllText($bl)
+$after = (Read-FmsFileDoText ($bl))
 Assert 'C8 -UpdateBaseline lowers a beaten ceiling to size + slack' ($r.Code -eq 0 -and $after -match 'CLAUDE\.md\|150\|') "exit $($r.Code): $after"
 
 # C9 - the slack is granted once per real compaction, not once per run: a file that has already
@@ -141,7 +144,7 @@ Reset-Sandbox
 Write-Page 'CLAUDE.md' 140
 $bl = Write-Baseline "CLAUDE.md|150|150|somewhere`n"
 $r = Invoke-Gate @('-UpdateBaseline', '-SlackBytes', '50')
-$after = [System.IO.File]::ReadAllText($bl)
+$after = (Read-FmsFileDoText ($bl))
 Assert 'C9 -UpdateBaseline leaves the ceiling alone inside the granted slack' ($r.Code -eq 0 -and $after -match 'CLAUDE\.md\|150\|' -and $r.Out -match 'unchanged') "exit $($r.Code): $after"
 
 # C10 - the slack is real headroom for -Gate, which is the whole point of S2708.
@@ -151,7 +154,7 @@ Write-Page 'CLAUDE.md' 140
 $r = Invoke-Gate @('-Gate')
 Assert 'C10 a file inside its granted slack passes -Gate' ($r.Code -eq 0) "exit $($r.Code): $($r.Out)"
 
-if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 Write-Host "assert-always-loaded-budget tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"
 if ($script:fail -gt 0) { exit 1 }
 exit 0

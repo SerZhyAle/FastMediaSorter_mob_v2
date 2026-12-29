@@ -17,18 +17,21 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $gate = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-release-tier-closure.ps1'
-if (-not (Test-Path -LiteralPath $gate -PathType Leaf)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $gate -PathType Leaf)) {
     Write-Error "assert-release-tier-closure.tests: gate not found: $gate" -ErrorAction Continue
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $fixture = Join-Path $repoRoot ("temp/FMSAND-5701/fixture-{0}" -f $PID)
 $failures = 0
@@ -100,24 +103,24 @@ $fEarly = 'app_v2/src/main/java/com/sza/fastmediasorter/chunk_test/00_early_padd
 $gateFile = 'scripts/quality/mock-gate.ps1'
 
 function New-FixtureRepo {
-    if (Test-Path -LiteralPath $fixture) {
+    if (Test-FmsFileDoPath -LiteralPath $fixture) {
         Remove-FmsFileDoItem -Path $fixture -Permanent
     }
-    New-Item -ItemType Directory -Path $fixture -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $fixture -Force | Out-Null
 
     $stubPath = Join-Path $fixture 'stub-post-change.ps1'
-    Set-Content -LiteralPath $stubPath -Value $stubContent -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $stubPath -Value $stubContent -Encoding utf8NoBOM
 
     $mockGateFull = Join-Path $fixture $gateFile
-    New-Item -ItemType Directory -Path (Split-Path -Parent $mockGateFull) -Force | Out-Null
-    Set-Content -LiteralPath $mockGateFull -Value '# mock gate v1' -Encoding utf8NoBOM
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $mockGateFull) -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath $mockGateFull -Value '# mock gate v1' -Encoding utf8NoBOM
 
     & git -C $fixture init -q | Out-Null
     & git -C $fixture config user.email 'test@example.com' | Out-Null
     & git -C $fixture config user.name 'Test Runner' | Out-Null
     & git -C $fixture config core.autocrlf false | Out-Null
 
-    Set-Content -LiteralPath (Join-Path $fixture 'README.md') -Value 'base' -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'README.md') -Value 'base' -Encoding utf8NoBOM
     & git -C $fixture add 'README.md' 'scripts/quality/mock-gate.ps1' 'stub-post-change.ps1' | Out-Null
     & git -C $fixture commit -q -m 'base v0.9.0' | Out-Null
     & git -C $fixture tag 'v0.9.0' | Out-Null
@@ -126,8 +129,8 @@ function New-FixtureRepo {
 
     foreach ($rel in @($fAlpha1, $fAlpha2, $fBeta1, $fBeta2)) {
         $full = Join-Path $fixture $rel
-        New-Item -ItemType Directory -Path (Split-Path -Parent $full) -Force | Out-Null
-        Set-Content -LiteralPath $full -Value "// $rel" -Encoding utf8NoBOM
+        New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $full) -Force | Out-Null
+        Set-FmsFileDoContent -LiteralPath $full -Value "// $rel" -Encoding utf8NoBOM
     }
     & git -C $fixture add 'app_v2' | Out-Null
     & git -C $fixture commit -q -m 'feature changes' | Out-Null
@@ -144,8 +147,8 @@ function Invoke-ClosureTest {
     $cachePath = Join-Path $fixture 'cache.json'
     $stubPath = Join-Path $fixture 'stub-post-change.ps1'
     $logPath = Join-Path $fixture 'stub.log'
-    if (Test-Path -LiteralPath $logPath) { Remove-FmsFileDoItem -Path $logPath -Permanent }
-    if (Test-Path -LiteralPath "$logPath.flags") { Remove-FmsFileDoItem -Path "$logPath.flags" -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath $logPath) { Remove-FmsFileDoItem -Path $logPath -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath "$logPath.flags") { Remove-FmsFileDoItem -Path "$logPath.flags" -Permanent }
 
     $prevLog = $env:FMS_TEST_STUB_LOG
     $prevRoot = $env:FMS_TEST_STUB_ROOT
@@ -195,12 +198,12 @@ function Invoke-ClosureTest {
             }
         }
 
-        $invocations = @(if (Test-Path -LiteralPath $logPath) {
-                @(Get-Content -LiteralPath $logPath | Where-Object { $_ })
+        $invocations = @(if (Test-FmsFileDoPath -LiteralPath $logPath) {
+                @(Get-FmsFileDoContent -LiteralPath $logPath | Where-Object { $_ })
             })
         $checked = @($invocations | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
-        $flagLines = @(if (Test-Path -LiteralPath "$logPath.flags") {
-                @(Get-Content -LiteralPath "$logPath.flags" | Where-Object { $_ })
+        $flagLines = @(if (Test-FmsFileDoPath -LiteralPath "$logPath.flags") {
+                @(Get-FmsFileDoContent -LiteralPath "$logPath.flags" | Where-Object { $_ })
             })
         return [pscustomobject]@{
             Code        = $code
@@ -222,12 +225,12 @@ try {
     New-FixtureRepo
 
     Assert-Case 'T1 partial failure rerun checks only failed chunk' {
-        Set-Content -LiteralPath (Join-Path $fixture $fBeta2) -Value 'FAIL_ME' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture $fBeta2) -Value 'FAIL_ME' -Encoding utf8NoBOM
         $r1 = Invoke-ClosureTest
         if ($r1.Code -ne 1) { return "run 1 expected exit 1, got $($r1.Code): $($r1.Text)" }
         if ($r1.Invocations.Count -ne 2) { return "run 1 expected 2 chunks, got $($r1.Invocations.Count)" }
 
-        Set-Content -LiteralPath (Join-Path $fixture $fBeta2) -Value '// fixed' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture $fBeta2) -Value '// fixed' -Encoding utf8NoBOM
         $r2 = Invoke-ClosureTest
         if ($r2.Code -ne 0) { return "run 2 expected exit 0, got $($r2.Code): $($r2.Text)" }
         if ($r2.Invocations.Count -ne 1) { return "run 2 expected 1 chunk, got $($r2.Invocations.Count): $($r2.Invocations -join ' | ')" }
@@ -249,7 +252,7 @@ try {
     }
 
     Assert-Case 'T3 editing one passed file rechecks only that file' {
-        Set-Content -LiteralPath (Join-Path $fixture $fAlpha1) -Value '// edited alpha1' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture $fAlpha1) -Value '// edited alpha1' -Encoding utf8NoBOM
         $r = Invoke-ClosureTest
         if ($r.Code -ne 0) { return "expected exit 0, got $($r.Code): $($r.Text)" }
         if ($r.Checked.Count -ne 1 -or $r.Checked[0] -ne $fAlpha1) {
@@ -260,8 +263,8 @@ try {
 
     Assert-Case 'T4 adding alphabetically early file rechecks only the new file' {
         $earlyFull = Join-Path $fixture $fEarly
-        New-Item -ItemType Directory -Path (Split-Path -Parent $earlyFull) -Force | Out-Null
-        Set-Content -LiteralPath $earlyFull -Value '// early new file' -Encoding utf8NoBOM
+        New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $earlyFull) -Force | Out-Null
+        Set-FmsFileDoContent -LiteralPath $earlyFull -Value '// early new file' -Encoding utf8NoBOM
         & git -C $fixture add $fEarly | Out-Null
         & git -C $fixture commit -q -m 'add early file' | Out-Null
         $r = Invoke-ClosureTest
@@ -273,7 +276,7 @@ try {
     }
 
     Assert-Case 'T5 editing a gate script invalidates cache and rechecks all files' {
-        Set-Content -LiteralPath (Join-Path $fixture $gateFile) -Value '# mock gate v2' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture $gateFile) -Value '# mock gate v2' -Encoding utf8NoBOM
         $r = Invoke-ClosureTest
         if ($r.Code -ne 0) { return "expected exit 0, got $($r.Code): $($r.Text)" }
         foreach ($expected in @($fEarly, $fAlpha1, $fAlpha2, $fBeta1, $fBeta2, $gateFile)) {
@@ -299,7 +302,7 @@ try {
     }
 
     Assert-Case 'T8 mid-run file mutation prevents caching that chunk' {
-        Set-Content -LiteralPath (Join-Path $fixture $fAlpha1) -Value 'MUTATE_ME' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture $fAlpha1) -Value 'MUTATE_ME' -Encoding utf8NoBOM
         $r1 = Invoke-ClosureTest
         if ($r1.Code -ne 0) { return "run 1 expected exit 0, got $($r1.Code)" }
         $r2 = Invoke-ClosureTest
@@ -311,24 +314,24 @@ try {
     }
 
     Assert-Case 'T9 exit 2 unverified chunk is not cached' {
-        Set-Content -LiteralPath (Join-Path $fixture $fBeta2) -Value 'UNVERIFIED_ME' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture $fBeta2) -Value 'UNVERIFIED_ME' -Encoding utf8NoBOM
         $r1 = Invoke-ClosureTest
         if ($r1.Code -ne 2) { return "run 1 expected exit 2, got $($r1.Code)" }
         $r2 = Invoke-ClosureTest
         if ($r2.Code -ne 2) { return "run 2 expected exit 2, got $($r2.Code)" }
         if ($r2.Checked -notcontains $fBeta2) { return "unverified file was wrongly cached" }
-        Set-Content -LiteralPath (Join-Path $fixture $fBeta2) -Value '// fixed exit 2' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture $fBeta2) -Value '// fixed exit 2' -Encoding utf8NoBOM
         $r3 = Invoke-ClosureTest
         if ($r3.Code -ne 0) { return "run 3 expected exit 0, got $($r3.Code)" }
         return $null
     }
 
     Assert-Case 'T10 corrupt cache JSON degrades cleanly to cold run' {
-        Set-Content -LiteralPath (Join-Path $fixture 'cache.json') -Value '{corrupt json' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'cache.json') -Value '{corrupt json' -Encoding utf8NoBOM
         $r = Invoke-ClosureTest
         if ($r.Code -ne 0) { return "expected exit 0, got $($r.Code): $($r.Text)" }
         if ($r.Checked.Count -ne 6) { return "expected all 6 files checked on cold fallback, got $($r.Checked.Count)" }
-        $repaired = Get-Content -LiteralPath $r.CachePath -Raw | ConvertFrom-Json
+        $repaired = Get-FmsFileDoContent -LiteralPath $r.CachePath -Raw | ConvertFrom-Json
         if ([int]$repaired.schema -ne 1) { return "repaired cache schema expected 1, got $($repaired.schema)" }
         return $null
     }
@@ -359,7 +362,7 @@ try {
     }
 }
 finally {
-    if (Test-Path -LiteralPath $fixture) {
+    if (Test-FmsFileDoPath -LiteralPath $fixture) {
         Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors
     }
 }

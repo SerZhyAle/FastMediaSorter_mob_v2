@@ -56,7 +56,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = 'Stop'
 
@@ -132,7 +132,7 @@ $failures = 0
 $unverified = [System.Collections.Generic.List[string]]::new()
 
 # --- Measurement 1: APK size vs MetaMaxApkBytes ------------------------------
-$apkBytes = (Get-Item -Path $apk).Length
+$apkBytes = (Get-FmsFileDoItemFact -Path $apk).Length
 Write-Host ("[meta] APK size: {0:N0} bytes vs MetaMaxApkBytes={1:N0} - {2}" -f $apkBytes, $maxApk, $(if ($apkBytes -lt $maxApk) { 'PASS' } else { 'FAIL' }))
 if ($apkBytes -ge $maxApk) {
     $failures++
@@ -141,7 +141,7 @@ if ($apkBytes -ge $maxApk) {
 
 # --- Measurement 2: OBB size vs MetaMaxObbBytes ------------------------------
 if ($PSBoundParameters.ContainsKey('ObbPath')) {
-    $obbBytes = (Get-Item -Path $ObbPath).Length
+    $obbBytes = (Get-FmsFileDoItemFact -Path $ObbPath).Length
     Write-Host ("[meta] OBB size: {0:N0} bytes vs MetaMaxObbBytes={1:N0} - {2}" -f $obbBytes, $maxObb, $(if ($obbBytes -lt $maxObb) { 'PASS' } else { 'FAIL' }))
     if ($obbBytes -ge $maxObb) {
         $failures++
@@ -170,11 +170,11 @@ function Resolve-BuildTool([string] $FileName, [string] $CommandName) {
         $hit = Get-FmsFileDoChildItem (Join-Path $sdk 'build-tools') -Directory -ErrorAction SilentlyContinue |
             Sort-Object Name -Descending |
             ForEach-Object { Join-Path $_.FullName $FileName } |
-            Where-Object { Test-Path $_ } |
+            Where-Object { Test-FmsFileDoPath $_ } |
             Select-Object -First 1
         if ($hit) { return $hit }
     }
-    $cmd = Get-Command $CommandName -ErrorAction SilentlyContinue
+    $cmd = Find-FmsFileDoProgram $CommandName -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     return $null
 }

@@ -2249,6 +2249,90 @@
     "note": null
   },
   {
+    "coordinate": "com.sza.core:core-exchange",
+    "modules": [
+      "app_v2",
+      "wear"
+    ],
+    "name": "SZA Core Exchange",
+    "spdx": "MIT",
+    "licenseUrl": "https://opensource.org/licenses/MIT",
+    "sourceUrl": "https://github.com/SerZhyAle/sza-android-core",
+    "oss": true,
+    "shippedIn": [
+      "foss",
+      "legacy",
+      "lite",
+      "noLegal",
+      "photos",
+      "standard",
+      "vr",
+      "xr"
+    ],
+    "allFlavors": true,
+    "transitive": false,
+    "via": null,
+    "bundled": false,
+    "downloaded": false,
+    "note": "FMSAND-6053: pinned local Maven artifact from sza-android-core (ANDROID-CORE-ENGINE rule 18)."
+  },
+  {
+    "coordinate": "com.sza.core:core-exchange-android",
+    "modules": [
+      "app_v2",
+      "wear"
+    ],
+    "name": "SZA Core Exchange Android",
+    "spdx": "MIT",
+    "licenseUrl": "https://opensource.org/licenses/MIT",
+    "sourceUrl": "https://github.com/SerZhyAle/sza-android-core",
+    "oss": true,
+    "shippedIn": [
+      "foss",
+      "legacy",
+      "lite",
+      "noLegal",
+      "photos",
+      "standard",
+      "vr",
+      "xr"
+    ],
+    "allFlavors": true,
+    "transitive": false,
+    "via": null,
+    "bundled": false,
+    "downloaded": false,
+    "note": "FMSAND-6053: pinned local Maven zero-permission AAR from sza-android-core (ANDROID-CORE-ENGINE rules 3 and 18)."
+  },
+  {
+    "coordinate": "com.sza.core:core-model",
+    "modules": [
+      "app_v2",
+      "wear"
+    ],
+    "name": "SZA Core Model",
+    "spdx": "MIT",
+    "licenseUrl": "https://opensource.org/licenses/MIT",
+    "sourceUrl": "https://github.com/SerZhyAle/sza-android-core",
+    "oss": true,
+    "shippedIn": [
+      "foss",
+      "legacy",
+      "lite",
+      "noLegal",
+      "photos",
+      "standard",
+      "vr",
+      "xr"
+    ],
+    "allFlavors": true,
+    "transitive": false,
+    "via": null,
+    "bundled": false,
+    "downloaded": false,
+    "note": "FMSAND-6053: pinned local Maven artifact from sza-android-core (ANDROID-CORE-ENGINE rule 18)."
+  },
+  {
     "coordinate": "commons-net:commons-net",
     "modules": [
       "app_v2",
@@ -2567,14 +2651,14 @@
     "sourceUrl": "https://github.com/bcgit/bc-java",
     "oss": true,
     "shippedIn": [
-      "standard",
-      "noLegal",
-      "lite",
-      "photos",
+      "foss",
       "legacy",
+      "lite",
+      "noLegal",
+      "photos",
+      "standard",
       "vr",
-      "xr",
-      "foss"
+      "xr"
     ],
     "allFlavors": true,
     "transitive": true,
@@ -2595,14 +2679,14 @@
     "sourceUrl": "https://github.com/bcgit/bc-java",
     "oss": true,
     "shippedIn": [
-      "foss",
-      "legacy",
-      "lite",
-      "noLegal",
-      "photos",
       "standard",
+      "noLegal",
+      "lite",
+      "photos",
+      "legacy",
       "vr",
-      "xr"
+      "xr",
+      "foss"
     ],
     "allFlavors": true,
     "transitive": true,
@@ -2742,31 +2826,6 @@
     "bundled": false,
     "downloaded": false,
     "note": "Loader sources carry Apache-2.0 OR MIT. The shipped native library statically links jsoncpp (MIT), jnipp (MIT) and android-jni-wrappers (BSL-1.0)."
-  },
-  {
-    "coordinate": "org.nanohttpd:nanohttpd",
-    "modules": [
-      "app_v2"
-    ],
-    "name": "NanoHTTPD",
-    "spdx": "BSD-3-Clause",
-    "licenseUrl": "https://raw.githubusercontent.com/NanoHttpd/nanohttpd/master/LICENSE.md",
-    "sourceUrl": "https://github.com/NanoHttpd/nanohttpd",
-    "oss": true,
-    "shippedIn": [
-      "legacy",
-      "lite",
-      "noLegal",
-      "photos",
-      "standard",
-      "xr"
-    ],
-    "allFlavors": false,
-    "transitive": false,
-    "via": null,
-    "bundled": false,
-    "downloaded": false,
-    "note": "Licence inherited from the nanohttpd-project POM; the artifact declares no licences block of its own."
   },
   {
     "coordinate": "org.videolan.android:libvlc-all",

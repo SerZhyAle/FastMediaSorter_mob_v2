@@ -26,6 +26,9 @@
     exits; a git failure is reported as one warning line and the gates judge the index as they find it.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 function Register-UntrackedChangedFiles {
     $rootPrefix = (($root -replace '\\', '/').TrimEnd('/')) + '/'
     $candidates = [System.Collections.Generic.List[string]]::new()
@@ -33,7 +36,7 @@ function Register-UntrackedChangedFiles {
         $rel = ([string]$entry -replace '\\', '/') -replace '^\./', ''
         if ($rel.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)) { $rel = $rel.Substring($rootPrefix.Length) }
         if ($rel -match '^(PLAN|temp)/' -or $rel -match '^[A-Za-z]:/' -or $rel.StartsWith('../')) { continue }
-        if (-not (Test-Path -LiteralPath (Join-Path $root $rel) -PathType Leaf)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $root $rel) -PathType Leaf)) { continue }
         $candidates.Add($rel)
     }
     if ($candidates.Count -eq 0) { return }

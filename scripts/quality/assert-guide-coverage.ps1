@@ -146,7 +146,7 @@ function Get-ContentStems([string]$text) {
 # --- guides -----------------------------------------------------------------------------
 
 $registryRecord = $null
-foreach ($line in Get-Content $registryPath) {
+foreach ($line in Get-FmsFileDoContent $registryPath) {
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
     $record = $line | ConvertFrom-Json
     if ($record.id -eq 'user-guides') { $registryRecord = $record; break }
@@ -164,7 +164,7 @@ if ($guideFiles.Count -eq 0) { Stop-CannotRun "the 'user-guides' globs matched n
 
 $corpus = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 foreach ($file in $guideFiles) {
-    foreach ($stem in (Get-ContentStems (Get-Content $file -Raw))) { [void]$corpus.Add($stem) }
+    foreach ($stem in (Get-ContentStems (Get-FmsFileDoContent $file -Raw))) { [void]$corpus.Add($stem) }
 }
 
 # --- inventory --------------------------------------------------------------------------
@@ -173,7 +173,7 @@ $uncovered = [System.Collections.Generic.List[object]]::new()
 $consideredCount = 0
 $skippedCount = 0
 
-foreach ($line in Get-Content $inventoryPath) {
+foreach ($line in Get-FmsFileDoContent $inventoryPath) {
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
     $record = $line | ConvertFrom-Json
     if ($record.status -ne 'active') { $skippedCount++; continue }
@@ -234,7 +234,7 @@ if ($UpdateBaseline) {
 
 $baseline = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
 if (Test-FmsFileDoPath $baselinePath) {
-    foreach ($line in Get-Content $baselinePath) {
+    foreach ($line in Get-FmsFileDoContent $baselinePath) {
         $trimmed = $line.Trim()
         if ($trimmed -and -not $trimmed.StartsWith('#')) { [void]$baseline.Add($trimmed) }
     }

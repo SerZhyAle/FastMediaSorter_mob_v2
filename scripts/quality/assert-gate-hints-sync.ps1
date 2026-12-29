@@ -45,7 +45,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -55,7 +55,7 @@ $facade = Join-Path $repoRoot 'scripts/post-change.ps1'
 $registry = Join-Path $repoRoot 'scripts/quality/gate-recovery-hints.psd1'
 
 foreach ($required in @($facade, $registry)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Error "assert-gate-hints-sync: not found: $required" -ErrorAction Continue
         Write-Host 'assert-gate-hints-sync: COULD NOT VERIFY (the facade or the hint registry was not found)'
         exit 2
@@ -95,7 +95,7 @@ foreach ($match in $sourcedRx.Matches($facadeText)) {
     $relative = $match.Groups[1].Value
     if ($relative -notlike 'scripts/quality/lib/*') { continue }
     $sourced = Join-Path $repoRoot $relative
-    if (Test-Path -LiteralPath $sourced) { $dispatchTexts.Add((Get-Content -LiteralPath $sourced -Raw)) }
+    if (Test-FmsFileDoPath -LiteralPath $sourced) { $dispatchTexts.Add((Get-FmsFileDoContent -LiteralPath $sourced -Raw)) }
 }
 $dispatchText = $dispatchTexts -join "`n"
 

@@ -100,6 +100,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -120,7 +123,7 @@ function Deny-Verify([string]$Message) {
 $discoveryRoot = if ($Root) { $Root } else { $repoRoot }
 $workTree = if ($GitRoot) { $GitRoot } else { $repoRoot }
 
-if (-not (Test-Path -LiteralPath $discoveryRoot -PathType Container)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $discoveryRoot -PathType Container)) {
     Deny-Verify "discovery root not found: $discoveryRoot"
 }
 $discoveryRoot = (Resolve-Path -LiteralPath $discoveryRoot).Path
@@ -260,7 +263,7 @@ try {
             $changedPaths.Values |
                 ForEach-Object {
                     $rooted = if ([System.IO.Path]::IsPathRooted($_)) { $_ } else { Join-Path $discoveryRoot $_ }
-                    if (Test-Path -LiteralPath $rooted -PathType Leaf) { Get-Item -LiteralPath $rooted }
+                    if (Test-FmsFileDoPath -LiteralPath $rooted -PathType Leaf) { Get-Item -LiteralPath $rooted }
                 } |
                 Where-Object { $_ -and $_.Extension -ieq '.ps1' -and -not (Test-NamedConsumerExcluded $_.FullName) }
         )
@@ -350,7 +353,7 @@ foreach ($file in $candidates) {
         }
         $consumer = '{0}:{1}' -f $consumerPath, $dotSource.Extent.StartLineNumber
 
-        if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) {
             $absentTargets.Add(('{0} -> {1}' -f $consumer, $full))
             continue
         }

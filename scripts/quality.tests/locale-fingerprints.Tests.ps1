@@ -7,6 +7,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Set-FmsFileDoFileTime { param([Alias('LiteralPath')][string]$Path,[datetime]$Time,[switch]$Utc,[switch]$Force) if ($Utc) { (Get-Item -LiteralPath $Path -Force).LastWriteTimeUtc = $Time } else { (Get-Item -LiteralPath $Path -Force).LastWriteTime = $Time } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -42,7 +45,7 @@ Assert-Equal "Whitespace normalization produces identical hash" $h1 $h1WithWhite
 
 Write-Host "`n=== Test 2: Store CRUD operations ===" -ForegroundColor Cyan
 $tempStorePath = Join-Path $repoRoot 'temp/scratch/test-fps.json'
-if (Test-Path -LiteralPath $tempStorePath) { Remove-FmsFileDoItem -Path $tempStorePath -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $tempStorePath) { Remove-FmsFileDoItem -Path $tempStorePath -Permanent }
 
 $store = @{
     'de' = @{
@@ -55,7 +58,7 @@ $store = @{
 }
 
 Save-LocaleSourceFingerprints -Fingerprints $store -Path $tempStorePath
-Assert-Equal "Store file created" $true (Test-Path -LiteralPath $tempStorePath)
+Assert-Equal "Store file created" $true (Test-FmsFileDoPath -LiteralPath $tempStorePath)
 
 $loaded = Get-LocaleSourceFingerprints -Path $tempStorePath
 Assert-Equal "Loaded locale count" 2 $loaded.Count
@@ -73,7 +76,7 @@ Assert-Equal "New identity present in es" '1111222233334444' $loaded['es']['app_
 Remove-LocaleSourceFingerprint -Fingerprints $loaded -Identity 'app_v2|main|strings.xml|btn_cancel' -Locale 'de'
 Assert-Equal "Removed identity from de" $false $loaded['de'].ContainsKey('app_v2|main|strings.xml|btn_cancel')
 
-if (Test-Path -LiteralPath $tempStorePath) { Remove-FmsFileDoItem -Path $tempStorePath -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $tempStorePath) { Remove-FmsFileDoItem -Path $tempStorePath -Permanent }
 
 Write-Host "`n=== Test 3: Get-LocaleUnitId builds the module-qualified identity (S1858) ===" -ForegroundColor Cyan
 
@@ -82,14 +85,14 @@ Assert-Equal "Identity with a slot" 'app_v2|main|strings.xml|n_items|other' (Get
 Assert-Equal "Empty slot collapses to the short form" 'app_v2|vr|strings.xml|k' (Get-LocaleUnitId -Module app_v2 -Set vr -File strings.xml -Key k -Slot '')
 
 # -Module is mandatory so no caller can rebuild the pre-S1858 format by omitting it.
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 $bindingErr = & $pwshExe -NoProfile -NonInteractive -Command ". '$repoRoot/scripts/quality/lib/locale-fingerprints.ps1'; Get-LocaleUnitId -Set main -File strings.xml -Key app_name" 2>&1
 $moduleOmitted = ($LASTEXITCODE -ne 0) -or ($bindingErr -match 'Missing an argument|ParameterBindingException|Cannot bind')
 Assert-Equal "Omitting -Module is a binding error" $true $moduleOmitted
 
 Write-Host "`n=== Test 4: schema version marker round trip (S1858) ===" -ForegroundColor Cyan
 $schemaPath = Join-Path $repoRoot 'temp/scratch/test-fps-schema.json'
-if (Test-Path -LiteralPath $schemaPath) { Remove-FmsFileDoItem -Path $schemaPath -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $schemaPath) { Remove-FmsFileDoItem -Path $schemaPath -Permanent }
 
 Save-LocaleSourceFingerprints -Fingerprints @{ 'de' = @{ 'wear|main|strings.xml|a' = '1111222233334444' } } -Path $schemaPath
 Assert-Equal "Written store declares schema v2" 2 (Get-LocaleFingerprintsSchemaVersion -Path $schemaPath)
@@ -101,7 +104,7 @@ Assert-Equal "Locale count excludes the marker" 1 $schemaLoaded.Count
 # A store written before S1858 carries no marker; it must read as v1 so callers can refuse it.
 $legacyPath = Join-Path $repoRoot 'temp/scratch/test-fps-legacy.json'
 $utf8NoBomTest = [System.Text.UTF8Encoding]::new($false)
-[System.IO.File]::WriteAllText($legacyPath, '{"de":{"main|strings.xml|a":"1111222233334444"}}', $utf8NoBomTest)
+(Write-FmsFileDoText ($legacyPath) ('{"de":{"main|strings.xml|a":"1111222233334444"}}') ($utf8NoBomTest))
 Assert-Equal "Markerless store reads as v1" 1 (Get-LocaleFingerprintsSchemaVersion -Path $legacyPath)
 
 Remove-FmsFileDoItem -Path @($schemaPath, $legacyPath) -Permanent
@@ -111,7 +114,7 @@ Write-Host "`n=== Test 5: two modules sharing a key name do not collide (S1858) 
 # with an app_name of different English text; before the module segment they addressed one slot and
 # whichever imported last silently overwrote the other's provenance.
 $collisionPath = Join-Path $repoRoot 'temp/scratch/test-fps-collision.json'
-if (Test-Path -LiteralPath $collisionPath) { Remove-FmsFileDoItem -Path $collisionPath -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $collisionPath) { Remove-FmsFileDoItem -Path $collisionPath -Permanent }
 
 $appHash = Get-EnglishStringFingerprint -Text 'Fast Media Sorter & Organizer'
 $wearHash = Get-EnglishStringFingerprint -Text 'FastMedia Wear'
@@ -130,7 +133,7 @@ Assert-Equal "Both identities survive one store" 2 $collisionLoaded['de'].Count
 Assert-Equal "app_v2 keeps its own hash" $appHash $collisionLoaded['de'][$appId]
 Assert-Equal "wear keeps its own hash" $wearHash $collisionLoaded['de'][$wearId]
 
-if (Test-Path -LiteralPath $collisionPath) { Remove-FmsFileDoItem -Path $collisionPath -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $collisionPath) { Remove-FmsFileDoItem -Path $collisionPath -Permanent }
 
 Write-Host "`n=== Test 6: a contended store replace retries, cleans up and reports (S3310) ===" -ForegroundColor Cyan
 # The defect this ticket exists for. One Move out of 199 sequential saves in the S3305 batch threw
@@ -143,7 +146,7 @@ $retryLeaf = Split-Path -Leaf $retryPath
 function Get-RetryTempCount { @(Get-FmsFileDoChildItem -LiteralPath $retryDir -Filter "$retryLeaf.*.tmp" -File).Count }
 
 Save-LocaleStoreFileAtomic -TargetPath $retryPath -Content "{}`n"
-Assert-Equal "Store written through the atomic saver" $true (Test-Path -LiteralPath $retryPath)
+Assert-Equal "Store written through the atomic saver" $true (Test-FmsFileDoPath -LiteralPath $retryPath)
 Assert-Equal "No temporary survives a successful save" 0 (Get-RetryTempCount)
 
 # FileShare.Read excludes Delete, so MoveFileEx cannot replace the destination while this handle
@@ -169,12 +172,12 @@ Assert-Equal "No temporary is orphaned by a failed save" 0 (Get-RetryTempCount)
 # A writer killed between its write and its move cannot clean up after itself; the next successful
 # save does, because the debris is gitignored and would otherwise never reach a diff.
 $orphan = Join-Path $retryDir "$retryLeaf.999999.tmp"
-[System.IO.File]::WriteAllText($orphan, 'debris')
-(Get-Item -LiteralPath $orphan).LastWriteTime = (Get-Date).AddHours(-2)
+(Write-FmsFileDoText ($orphan) ('debris'))
+Set-FmsFileDoFileTime -LiteralPath $orphan -Time ((Get-Date).AddHours(-2))
 Save-LocaleStoreFileAtomic -TargetPath $retryPath -Content "{}`n"
-Assert-Equal "A stale orphaned temporary is swept by the next save" $false (Test-Path -LiteralPath $orphan)
+Assert-Equal "A stale orphaned temporary is swept by the next save" $false (Test-FmsFileDoPath -LiteralPath $orphan)
 
-if (Test-Path -LiteralPath $retryPath) { Remove-FmsFileDoItem -Path $retryPath -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $retryPath) { Remove-FmsFileDoItem -Path $retryPath -Permanent }
 
 Write-Host "`n=== Summary ===" -ForegroundColor Cyan
 Write-Host "locale-fingerprints.Tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

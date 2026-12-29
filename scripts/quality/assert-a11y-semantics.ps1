@@ -144,7 +144,7 @@ function Read-DecorativeAllowlist {
     $malformed = [System.Collections.Generic.List[string]]::new()
     if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return [pscustomobject]@{ Keys = $keys; Malformed = $malformed } }
     $lineNo = 0
-    foreach ($line in (Get-Content -LiteralPath $Path)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path)) {
         $lineNo++
         $trimmed = $line.Trim()
         if (-not $trimmed) { continue }
@@ -373,7 +373,7 @@ if ($Gate -and $ChangedFiles -and (@(Expand-ChangedFiles -ChangedFiles $ChangedF
     $subject = @($named | Where-Object { ($_ -match '/res/layout[^/]*/.*\.xml$') -or ($_ -match '^app_v2/src/[^/]+/java/.*\.kt$') })
     foreach ($rel in $subject) {
         $full = if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $repoRoot $rel }
-        if (-not (Test-Path -LiteralPath $full)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
             Write-Host "assert-a11y-semantics: COULD NOT VERIFY - named changed file not found: $rel"
             exit 2
         }
@@ -389,7 +389,7 @@ if ($Gate -and $ChangedFiles -and (@(Expand-ChangedFiles -ChangedFiles $ChangedF
     if ($List) {
         foreach ($rel in $subject) {
             $full = if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $repoRoot $rel }
-            $text = Get-Content -LiteralPath $full -Raw
+            $text = Get-FmsFileDoContent -LiteralPath $full -Raw
             if ($null -eq $text) { continue }
             foreach ($finding in @(Get-A11yFindingsForPath -Text $text -Relative $rel)) {
                 Write-Host ("  {0}:{1}  {2}  {3}" -f $rel, $finding.Line, $finding.Rule, $finding.Detail)
@@ -430,7 +430,7 @@ function ConvertTo-RepoRelativePath {
 # is covered the day it appears.
 foreach ($dir in (Get-FmsFileDoChildItem -LiteralPath $srcRoot -Recurse -Directory -Filter 'layout*' -ErrorAction SilentlyContinue | Sort-Object FullName)) {
     foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $dir.FullName -File -Filter '*.xml' -ErrorAction SilentlyContinue)) {
-        $text = Get-Content -LiteralPath $file.FullName -Raw
+        $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         if ($null -eq $text) { continue }
         foreach ($finding in @(Get-LayoutA11yFindings -Text $text -FileName $file.Name)) {
             $current++
@@ -442,7 +442,7 @@ foreach ($dir in (Get-FmsFileDoChildItem -LiteralPath $srcRoot -Recurse -Directo
 foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $srcRoot -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue)) {
     $rel = ConvertTo-RepoRelativePath $file.FullName
     if ($rel -notmatch '/ui/') { continue }
-    $text = Get-Content -LiteralPath $file.FullName -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
     if ($null -eq $text) { continue }
     foreach ($finding in @(Get-CustomViewA11yFindings -Text $text -Relative $rel)) {
         $current++

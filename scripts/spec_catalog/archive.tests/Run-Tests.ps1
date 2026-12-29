@@ -45,13 +45,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } }; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 $archivePs1 = Join-Path $repoRoot 'scripts/spec_catalog/archive.ps1'
@@ -92,17 +95,17 @@ function New-Fixture([string]$id, [string]$status) {
     $name = "s2400-fixture-$($id.ToLower())"
     $rel = "PLAN/${id}_$name.md"
     $body = "# $id fixture`n`n**Status:** $status`n`nBody.`n"
-    Set-Content -LiteralPath (Join-Path $repoRoot $rel) -Value $body -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $repoRoot $rel) -Value $body -Encoding UTF8
     return ('{{"id":"{0}","name":"{1}","status":"{2}","priority":50,"file":"{3}","created":"2026-09-02","updated":"2026-09-02 12:00"}}' -f $id, $name, $status, $rel)
 }
 
 function Read-Rows([string]$path) {
-    if (-not (Test-Path -LiteralPath $path)) { return @() }
-    return @(Get-Content -LiteralPath $path -Encoding UTF8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return @() }
+    return @(Get-FmsFileDoContent -LiteralPath $path -Encoding UTF8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
 }
 
 try {
-    New-Item -ItemType Directory -Path $sandboxDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $sandboxDir -Force | Out-Null
     $activePath  = Join-Path $sandboxDir 'spec-catalog.jsonl'
     $archivePath = Join-Path $sandboxDir 'spec-catalog-archive.jsonl'
     $rows = @(
@@ -117,16 +120,16 @@ try {
         (New-Fixture 'S9978' 'Verified'),
         (New-Fixture 'S9968' 'Verified')
     )
-    Set-Content -LiteralPath $activePath -Value $rows -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $activePath -Value $rows -Encoding UTF8
     # One unrelated archived row so "rows added" is judged against a non-empty journal, plus the
     # S2617 case-I fixture: already Archived, its archive-side file absent, one tactical folder left.
-    Set-Content -LiteralPath $archivePath -Value @(
+    Set-FmsFileDoContent -LiteralPath $archivePath -Value @(
         '{"id":"S9969","name":"s2400-fixture-seed","status":"Archived","priority":0,"file":"PLAN/archive/S9969_s2400-fixture-seed.md","created":"2026-09-01","updated":"2026-09-01 12:00"}',
         '{"id":"S9979","name":"s2400-fixture-s9979","status":"Archived","priority":0,"file":"PLAN/archive/S9979_s2400-fixture-s9979.md","created":"2026-09-01","updated":"2026-09-01 12:00"}'
     ) -Encoding UTF8
     $case9979Dir = Join-Path $planDir 'S9979_s2400-fixture-s9979'
-    New-Item -ItemType Directory -Path $case9979Dir -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $case9979Dir 'INDEX.md') -Value "# leftover tactical folder`n" -Encoding UTF8
+    New-FmsFileDoItem -ItemType Directory -Path $case9979Dir -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $case9979Dir 'INDEX.md') -Value "# leftover tactical folder`n" -Encoding UTF8
     $prepared = $true
 
     $env:FMS_SPEC_CATALOG_DIR = $sandboxDir
@@ -144,10 +147,10 @@ try {
     Assert-That "A4. archived rows carry Archived / priority 0" (@($arch | Where-Object { $_.id -in 'S9970','S9971','S9972' -and $_.status -eq 'Archived' -and $_.priority -eq 0 }).Count -eq 3) ($arch | ConvertTo-Json -Compress)
     Assert-That "A5. active journal no longer holds them" (@($act | Where-Object { $_.id -in 'S9970','S9971','S9972' }).Count -eq 0) ($act.id -join ',')
     Assert-That "A6. active journal keeps every untouched fixture" ($act.Count -eq 7) "rows: $($act.Count)"
-    $movedOk = (Test-Path (Join-Path $sandboxDir 'archive/S9970_s2400-fixture-s9970.md')) -and -not (Test-Path (Join-Path $planDir 'S9970_s2400-fixture-s9970.md'))
+    $movedOk = (Test-FmsFileDoPath (Join-Path $sandboxDir 'archive/S9970_s2400-fixture-s9970.md')) -and -not (Test-FmsFileDoPath (Join-Path $planDir 'S9970_s2400-fixture-s9970.md'))
     Assert-That "A7. spec file moved into the sandbox archive folder" $movedOk
-    Assert-That "A8. nothing landed in the production PLAN/DONE" (-not (Test-Path (Join-Path $repoRoot 'PLAN/DONE/S9970_s2400-fixture-s9970.md')))
-    $movedHeader = Get-Content -LiteralPath (Join-Path $sandboxDir 'archive/S9970_s2400-fixture-s9970.md') -Raw
+    Assert-That "A8. nothing landed in the production PLAN/DONE" (-not (Test-FmsFileDoPath (Join-Path $repoRoot 'PLAN/DONE/S9970_s2400-fixture-s9970.md')))
+    $movedHeader = Get-FmsFileDoContent -LiteralPath (Join-Path $sandboxDir 'archive/S9970_s2400-fixture-s9970.md') -Raw
     Assert-That "A9. moved file header reads Archived" ($movedHeader -match '\*\*Status:\*\* Archived') $movedHeader
 
     # B. one unknown id among three.
@@ -166,15 +169,15 @@ try {
     # D. re-archive an id whose row is already in the archive and whose file was left behind.
     $before = (Read-Rows $archivePath).Count
     $stray = Join-Path $planDir 'S9975_s2400-fixture-s9975.md'
-    Set-Content -LiteralPath $stray -Value "# stray`n`n**Status:** Verified`n" -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $stray -Value "# stray`n`n**Status:** Verified`n" -Encoding UTF8
     $archivedCopy = Join-Path $sandboxDir 'archive/S9975_s2400-fixture-s9975.md'
-    $archivedBefore = Get-Content -LiteralPath $archivedCopy -Raw
+    $archivedBefore = Get-FmsFileDoContent -LiteralPath $archivedCopy -Raw
     $d = Invoke-Archive @('S9975')
     $after = (Read-Rows $archivePath).Count
     # The harness no longer clobbers an archived copy with a stray of the same name: the call
     # refuses that id and names the file, and the copy already in the archive survives untouched.
     Assert-That "D1. a leftover file never overwrites the archived copy" `
-        ($d.Code -eq 1 -and $d.Text -match 'already exists' -and (Get-Content -LiteralPath $archivedCopy -Raw) -eq $archivedBefore) "exit $($d.Code): $($d.Text)"
+        ($d.Code -eq 1 -and $d.Text -match 'already exists' -and (Get-FmsFileDoContent -LiteralPath $archivedCopy -Raw) -eq $archivedBefore) "exit $($d.Code): $($d.Text)"
     Assert-That "D2. the archive row is replaced, not duplicated" ($after -eq $before) "before $before after $after"
 
     # D3. an id already archived with nothing left to move is a failure, not a silent pass.
@@ -228,13 +231,13 @@ try {
         $i = Invoke-Archive @('S9979')
         $movedDir = Join-Path $sandboxDir 'archive/S9979_s2400-fixture-s9979'
         Assert-That "I1. an already-Archived record with leftovers exits 0" ($i.Code -eq 0) "exit $($i.Code): $($i.Text)"
-        Assert-That "I2. its tactical folder still moves" ((Test-Path -LiteralPath $movedDir) -and -not (Test-Path -LiteralPath $case9979Dir)) "moved: $(Test-Path -LiteralPath $movedDir)"
+        Assert-That "I2. its tactical folder still moves" ((Test-FmsFileDoPath -LiteralPath $movedDir) -and -not (Test-FmsFileDoPath -LiteralPath $case9979Dir)) "moved: $(Test-FmsFileDoPath -LiteralPath $movedDir)"
     }
 }
 finally {
     Remove-Item Env:\FMS_SPEC_CATALOG_DIR -ErrorAction SilentlyContinue
     Remove-Item Env:\FMS_SKIP_RELEASE_QUEUE -ErrorAction SilentlyContinue
-    if (Test-Path -LiteralPath $sandboxDir) { Remove-FmsFileDoItem -Path $sandboxDir -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath $sandboxDir) { Remove-FmsFileDoItem -Path $sandboxDir -Permanent }
     # `S99??` and not `S997?`: the fixture range grew past S997x, and a sweep narrower than the
     # fixture set leaves a stray .md in the real PLAN/ that the next run inherits.
     Remove-FmsFileDoItem -Path @(Get-FmsFileDoChildItem -LiteralPath $planDir -Filter 'S99??_s2400-fixture-*.md' -File -ErrorAction SilentlyContinue |
@@ -262,7 +265,7 @@ Assert-That "E. fixture id absent from the production catalog" ($LASTEXITCODE -n
 . (Join-Path $repoRoot 'scripts/spec_catalog/_status-sets.ps1')
 $jArchive = $null
 try { $jArchive = Get-SzaHarnessScript 'spec_catalog/archive.ps1' } catch { $jArchive = $null }
-$jDeployed = $jArchive -and (Test-Path -LiteralPath $jArchive) -and
+$jDeployed = $jArchive -and (Test-FmsFileDoPath -LiteralPath $jArchive) -and
     ((Select-String -LiteralPath $jArchive -Pattern 'Invoke-ProbeRemovalOnExit' -SimpleMatch -Quiet) -eq $true)
 if (-not $jDeployed) {
     $script:skip += 4
@@ -273,32 +276,31 @@ else {
     $jSrc = Join-Path $jRoot 'app_v2/src/main/java/p'
     $jUtf8 = [System.Text.UTF8Encoding]::new($false)
     $jProfilePath = Join-Path $repoRoot '.sza-profile.json'
-    $jLiveRemover = [string]((Get-Content -LiteralPath $jProfilePath -Raw | ConvertFrom-Json).probes.removeCommand)
+    $jLiveRemover = [string]((Get-FmsFileDoContent -LiteralPath $jProfilePath -Raw | ConvertFrom-Json).probes.removeCommand)
     # id, status, source file: two parked tickets with a probe each, and a Verified one whose
     # leftover probe archive.ps1 must leave alone - only a BlockNeedUserTest record is its business.
     $jFixtures = @(@('S9980', 'BlockNeedUserTest', 'A'), @('S9981', 'BlockNeedUserTest', 'B'), @('S9982', 'Verified', 'C'))
 
     function Reset-ProbeProject([bool]$removeOnExit, [string]$removeCommand) {
-        if (Test-Path -LiteralPath $jRoot) { Remove-FmsFileDoItem -Path $jRoot -Permanent }
-        New-Item -ItemType Directory -Force -Path (Join-Path $jRoot 'PLAN'), (Join-Path $jRoot 'temp'),
+        if (Test-FmsFileDoPath -LiteralPath $jRoot) { Remove-FmsFileDoItem -Path $jRoot -Permanent }
+        New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $jRoot 'PLAN'), (Join-Path $jRoot 'temp'),
             (Join-Path $jRoot 'scripts/quality'), $jSrc | Out-Null
-        $tree = Get-Content -LiteralPath $jProfilePath -Raw | ConvertFrom-Json -AsHashtable
+        $tree = Get-FmsFileDoContent -LiteralPath $jProfilePath -Raw | ConvertFrom-Json -AsHashtable
         $tree['probes']['removeOnExit'] = $removeOnExit
         $tree['probes']['removeCommand'] = $removeCommand
-        [System.IO.File]::WriteAllText((Join-Path $jRoot '.sza-profile.json'), ($tree | ConvertTo-Json -Depth 64), $jUtf8)
+        (Write-FmsFileDoText ((Join-Path $jRoot '.sza-profile.json')) (($tree | ConvertTo-Json -Depth 64)) ($jUtf8))
         # The remover resolves the repository from its own location, so this copy rewrites only the
         # fixture below it (S2925).
         Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'scripts/quality/remove-ticket-probes.ps1') -Destination (Join-Path $jRoot 'scripts/quality') -Replace -Permanent
-        [System.IO.File]::WriteAllText((Join-Path $jRoot 'CLAUDE.md'), "# sandbox`n", $jUtf8)
+        (Write-FmsFileDoText ((Join-Path $jRoot 'CLAUDE.md')) ("# sandbox`n") ($jUtf8))
         $jRows = foreach ($f in $jFixtures) {
             $rel = "PLAN/$($f[0])_probe-fixture.md"
-            [System.IO.File]::WriteAllText((Join-Path $jRoot $rel), "# $($f[0])`n`n**Status:** $($f[1])`n", $jUtf8)
-            [System.IO.File]::WriteAllText((Join-Path $jSrc "$($f[2]).kt"),
-                ("package p`n`nimport timber.log.Timber`n`nfun f$($f[2])() {`n    Timber.d(`"$($f[0]): fixture`")`n" +
-                "    Timber.i(`"permanent`")`n}`n"), $jUtf8)
+            (Write-FmsFileDoText ((Join-Path $jRoot $rel)) ("# $($f[0])`n`n**Status:** $($f[1])`n") ($jUtf8))
+            (Write-FmsFileDoText ((Join-Path $jSrc "$($f[2]).kt")) (("package p`n`nimport timber.log.Timber`n`nfun f$($f[2])() {`n    Timber.d(`"$($f[0]): fixture`")`n" +
+                "    Timber.i(`"permanent`")`n}`n")) ($jUtf8))
             '{{"id":"{0}","name":"probe-fixture","status":"{1}","priority":50,"file":"{2}","created":"2026-10-15","updated":"2026-10-15 12:00"}}' -f $f[0], $f[1], $rel
         }
-        [System.IO.File]::WriteAllLines((Join-Path $jRoot 'PLAN/spec-catalog.jsonl'), [string[]]$jRows, $jUtf8)
+        (Write-FmsFileDoLines ((Join-Path $jRoot 'PLAN/spec-catalog.jsonl')) ([string[]]$jRows) ($jUtf8))
     }
 
     function Invoke-ProbeArchive([string]$ids) {
@@ -311,7 +313,7 @@ else {
     }
 
     function Test-ProbeLeft([string]$file, [string]$id) {
-        $text = [System.IO.File]::ReadAllText((Join-Path $jSrc "$file.kt"))
+        $text = (Read-FmsFileDoText ((Join-Path $jSrc "$file.kt")))
         return $text.Contains(('Timber.d("{0}:' -f $id))
     }
 
@@ -343,7 +345,7 @@ else {
     finally {
         $env:SZA_PROJECT_ROOT = $jInheritedRoot
         Remove-Item Env:\FMS_SKIP_RELEASE_QUEUE -ErrorAction SilentlyContinue
-        if (Test-Path -LiteralPath $jRoot) { Remove-FmsFileDoItem -Path $jRoot -Permanent -IgnoreErrors }
+        if (Test-FmsFileDoPath -LiteralPath $jRoot) { Remove-FmsFileDoItem -Path $jRoot -Permanent -IgnoreErrors }
     }
 }
 

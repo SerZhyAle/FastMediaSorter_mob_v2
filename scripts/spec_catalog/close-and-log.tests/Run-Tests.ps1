@@ -48,11 +48,14 @@ param(
     [string]$SubjectId = 'S1063'
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
@@ -98,17 +101,17 @@ function Get-SpecField([string]$field) {
 # record, and filtering out the known probe ids drops a sibling INSTANCE's, leaving only a record
 # this call could have invented.
 function Get-SubjectRecordIds {
-    if (-not (Test-Path $features)) { return @() }
+    if (-not (Test-FmsFileDoPath $features)) { return @() }
     $needle = '"spec":"' + $SubjectId + '"'
     $ids = @()
-    foreach ($line in [System.IO.File]::ReadAllLines($features)) {
+    foreach ($line in @(Read-FmsFileDoLines ($features))) {
         if ($line.Contains($needle) -and $line -match '"id":"([^"]+)"') { $ids += $Matches[1] }
     }
     return $ids
 }
 
 function Get-ProbeLineCount([string]$path) {
-    if (Test-Path $path) { return @(Get-Content -LiteralPath $path | Where-Object { $_ -match $probeRowPattern }).Count }
+    if (Test-FmsFileDoPath $path) { return @(Get-FmsFileDoContent -LiteralPath $path | Where-Object { $_ -match $probeRowPattern }).Count }
     return 0
 }
 
@@ -161,13 +164,13 @@ function Test-StaleProbeRow([string]$row) {
     return ((Get-Date) - $stamp) -gt $staleProbeAfter
 }
 
-if (Test-Path $changelog) {
+if (Test-FmsFileDoPath $changelog) {
     Enter-DevLogWriteLock -RepoRoot $repoRoot
     try {
-        $rows = [System.IO.File]::ReadAllLines($changelog)
+        $rows = @(Read-FmsFileDoLines ($changelog))
         $keptRows = @($rows | Where-Object { -not (Test-StaleProbeRow $_) })
         if ($rows.Count -ne $keptRows.Count) {
-            [System.IO.File]::WriteAllLines($changelog, $keptRows, (New-Object System.Text.UTF8Encoding($false)))
+            (Write-FmsFileDoLines ($changelog) ($keptRows) ((New-Object System.Text.UTF8Encoding($false))))
         }
     }
     finally { Exit-DevLogWriteLock }
@@ -187,9 +190,9 @@ function New-DevLogJson([string]$file, [string]$desc) {
 }
 
 function Test-ProbeRecord([string]$recordId) {
-    if (-not (Test-Path $features)) { return $false }
+    if (-not (Test-FmsFileDoPath $features)) { return $false }
     $needle = '"id":"' + $recordId + '"'
-    foreach ($line in (Get-Content -LiteralPath $features -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $features -Encoding UTF8)) {
         if ($line.Contains($needle)) { return $true }
     }
     return $false
@@ -227,7 +230,7 @@ try {
     $exitB = $LASTEXITCODE
     Assert-That "B1 exit 0" ($exitB -eq 0) "exit=$exitB out=$($outB.Trim())"
     Assert-That "B2 both dev-logs written" ((Get-ProbeLineCount $changelog) -eq ($clBefore + 2)) "delta=$((Get-ProbeLineCount $changelog) - $clBefore)"
-    $recB = @(Get-Content -LiteralPath $features | Where-Object { $_ -match "`"spec`":`"$SubjectId`"" })
+    $recB = @(Get-FmsFileDoContent -LiteralPath $features | Where-Object { $_ -match "`"spec`":`"$SubjectId`"" })
     Assert-That "B3 capability recorded" ($recB.Count -ge 1) "records=$($recB.Count)"
 
     # --- C: single-element -DevLogs (the shape that always survived -File). ---
@@ -246,7 +249,7 @@ try {
         -FeatArea "Diagnostics" -FeatName "Sandbox probe" -FeatFlavors "standard" 2>&1 | Out-String
     $exitD = $LASTEXITCODE
     Assert-That "D1 exit 0" ($exitD -eq 0) "exit=$exitD out=$($outD.Trim())"
-    $recD = @(Get-Content -LiteralPath $features | Where-Object { $_ -match '"id":"diagnostics\.sandbox_probe"' })
+    $recD = @(Get-FmsFileDoContent -LiteralPath $features | Where-Object { $_ -match '"id":"diagnostics\.sandbox_probe"' })
     Assert-That "D2 explicit id used verbatim" ($recD.Count -eq 1) "records=$($recD.Count)"
 
     # --- E: a malformed -FeatId dies in pre-flight, not three mutations later. ---
@@ -312,7 +315,7 @@ try {
         -FeatArea "Diagnostics" -FeatName "Stated name wins" -FeatFlavors "standard,legacy,vr" 2>&1 | Out-String
     $exitI = $LASTEXITCODE
     Assert-That "I1 exit 0" ($exitI -eq 0) "exit=$exitI out=$($outI.Trim())"
-    $recI = @(Get-Content -LiteralPath $features | Where-Object { $_ -match '"id":"diagnostics\.stated-name-wins"' })
+    $recI = @(Get-FmsFileDoContent -LiteralPath $features | Where-Object { $_ -match '"id":"diagnostics\.stated-name-wins"' })
     Assert-That "I2 id derived from area + stated name" ($recI.Count -eq 1) "records=$($recI.Count)"
     if ($recI.Count -eq 1) {
         $objI = $recI[0] | ConvertFrom-Json
@@ -342,17 +345,17 @@ finally {
     # this suite ran. Read and write sit back to back so the window is one operation wide
     # instead of one run long, and the file is only rewritten when there is a row to drop.
     $rowsRemoved = 0
-    if (Test-Path $changelog) {
+    if (Test-FmsFileDoPath $changelog) {
         # S3022: the lock spans the read AND the write. Holding it for the write alone leaves the
         # same lost update with a smaller window - a row a sibling appends after this snapshot is
         # taken is gone the moment the snapshot is written back.
         Enter-DevLogWriteLock -RepoRoot $repoRoot
         try {
-            $rows = [System.IO.File]::ReadAllLines($changelog)
+            $rows = @(Read-FmsFileDoLines ($changelog))
             $keptRows = @($rows | Where-Object { $_ -notmatch $probeRowPattern })
             $rowsRemoved = $rows.Count - $keptRows.Count
             if ($rowsRemoved -gt 0) {
-                [System.IO.File]::WriteAllLines($changelog, $keptRows, (New-Object System.Text.UTF8Encoding($false)))
+                (Write-FmsFileDoLines ($changelog) ($keptRows) ((New-Object System.Text.UTF8Encoding($false))))
             }
         }
         finally { Exit-DevLogWriteLock }
@@ -370,8 +373,8 @@ finally {
     # success either way. A surviving probe sits in the inventory that feeds the release
     # notes, so it has to be loud and carry the command that clears it.
     $residue = @()
-    if (Test-Path $changelog) {
-        $left = @([System.IO.File]::ReadAllLines($changelog) | Where-Object { $_ -match $probeRowPattern })
+    if (Test-FmsFileDoPath $changelog) {
+        $left = @(@(Read-FmsFileDoLines ($changelog)) | Where-Object { $_ -match $probeRowPattern })
         if ($left.Count -gt 0) {
             $residue += "$($left.Count) dev-log row(s) with target '$probeTarget' left in dev/CHANGELOG.md - delete them by hand"
         }

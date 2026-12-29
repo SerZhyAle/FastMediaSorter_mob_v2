@@ -845,6 +845,20 @@
       "notes": "FMSAND-5668. noLegal on both sides for watch Tourist; Data Item under /fms/phone/ survives disconnection."
     },
     {
+      "id": "J21",
+      "slug": "phone-auto-joins-watch-to-circle",
+      "group": "J",
+      "channels": [
+        "/fms/phone/exchange_circle_join",
+        "/fms/watch/exchange_circle_join_ack",
+        "/fms/watch/exchange_circle_auto_join_request"
+      ],
+      "logMarker": "/fms/watch/exchange_circle_join_ack",
+      "requiresPair": true,
+      "expectation": "When the phone is linked in personal mode and connects a paired watch (or the watch opens after the phone links), the phone sends a one-shot HPKE Auth circle-join box over Data Layer without passwords or persistent DataItems; the watch verifies it, persists circle credentials in watch Keystore, publishes circle-record-put, and shows Access mode: Personal on Exchange servers.",
+      "notes": "FMSAND-6069. One-shot Data Layer messages only (never DataItem). Needs a live exchange server listing circle and sealed, and a linked phone entry in standard or noLegal."
+    },
+    {
       "id": "K1",
       "slug": "companion-off-mid-scenario",
       "group": "K",

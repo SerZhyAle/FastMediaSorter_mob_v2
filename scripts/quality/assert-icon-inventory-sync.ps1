@@ -75,7 +75,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $RepoRoot "scripts/utils/agent-lock.ps1")
@@ -312,7 +312,7 @@ try {
             elseif (-not $fOk) {
                 Add-Fail 'legend-fresh' "renderer did not produce $f"
             }
-            elseif ([System.IO.File]::ReadAllText($committed) -ne [System.IO.File]::ReadAllText($fresh)) {
+            elseif ((Read-FmsFileDoText ($committed)) -ne (Read-FmsFileDoText ($fresh))) {
                 Add-Fail 'legend-fresh' "docs/$f is stale - run: pwsh -NoProfile -File scripts/docs/render-icon-legend.ps1"
             }
         }
@@ -327,7 +327,7 @@ finally {
 # a framework/system-icon row. Header + separator table lines are excluded so only
 # the cell TEXT differs by locale, never the structure.
 function Get-LegendRowSignatures([string] $path) {
-    $lines  = [System.IO.File]::ReadAllLines($path, [System.Text.Encoding]::UTF8)
+    $lines  = @(Read-FmsFileDoLines ($path) ([System.Text.Encoding]::UTF8))
     $sepIdx = New-Object 'System.Collections.Generic.HashSet[int]'
     for ($i = 0; $i -lt $lines.Count; $i++) {
         # A separator is a pipe row made only of dashes/colons/spaces (e.g. |---|---|).

@@ -682,6 +682,7 @@ private object ScheduleWireMapper {
         )
         val missingResource = op.sourceResourceId?.let(resourcesById::get) == null ||
             (op.operationType.usesTarget && op.targetResourceId?.let(resourcesById::get) == null)
+        val halt = resolveHalt(op, missingResource)
         val state = RemoteScheduleState(
             lastRunAt = op.lastRunAt?.let(::toIsoUtc),
             lastSuccessAt = op.lastSuccessAt?.let(::toIsoUtc),
@@ -690,7 +691,8 @@ private object ScheduleWireMapper {
             lastFileCount = latestRecord?.filesProcessed ?: 0,
             lastFailedCount = if (latestRecord?.outcome == ScheduledRunOutcome.ERROR) 1 else 0,
             running = running,
-            halt = resolveHalt(op, missingResource),
+            halt = halt,
+            haltReason = resolveHaltReason(halt, missingResource, latestRecord),
         )
         return RemoteScheduleOperation(op.id.toString(), definition, state)
     }
@@ -713,6 +715,7 @@ private object ScheduleWireMapper {
         },
         files = record.filesProcessed,
         failed = if (record.outcome == ScheduledRunOutcome.ERROR) 1 else 0,
+        reason = if (record.outcome == ScheduledRunOutcome.OK) null else toWireReason(record.reason),
     )
 
     private fun toWireLocation(
@@ -781,6 +784,34 @@ private object ScheduleWireMapper {
         !op.isEnabled && op.lastRunStatus?.startsWith(ScheduledRunStatus.ERROR_PREFIX) == true ->
             RemoteScheduleHalt.STOPPED
         else -> RemoteScheduleHalt.NONE
+    }
+
+    private fun resolveHaltReason(
+        halt: RemoteScheduleHalt,
+        missingResource: Boolean,
+        latestRecord: ScheduledRunRecord?,
+    ): RemoteScheduleReason? = when (halt) {
+        RemoteScheduleHalt.NONE -> null
+        RemoteScheduleHalt.RESOURCE_REMOVED ->
+            if (missingResource) RemoteScheduleReason.RESOURCE_REMOVED else toWireReason(latestRecord?.reason)
+        RemoteScheduleHalt.STOPPED ->
+            if (latestRecord?.outcome != ScheduledRunOutcome.OK) toWireReason(latestRecord?.reason) else null
+    }
+
+    private fun toWireReason(reason: ScheduledRunReason?): RemoteScheduleReason? = when (reason) {
+        ScheduledRunReason.SOURCE_MISSING -> RemoteScheduleReason.SOURCE_MISSING
+        ScheduledRunReason.SOURCE_UNREACHABLE -> RemoteScheduleReason.SOURCE_UNREACHABLE
+        ScheduledRunReason.SOURCE_READ_ONLY -> RemoteScheduleReason.SOURCE_DENIED
+        ScheduledRunReason.TARGET_UNAVAILABLE -> RemoteScheduleReason.DESTINATION_MISSING
+        ScheduledRunReason.TARGET_UNREACHABLE -> RemoteScheduleReason.DESTINATION_UNREACHABLE
+        ScheduledRunReason.TARGET_READ_ONLY -> RemoteScheduleReason.DESTINATION_DENIED
+        ScheduledRunReason.SOURCE_DELETED,
+        ScheduledRunReason.TARGET_DELETED,
+        -> RemoteScheduleReason.RESOURCE_REMOVED
+        ScheduledRunReason.PIN_REFUSED -> RemoteScheduleReason.PIN_REQUIRED
+        ScheduledRunReason.PERMISSION_REQUIRED -> RemoteScheduleReason.PERMISSION_REQUIRED
+        ScheduledRunReason.FILL_NO_FREE_SPACE -> RemoteScheduleReason.DISK_FULL
+        else -> null
     }
 
     private fun toIsoUtc(epochMillis: Long): String = Instant.ofEpochMilli(epochMillis).toString()

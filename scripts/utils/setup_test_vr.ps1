@@ -12,6 +12,9 @@
 #
 # Pre-requisites: ffmpeg on PATH (script aborts the affected file with a warning if missing).
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command; Set-Alias -Name Save-FmsFileDoUrl -Value Invoke-WebRequest }
+
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -23,8 +26,8 @@ $localMediaDir = Join-Path $workspaceRoot "temp\test_vr_media"
 $remotePictureDir = "/sdcard/Pictures/FastMediaSorterVrTest"
 $remoteMovieDir = "/sdcard/Movies/FastMediaSorterVrTest"
 
-if (-not (Test-Path $localMediaDir)) {
-    New-Item -ItemType Directory -Force -Path $localMediaDir | Out-Null
+if (-not (Test-FmsFileDoPath $localMediaDir)) {
+    New-FmsFileDoItem -ItemType Directory -Force -Path $localMediaDir | Out-Null
     Write-Host "Created local storage directory at $localMediaDir" -ForegroundColor Green
 }
 
@@ -130,11 +133,11 @@ function Get-DiagnosticActivityPlaylistFromSource {
     param([Parameter(Mandatory)] [string]$WorkspaceRoot)
 
     $activityPath = Join-Path $WorkspaceRoot "app_v2\src\vr\java\com\sza\fastmediasorter\ui\xr\DiagnosticXrActivity.kt"
-    if (-not (Test-Path $activityPath)) {
+    if (-not (Test-FmsFileDoPath $activityPath)) {
         throw "Diagnostic XR activity not found at $activityPath"
     }
 
-    $source = Get-Content -LiteralPath $activityPath -Raw
+    $source = Get-FmsFileDoContent -LiteralPath $activityPath -Raw
     $match = [regex]::Match(
         $source,
         'private\s+val\s+VR_TEST_MEDIA_ORDER\s*=\s*listOf\((?<body>.*?)\n\s*\)',
@@ -182,7 +185,7 @@ Assert-DiagnosticPlaylistSync -ScriptPlaylist $playlistMediaNames -WorkspaceRoot
 
 foreach ($name in ($playlistMediaNames + $intermediateSampleNames + $legacyCleanupMediaNames)) {
     $path = Join-Path $localMediaDir $name
-    if (Test-Path $path) {
+    if (Test-FmsFileDoPath $path) {
         Write-Host "Removing stale generated sample cache: $name" -ForegroundColor DarkYellow
         Remove-FmsFileDoItem -Path $path -Permanent
     }
@@ -192,17 +195,17 @@ foreach ($name in ($playlistMediaNames + $intermediateSampleNames + $legacyClean
 # works under `pwsh -NoProfile` (which does not pick up user PATH modifications).
 function Resolve-Ffmpeg {
     $candidates = @(
-        (Get-Command ffmpeg -ErrorAction SilentlyContinue),
+        (Find-FmsFileDoProgram ffmpeg -ErrorAction SilentlyContinue),
         @{ Source = (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\ffmpeg.exe') }
     )
     foreach ($c in $candidates) {
         if ($null -eq $c) { continue }
         $src = if ($c -is [hashtable]) { $c.Source } else { $c.Source }
-        if (Test-Path $src) { return @{ Source = $src } }
+        if (Test-FmsFileDoPath $src) { return @{ Source = $src } }
     }
     # Last resort: scan WinGet packages
     $wingetRoot = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages'
-    if (Test-Path $wingetRoot) {
+    if (Test-FmsFileDoPath $wingetRoot) {
         $hit = Get-FmsFileDoChildItem -Path $wingetRoot -Recurse -Filter ffmpeg.exe -ErrorAction SilentlyContinue -File | Select-Object -First 1
         if ($hit) { return @{ Source = $hit.FullName } }
     }
@@ -238,7 +241,7 @@ function Resolve-LabelFontFile {
         (Join-Path $fontsDir 'arial.ttf')
     )
     foreach ($path in $candidates) {
-        if (Test-Path $path) { return $path }
+        if (Test-FmsFileDoPath $path) { return $path }
     }
     return $null
 }
@@ -266,7 +269,7 @@ function Invoke-Ffmpeg {
         [Parameter(Mandatory)] [string]$TargetPath
     )
 
-    if (Test-Path $TargetPath) {
+    if (Test-FmsFileDoPath $TargetPath) {
         Write-Host "$(Split-Path $TargetPath -Leaf) already exists, skipping." -ForegroundColor Yellow
         return
     }
@@ -593,11 +596,11 @@ function Convert-TbVideoToSbsVideo {
 # ---------------------------------------------------------------------------
 foreach ($asset in $assets) {
     $targetPath = Join-Path $localMediaDir $asset.LocalName
-    if (-not (Test-Path $targetPath)) {
+    if (-not (Test-FmsFileDoPath $targetPath)) {
         Write-Host "Downloading $($asset.LocalName) from $($asset.Url).." -ForegroundColor Cyan
         try {
             $ProgressPreference = 'SilentlyContinue'
-            Invoke-WebRequest -Uri $asset.Url -OutFile $targetPath -UseBasicParsing
+            Save-FmsFileDoUrl -Uri $asset.Url -OutFile $targetPath -UseBasicParsing
             Write-Host "  ok: $($asset.LocalName)" -ForegroundColor Green
         } catch {
             Write-Warning "  failed: $($asset.LocalName): $_"
@@ -612,7 +615,7 @@ foreach ($asset in $assets) {
 # ---------------------------------------------------------------------------
 $builtinSrc = Join-Path $workspaceRoot "app_v2\src\vr\res\drawable-nodpi\vr_diagnostic_360_mono.jpg"
 $builtinMonoDst = Join-Path $localMediaDir "diagnostic_360_mono.jpg"
-if (Test-Path $builtinSrc) {
+if (Test-FmsFileDoPath $builtinSrc) {
     Copy-FmsFileDoItem -Source $builtinSrc -Destination $builtinMonoDst -Replace -Permanent
     Write-Host "Copied built-in mono 360 diagnostic image (8K equirect)" -ForegroundColor Green
 } else {
@@ -640,7 +643,7 @@ New-StereoStill -Source $pano180 -Target (Join-Path $localMediaDir "diagnostic_1
 
 # FLAT mono: real-content moraine lake panorama as is (already named correctly).
 # FLAT TB / SBS: stack the flat source with labels.
-if (Test-Path $flatSource) {
+if (Test-FmsFileDoPath $flatSource) {
     New-StereoStill -Source $flatSource -Target (Join-Path $localMediaDir "moraine_lake_flat_tb.jpg")  -Layout 'TB'
     New-StereoStill -Source $flatSource -Target (Join-Path $localMediaDir "moraine_lake_flat_sbs.jpg") -Layout 'SBS'
 }
@@ -657,7 +660,7 @@ New-LoopedVideo -Source $pano -Target (Join-Path $localMediaDir "video_360_stere
 New-LoopedVideo -Source $pano -Target (Join-Path $localMediaDir "video_360_stereo_sbs.mp4") -Layout 'SBS'
 
 # 180 mono / TB / SBS: looped pano180 (cropped half)
-if (Test-Path $pano180) {
+if (Test-FmsFileDoPath $pano180) {
     New-LoopedVideo -Source $pano180 -Target (Join-Path $localMediaDir "video_180_mono.mp4")       -Layout 'MONO'
     New-LoopedVideo -Source $pano180 -Target (Join-Path $localMediaDir "video_180_stereo_tb.mp4")  -Layout 'TB'
     New-LoopedVideo -Source $pano180 -Target (Join-Path $localMediaDir "video_180_stereo_sbs.mp4") -Layout 'SBS'
@@ -666,7 +669,7 @@ if (Test-Path $pano180) {
 # FLAT mono: the BBB trailer as is (already on disk under the right name).
 # FLAT TB / SBS: derive from the BBB trailer with L/R labels.
 $bbb = Join-Path $localMediaDir "big_buck_bunny_flat_mono.mp4"
-if (Test-Path $bbb) {
+if (Test-FmsFileDoPath $bbb) {
     New-FlatVideoFromMovie -Source $bbb -Target (Join-Path $localMediaDir "big_buck_bunny_flat_tb.mp4")  -Layout 'TB'
     New-FlatVideoFromMovie -Source $bbb -Target (Join-Path $localMediaDir "big_buck_bunny_flat_sbs.mp4") -Layout 'SBS'
 }
@@ -677,7 +680,7 @@ if (Test-Path $bbb) {
 
 $real360TbStillSource = Join-Path $localMediaDir "_source_sponza_360_tb.jpg"
 $real360TbVideoSource = Join-Path $localMediaDir "_source_rolling_marbles_360_tb.mp4"
-if ((Test-Path $real360TbStillSource) -and (Test-Path $real360TbVideoSource)) {
+if ((Test-FmsFileDoPath $real360TbStillSource) -and (Test-FmsFileDoPath $real360TbVideoSource)) {
     Write-Host "Replacing 360° stereo slots with real Bino top-bottom content.." -ForegroundColor Cyan
     foreach ($name in @(
         'diagnostic_360_stereo_tb.jpg',
@@ -700,28 +703,28 @@ if ((Test-Path $real360TbStillSource) -and (Test-Path $real360TbVideoSource)) {
     Convert-TbStillToSbsStill -Source $still360Tb -Target $still360Sbs
 
     New-VideoClipWithTone -Source $real360TbVideoSource -Target $rawVideo360Tb -Timestamp '00:00:20.000' -Duration '8'
-    if (Test-Path $rawVideo360Tb) {
+    if (Test-FmsFileDoPath $rawVideo360Tb) {
         Add-EyeLabelsVideo -Source $rawVideo360Tb -Target $video360Tb -Layout 'TB'
     }
-    if (Test-Path $video360Tb) {
+    if (Test-FmsFileDoPath $video360Tb) {
         Convert-TbVideoToSbsVideo -Source $video360Tb -Target $video360Sbs
     }
 }
 
 $real360MonoVideoSource = Join-Path $localMediaDir "_source_rolling_marbles_360_mono.mp4"
-if (Test-Path $real360MonoVideoSource) {
+if (Test-FmsFileDoPath $real360MonoVideoSource) {
     Remove-FmsFileDoItem -Path (Join-Path $localMediaDir "video_360_mono.mp4") -Permanent -IgnoreErrors
     New-VideoClipWithTone -Source $real360MonoVideoSource -Target (Join-Path $localMediaDir "video_360_mono.mp4") -Timestamp '00:00:20.000' -Duration '8'
 }
 
 $real180MonoVideoSource = Join-Path $localMediaDir "_source_rolling_marbles_180_mono.mp4"
-if (Test-Path $real180MonoVideoSource) {
+if (Test-FmsFileDoPath $real180MonoVideoSource) {
     Remove-FmsFileDoItem -Path (Join-Path $localMediaDir "video_180_mono.mp4") -Permanent -IgnoreErrors
     New-VideoClipWithTone -Source $real180MonoVideoSource -Target (Join-Path $localMediaDir "video_180_mono.mp4") -Timestamp '00:00:20.000' -Duration '8'
 }
 
 $realVr180SbsSource = Join-Path $localMediaDir "_source_vuze_vr180_fish_pond_sbs.mp4"
-if (Test-Path $realVr180SbsSource) {
+if (Test-FmsFileDoPath $realVr180SbsSource) {
     Write-Host "Replacing 180° stereo slots with real Vuze XR SBS content.." -ForegroundColor Cyan
     foreach ($name in @(
         'diagnostic_180_stereo_sbs.jpg',
@@ -740,24 +743,24 @@ if (Test-Path $realVr180SbsSource) {
     $rawVideo180Sbs = Join-Path $localMediaDir "_tmp_180_stereo_sbs_raw.mp4"
 
     New-StillFromVideo -Source $realVr180SbsSource -Target $rawStill180Sbs -Timestamp '00:00:04.000'
-    if (Test-Path $rawStill180Sbs) {
+    if (Test-FmsFileDoPath $rawStill180Sbs) {
         Add-EyeLabelsStill -Source $rawStill180Sbs -Target $still180Sbs -Layout 'SBS'
     }
-    if (Test-Path $still180Sbs) {
+    if (Test-FmsFileDoPath $still180Sbs) {
         Convert-SbsStillToTbStill -Source $still180Sbs -Target $still180Tb
     }
 
     New-VideoClip -Source $realVr180SbsSource -Target $rawVideo180Sbs -Timestamp '00:00:04.000' -Duration '8'
-    if (Test-Path $rawVideo180Sbs) {
+    if (Test-FmsFileDoPath $rawVideo180Sbs) {
         Add-EyeLabelsVideo -Source $rawVideo180Sbs -Target $video180Sbs -Layout 'SBS'
     }
-    if (Test-Path $video180Sbs) {
+    if (Test-FmsFileDoPath $video180Sbs) {
         Convert-SbsVideoToTbVideo -Source $video180Sbs -Target $video180Tb
     }
 }
 
 $realFlatSbsSource = Join-Path $localMediaDir "_source_magic_forest_flat_sbs.mp4"
-if (Test-Path $realFlatSbsSource) {
+if (Test-FmsFileDoPath $realFlatSbsSource) {
     Write-Host "Replacing FLAT stereo slots with real Magic Forest SBS content.." -ForegroundColor Cyan
     foreach ($name in @(
         'big_buck_bunny_flat_sbs.mp4',
@@ -770,16 +773,16 @@ if (Test-Path $realFlatSbsSource) {
     $flatVideoTb = Join-Path $localMediaDir "big_buck_bunny_flat_tb.mp4"
 
     New-VideoClip -Source $realFlatSbsSource -Target $flatVideoSbs -Timestamp '00:00:12.000' -Duration '8'
-    if (Test-Path $flatVideoSbs) {
+    if (Test-FmsFileDoPath $flatVideoSbs) {
         Convert-SbsVideoToTbVideo -Source $flatVideoSbs -Target $flatVideoTb
     }
 }
 
 # Clean up the intermediate pano180 helper to keep temp/ tidy.
-if (Test-Path $pano180) { Remove-FmsFileDoItem -Path $pano180 -Permanent }
+if (Test-FmsFileDoPath $pano180) { Remove-FmsFileDoItem -Path $pano180 -Permanent }
 foreach ($tmp in @("_tmp_360_stereo_tb_raw.jpg", "_tmp_360_stereo_tb_raw.mp4", "_tmp_180_stereo_sbs_raw.jpg", "_tmp_180_stereo_sbs_raw.mp4")) {
     $tmpPath = Join-Path $localMediaDir $tmp
-    if (Test-Path $tmpPath) { Remove-FmsFileDoItem -Path $tmpPath -Permanent }
+    if (Test-FmsFileDoPath $tmpPath) { Remove-FmsFileDoItem -Path $tmpPath -Permanent }
 }
 
 # ---------------------------------------------------------------------------

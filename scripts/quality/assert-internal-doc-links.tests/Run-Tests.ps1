@@ -8,6 +8,9 @@
       0 - every case passed.
       1 - at least one case failed.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -27,12 +30,12 @@ function New-Tree([hashtable] $Documents, [string[]] $Baseline = @()) {
     $root = Join-Path $sandbox "case$($script:case)"
     foreach ($name in $Documents.Keys) {
         $full = Join-Path $root $name
-        [void](New-Item -ItemType Directory -Path (Split-Path $full -Parent) -Force)
-        Set-Content -LiteralPath $full -Value $Documents[$name] -Encoding utf8
+        [void](New-FmsFileDoItem -ItemType Directory -Path (Split-Path $full -Parent) -Force)
+        Set-FmsFileDoContent -LiteralPath $full -Value $Documents[$name] -Encoding utf8
     }
     $baselineFile = Join-Path $root 'baseline.txt'
-    [void](New-Item -ItemType Directory -Path $root -Force)
-    Set-Content -LiteralPath $baselineFile -Value (@('# fixture') + $Baseline) -Encoding utf8
+    [void](New-FmsFileDoItem -ItemType Directory -Path $root -Force)
+    Set-FmsFileDoContent -LiteralPath $baselineFile -Value (@('# fixture') + $Baseline) -Encoding utf8
     return $root
 }
 

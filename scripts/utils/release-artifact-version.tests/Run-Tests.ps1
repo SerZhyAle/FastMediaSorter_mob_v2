@@ -26,6 +26,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -51,13 +54,13 @@ function Assert-That {
 
 $run = Get-Date -Format 'yyyyMMdd-HHmmss'
 $sandboxRoot = Join-Path $repoRoot "temp/S3029/release-version-tests/$run"
-try { New-Item -ItemType Directory -Path $sandboxRoot -Force | Out-Null }
+try { New-FmsFileDoItem -ItemType Directory -Path $sandboxRoot -Force | Out-Null }
 catch { Write-Host "release-artifact-version tests: fixture could not be prepared - $_" -ForegroundColor Red; exit 2 }
 
 function New-Sandbox {
     param([string] $Name)
     $path = Join-Path $sandboxRoot $Name
-    New-Item -ItemType Directory -Path $path -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $path -Force | Out-Null
     return $path
 }
 
@@ -68,13 +71,13 @@ function Write-Metadata {
         [Parameter(Mandatory)][string] $VersionName,
         [Parameter(Mandatory)][int] $VersionCode
     )
-    New-Item -ItemType Directory -Path $Dir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $Dir -Force | Out-Null
     $json = @{
         version      = 3
         artifactType = @{ type = 'BUNDLE'; kind = 'Directory' }
         elements     = @(@{ type = 'SINGLE'; versionCode = $VersionCode; versionName = $VersionName; outputFile = 'app.aab' })
     } | ConvertTo-Json -Depth 6
-    Set-Content -LiteralPath (Join-Path $Dir 'output-metadata.json') -Value $json -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $Dir 'output-metadata.json') -Value $json -Encoding utf8
 }
 
 try {

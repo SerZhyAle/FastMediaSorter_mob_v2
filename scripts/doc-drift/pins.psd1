@@ -1,4 +1,4 @@
-# pins.psd1 - declarative pin manifest consumed by DocParser.ps1 + Comparator.ps1
+﻿# pins.psd1 - declarative pin manifest consumed by DocParser.ps1 + Comparator.ps1
 #
 # Schema per entry (PLAN/S0271_truth_drift_detection/DECISIONS.md D-1):
 #   name         = canonical pin id (matches GradleParser key when same)
@@ -419,18 +419,6 @@
             docs      = @{
                 'docs/TECH_STACK.md'       = @{ required = $false; matcher = $null }
                 'dev/TECH_REQUIREMENTS.md' = @{ required = $true;  matcher = '\|\s*`retrofit`\s*\|\s*(?<v>[\d\.\-A-Za-z]+)' }
-                'CLAUDE.md'                = @{ required = $false; matcher = $null }
-            }
-            policy    = 'allMustMatch'
-            exclude   = @()
-        }
-
-        @{
-            name      = 'lib.org.nanohttpd:nanohttpd'
-            gradleKey = 'lib.org.nanohttpd:nanohttpd'
-            docs      = @{
-                'docs/TECH_STACK.md'       = @{ required = $true;  matcher = 'nanohttpd:(?<v>[\d\.]+)' }
-                'dev/TECH_REQUIREMENTS.md' = @{ required = $false; matcher = $null }
                 'CLAUDE.md'                = @{ required = $false; matcher = $null }
             }
             policy    = 'allMustMatch'

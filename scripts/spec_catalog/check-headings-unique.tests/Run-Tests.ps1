@@ -33,13 +33,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name Add-FmsFileDoContent -Value Add-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
@@ -78,16 +81,16 @@ foreach ($r in $records) {
     if ($plainId -and $compactId) { break }
     if (-not $r.file) { continue }
     $abs = Join-Path $repoRoot ($r.file -replace '/', [IO.Path]::DirectorySeparatorChar)
-    if (-not (Test-Path -LiteralPath $abs -PathType Leaf)) { continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $abs -PathType Leaf)) { continue }
 
-    $lines = @(Get-Content -LiteralPath $abs -Encoding UTF8)
+    $lines = @(Get-FmsFileDoContent -LiteralPath $abs -Encoding UTF8)
     $h1 = @($lines | Where-Object { $_ -match '^#\s+\S' }).Count
     $h2 = @($lines | Where-Object { $_ -match '^##\s+\S' } | ForEach-Object { $_.Trim() })
     $h2unique = @($h2 | Select-Object -Unique).Count
 
     # A tactical folder would drag extra files into the verdict, so anchor on lone spec files only.
     $folder = [System.IO.Path]::ChangeExtension($abs, $null).TrimEnd('.')
-    if (Test-Path -LiteralPath $folder -PathType Container) { continue }
+    if (Test-FmsFileDoPath -LiteralPath $folder -PathType Container) { continue }
 
     if (-not $compactId -and $h1 -gt 1 -and $h2.Count -gt $h2unique) { $compactId = $r.id; continue }
     if (-not $plainId -and $h1 -eq 1 -and $h2.Count -eq $h2unique -and $h2.Count -ge 3) { $plainId = $r.id }
@@ -112,7 +115,7 @@ Assert-That "B. compact spec repeating '## ' across '# Phase NN' passes ($compac
 $sandboxDir = Join-Path $repoRoot ('temp/scratch/check-headings-unique-sandbox-{0}' -f $PID)
 $fixtureDir = Join-Path $sandboxDir 'specs'
 try {
-    New-Item -ItemType Directory -Force -Path $fixtureDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $fixtureDir | Out-Null
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'PLAN/spec-catalog.jsonl') -Destination (Join-Path $sandboxDir 'spec-catalog.jsonl') -Replace -Permanent
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'PLAN/spec-catalog-archive.jsonl') -Destination (Join-Path $sandboxDir 'spec-catalog-archive.jsonl') -Replace -Permanent
 
@@ -131,7 +134,7 @@ try {
     $rows = New-Object System.Collections.Generic.List[string]
     foreach ($f in $fixtures) {
         $relFile = 'temp/scratch/check-headings-unique-sandbox-{0}/specs/{1}_{2}.md' -f $PID, $f.Id, $f.Slug
-        Set-Content -LiteralPath (Join-Path $fixtureDir ("{0}_{1}.md" -f $f.Id, $f.Slug)) -Value $f.Body -Encoding UTF8 -NoNewline
+        Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureDir ("{0}_{1}.md" -f $f.Id, $f.Slug)) -Value $f.Body -Encoding UTF8 -NoNewline
         $rows.Add((@{
             id = $f.Id; name = $f.Slug; status = 'Implemented'; priority = 50
             file = $relFile; created = '2026-09-02'; updated = '2026-09-02 00:00'
@@ -143,18 +146,18 @@ try {
     $folderSpecId = 'S9993'
     $folderSlug = 'headings-duplicate-in-phase-file'
     $folderRel = 'temp/scratch/check-headings-unique-sandbox-{0}/specs/{1}_{2}.md' -f $PID, $folderSpecId, $folderSlug
-    Set-Content -LiteralPath (Join-Path $fixtureDir ("{0}_{1}.md" -f $folderSpecId, $folderSlug)) `
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureDir ("{0}_{1}.md" -f $folderSpecId, $folderSlug)) `
         -Value "# Fixture`n`n**Status:** Implemented`n`n## Goal`n`nclean strategic file`n" -Encoding UTF8 -NoNewline
     $phaseDir = Join-Path $fixtureDir ("{0}_{1}" -f $folderSpecId, $folderSlug)
-    New-Item -ItemType Directory -Force -Path $phaseDir | Out-Null
-    Set-Content -LiteralPath (Join-Path $phaseDir 'PHASE_01__x.md') `
+    New-FmsFileDoItem -ItemType Directory -Force -Path $phaseDir | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $phaseDir 'PHASE_01__x.md') `
         -Value "# Phase 01 - x`n`n## Phase Done Criteria`n`n- [x] a`n`n## Steps`n`ns`n`n## Phase Done Criteria`n`n- [ ] a`n" -Encoding UTF8 -NoNewline
     $rows.Add((@{
         id = $folderSpecId; name = $folderSlug; status = 'Implemented'; priority = 50
         file = $folderRel; created = '2026-09-02'; updated = '2026-09-02 00:00'
     } | ConvertTo-Json -Compress))
 
-    Add-Content -LiteralPath (Join-Path $sandboxDir 'spec-catalog.jsonl') -Value $rows -Encoding UTF8
+    Add-FmsFileDoContent -LiteralPath (Join-Path $sandboxDir 'spec-catalog.jsonl') -Value $rows -Encoding UTF8
 
     $env:FMS_SPEC_CATALOG_DIR = $sandboxDir
     $env:FMS_SKIP_RELEASE_QUEUE = '1'
@@ -180,7 +183,7 @@ try {
 finally {
     Remove-Item Env:\FMS_SPEC_CATALOG_DIR -ErrorAction SilentlyContinue
     Remove-Item Env:\FMS_SKIP_RELEASE_QUEUE -ErrorAction SilentlyContinue
-    if (Test-Path -LiteralPath $sandboxDir) { Remove-FmsFileDoItem -Path $sandboxDir -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath $sandboxDir) { Remove-FmsFileDoItem -Path $sandboxDir -Permanent }
 }
 
 # The sandbox is gone, so these run against production again - which is the point: the fixture

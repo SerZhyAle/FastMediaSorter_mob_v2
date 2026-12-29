@@ -17,6 +17,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -26,7 +29,7 @@ $ErrorActionPreference = 'Stop'
 # under scripts/quality/*.tests need three; this one sits one directory deeper.
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..' '..')).Path
 $librarySource = Join-Path $repoRoot 'scripts/quality/lib/room-databases.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $script:pass = 0
 $script:fail = 0
@@ -45,21 +48,21 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 # Build a sandbox holding whichever of the registry's mandatory paths the case wants present.
 function New-Sandbox([string[]]$Present) {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ("room-db-registry-" + [Guid]::NewGuid().ToString('N'))
-    $null = New-Item -ItemType Directory -Path $root -Force
+    $null = New-FmsFileDoItem -ItemType Directory -Path $root -Force
     . $librarySource
     foreach ($row in (Get-RoomDatabaseRegistry -RepoRoot $root)) {
         if ($Present -contains "$($row.Key):MigrationDir") {
-            $null = New-Item -ItemType Directory -Path $row.MigrationDir -Force
+            $null = New-FmsFileDoItem -ItemType Directory -Path $row.MigrationDir -Force
         }
         if ($Present -contains "$($row.Key):SchemaDir") {
-            $null = New-Item -ItemType Directory -Path $row.SchemaDir -Force
+            $null = New-FmsFileDoItem -ItemType Directory -Path $row.SchemaDir -Force
         }
         if ($Present -contains "$($row.Key):RegistrationFile") {
-            $null = New-Item -ItemType Directory -Path (Split-Path -Parent $row.RegistrationFile) -Force
-            Set-Content -Path $row.RegistrationFile -Value '// sandbox' -Encoding utf8NoBOM
+            $null = New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $row.RegistrationFile) -Force
+            Set-FmsFileDoContent -Path $row.RegistrationFile -Value '// sandbox' -Encoding utf8NoBOM
         }
         if ($Present -contains "$($row.Key):AndroidTestDir") {
-            $null = New-Item -ItemType Directory -Path $row.AndroidTestDir -Force
+            $null = New-FmsFileDoItem -ItemType Directory -Path $row.AndroidTestDir -Force
         }
     }
     return $root

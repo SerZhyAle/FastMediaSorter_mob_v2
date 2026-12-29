@@ -98,6 +98,32 @@ class DeviceExchangeRecordVectorsTest {
     }
 
     @Test
+    fun `a resource carries optional recycleBin only when true`() {
+        val withBin = SftpRendezvousCodec.decode(valid("resource-recycle-bin")) as SftpRendezvousResource
+        assertTrue(withBin.recycleBin)
+        assertEquals("/Media", withBin.root)
+        assertTrue(SftpRendezvousCodec.encode(withBin).contains("\"recycleBin\":true"))
+
+        val full = SftpRendezvousCodec.decode(valid("resource-full")) as SftpRendezvousResource
+        assertFalse(full.recycleBin)
+        assertFalse(SftpRendezvousCodec.encode(full).contains("recycleBin"))
+
+        val minimal = SftpRendezvousCodec.decode(valid("resource-minimal")) as SftpRendezvousResource
+        assertFalse(minimal.recycleBin)
+
+        val falseText = list("tolerated").first { it.text("name") == "recycle-bin-false-omitted" }.text("text")
+        val withoutBin = SftpRendezvousCodec.decode(falseText) as SftpRendezvousResource
+        assertFalse(withoutBin.recycleBin)
+        assertFalse(SftpRendezvousCodec.encode(withoutBin).contains("recycleBin"))
+
+        val nonBoolean = """{"schemaVersion":1,"type":"resource","writtenAt":"2026-12-27T12:00:00.000Z",""" +
+            """"ttlSeconds":1800,"record":{"resourceId":"r","deviceId":"d","kind":"sftp-share",""" +
+            """"name":"PC","recycleBin":"true"}}"""
+        val decodedNonBoolean = SftpRendezvousCodec.decode(nonBoolean) as SftpRendezvousResource
+        assertFalse(decodedNonBoolean.recycleBin)
+    }
+
+    @Test
     fun `the broadcast keeps its descriptor verbatim and out of logs`() {
         val broadcast = SftpRendezvousCodec.decode(valid("broadcast-audio-lan-relay-tunnel")) as SftpRendezvousBroadcast
         val descriptor = JsonParser.parseString(broadcast.descriptorJson).asJsonObject

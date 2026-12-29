@@ -30,6 +30,11 @@ object CrossDevicePacketCodec {
     private const val KEY_REQUEST = "request"
     private const val KEY_COMMAND = "command"
     private const val KEY_RESULT_MEMBER = "result"
+    private const val KEY_LINK_ID = "linkId"
+    private const val KEY_PROOF = "proof"
+    private const val KEY_CONTEXT_REF = "contextRef"
+    private const val KEY_EPOCH = "epoch"
+    private const val KEY_BOX = "box"
     private const val KEY_OUTCOME = "outcome"
     private const val KEY_REASON = "reason"
     private const val KEY_FINAL = "final"
@@ -51,7 +56,17 @@ object CrossDevicePacketCodec {
     private const val ACTION_FETCH = "fetch"
     private const val ACTION_CHANGES = "changes"
 
+    const val MAX_MANIFEST_BYTES = 262_144
+    const val MAX_CIRCLE_BOX_BYTES = 98_304
+    const val MIN_CIRCLE_EPOCH = 1L
+    const val MAX_CIRCLE_EPOCH = 4_294_967_295L
+
     private val v1Kinds = setOf(CrossDevicePayloadKind.SETTINGS, CrossDevicePayloadKind.MEDIA_FILES)
+    private val circleKinds = setOf(
+        CrossDevicePayloadKind.CIRCLE_JOIN_REQUEST,
+        CrossDevicePayloadKind.CIRCLE_JOIN_BOX,
+        CrossDevicePayloadKind.CIRCLE_SECRET_BOX
+    )
 
     fun toJson(manifest: CrossDevicePacketManifest): String {
         val json = JSONObject().apply {
@@ -70,8 +85,12 @@ object CrossDevicePacketCodec {
     }
 
     /** Parse `manifest.json` text, or null when it is not a manifest this build can read. */
-    fun fromJson(raw: String): CrossDevicePacketManifest? =
-        runCatching { readManifest(JSONObject(raw)) }.getOrNull()?.takeIf(::hasSafeNames)
+    fun fromJson(raw: String): CrossDevicePacketManifest? {
+        if (raw.toByteArray(Charsets.UTF_8).size > MAX_MANIFEST_BYTES) return null
+        return runCatching { readManifest(JSONObject(raw)) }
+            .getOrNull()
+            ?.takeIf { hasSafeNames(it) && hasValidCircleFields(it) }
+    }
 
     fun listingToJson(listing: DriveListing): String = JSONObject().apply {
         put(KEY_AS_OF, listing.asOf)
@@ -119,7 +138,12 @@ object CrossDevicePacketCodec {
             manifest.request != null ||
             manifest.reply != null ||
             manifest.command != null ||
-            manifest.result != null
+            manifest.result != null ||
+            manifest.linkId != null ||
+            manifest.proof != null ||
+            manifest.contextRef != null ||
+            manifest.epoch != null ||
+            manifest.box != null
 
     private fun writeVersion2(json: JSONObject, manifest: CrossDevicePacketManifest) {
         json.put(KEY_SCHEMA, CrossDevicePacketManifest.SCHEMA_V2)
@@ -132,6 +156,11 @@ object CrossDevicePacketCodec {
         // A box is the only authority, so it travels as one member and never as a payload file (1.30 item HH).
         manifest.command?.let { json.put(KEY_COMMAND, JSONObject(it)) }
         manifest.result?.let { json.put(KEY_RESULT_MEMBER, JSONObject(it)) }
+        manifest.linkId?.let { json.put(KEY_LINK_ID, it) }
+        manifest.proof?.let { json.put(KEY_PROOF, it) }
+        manifest.contextRef?.let { json.put(KEY_CONTEXT_REF, it) }
+        manifest.epoch?.let { json.put(KEY_EPOCH, it) }
+        manifest.box?.let { json.put(KEY_BOX, JSONObject(it)) }
         manifest.reply?.let { reply ->
             json.put(KEY_OUTCOME, reply.outcome.wire)
             reply.reason?.let { json.put(KEY_REASON, it.wire) }
@@ -187,7 +216,12 @@ object CrossDevicePacketCodec {
             request = json.optJSONObject(KEY_REQUEST)?.let(::readRequest),
             reply = readReply(json),
             command = json.optJSONObject(KEY_COMMAND)?.toString(),
-            result = json.optJSONObject(KEY_RESULT_MEMBER)?.toString()
+            result = json.optJSONObject(KEY_RESULT_MEMBER)?.toString(),
+            linkId = optNullableString(json, KEY_LINK_ID),
+            proof = optNullableString(json, KEY_PROOF),
+            contextRef = optNullableString(json, KEY_CONTEXT_REF),
+            epoch = optExactLong(json, KEY_EPOCH),
+            box = json.optJSONObject(KEY_BOX)?.toString()
         )
     }
 
@@ -233,6 +267,32 @@ object CrossDevicePacketCodec {
         DrivePacketNames.isSafePacketId(manifest.packetId) &&
             manifest.fileNames.all(DrivePacketNames::isSafeBaseName) &&
             (manifest.files.isEmpty() || manifest.files.map { it.name } == manifest.fileNames)
+
+    private fun hasValidCircleFields(manifest: CrossDevicePacketManifest): Boolean = when (manifest.payloadKind) {
+        CrossDevicePayloadKind.CIRCLE_JOIN_REQUEST ->
+            manifest.fileNames.isEmpty() && !manifest.linkId.isNullOrBlank() && !manifest.proof.isNullOrBlank()
+        CrossDevicePayloadKind.CIRCLE_JOIN_BOX ->
+            manifest.fileNames.isEmpty() && !manifest.contextRef.isNullOrBlank() && fitsCircleBox(manifest.box)
+        CrossDevicePayloadKind.CIRCLE_SECRET_BOX ->
+            manifest.fileNames.isEmpty() &&
+                !manifest.contextRef.isNullOrBlank() &&
+                manifest.epoch in MIN_CIRCLE_EPOCH..MAX_CIRCLE_EPOCH &&
+                fitsCircleBox(manifest.box)
+        else -> manifest.payloadKind !in circleKinds
+    }
+
+    private fun fitsCircleBox(box: String?): Boolean =
+        box != null && box.toByteArray(Charsets.UTF_8).size <= MAX_CIRCLE_BOX_BYTES
+
+    private fun optExactLong(json: JSONObject, key: String): Long? {
+        if (!json.has(key) || json.isNull(key)) return null
+        val raw = json.opt(key)
+        return when (raw) {
+            is Int -> raw.toLong()
+            is Long -> raw
+            else -> null
+        }
+    }
 
     // isNull first: Android's optString reads the JSONObject.NULL toJson writes as "null".
     private fun optNullableString(json: JSONObject, key: String): String? =

@@ -120,8 +120,8 @@ function ConvertTo-RelativeUrl([string]$url) {
 function Read-Page([string]$rel) {
     if ($script:pageCache.ContainsKey($rel)) { return $script:pageCache[$rel] }
     $path = Join-Path $Root $rel
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { $script:pageCache[$rel] = $null; return $null }
-    $html = [IO.File]::ReadAllText($path)
+    if (-not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) { $script:pageCache[$rel] = $null; return $null }
+    $html = (Read-FmsFileDoText ($path))
     $head = [regex]::Match($html, '(?is)<head[^>]*>(.*?)</head>').Groups[1].Value
     $metas = @([regex]::Matches($head, '(?is)<meta\b[^>]*>') | ForEach-Object { Get-Attributes $_.Value })
     $links = @([regex]::Matches($head, '(?is)<link\b[^>]*>') | ForEach-Object { Get-Attributes $_.Value })
@@ -214,7 +214,7 @@ function Test-RenderedPage([string]$rel, [string]$kind) {
             $target = Read-Page $targetRel
             if ($null -eq $target) {
                 $md = $targetRel -replace '\.html$', '.md'
-                if (-not (Test-Path -LiteralPath (Join-Path $Root $md))) { Add-Violation 'hreflang' $rel "alternate target missing: $targetRel" }
+                if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $Root $md))) { Add-Violation 'hreflang' $rel "alternate target missing: $targetRel" }
                 continue
             }
             $back = @($target.Alternates | ForEach-Object { $_['href'] })
@@ -227,7 +227,7 @@ function Test-RenderedPage([string]$rel, [string]$kind) {
     }
     $image = Get-Meta $page 'og:image'
     $imageRel = if ($image) { ConvertTo-RelativeUrl $image } else { $null }
-    if ($imageRel -and (Test-Path -LiteralPath (Join-Path $Root $imageRel) -PathType Leaf)) {
+    if ($imageRel -and (Test-FmsFileDoPath -LiteralPath (Join-Path $Root $imageRel) -PathType Leaf)) {
         $size = Get-ImageSize (Join-Path $Root $imageRel)
         $declared = '{0}x{1}' -f (Get-Meta $page 'og:image:width'), (Get-Meta $page 'og:image:height')
         if ($size -and ('{0}x{1}' -f $size[0], $size[1]) -ne $declared) {
@@ -253,7 +253,7 @@ function Test-RenderedPage([string]$rel, [string]$kind) {
 }
 
 function Get-FrontMatter([string]$path) {
-    $text = [IO.File]::ReadAllText($path)
+    $text = (Read-FmsFileDoText ($path))
     $m = [regex]::Match($text, '\A(?:﻿)?---\r?\n(.*?)\r?\n---', 'Singleline')
     if (-not $m.Success) { return $null }
     $map = @{}

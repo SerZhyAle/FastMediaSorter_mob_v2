@@ -84,6 +84,9 @@ param(
     [switch]$ListOnly
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -113,20 +116,20 @@ $apkOnDevice = ($apkOnDevice -replace '^package:', '').Trim()
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $OutDir) { $OutDir = Join-Path $repoRoot ("temp/S5382/run-{0:yyyyMMdd-HHmmss}" -f (Get-Date)) }
 $evidence = Join-Path $OutDir 'evidence'
-New-Item -ItemType Directory -Path $evidence -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $evidence -Force | Out-Null
 
 # --- exported components, from the installed APK ---------------------------------------------
 
 $sdk = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, "$env:LOCALAPPDATA\Android\Sdk") |
-    Where-Object { $_ -and (Test-Path (Join-Path $_ 'build-tools')) } | Select-Object -First 1
+    Where-Object { $_ -and (Test-FmsFileDoPath (Join-Path $_ 'build-tools')) } | Select-Object -First 1
 if (-not $sdk) { Stop-Sweep 'Android SDK build-tools not found.' }
 $aapt2 = Get-FmsFileDoChildItem (Join-Path $sdk 'build-tools') -Directory | Sort-Object Name -Descending |
-    ForEach-Object { Join-Path $_.FullName 'aapt2.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    ForEach-Object { Join-Path $_.FullName 'aapt2.exe' } | Where-Object { Test-FmsFileDoPath $_ } | Select-Object -First 1
 if (-not $aapt2) { Stop-Sweep 'aapt2 not found.' }
 
 $localApk = Join-Path $OutDir 'installed-base.apk'
 & $adb -s $Serial pull $apkOnDevice $localApk *> $null
-if (-not (Test-Path $localApk)) { Stop-Sweep "could not pull $apkOnDevice." }
+if (-not (Test-FmsFileDoPath $localApk)) { Stop-Sweep "could not pull $apkOnDevice." }
 $tree = & $aapt2 dump xmltree --file AndroidManifest.xml $localApk
 Remove-FmsFileDoItem -Path $localApk -Permanent
 
@@ -188,13 +191,13 @@ $denied = 'content://com.android.externalstorage.documents/document/primary%3ADo
 # compiled here and run under app_process.
 $helperRemote = '/data/local/tmp/intentfuzz-helper.jar'
 function Install-Helper {
-    $javac = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin/javac.exe' } else { (Get-Command javac -ErrorAction SilentlyContinue).Source }
+    $javac = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin/javac.exe' } else { (Find-FmsFileDoProgram javac -ErrorAction SilentlyContinue).Source }
     $d8 = Join-Path (Split-Path -Parent $aapt2) 'd8.bat'
     $androidJar = Get-FmsFileDoChildItem (Join-Path $sdk 'platforms') -Directory | Sort-Object Name -Descending |
-        ForEach-Object { Join-Path $_.FullName 'android.jar' } | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if (-not $javac -or -not (Test-Path $javac) -or -not (Test-Path $d8) -or -not $androidJar) { return $false }
+        ForEach-Object { Join-Path $_.FullName 'android.jar' } | Where-Object { Test-FmsFileDoPath $_ } | Select-Object -First 1
+    if (-not $javac -or -not (Test-FmsFileDoPath $javac) -or -not (Test-FmsFileDoPath $d8) -or -not $androidJar) { return $false }
     $work = Join-Path $OutDir 'helper'
-    New-Item -ItemType Directory -Path $work -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $work -Force | Out-Null
     & $javac -nowarn -source 8 -target 8 -classpath $androidJar -d $work (Join-Path $PSScriptRoot 'lib/IntentFuzzSendMany.java') *> (Join-Path $work 'javac.log')
     if ($LASTEXITCODE -ne 0) { return $false }
     $jar = Join-Path $work 'helper.jar'
@@ -292,7 +295,7 @@ foreach ($component in @($exported | Where-Object { $_.Name -notmatch '^(leakcan
 }
 
 $exported | Select-Object Kind, Name, Permission, Actions, Mimes | ConvertTo-Json -Depth 4 |
-    Set-Content (Join-Path $OutDir 'components.json')
+    Set-FmsFileDoContent (Join-Path $OutDir 'components.json')
 if ($Skip -or $Take) {
     $slice = @($cases | Select-Object -Skip $Skip)
     if ($Take) { $slice = @($slice | Select-Object -First $Take) }
@@ -300,7 +303,7 @@ if ($Skip -or $Take) {
 }
 if ($cases.Count -eq 0) { Stop-Sweep 'the filters left no case to run.' }
 if ($ListOnly) {
-    $cases | Select-Object Group, Id | ConvertTo-Json | Set-Content (Join-Path $OutDir 'cases.json')
+    $cases | Select-Object Group, Id | ConvertTo-Json | Set-FmsFileDoContent (Join-Path $OutDir 'cases.json')
     "intent-fuzz: $($exported.Count) exported components, $($cases.Count) cases -> $OutDir"
     exit 0
 }
@@ -308,13 +311,13 @@ if ($ListOnly) {
 # --- fixtures and preparation -----------------------------------------------------------------
 
 $fixtures = Join-Path $OutDir 'fixtures'
-New-Item -ItemType Directory -Path $fixtures -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $fixtures -Force | Out-Null
 $onePixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
-[IO.File]::WriteAllBytes((Join-Path $fixtures 'pic.png'), [Convert]::FromBase64String($onePixel))
-[IO.File]::WriteAllBytes((Join-Path $fixtures 'corrupt.jpg'), [byte[]](0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3))
-[IO.File]::WriteAllBytes((Join-Path $fixtures 'empty.mp4'), [byte[]]@())
-[IO.File]::WriteAllText((Join-Path $fixtures 'note.txt'), 'intent fuzz note')
-[IO.File]::WriteAllText((Join-Path $fixtures 'blob.xyz'), 'unknown type')
+(Write-FmsFileDoBytes ((Join-Path $fixtures 'pic.png')) ([Convert]::FromBase64String($onePixel)))
+(Write-FmsFileDoBytes ((Join-Path $fixtures 'corrupt.jpg')) ([byte[]](0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3)))
+(Write-FmsFileDoBytes ((Join-Path $fixtures 'empty.mp4')) ([byte[]]@()))
+(Write-FmsFileDoText ((Join-Path $fixtures 'note.txt')) ('intent fuzz note'))
+(Write-FmsFileDoText ((Join-Path $fixtures 'blob.xyz')) ('unknown type'))
 Invoke-Device "mkdir -p $fixtureDir" | Out-Null
 foreach ($file in Get-FmsFileDoChildItem $fixtures -File) { & $adb -s $Serial push $file.FullName "$fixtureDir/$($file.Name)" *> $null }
 Invoke-Device "appops set $Package MANAGE_EXTERNAL_STORAGE allow" | Out-Null
@@ -395,11 +398,11 @@ foreach ($case in $cases) {
     if ($crashed) {
         $text = $crashLog
         foreach ($file in $newFiles) { $text += "`n===== $file =====`n" + (Invoke-Device "cat $logDir/$file") }
-        Set-Content (Join-Path $evidence "$slug.crash.txt") $text
+        Set-FmsFileDoContent (Join-Path $evidence "$slug.crash.txt") $text
         $signature = (($crashLog -split "`n" | Where-Object { $_ -match 'Exception|Error|Caused by|com\.sza\.' } |
                     Select-Object -First 6) | ForEach-Object { ($_ -replace '^.*?(AndroidRuntime|DEBUG)\s*:\s*', '').Trim() }) -join ' | '
     } elseif ($verdict -eq 'ANR') {
-        Set-Content (Join-Path $evidence "$slug.anr.txt") $anr
+        Set-FmsFileDoContent (Join-Path $evidence "$slug.anr.txt") $anr
     }
     if ($case.Shot) {
         Invoke-Device 'screencap -p /sdcard/intentfuzz.png' | Out-Null
@@ -413,7 +416,7 @@ foreach ($case in $cases) {
         })
     "[$index/$($cases.Count)] $verdict $($case.Id)"
     # Written per case so an interrupted run keeps what it measured.
-    ConvertTo-Json -InputObject @($results) -Depth 4 | Set-Content (Join-Path $OutDir 'report.json')
+    ConvertTo-Json -InputObject @($results) -Depth 4 | Set-FmsFileDoContent (Join-Path $OutDir 'report.json')
 }
 foreach ($command in $restore) { Invoke-Device $command | Out-Null }
 Invoke-Device "am force-stop $Package; rm -rf $fixtureDir /sdcard/intentfuzz.png $helperRemote" | Out-Null
@@ -430,6 +433,6 @@ $bad = @($results | Where-Object { $_.verdict -in 'CRASH', 'ANR' })
 $md += if ($bad.Count) { $bad | ForEach-Object { "- $($_.verdict) ``$($_.id)`` - $($_.signature)" } } else { '- none' }
 $md += '', '## All cases', ''
 $md += $results | ForEach-Object { "- $($_.n) $($_.verdict) ``$($_.id)`` $($_.focus -replace '^mCurrentFocus=', '')" }
-Set-Content (Join-Path $OutDir 'report.md') $md
+Set-FmsFileDoContent (Join-Path $OutDir 'report.md') $md
 "intent-fuzz: $($results.Count) cases ($($summary -join ', ')) -> $OutDir"
 exit ([int]($bad.Count -gt 0))

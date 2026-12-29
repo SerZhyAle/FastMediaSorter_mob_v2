@@ -15,7 +15,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = "Stop"
 
@@ -59,11 +59,11 @@ function Resolve-TypoTool {
         return $Requested
     }
 
-    if (Get-Command typos -ErrorAction SilentlyContinue) {
+    if (Find-FmsFileDoProgram typos -ErrorAction SilentlyContinue) {
         return "typos"
     }
 
-    if (Get-Command cspell -ErrorAction SilentlyContinue) {
+    if (Find-FmsFileDoProgram cspell -ErrorAction SilentlyContinue) {
         return "cspell"
     }
 
@@ -163,7 +163,7 @@ try {
 
             foreach ($file in $activityFiles) {
                 $relativePath = $file.FullName.Replace($projectRoot + "\\", "")
-                $lines = Get-Content -Path $file.FullName
+                $lines = Get-FmsFileDoContent -Path $file.FullName
                 $lineCount = $lines.Count
 
                 $fileWarnings = @()
@@ -238,7 +238,7 @@ try {
         $globalWarnings = 0
         foreach ($file in $allCodeFiles) {
             $relativePath = $file.FullName.Replace($projectRoot + "\\", "")
-            $lines = Get-Content -Path $file.FullName
+            $lines = Get-FmsFileDoContent -Path $file.FullName
             
             $fileWarnings = @()
             $lineNumber = 0

@@ -53,7 +53,7 @@ class DeliveryPromptViewModel @Inject constructor(
             withContext(ioDispatcher) { runner.enqueue(set) }
             runner.progressOf(set).collect { progress ->
                 _uiState.value = when (progress) {
-                    DownloadProgress.Queued -> DeliveryPromptUiState.Downloading(0)
+                    DownloadProgress.Queued, DownloadProgress.WaitingForNetwork -> DeliveryPromptUiState.Downloading(0)
                     is DownloadProgress.Running -> DeliveryPromptUiState.Downloading(progress.percent)
                     DownloadProgress.Verifying -> DeliveryPromptUiState.Verifying
                     DownloadProgress.Installed -> DeliveryPromptUiState.Success

@@ -4,9 +4,12 @@ import android.content.Context
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import com.sza.core.exchange.circle.CircleMode
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.di.MainDispatcher
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
+import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.data.repository.settings.SftpServerSettingsStore
 import com.sza.fastmediasorter.domain.model.SftpServerFailure
 import com.sza.fastmediasorter.domain.model.SftpServerState
@@ -33,10 +36,14 @@ import javax.inject.Singleton
  * retries once; a failure only the person can fix (no folder, no credential) is left for them.
  */
 @Singleton
+@Suppress("LongParameterList")
 class SftpServerResumeCoordinator @Inject constructor(
     @ApplicationContext private val context: Context,
     private val controller: SftpServerController,
     private val settingsStore: SftpServerSettingsStore,
+    private val accountStore: DeviceExchangeAccountStore,
+    private val circleStore: DeviceExchangeCircleStore,
+    private val offeredStorageManager: OfferedStorageManager,
     @ApplicationScope private val scope: CoroutineScope,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @MainDispatcher private val mainDispatcher: CoroutineDispatcher,
@@ -58,11 +65,14 @@ class SftpServerResumeCoordinator @Inject constructor(
 
     private suspend fun onForeground() {
         val state = controller.state.value
-        if (state is SftpServerState.Running) {
-            controller.refreshAddresses()
-            return
+        when {
+            state is SftpServerState.Running -> controller.refreshAddresses()
+            isRetryable(state) && (settingsStore.snapshot().enabled || shouldAutoRunInPersonalMode()) ->
+                startServiceSafely()
         }
-        if (!isRetryable(state) || !settingsStore.snapshot().enabled) return
+    }
+
+    private fun startServiceSafely() {
         try {
             SftpServerService.start(context)
         } catch (e: CancellationException) {
@@ -72,6 +82,20 @@ class SftpServerResumeCoordinator @Inject constructor(
             // finished; the next foreground tries again.
             Timber.w(e, "SftpServerResumeCoordinator: sharing not resumed, the app is no longer visible")
         }
+    }
+
+    /**
+     * In personal mode (after explicit linking), auto-resume sharing when at least one offered storage
+     * exists without flipping [SftpServerSettingsStore.enabled]; strict/unlinked installs never auto-start.
+     */
+    private suspend fun shouldAutoRunInPersonalMode(): Boolean {
+        val outgoing = accountStore.outgoing()?.takeIf { it.mayProduce }
+        val circleState = outgoing?.let { circleStore.state(it.deviceId) }
+        val ready = circleState != null && circleState.mode == CircleMode.PERSONAL && circleState.identity != null
+        if (ready) {
+            offeredStorageManager.seedPreLinkSharesIfNeeded()
+        }
+        return ready && !offeredStorageManager.isEmpty
     }
 
     private fun isRetryable(state: SftpServerState): Boolean = when (state) {

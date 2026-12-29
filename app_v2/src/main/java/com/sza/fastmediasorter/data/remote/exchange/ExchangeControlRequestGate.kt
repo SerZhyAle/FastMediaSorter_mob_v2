@@ -117,6 +117,37 @@ class ExchangeControlRequestGate(
 }
 
 /**
+ * Adapts a standalone [DeviceExchangeSession] to [LiveControlStream] for callers that open their own
+ * authenticated stream when no persistent control stream is live.
+ */
+internal class StandaloneLiveControlStream(
+    private val session: DeviceExchangeSession,
+) : LiveControlStream {
+
+    override val welcome: DeviceExchangeWelcome
+        get() = session.welcome
+
+    override suspend fun request(
+        envelope: DeviceExchangeEnvelope,
+        expectedTypes: Set<String>,
+        timeoutMs: Long,
+    ): DeviceExchangeEnvelope {
+        session.send(envelope)
+        var answer = session.receive()
+        var skipped = 0
+        while (answer != null && answer.type !in expectedTypes && skipped < MAX_UNRELATED_ENVELOPES) {
+            answer = session.receive()
+            skipped++
+        }
+        return answer ?: throw DeviceExchangeWireException("${envelope.type} was not answered")
+    }
+
+    private companion object {
+        const val MAX_UNRELATED_ENVELOPES = 8
+    }
+}
+
+/**
  * Resolves the live persistent control stream for an account entry across both the receiver-only
  * stream holder ([ExchangeReceiverControlStreams]) and the producer tunnel ([SftpServerTunnelManager]).
  */

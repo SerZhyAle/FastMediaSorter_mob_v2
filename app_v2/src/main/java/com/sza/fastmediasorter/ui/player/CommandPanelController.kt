@@ -198,6 +198,17 @@ class CommandPanelController(
 
     private lateinit var castMediaManager: CastController
 
+    /** True when the playing path is a castable exchange broadcast (routes CAST to exchange receivers). */
+    var isExchangeBroadcastCastAvailableProvider: (String) -> Boolean = { false }
+        set(value) {
+            field = value
+            availabilityUpdater.isExchangeBroadcastCastAvailableProvider = value
+        }
+
+    fun refreshCachedAvailability() {
+        cachedState?.let(::updateCommandAvailability)
+    }
+
     fun bindCastManager(manager: CastController) {
         castMediaManager = manager
         coroutineScope.launch {
@@ -370,6 +381,8 @@ class CommandPanelController(
             isTvModeProvider = isTvMode
             isAnimatedContentProvider = this@CommandPanelController.isAnimatedContentProvider
             isInPipModeProvider = isInPipMode
+            isExchangeBroadcastCastAvailableProvider =
+                this@CommandPanelController.isExchangeBroadcastCastAvailableProvider
         }
     }
 
@@ -755,12 +768,18 @@ class CommandPanelController(
                 callback.onSendToOverflowSubMenuRequested(popup.menu, cmd.priority)
                 continue
             }
-            val title = if (cmd == CommandPanelLayoutPlanner.PlayerCommand.EDIT) {
-                context.getString(
-                    CommandPanelLayoutPlanner.PlayerCommand.editTitleResFor(currentFile.type)
-                )
-            } else {
-                context.getString(cmd.titleResId)
+            val title = when (cmd) {
+                CommandPanelLayoutPlanner.PlayerCommand.EDIT ->
+                    context.getString(CommandPanelLayoutPlanner.PlayerCommand.editTitleResFor(currentFile.type))
+                CommandPanelLayoutPlanner.PlayerCommand.CAST ->
+                    context.getString(
+                        if (isExchangeBroadcastCastAvailableProvider(currentFile.path)) {
+                            R.string.exchange_cast_send
+                        } else {
+                            cmd.titleResId
+                        }
+                    )
+                else -> context.getString(cmd.titleResId)
             }
             val targetMenu: android.view.Menu =
                 editSubMenu?.takeIf { cmd in EDIT_SUBMENU_COMMANDS } ?: popup.menu

@@ -171,7 +171,7 @@ object PermissionHelper {
         }
     }
 
-    private fun launchAppDetailsSettings(activity: Activity) {
+    fun launchAppDetailsSettings(activity: Activity) {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.fromParts("package", activity.packageName, null)
         }

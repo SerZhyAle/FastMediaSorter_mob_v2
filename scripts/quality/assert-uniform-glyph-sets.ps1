@@ -55,7 +55,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -156,7 +156,7 @@ $menuFiles = Get-FmsFileDoChildItem -Path $srcRoot -Recurse -Filter '*.xml' -Fil
     Where-Object { $_.Directory.Name -match '^menu(-|$)' }
 foreach ($mf in $menuFiles) {
     if ($UndrawnMenus.ContainsKey($mf.Name)) { continue }
-    [xml] $doc = Get-Content -Raw -LiteralPath $mf.FullName
+    [xml] $doc = Get-FmsFileDoContent -Raw -LiteralPath $mf.FullName
     if ($doc.DocumentElement.LocalName -ne 'menu') { continue }
     Measure-MenuLevel $doc.DocumentElement (Get-RelPath $mf.FullName) 'menu'
 }
@@ -174,7 +174,7 @@ function Get-SetOwner([System.Xml.XmlElement] $e, [string] $kind) {
 $layoutFiles = Get-FmsFileDoChildItem -Path $srcRoot -Recurse -Filter '*.xml' -File |
     Where-Object { $_.Directory.Name -match '^layout(-|$)' }
 foreach ($lf in $layoutFiles) {
-    $raw = Get-Content -Raw -LiteralPath $lf.FullName
+    $raw = Get-FmsFileDoContent -Raw -LiteralPath $lf.FullName
     if ($raw -notmatch 'CollapsibleSectionHeader|SettingsToggleRow|SettingsSelectionRow|SettingsDropdownRow|SettingsInputRow') { continue }
     [xml] $doc = $raw
     $sets = [ordered]@{}

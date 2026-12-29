@@ -47,6 +47,12 @@ interface IncomingTransferFileSink {
     suspend fun createStagingFile(prefix: String = "in-"): File
 
     /**
+     * Directory for durable `file-resume` checkpoints alongside staged partial files, or null when
+     * resume persistence is disabled for this sink.
+     */
+    fun checkpointDirectory(): File? = null
+
+    /**
      * Validates all target names and moves every `(stagedFile, targetName)` atomically into the incoming
      * directory without overwriting existing files. On any failure, deletes all placed files of this batch
      * and every remaining staged file.

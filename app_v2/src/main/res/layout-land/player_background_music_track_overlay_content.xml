@@ -24,5 +24,5 @@
     android:focusable="true"
     android:contentDescription="@string/background_music_pill_cd"
     android:visibility="gone"
-    app:layout_constraintBottom_toBottomOf="parent"
+    app:layout_constraintBottom_toTopOf="@id/bottomPanelsContainer"
     app:layout_constraintStart_toStartOf="parent" />

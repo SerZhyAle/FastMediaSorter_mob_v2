@@ -2,23 +2,28 @@ package com.sza.fastmediasorter.data.remote.sftp.server
 
 import android.os.Build
 import androidx.annotation.RequiresApi
+import java.io.File
 import java.nio.file.AccessDeniedException
 import java.nio.file.NoSuchFileException
 
 /**
- * Maps a virtual SFTP path onto the user-picked SAF trees - the server's chroot.
+ * Maps a virtual SFTP path onto the served roots (SAF trees or local P10a storages) - the server's chroot.
  *
- * The namespace is always the same shape, whatever the number of picked trees: `/` is a read-only
- * virtual directory whose entries are the trees, each under its display name (a clash gets a
- * ` (2)`, ` (3)` suffix in pick order). One shape means a pairing code and a client bookmark stay
+ * The namespace is always the same shape, whatever the number of served roots: `/` is a read-only
+ * virtual directory whose entries are the roots, each under its display name (a clash gets a
+ * ` (2)`, ` (3)` suffix in order). One shape means a pairing code and a client bookmark stay
  * valid when the user adds a second folder later.
  *
- * Every path the server touches goes through [resolve]. A path that climbs above `/` is refused with
- * [AccessDeniedException] rather than clamped to the root: a client asking for `/../x` is either
- * confused or probing, and neither deserves a silent answer about some other directory.
+ * Every path the server touches goes through [resolve]. A path that climbs above `/`, escapes its
+ * mount root via symlink or prefix collision, or targets an excluded app-private/Keystore directory
+ * is refused with [AccessDeniedException].
  */
 @RequiresApi(Build.VERSION_CODES.O)
-class SafPathResolver(roots: List<SftpServerNode>) {
+class SafPathResolver(
+    roots: List<SftpServerNode>,
+    private val confinement: SftpPathConfinement? = null,
+    private val readOnlyRules: List<SftpPathConfinement.ReadOnlyRule> = emptyList(),
+) {
 
     data class Mount(val name: String, val node: SftpServerNode)
 
@@ -36,30 +41,126 @@ class SafPathResolver(roots: List<SftpServerNode>) {
 
     /**
      * Resolves [path] to a [Target]. Throws [AccessDeniedException] for a path escaping the chroot
-     * and [NoSuchFileException] when an intermediate directory is missing or is a file.
+     * or targeting an excluded directory, and [NoSuchFileException] when an intermediate directory
+     * is missing or is a file.
      */
     fun resolve(path: String): Target {
         val segments = normalize(path)
-        if (segments.isEmpty()) return Target.VirtualRoot
-        val mount = mounts.firstOrNull { it.name == segments.first() } ?: throw NoSuchFileException(path)
-        var current = mount.node
-        for (index in 1 until segments.lastIndex) {
-            current = current.findChild(segments[index])
-                ?.takeIf(SftpServerNode::isDirectory)
-                ?: throw NoSuchFileException(path)
+        return if (segments.isEmpty()) {
+            Target.VirtualRoot
+        } else {
+            val mount = mounts.firstOrNull { it.name == segments.first() } ?: failMissing(path)
+            val mountCanonical = mount.node.canonicalPath?.let(::File)
+            if (confinement != null && mountCanonical != null) {
+                confinement.verifyRootAllowed(mountCanonical, path)
+            }
+            val parent = walkIntermediate(mount, mountCanonical, segments, path)
+            resolveLeaf(mount, mountCanonical, parent, segments, path)
         }
-        return resolveLeaf(mount, current, segments)
     }
 
-    private fun resolveLeaf(mount: Mount, parent: SftpServerNode, segments: List<String>): Target {
+    private fun walkIntermediate(
+        mount: Mount,
+        mountCanonical: File?,
+        segments: List<String>,
+        path: String,
+    ): SftpServerNode {
+        var current = mount.node
+        for (index in 1 until segments.lastIndex) {
+            val segment = segments[index]
+            if (segment.indexOf(WINDOWS_SEPARATOR) >= 0) {
+                throw AccessDeniedException(path, null, "invalid path separator in segment")
+            }
+            val next = current.findChild(segment)
+                ?.takeIf(SftpServerNode::isDirectory)
+                ?: failMissing(path)
+            verifyConfinedChild(mountCanonical, next, path)
+            current = next
+        }
+        return current
+    }
+
+    private fun failMissing(path: String): Nothing = throw NoSuchFileException(path)
+
+    /** True when [target] cannot be modified under mount settings or narrowest-rule [readOnlyRules]. */
+    fun isReadOnly(target: Target): Boolean = when (target) {
+        Target.VirtualRoot -> true
+        is Target.Existing -> target.isMountRoot || isNodeReadOnly(target.node)
+        is Target.Absent -> isNodeReadOnly(target.parent) || isAbsentChildReadOnly(target.parent, target.name)
+    }
+
+    /** True when [node] itself is read-only by node state or narrowest-rule [readOnlyRules]. */
+    fun isNodeReadOnly(node: SftpServerNode): Boolean {
+        val path = node.canonicalPath
+        return node.readOnly || !node.canWrite || (path != null && matchesReadOnlyRule(File(path)))
+    }
+
+    private fun resolveLeaf(
+        mount: Mount,
+        mountCanonical: File?,
+        parent: SftpServerNode,
+        segments: List<String>,
+        fullPath: String,
+    ): Target {
         if (segments.size == 1) return Target.Existing(mount.node, isMountRoot = true)
         val leafName = segments.last()
+        if (leafName.indexOf(WINDOWS_SEPARATOR) >= 0) {
+            throw AccessDeniedException(fullPath, null, "invalid path separator in segment")
+        }
         val leaf = parent.findChild(leafName)
-        return if (leaf != null) Target.Existing(leaf, isMountRoot = false) else Target.Absent(parent, leafName)
+        return if (leaf != null) {
+            verifyConfinedChild(mountCanonical, leaf, fullPath)
+            Target.Existing(leaf, isMountRoot = false)
+        } else {
+            verifyAbsentChild(mountCanonical, parent, leafName, fullPath)
+            Target.Absent(parent, leafName)
+        }
+    }
+
+    private fun verifyConfinedChild(mountCanonical: File?, child: SftpServerNode, fullPath: String) {
+        val guard = confinement ?: return
+        val childPath = child.canonicalPath ?: return
+        val childFile = File(childPath)
+        if (mountCanonical != null && !guard.isWithin(mountCanonical, childFile)) {
+            throw AccessDeniedException(fullPath, null, "canonical target escapes mount root")
+        }
+        if (guard.isExcluded(childFile)) {
+            throw AccessDeniedException(fullPath, null, "excluded app-private or keystore directory")
+        }
+    }
+
+    private fun verifyAbsentChild(
+        mountCanonical: File?,
+        parent: SftpServerNode,
+        leafName: String,
+        fullPath: String,
+    ) {
+        val guard = confinement ?: return
+        val parentPath = parent.canonicalPath ?: return
+        val parentFile = File(parentPath)
+        val target = File(parentFile, leafName)
+        if (mountCanonical != null && !guard.isWithin(mountCanonical, target)) {
+            throw AccessDeniedException(fullPath, null, "target escapes mount root")
+        }
+        if (guard.isExcluded(target)) {
+            throw AccessDeniedException(fullPath, null, "excluded app-private or keystore directory")
+        }
+    }
+
+    private fun isAbsentChildReadOnly(parent: SftpServerNode, name: String): Boolean {
+        val parentPath = parent.canonicalPath ?: return false
+        return matchesReadOnlyRule(File(parentPath, name))
+    }
+
+    private fun matchesReadOnlyRule(target: File): Boolean {
+        if (readOnlyRules.isEmpty()) return false
+        val guard = confinement ?: SftpPathConfinement(emptyList())
+        return guard.isReadOnly(target, readOnlyRules)
     }
 
     companion object {
         private const val SEPARATOR = '/'
+        private const val WINDOWS_SEPARATOR = '\\'
         private const val CURRENT = "."
         private const val PARENT = ".."
 

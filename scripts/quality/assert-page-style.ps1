@@ -131,7 +131,7 @@ $portalRoot = Join-Path $Root 'documentation'
 $portalPages = @{}
 if (Test-FmsFileDoPath -LiteralPath $portalRoot -PathType Container) {
     foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $portalRoot -Filter '*.html' -File -Recurse)) {
-        $html = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
+        $html = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding utf8
         if ($html -match 'id="langMenu"|<link\b[^>]*href="[^"]*\bassets/docs\.css"') {
             $relative = [IO.Path]::GetRelativePath($Root, $file.FullName).Replace('\', '/')
             $portalPages[$relative] = $html
@@ -161,7 +161,7 @@ for ($pi = 0; $pi -lt $pages.Count; $pi++) {
     $full = $pagePaths[$pi]
     if (-not $pageExists[$pi]) { Stop-CannotVerify "page not found: $page" }
     $isPortal = $portalPages.ContainsKey($page)
-    $html = if ($isPortal) { $portalPages[$page] } else { Get-Content -LiteralPath $full -Raw -Encoding utf8 }
+    $html = if ($isPortal) { $portalPages[$page] } else { Get-FmsFileDoContent -LiteralPath $full -Raw -Encoding utf8 }
     $pageHtmlCache[$page] = $html
     foreach ($m in [regex]::Matches($html, '<link\b[^>]*href="(?:\{\{\s*'')?([^"'']*sza-kit\.css)(?:''\s*\|\s*relative_url\s*\}\})?"')) {
         $href = $m.Groups[1].Value
@@ -334,7 +334,7 @@ for ($si = 0; $si -lt $widthSheets.Count; $si++) {
     $sheet = $widthSheets[$si]
     $sheetPath = $widthSheetPaths[$si]
     if (-not $auxExists[$si]) { continue }
-    $css = [regex]::Replace((Get-Content -LiteralPath $sheetPath -Raw -Encoding utf8), '(?s)/\*.*?\*/', '')
+    $css = [regex]::Replace((Get-FmsFileDoContent -LiteralPath $sheetPath -Raw -Encoding utf8), '(?s)/\*.*?\*/', '')
     foreach ($rule in [regex]::Matches($css, '([^{};]+)\{([^{}]*)\}')) {
         $selectors = @($rule.Groups[1].Value -split ',' | ForEach-Object { $_.Trim() })
         $hit = @($selectors | Where-Object { $wrapperSelectors -contains $_ })
@@ -349,7 +349,7 @@ for ($si = 0; $si -lt $widthSheets.Count; $si++) {
 }
 $inlinePages = @($pages) + @(if ($auxExists[$widthSheets.Count]) { '404.html' })
 foreach ($page in $inlinePages) {
-    $html = Get-Content -LiteralPath (Join-Path $Root $page) -Raw -Encoding utf8
+    $html = Get-FmsFileDoContent -LiteralPath (Join-Path $Root $page) -Raw -Encoding utf8
     foreach ($m in [regex]::Matches($html, '<(html|body|main|section)\b[^>]*\bstyle="[^"]*max-width\s*:\s*([^;"]+)')) {
         if ($uncappedValues -notcontains $m.Groups[2].Value.Trim()) {
             Add-Finding 'WIDTH' "${page}: an inline max-width $($m.Groups[2].Value.Trim()) on <$($m.Groups[1].Value)>; a page wrapper is never capped"

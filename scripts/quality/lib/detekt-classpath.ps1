@@ -18,7 +18,7 @@
     Hashtable: Ok [bool], Version [string], Reason [string].
 #>
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -150,12 +150,12 @@ function Initialize-DetektCli {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)][string]$RepoRoot,
-        [string]$CacheRoot = (Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1')
+        [string]$CacheRoot = $(if ($env:GRADLE_USER_HOME) { Join-Path $env:GRADLE_USER_HOME 'caches/modules-2/files-2.1' } else { Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1' })
     )
 
     $fail = { param($m) @{ Ok = $false; Reason = $m; DetektVersion = ''; PluginJar = ''; KotlinCandidates = @(); CacheRoot = $CacheRoot; MemoPath = '' } }
 
-    if (-not (Get-Command java -ErrorAction SilentlyContinue)) { return (& $fail 'java is not on PATH.') }
+    if (-not (Find-FmsFileDoProgram java -ErrorAction SilentlyContinue)) { return (& $fail 'java is not on PATH.') }
     if (-not (Test-FmsFileDoPath -LiteralPath $CacheRoot)) { return (& $fail "gradle dependency cache not found at $CacheRoot.") }
 
     $pin = Get-DetektVersionPin -RepoRoot $RepoRoot

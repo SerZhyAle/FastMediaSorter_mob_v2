@@ -58,7 +58,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -85,7 +85,7 @@ if ($Dimension -in 'figures', 'all') {
         Exit-CouldNotVerify "screenshot manifest missing: $manifestPath"
     }
     try {
-        foreach ($line in (Get-Content -LiteralPath $manifestPath -Encoding utf8)) {
+        foreach ($line in (Get-FmsFileDoContent -LiteralPath $manifestPath -Encoding utf8)) {
             if ([string]::IsNullOrWhiteSpace($line)) { continue }
             $rec = $line | ConvertFrom-Json
             if ($rec.shot_id) { $null = $registeredShots.Add([string]$rec.shot_id) }
@@ -111,7 +111,7 @@ function ConvertFrom-Scalar([string]$Value) {
 }
 
 function Read-RecipeModel([string]$FilePath) {
-    $raw = Get-Content -LiteralPath $FilePath -Raw -Encoding utf8
+    $raw = Get-FmsFileDoContent -LiteralPath $FilePath -Raw -Encoding utf8
     if ($raw -notmatch '^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$') {
         return $null
     }
@@ -308,7 +308,7 @@ $exemptCount = 0
 
 foreach ($loc in $targetLangs) {
     $dir = Join-Path $Root $langDirs[$loc]
-    if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) {
         Exit-CouldNotVerify "recipe directory missing: $dir"
     }
     $files = Get-FmsFileDoChildItem -LiteralPath $dir -Filter '*.md' -File | Sort-Object Name

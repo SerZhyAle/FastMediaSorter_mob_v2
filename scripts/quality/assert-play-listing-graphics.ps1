@@ -119,7 +119,7 @@ $findings = @()
 foreach ($type in $declared.Keys) {
     $file = $declared[$type]
     $path = Join-Path $defaultLocaleImages $file
-    if (-not (Test-Path -LiteralPath $path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
         $findings += "MISSING   $type -> play/listing/en-US/images/$file does not exist; the publisher declares it and would skip it in silence"
     }
 }
@@ -129,7 +129,7 @@ foreach ($set in $mirrorSets) {
     $present = @()
     foreach ($relative in $set.Paths) {
         $full = Join-Path $repoRoot $relative
-        if (Test-Path -LiteralPath $full) {
+        if (Test-FmsFileDoPath -LiteralPath $full) {
             $parentDir = Split-Path -Parent $full
             if (-not $dirHashCache.ContainsKey($parentDir)) {
                 $dirHashCache[$parentDir] = Get-FmsFileDoDirSha256Map -Path $parentDir -Upper

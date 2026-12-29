@@ -8,7 +8,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) } }
 
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -112,7 +112,7 @@ try {
     $encoded = & $adb shell "run-as $PackageName base64 /data/data/$PackageName/files/datastore/settings.preferences_pb" 2>$null
     if ($encoded) {
         $bytes = [Convert]::FromBase64String(($encoded -join ''))
-        [System.IO.File]::WriteAllBytes($prefsFile, $bytes)
+        (Write-FmsFileDoBytes ($prefsFile) ($bytes))
         Write-Host "  Saved to: $prefsFile" -ForegroundColor Green
 
         # Best-effort: the protobuf payload interleaves tag and length bytes between the

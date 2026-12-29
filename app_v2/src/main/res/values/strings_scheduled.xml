@@ -196,5 +196,18 @@
     <string name="remote_schedule_outcome_cancelled">Cancelled</string>
     <string name="remote_schedule_outcome_none">Not run yet</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (%4$d files, %5$d failed)</string>
+    <string name="remote_schedule_status_halted_with_reason">Stopped: %1$s</string>
+    <string name="remote_schedule_history_row_with_reason">%1$s - %2$s · %3$s · %4$s (%5$d files, %6$d failed)</string>
+    <string name="remote_schedule_reason_source_missing">Source folder not found on that device</string>
+    <string name="remote_schedule_reason_source_unreachable">Source folder not found or unavailable on that device</string>
+    <string name="remote_schedule_reason_source_denied">No access to the source folder on that device</string>
+    <string name="remote_schedule_reason_destination_missing">Destination folder not found on that device</string>
+    <string name="remote_schedule_reason_destination_unreachable">Destination folder not found or unavailable on that device</string>
+    <string name="remote_schedule_reason_destination_denied">No access to the destination folder on that device</string>
+    <string name="remote_schedule_reason_resource_removed">A folder in this schedule was removed on that device</string>
+    <string name="remote_schedule_reason_pin_required">Folder PIN is missing or was rejected on that device</string>
+    <string name="remote_schedule_reason_permission_required">Permission or sign-in is required on that device</string>
+    <string name="remote_schedule_reason_disk_full">Not enough free space on that device</string>
+    <string name="remote_schedule_reason_invalid_definition">Schedule settings are not supported on that device</string>
     <string name="scheduled_ops_repeat_every">Repeat every</string>
 </resources>

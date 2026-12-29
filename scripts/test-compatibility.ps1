@@ -18,6 +18,8 @@ param(
 
 $fmsGuard = "$PSScriptRoot/utils/filedo-guard.ps1"
 if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+$fmsCli = "$PSScriptRoot/utils/filedo-cli.ps1"
+if ((Test-FmsFileDoPath -LiteralPath ($fmsCli) -PathType Leaf)) { . $fmsCli } else { Set-Alias -Name Wait-FmsFileDoDuration -Value Start-Sleep }
 
 $ErrorActionPreference = "Stop"
 
@@ -91,7 +93,7 @@ function Start-EmulatorIfNeeded {
     Start-Process -FilePath 'emulator' -ArgumentList "@$EmulatorName" -WindowStyle Hidden
     $deadline = (Get-Date).AddSeconds(120)
     while ((Get-Date) -lt $deadline) {
-        Start-Sleep -Seconds 5
+        Wait-FmsFileDoDuration -Seconds 5
         $serial = Find-RunningAvd -EmulatorName $EmulatorName
         if (-not $serial) { continue }
         $bootCompleted = adb -s $serial shell getprop sys.boot_completed 2>$null
@@ -141,7 +143,7 @@ function Start-AppAndCaptureLogs {
         adb shell am start -n com.sza.fastmediasorter/.ui.splash.SplashActivity
     }
     
-    Start-Sleep -Seconds 2
+    Wait-FmsFileDoDuration -Seconds 2
     
     Write-Info "Capturing logs for $Duration seconds..."
     Write-Warn "MANUAL TESTING REQUIRED:"
@@ -231,7 +233,7 @@ if ($ApiLevel -eq "all") {
     Write-Info "Testing all API levels: 28, 29, 30, 33, 35`n"
     Write-Warn "This will launch emulators sequentially."
     Write-Warn "Press Ctrl+C to cancel.`n"
-    Start-Sleep -Seconds 3
+    Wait-FmsFileDoDuration -Seconds 3
     
     foreach ($api in @("28", "29", "30", "33", "35")) {
         Test-SingleApi -Api $api

@@ -336,12 +336,17 @@ class ExtensionsAdapter(
                     binding.tvError.visibility = View.GONE
                 }
                 is ExtensionStatus.Downloading -> {
-                    binding.tvStatusTag.setText(R.string.ext_status_downloading)
+                    val label = if (status.waitingForNetwork) {
+                        R.string.ext_status_waiting_for_network
+                    } else {
+                        R.string.ext_status_downloading
+                    }
+                    binding.tvStatusTag.setText(label)
                     applyStatusColor(ContextCompat.getColor(context, R.color.ext_status_downloading))
                     binding.btnDownload.visibility = View.GONE
                     binding.btnCancel.visibility = View.VISIBLE
                     binding.btnUninstall.visibility = View.GONE
-                    binding.layoutProgress.visibility = View.VISIBLE
+                    binding.layoutProgress.isVisible = !status.waitingForNetwork
                     binding.tvError.visibility = View.GONE
                     binding.progressDownload.progress = status.percent
                     binding.tvProgressPercent.text =

@@ -82,11 +82,11 @@ function Get-RelativePath([string]$full) {
 }
 
 foreach ($md in Get-FmsFileDoChildItem -LiteralPath $recipeRoot -Filter *.md -File) {
-    $text = Get-Content -LiteralPath $md.FullName -Raw -Encoding utf8
+    $text = Get-FmsFileDoContent -LiteralPath $md.FullName -Raw -Encoding utf8
     foreach ($m in [regex]::Matches($text, 'https?://[^\s\)\]"''<>]+')) { Add-Link $m.Value (Get-RelativePath $md.FullName) }
 }
 foreach ($page in Get-FmsFileDoChildItem -LiteralPath $pageRoot -Recurse -Filter *.html -File) {
-    $text = Get-Content -LiteralPath $page.FullName -Raw -Encoding utf8
+    $text = Get-FmsFileDoContent -LiteralPath $page.FullName -Raw -Encoding utf8
     foreach ($m in [regex]::Matches($text, '<a\s[^>]*href="(https?://[^"]+)"')) {
         Add-Link ([System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value)) (Get-RelativePath $page.FullName)
     }

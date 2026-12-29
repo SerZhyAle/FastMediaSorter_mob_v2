@@ -8,6 +8,7 @@ data class ExchangeCastTarget(
     val deviceId: String,
     val name: String,
     val online: Boolean,
+    val product: String = "",
 )
 
 /** A `cast-offer` received on this device's control stream (7.8). */
@@ -97,7 +98,7 @@ object ExchangeCastRules {
         .filter { it.deviceId != ownDeviceId }
         .filter { ROLE_RECEIVER in it.roles || it.receiver != null }
         .filter { covers(it.receiver, endpoints) }
-        .map { ExchangeCastTarget(it.deviceId, it.deviceName, it.isOnline) }
+        .map { ExchangeCastTarget(it.deviceId, it.deviceName, it.isOnline, it.product) }
         .sortedWith(compareBy({ !it.online }, { it.name.lowercase() }))
         .toList()
 }

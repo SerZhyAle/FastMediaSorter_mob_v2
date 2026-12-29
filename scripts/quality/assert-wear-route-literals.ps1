@@ -6,6 +6,9 @@
 [CmdletBinding()]
 param([switch]$Gate)
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -26,7 +29,7 @@ Get-FmsFileDoChildItem -LiteralPath $wearRoot -Recurse -Filter '*.kt' -File | Wh
 } | ForEach-Object {
     $file = $_
     $lineNumber = 0
-    Get-Content -LiteralPath $file.FullName | ForEach-Object {
+    Get-FmsFileDoContent -LiteralPath $file.FullName | ForEach-Object {
         $lineNumber++
         foreach ($pattern in $patterns) {
             if ($_ -match $pattern) {

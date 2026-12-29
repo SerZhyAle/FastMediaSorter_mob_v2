@@ -55,7 +55,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -83,7 +83,7 @@ if (-not $RepoRoot) {
 $commonModule = Join-Path $RepoRoot 'scripts/streams/modules/StreamPublisher.Common.ps1'
 $artworkModule = Join-Path $RepoRoot 'scripts/streams/modules/StreamPublisher.Artwork.ps1'
 foreach ($req in @($commonModule, $artworkModule)) {
-    if (-not (Test-Path -LiteralPath $req -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $req -PathType Leaf)) {
         Stop-VectorExport -Code 2 -Message "COULD NOT VERIFY - required module not found: $req"
     }
 }
@@ -278,8 +278,8 @@ function New-SyntheticBitmapFile {
         [switch]$WithAlphaMargin
     )
     $parent = Split-Path -Parent $Path
-    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    if ($parent -and -not (Test-FmsFileDoPath -LiteralPath $parent)) {
+        New-FmsFileDoItem -ItemType Directory -Path $parent -Force | Out-Null
     }
     $fmt = if ($WithAlphaMargin) {
         [System.Drawing.Imaging.PixelFormat]::Format32bppArgb
@@ -446,7 +446,7 @@ try {
     $truncatedBytes = New-Object byte[] $halfLen
     [Array]::Copy($validPackBytes, 0, $truncatedBytes, 0, $halfLen)
     $truncatedOut = Join-Path $stagingOut 'tile-pack-truncated.zip'
-    [System.IO.File]::WriteAllBytes($truncatedOut, $truncatedBytes)
+    (Write-FmsFileDoBytes ($truncatedOut) ($truncatedBytes))
 
     # 3. Negative sidecar: stale / negative / Int.MAX_VALUE indices
     $staleCoordsObj = [ordered]@{
@@ -650,7 +650,7 @@ try {
         [ordered]@{
             file     = $spec.file
             group    = $spec.group
-            bytes    = (Get-Item -LiteralPath $p).Length
+            bytes    = (Get-FmsFileDoItemFact -LiteralPath $p).Length
             sha256   = $h
             expected = $spec.expected
         }

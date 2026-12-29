@@ -43,7 +43,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
@@ -85,7 +85,7 @@ foreach ($record in $records) {
     $file = if ($published.ContainsKey($address)) { [string]$published[$address] } else { $null }
     $isForwarder = $false
     if ($file -and [IO.Path]::GetExtension($file) -eq '.html') {
-        $head = [IO.File]::ReadAllText((Join-Path $RepoRoot $file))
+        $head = (Read-FmsFileDoText ((Join-Path $RepoRoot $file)))
         if ($head.Length -gt 4096) { $head = $head.Substring(0, 4096) }
         $isForwarder = $head -match $script:ForwarderMarkerRegex
     }

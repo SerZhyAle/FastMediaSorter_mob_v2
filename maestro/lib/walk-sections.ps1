@@ -16,7 +16,7 @@
 #>
 
 $fmsGuard = "$PSScriptRoot/../../scripts/utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 . (Join-Path $PSScriptRoot '..\..\scripts\utils\filedo-cli.ps1')
 
@@ -78,7 +78,7 @@ function Read-WalkSectionsConfig {
     if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) {
         throw "walk sections config not found: $Path"
     }
-    $raw = Get-Content -LiteralPath $Path -Raw -Encoding utf8NoBOM
+    $raw = Get-FmsFileDoContent -LiteralPath $Path -Raw -Encoding utf8NoBOM
     $cfg = $raw | ConvertFrom-Json
     $schema = Get-WalkPropertyValue -Object $cfg -Name 'schemaVersion'
     if ([int]$schema -ne 1) {
@@ -166,7 +166,7 @@ function Expand-WalkSectionFiles {
         if ($norm.IndexOfAny([char[]]@('*', '?')) -ge 0) {
             # Asked all at once after the loop; the result is sorted by path, so the order does not matter.
             $masks.Add($candidate)
-        } elseif (Test-Path -LiteralPath $candidate -PathType Container) {
+        } elseif (Test-FmsFileDoPath -LiteralPath $candidate -PathType Container) {
             $files = @(Get-FmsFileDoChildItem -LiteralPath $candidate -Recurse -File -ErrorAction SilentlyContinue)
             foreach ($item in $files) {
                 $rel = ConvertTo-WalkRelativePath -RepoRoot $RepoRoot -Path $item.FullName
@@ -174,7 +174,7 @@ function Expand-WalkSectionFiles {
                     $byRel[$rel] = [pscustomobject]@{ RelPath = $rel; FullPath = $item.FullName }
                 }
             }
-        } elseif (Test-Path -LiteralPath $candidate -PathType Leaf) {
+        } elseif (Test-FmsFileDoPath -LiteralPath $candidate -PathType Leaf) {
             $item = Get-Item -LiteralPath $candidate
             $rel = ConvertTo-WalkRelativePath -RepoRoot $RepoRoot -Path $item.FullName
             if (-not $byRel.ContainsKey($rel)) {
@@ -259,7 +259,7 @@ function Read-WalkLastValidPass {
     param([Parameter(Mandatory)][string]$Path)
     if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) { return $null }
     try {
-        $raw = Get-Content -LiteralPath $Path -Raw -Encoding utf8NoBOM
+        $raw = Get-FmsFileDoContent -LiteralPath $Path -Raw -Encoding utf8NoBOM
         if ([string]::IsNullOrWhiteSpace($raw)) { return $null }
         $doc = $raw | ConvertFrom-Json
         $schema = Get-WalkPropertyValue -Object $doc -Name 'schemaVersion'
@@ -635,11 +635,11 @@ function Update-WalkLastValidPass {
 
     $dir = Split-Path -Parent $StatePath
     if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) {
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     }
     $tmpPath = "$StatePath.tmp.$([guid]::NewGuid().ToString('N'))"
     $json = ($stateObj | ConvertTo-Json -Depth 8).Replace("`r`n", "`n") + "`n"
-    [System.IO.File]::WriteAllText($tmpPath, $json, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($tmpPath) ($json) ([System.Text.UTF8Encoding]::new($false)))
     Move-FmsFileDoItem -Source $tmpPath -Destination $StatePath -Replace -Permanent -NoUndo
     return $StatePath
 }

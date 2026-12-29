@@ -23,13 +23,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else { 'pwsh' }
@@ -81,8 +84,8 @@ function Get-Row([object]$Report, [string]$Gate) {
 }
 
 try {
-    if (Test-Path -LiteralPath $scratch) { Remove-FmsFileDoItem -Path $scratch -Permanent }
-    [void](New-Item -ItemType Directory -Path $scratch -Force)
+    if (Test-FmsFileDoPath -LiteralPath $scratch) { Remove-FmsFileDoItem -Path $scratch -Permanent }
+    [void](New-FmsFileDoItem -ItemType Directory -Path $scratch -Force)
 
     # expensive-with-catches: 40 runs, 2 FAIL, 40 000 s total -> 20 000 s per finding.
     # zero-catch-expensive: 40 runs, no FAIL, 40 000 s total.
@@ -103,7 +106,7 @@ try {
     # it the cheapest. It must NOT be a candidate - the mean is what misdirected the first pass.
     foreach ($n in 1..40) { $lines.Add((New-FixtureRecord 'stalled-but-cheap' 'PASS' 10 $i)); $i++ }
     $lines.Add((New-FixtureRecord 'stalled-but-cheap' 'PASS' 34711000 $i)); $i++
-    Set-Content -LiteralPath $fixture -Value $lines -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath $fixture -Value $lines -Encoding utf8
 }
 catch {
     Write-Error "measure-gate-frequency.tests: COULD NOT VERIFY - fixture preparation failed: $($_.Exception.Message)" -ErrorAction Continue
@@ -197,7 +200,7 @@ foreach ($run in 1..3) {
     # The second row for the same (runId, gate) is what a run reporting twice looks like.
     $dupLines.Add((New-FixtureRecord 'double-reporting-gate' 'FAIL' 1000 $k "run$run")); $k++
 }
-Set-Content -LiteralPath $dupFixture -Value $dupLines -Encoding utf8
+Set-FmsFileDoContent -LiteralPath $dupFixture -Value $dupLines -Encoding utf8
 
 $dupRun = & $pwshExe -NoProfile -File $subject -Journal $dupFixture -Placement 2>&1
 $dupText = (($dupRun | ForEach-Object { [string]$_ }) -join "`n")
@@ -215,7 +218,7 @@ Assert-That 'the frequency view still exits 0' ($frequency.Code -eq 0) "exit $($
 $absent = & $pwshExe -NoProfile -File $subject -Journal (Join-Path $scratch 'no-such-journal.jsonl') 2>&1
 Assert-That 'an absent journal is could-not-verify, not a finding' ([int]$LASTEXITCODE -eq 2) "exit $LASTEXITCODE"
 
-if (Test-Path -LiteralPath $scratch) { Remove-FmsFileDoItem -Path $scratch -Permanent }
+if (Test-FmsFileDoPath -LiteralPath $scratch) { Remove-FmsFileDoItem -Path $scratch -Permanent }
 
 Write-Host ""
 Write-Host "measure-gate-frequency.tests: $(if ($script:fail -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:pass + $script:fail) skipped=0)"

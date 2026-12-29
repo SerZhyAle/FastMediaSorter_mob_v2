@@ -27,6 +27,7 @@ import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.BrowseUnreachableState
 import com.sza.fastmediasorter.ui.browse.cache.BrowseCacheManager
 import com.sza.fastmediasorter.ui.browse.loading.BrowseLoadingManager
+import com.sza.fastmediasorter.ui.main.ResourceAdapter
 import com.sza.fastmediasorter.util.VirtualPathUtils
 import dagger.Lazy
 import kotlinx.coroutines.CoroutineDispatcher
@@ -164,7 +165,12 @@ class BrowseResourceLoadManager(
                     else -> resource.path
                 }
                 ConnectionThrottleManager.setRecommendedThreads(key, resource.recommendedThreads)
-                Timber.d("BrowseResourceLoadManager: configured throttle for $key × ${resource.recommendedThreads}")
+                val logTarget = if (resource.exchangeAccount != null) "exchange:${resource.id}" else key
+                Timber.d(
+                    "BrowseResourceLoadManager: configured throttle for %s x %s",
+                    logTarget,
+                    resource.recommendedThreads,
+                )
             }
 
             Timber.d("BrowseResourceLoadManager.loadResource: '${resource.name}' type=${resource.type} fileCount=${resource.fileCount}")
@@ -180,9 +186,14 @@ class BrowseResourceLoadManager(
                 } else {
                     context.getString(R.string.error_resource_unavailable, resource.name)
                 }
+                val safePath = if (resource.exchangeAccount != null || !resource.exchangeDeviceName.isNullOrBlank()) {
+                    ResourceAdapter.displayPath(resource)
+                } else {
+                    resource.path
+                }
                 sendEvent(BrowseEvent.ShowError(
                     message = errorMessage,
-                    details = "Resource ID: ${resource.id}\nType: ${resource.type}\nPath: ${resource.path}"
+                    details = "Resource ID: ${resource.id}\nType: ${resource.type}\nPath: $safePath"
                 ))
                 setLoading(false)
                 return@launch

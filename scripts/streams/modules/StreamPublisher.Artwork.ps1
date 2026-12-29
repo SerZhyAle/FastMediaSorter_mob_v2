@@ -5,7 +5,7 @@
 
 
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 . "$PSScriptRoot\..\..\utils\project-paths.ps1"
 . "$PSScriptRoot\..\..\utils\filedo-cli.ps1"
@@ -251,7 +251,7 @@ function Invoke-ArtworkCacheFetch {
     $pending = [System.Collections.Generic.List[string]]::new()
     foreach ($hp in $Homepages) {
         $cacheFile = Get-LogoCacheFile -homepage $hp -dir $cacheDir
-        if (-not $RefreshLogoCache -and (Test-Path $cacheFile)) {
+        if (-not $RefreshLogoCache -and (Test-FmsFileDoPath $cacheFile)) {
             try {
                 $bytes = (Get-FmsFileDoBytes $cacheFile)
                 if ($bytes -and $bytes.Length -gt 0) {
@@ -366,7 +366,7 @@ function Assert-AtlasBudget {
         [string]$RestoreFrom = ''
     )
 
-    $bytes = (Get-Item $Path).Length
+    $bytes = (Get-FmsFileDoItemFact $Path).Length
     $percent = if ($MaxAtlasBytes -gt 0) { ($bytes / $MaxAtlasBytes) * 100 } else { 0 }
     $perTile = if ($Tiles -gt 0) { $bytes / $Tiles } else { 0 }
     $fits = if ($perTile -gt 0) { [int][Math]::Floor($MaxAtlasBytes / $perTile) } else { 0 }
@@ -459,7 +459,7 @@ function Build-FaviconAtlas {
     $atlas.Save($AtlasPath, [System.Drawing.Imaging.ImageFormat]::Png)
     $atlas.Dispose()
 
-    $sizeKb = (Get-Item $AtlasPath).Length / 1KB
+    $sizeKb = (Get-FmsFileDoItemFact $AtlasPath).Length / 1KB
     Write-Host ("Favicons: packed {0} tile(s) into {1}x{2} atlas -> {3} ({4:N1} KB)." -f `
             $packable.Count, $atlasW, $atlasH, $AtlasPath, $sizeKb) -ForegroundColor Green
     Assert-AtlasBudget -Path $AtlasPath -Tiles $packable.Count -RestoreFrom $atlasBackup
@@ -525,11 +525,11 @@ function Get-FfmpegExe {
 # gh is often installed but absent from PATH on the dev machine (e.g. C:\Program Files\GitHub CLI),
 # so resolve it the same way adb is auto-discovered before any release-asset upload.
 function Get-GhExe {
-    $ghExe = (Get-Command gh -ErrorAction SilentlyContinue).Source
+    $ghExe = (Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue).Source
     if (-not $ghExe) {
         foreach ($root in @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }) {
             $cand = Join-Path $root 'GitHub CLI\gh.exe'
-            if (Test-Path $cand) { $ghExe = $cand; break }
+            if (Test-FmsFileDoPath $cand) { $ghExe = $cand; break }
         }
     }
     if (-not $ghExe) { throw 'gh CLI not found on PATH or standard install locations - cannot upload the release asset (install GitHub CLI or upload the artifact manually).' }
@@ -561,9 +561,9 @@ function Invoke-ChannelPreviewCapture {
     $cached = 0
     foreach ($row in $Rows) {
         $file = Get-PreviewFrameFile -Url ([string]$row.url) -Dir $frameDir
-        if ($RefreshPreviewFrames -and (Test-Path $file)) { Remove-FmsFileDoItem -Path $file -Permanent }
-        if (Test-Path $file) { $cached++ }
-        $targets.Add([pscustomobject]@{ Url = [string]$row.url; File = $file; Pending = -not (Test-Path $file) })
+        if ($RefreshPreviewFrames -and (Test-FmsFileDoPath $file)) { Remove-FmsFileDoItem -Path $file -Permanent }
+        if (Test-FmsFileDoPath $file) { $cached++ }
+        $targets.Add([pscustomobject]@{ Url = [string]$row.url; File = $file; Pending = -not (Test-FmsFileDoPath $file) })
     }
     $pending = @($targets | Where-Object { $_.Pending })
     if ($PreviewFromCacheOnly -and $pending.Count -gt 0) {
@@ -629,7 +629,7 @@ function Invoke-ChannelPreviewCapture {
             (Format-DurationShort ([TimeSpan]::FromSeconds([Math]::Round($etaSec))))) -ForegroundColor DarkGray
     }
 
-    $withFrame = @($targets | Where-Object { (Test-Path $_.File) -and (Get-Item $_.File).Length -gt 0 })
+    $withFrame = @($targets | Where-Object { (Test-FmsFileDoPath $_.File) -and (Get-FmsFileDoItemFact $_.File).Length -gt 0 })
     Write-Host ("Channel previews: {0}/{1} channel(s) produced a frame." -f $withFrame.Count, $targets.Count) -ForegroundColor DarkGray
     return $withFrame
 }
@@ -727,7 +727,7 @@ function Build-ChannelPreviewAtlas {
 
     # The published sheet's only byte ceiling. Checked here rather than at publish time so a run that
     # produced an unshippable sheet fails where the sheet was made, not an hour later next to a `gh` upload.
-    $encodedBytes = (Get-Item $SheetPath).Length
+    $encodedBytes = (Get-FmsFileDoItemFact $SheetPath).Length
     if ($encodedBytes -gt $MaxPreviewAtlasBytes) {
         Remove-FmsFileDoItem -Path $SheetPath -Permanent -IgnoreErrors
         $overMsg = 'Channel previews: encoded sheet is {0:N0} B ({1:N1} MiB) over the {2:N0} B ({3:N1} MiB) ' +
@@ -742,15 +742,15 @@ function Build-ChannelPreviewAtlas {
     # -Compress keeps the sidecar small; the app parses it as a flat url -> index JSON object.
     ($map | ConvertTo-Json -Compress -Depth 2) | Set-FmsFileDoContent -Path $CoordsFile -Encoding utf8NoBOM
 
-    $sheetBytes = (Get-Item $SheetPath).Length
-    $coordsBytes = (Get-Item $CoordsFile).Length
+    $sheetBytes = (Get-FmsFileDoItemFact $SheetPath).Length
+    $coordsBytes = (Get-FmsFileDoItemFact $CoordsFile).Length
     Write-Host ''
     Write-Host ("Channel-preview atlas: {0} tile(s), sheet {1}x{2}" -f $map.Count, $sheetW, $sheetH) -ForegroundColor Green
     foreach ($f in @($SheetPath, $CoordsFile)) {
         $h = Get-FmsFileDoSha256 -Path $f
         Write-Host ("  {0}" -f (Resolve-Path $f).Path) -ForegroundColor Green
         Write-Host ("    sha256 = {0}" -f $h) -ForegroundColor DarkGray
-        Write-Host ("    bytes  = {0:N0}" -f (Get-Item $f).Length) -ForegroundColor DarkGray
+        Write-Host ("    bytes  = {0:N0}" -f (Get-FmsFileDoItemFact $f).Length) -ForegroundColor DarkGray
     }
     Write-Host ("  (sheet {0:N1} MB, sidecar {1:N1} KB) - paste both pins into DeliverableDescriptorCatalog.channelPreviewAtlas()" -f `
         ($sheetBytes / 1MB), ($coordsBytes / 1KB)) -ForegroundColor DarkGray
@@ -762,7 +762,7 @@ function Build-ChannelPreviewAtlas {
 function Invoke-PublishChannelPreviewAtlas {
     param([string]$SheetPath = $PreviewAtlasPath, [string]$CoordsFile = $PreviewCoordsPath, [string]$Tag = $PublishTag)
     foreach ($f in @($SheetPath, $CoordsFile)) {
-        if (-not (Test-Path $f)) { throw "Channel-preview atlas artifact missing for publish: $f (run with -WithChannelPreviews first)" }
+        if (-not (Test-FmsFileDoPath $f)) { throw "Channel-preview atlas artifact missing for publish: $f (run with -WithChannelPreviews first)" }
     }
     $ghExe = Get-GhExe
     # The remote asset name carries the element revision (-v1), matching DeliverableDescriptorCatalog's
@@ -781,8 +781,8 @@ function Invoke-PublishChannelPreviewAtlas {
     # Report the names actually uploaded. A hardcoded revision here once printed 'v1' for a v2 upload,
     # which is the kind of log that sends a later diagnosis down the wrong path.
     Write-Host ("Published {0} ({1:N1} MB) + {2} ({3:N1} KB) -> {4}." -f `
-        (Split-Path -Leaf $sheetAsset), ((Get-Item $sheetAsset).Length / 1MB), `
-        (Split-Path -Leaf $coordsAsset), ((Get-Item $coordsAsset).Length / 1KB), $Tag) -ForegroundColor Green
+        (Split-Path -Leaf $sheetAsset), ((Get-FmsFileDoItemFact $sheetAsset).Length / 1MB), `
+        (Split-Path -Leaf $coordsAsset), ((Get-FmsFileDoItemFact $coordsAsset).Length / 1KB), $Tag) -ForegroundColor Green
 }
 
 # Entry point for -WithChannelPreviews: VIDEO rows of the shipped catalog, in catalog order.
@@ -876,7 +876,7 @@ function Select-LogoRows {
         if ([string]::IsNullOrWhiteSpace($homepage) -or [string]::IsNullOrWhiteSpace($url)) { continue }
         if (-not $seenUrl.Add($url)) { continue }
         $cache = Get-LogoCacheFile -homepage $homepage -dir $LogoCacheDir
-        if (-not (Test-Path $cache)) { continue }
+        if (-not (Test-FmsFileDoPath $cache)) { continue }
         if ($byFile.ContainsKey($cache)) {
             $byFile[$cache].Urls.Add($url)
             $shared++
@@ -1011,7 +1011,7 @@ function Build-StreamLogoAtlas {
     # The logo sheet's own ceiling, checked before anything is published. Until this existed the sheet was
     # measured against nothing at all (S1841): Assert-AtlasBudget guards the favicon atlas at its single
     # call site, and the preview sheet got its own parameter in S1831, but the logo sheet had neither.
-    $encodedBytes = (Get-Item $SheetPath).Length
+    $encodedBytes = (Get-FmsFileDoItemFact $SheetPath).Length
     if ($encodedBytes -gt $MaxLogoAtlasBytes) {
         $overMsg = 'Stream logos: encoded sheet is {0:N0} bytes ({1:N1} MB), over the {2:N0} byte ' +
         '({3:N1} MB) ceiling for this asset, at {4} tile(s) and {5}x{6}. Refusing to publish.'
@@ -1022,8 +1022,8 @@ function Build-StreamLogoAtlas {
     Backup-IfExists -Path $CoordsFile | Out-Null
     ($map | ConvertTo-Json -Compress -Depth 2) | Set-FmsFileDoContent -Path $CoordsFile -Encoding utf8NoBOM
 
-    $sheetBytes = (Get-Item $SheetPath).Length
-    $coordsBytes = (Get-Item $CoordsFile).Length
+    $sheetBytes = (Get-FmsFileDoItemFact $SheetPath).Length
+    $coordsBytes = (Get-FmsFileDoItemFact $CoordsFile).Length
     Write-Host ''
     # Spare capacity is measured against the format ceiling now, not a self-imposed slot count: $maxSlots
     # went with the row cap (S1841), and leaving its name here would print an empty field.
@@ -1039,7 +1039,7 @@ function Build-StreamLogoAtlas {
         $h = Get-FmsFileDoSha256 -Path $f
         Write-Host ("  {0}" -f (Resolve-Path $f).Path) -ForegroundColor Green
         Write-Host ("    sha256 = {0}" -f $h) -ForegroundColor DarkGray
-        Write-Host ("    bytes  = {0:N0}" -f (Get-Item $f).Length) -ForegroundColor DarkGray
+        Write-Host ("    bytes  = {0:N0}" -f (Get-FmsFileDoItemFact $f).Length) -ForegroundColor DarkGray
     }
     Write-Host ("  (sheet {0:N1} MB, sidecar {1:N1} KB) - paste both pins into DeliverableDescriptorCatalog.streamLogoAtlas()" -f `
         ($sheetBytes / 1MB), ($coordsBytes / 1KB)) -ForegroundColor DarkGray
@@ -1051,7 +1051,7 @@ function Build-StreamLogoAtlas {
 function Invoke-PublishStreamLogoAtlas {
     param([string]$SheetPath = $LogoAtlasPath, [string]$CoordsFile = $LogoCoordsPath, [string]$Tag = $PublishTag)
     foreach ($f in @($SheetPath, $CoordsFile)) {
-        if (-not (Test-Path $f)) { throw "Stream logo atlas artifact missing for publish: $f (run with -WithStreamLogos first)" }
+        if (-not (Test-FmsFileDoPath $f)) { throw "Stream logo atlas artifact missing for publish: $f (run with -WithStreamLogos first)" }
     }
     $ghExe = Get-GhExe
     $stageDir = 'temp/stream-logo-publish'
@@ -1068,8 +1068,8 @@ function Invoke-PublishStreamLogoAtlas {
     & $ghExe release upload $Tag $sheetAsset $coordsAsset --clobber
     if ($LASTEXITCODE -ne 0) { throw "gh release upload failed (exit $LASTEXITCODE)" }
     Write-Host ("Published {0} ({1:N1} MB) + {2} ({3:N1} KB) -> {4}." -f `
-        (Split-Path -Leaf $sheetAsset), ((Get-Item $sheetAsset).Length / 1MB), `
-        (Split-Path -Leaf $coordsAsset), ((Get-Item $coordsAsset).Length / 1KB), $Tag) -ForegroundColor Green
+        (Split-Path -Leaf $sheetAsset), ((Get-FmsFileDoItemFact $sheetAsset).Length / 1MB), `
+        (Split-Path -Leaf $coordsAsset), ((Get-FmsFileDoItemFact $coordsAsset).Length / 1KB), $Tag) -ForegroundColor Green
 }
 
 # Entry point for -WithStreamLogos: every catalog row with a homepage, in catalog order. Deliberately
@@ -1114,7 +1114,7 @@ function Build-TilePackFromSheet {
     )
 
     foreach ($f in @($SheetPath, $CoordsFile)) {
-        if (-not (Test-Path $f)) { throw "Tile pack input missing: $f" }
+        if (-not (Test-FmsFileDoPath $f)) { throw "Tile pack input missing: $f" }
     }
 
     $ffmpeg = Get-FfmpegExe
@@ -1158,7 +1158,7 @@ function Build-TilePackFromSheet {
     $kept = 0
     foreach ($index in ($wanted | Sort-Object)) {
         $cut = Join-Path $cutDir ('{0:D6}.webp' -f $index)
-        if (-not (Test-Path $cut)) {
+        if (-not (Test-FmsFileDoPath $cut)) {
             Write-Warning ("Tile pack: slot {0} has no cut tile - skipped." -f $index)
             continue
         }
@@ -1172,8 +1172,8 @@ function Build-TilePackFromSheet {
     New-FmsFileDoZip -Source $packDir -Destination $OutZip -Level 0
     Remove-FmsFileDoItem -Path $cutDir -Permanent
 
-    $packBytes = (Get-Item $OutZip).Length
-    $sheetBytes = (Get-Item $sheetFull).Length
+    $packBytes = (Get-FmsFileDoItemFact $OutZip).Length
+    $sheetBytes = (Get-FmsFileDoItemFact $sheetFull).Length
     $hash = Get-FmsFileDoSha256 -Path $OutZip
     Write-Host ''
     Write-Host ("Tile pack: {0} entr(ies) -> {1}" -f $kept, (Resolve-Path $OutZip).Path) -ForegroundColor Green
@@ -1195,7 +1195,7 @@ function Assert-PreviewTilePackBudget {
         $MaxBytes = if ($null -ne $varVal -and [long]$varVal -gt 0L) { [long]$varVal } else { 50331648L }
     }
 
-    $bytes = (Get-Item -LiteralPath $Path).Length
+    $bytes = (Get-FmsFileDoItemFact -LiteralPath $Path).Length
     $percent = if ($MaxBytes -gt 0L) { ($bytes / $MaxBytes) * 100 } else { 0 }
     $perTile = if ($Tiles -gt 0) { $bytes / $Tiles } else { 0 }
     $fits = if ($perTile -gt 0) { [int][Math]::Floor($MaxBytes / $perTile) } else { 0 }
@@ -1270,7 +1270,7 @@ function Build-ChannelPreviewTilePackFromFrames {
         $map = [ordered]@{}
         $nextIdx = 0
         foreach ($w in $workItems) {
-            if (-not (Test-Path -LiteralPath $w.DstWebp) -or (Get-Item -LiteralPath $w.DstWebp).Length -eq 0) {
+            if (-not (Test-FmsFileDoPath -LiteralPath $w.DstWebp) -or (Get-FmsFileDoItemFact -LiteralPath $w.DstWebp).Length -eq 0) {
                 Write-Warning ("Preview tile pack: unreadable or failed frame skipped ({0})" -f $w.Url)
                 continue
             }
@@ -1313,7 +1313,7 @@ function Build-ChannelPreviewTilePackFromFrames {
         Backup-IfExists -Path $CoordsFile | Out-Null
         ($map | ConvertTo-Json -Compress -Depth 2) | Set-FmsFileDoContent -Path $CoordsFile -Encoding utf8NoBOM
 
-        $packBytes = (Get-Item -LiteralPath $OutZip).Length
+        $packBytes = (Get-FmsFileDoItemFact -LiteralPath $OutZip).Length
         $hash = Get-FmsFileDoSha256 -Path $OutZip
         Write-Host ''
         Write-Host ("Preview tile pack (direct): {0} entr(ies) -> {1}" -f $nextIdx, (Resolve-Path $OutZip).Path) -ForegroundColor Green
@@ -1368,10 +1368,10 @@ function Write-ArtworkManifest {
     foreach ($setName in @($Sets.Keys | Sort-Object)) {
         $files = [System.Collections.Generic.List[object]]::new()
         foreach ($file in $Sets[$setName]) {
-            if (-not (Test-Path $file)) { continue }
+            if (-not (Test-FmsFileDoPath $file)) { continue }
             $files.Add([ordered]@{
                     name   = (Split-Path -Leaf $file)
-                    size   = (Get-Item $file).Length
+                    size   = (Get-FmsFileDoItemFact $file).Length
                     sha256 = Get-FmsFileDoSha256 -Path $file
                 })
         }
@@ -1392,7 +1392,7 @@ function Write-ArtworkManifest {
 function Invoke-PublishTilePacks {
     param([string]$PreviewPack = $PreviewTilePackPath, [string]$LogoPack = $LogoTilePackPath, [string]$Tag = $PublishTag)
     foreach ($f in @($PreviewPack, $LogoPack)) {
-        if (-not (Test-Path $f)) { throw "Tile pack missing for publish: $f (run with -WithTilePacks first)" }
+        if (-not (Test-FmsFileDoPath $f)) { throw "Tile pack missing for publish: $f (run with -WithTilePacks first)" }
     }
     $ghExe = Get-GhExe
     $stageDir = 'temp/tile-pack-publish'
@@ -1441,7 +1441,7 @@ function Invoke-PublishTilePacks {
     if ($LASTEXITCODE -ne 0) { throw "gh release upload failed (exit $LASTEXITCODE)" }
     foreach ($f in $uploads) {
         $h = Get-FmsFileDoSha256 -Path $f
-        Write-Host ("Published {0} ({1:N0} bytes)" -f (Split-Path -Leaf $f), (Get-Item $f).Length) -ForegroundColor Green
+        Write-Host ("Published {0} ({1:N0} bytes)" -f (Split-Path -Leaf $f), (Get-FmsFileDoItemFact $f).Length) -ForegroundColor Green
         Write-Host ("    sha256 = {0}" -f $h) -ForegroundColor DarkGray
     }
 }

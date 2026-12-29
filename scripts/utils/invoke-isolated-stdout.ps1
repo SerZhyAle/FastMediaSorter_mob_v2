@@ -172,7 +172,7 @@ $offsets = @{ $outPath = 0L; $errPath = 0L }
 function Write-NewText {
     param([string]$Path, [switch]$ToErrorStream)
 
-    if (-not (Test-Path -LiteralPath $Path)) { return }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return }
     # ReadWrite sharing: the child holds the same file open for writing for its whole life.
     $stream = [System.IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
     try {

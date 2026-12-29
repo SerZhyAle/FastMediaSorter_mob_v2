@@ -56,7 +56,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -83,7 +83,7 @@ Write-Host "assert-code-domain-writers: registry $((Resolve-Path -LiteralPath $m
 
 # --- dimension 1: every registered writer still adopts the helper --------------------------
 $entries = [System.Collections.Generic.List[object]]::new()
-foreach ($line in (Get-Content -LiteralPath $manifestPath)) {
+foreach ($line in (Get-FmsFileDoContent -LiteralPath $manifestPath)) {
     $trimmed = $line.Trim()
     if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
     $parts = $trimmed -split '\|'
@@ -98,11 +98,11 @@ $failures = [System.Collections.Generic.List[string]]::new()
 
 foreach ($entry in $entries) {
     $full = Join-Path $repoRoot $entry.Path
-    if (-not (Test-Path -LiteralPath $full)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
         $failures.Add("$($entry.Path): named in the registry but not on disk - renamed or deleted without updating the registry.")
         continue
     }
-    $text = Get-Content -LiteralPath $full -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $full -Raw
 
     if ($text -notmatch [regex]::Escape('code-lock-scope.ps1')) {
         $failures.Add("$($entry.Path): does not dot-source $helperRel - it writes a Code.* path with no domain taken.")
@@ -135,7 +135,7 @@ foreach ($f in $failures) { Write-Host "  FAIL $f" -ForegroundColor Red }
 # Deliberately narrow. It recognises only a write whose target is a string literal naming a
 # Code.* prefix in the same file, which is the shape a newly written generator most often has
 # before it grows a path variable. Everything else is the manifest's job.
-$writeCmdlet = 'Set-Content|Out-File|Add-Content|\[System\.IO\.File\]::Write|\[IO\.File\]::Write|Remove-Item|Remove-FmsFileDoItem|Invoke-FmsFileDoReplaceText'
+$writeCmdlet = 'Set-Content|Out-File|Add-Content|\[System\.IO\.File\]::Write|\[IO\.File\]::Write|Remove-Item|Remove-FmsFileDoItem|Invoke-FmsFileDoReplaceText|(?:Set|Add)-FmsFileDoContent|Write-FmsFileDo(?:Text|Lines|Bytes)|Add-FmsFileDo(?:Appended)?Text'
 $codePrefix = "['`"](docs/|scripts/|app_v2/|wear/|config/|fastlane/|maestro/|delivery/|play/|store_assets/)"
 
 $registered = @{}
@@ -154,7 +154,7 @@ foreach ($file in (Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'scr
     # S3083: the write and the Code.* literal must share a line. Matching them anywhere in the file
     # counted a script that writes only temp/ output but dot-sources a scripts/ helper, and the
     # ratchet then went red on whichever such script was touched next.
-    $lines = Get-Content -LiteralPath $file.FullName
+    $lines = Get-FmsFileDoContent -LiteralPath $file.FullName
     $hit = $false
     foreach ($line in $lines) {
         if ($line -match $writeCmdlet -and $line -match $codePrefix) { $hit = $true; break }

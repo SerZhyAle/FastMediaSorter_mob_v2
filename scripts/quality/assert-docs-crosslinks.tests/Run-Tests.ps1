@@ -13,6 +13,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -38,8 +41,8 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 
 function Write-TreeFile([string]$root, [string]$rel, [string]$text) {
     $full = Join-Path $root $rel
-    New-Item -ItemType Directory -Force -Path (Split-Path $full) | Out-Null
-    [System.IO.File]::WriteAllText($full, $text)
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path $full) | Out-Null
+    (Write-FmsFileDoText ($full) ($text))
 }
 
 function New-Tree([hashtable]$pages, [string[]]$baseline) {

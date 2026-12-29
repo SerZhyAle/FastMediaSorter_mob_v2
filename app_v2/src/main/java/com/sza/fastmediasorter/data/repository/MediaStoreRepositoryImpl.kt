@@ -127,6 +127,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
                     if (isTrashPath(path)) continue
                     val name = cursor.getString(nameColumn) ?: ""
                     val mimeType = cursor.getString(mimeColumn)
+                    if (isMediaStoreDirectoryRow(path, mimeType)) continue
                     val mediaTypeInt = cursor.getInt(mediaTypeColumn)
                     
                     // Determine Type
@@ -235,6 +236,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
                     if (isTrashPath(path)) continue
                     val name = c.getString(nameCol) ?: File(path).name
                     val mime = c.getString(mimeCol)
+                    if (isMediaStoreDirectoryRow(path, mime)) continue
                     val mediaTypeInt = c.getInt(typeCol)
                     val type = resolveType(
                         name,
@@ -349,6 +351,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
                     val name = c.getString(nameCol) ?: File(path).name
                     if (!showHiddenFiles && name.startsWith(".")) continue
                     val mime = c.getString(mimeCol)
+                    if (isMediaStoreDirectoryRow(path, mime)) continue
                     val mediaTypeInt = c.getInt(typeCol)
                     val type = resolveType(
                         name,
@@ -448,6 +451,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
                     if (!showHiddenFiles && name.startsWith(".")) continue
 
                     val mime = resultCursor.getString(mimeCol)
+                    if (isMediaStoreDirectoryRow(path, mime)) continue
                     val mediaTypeInt = resultCursor.getInt(typeCol)
                     val type = resolveType(
                         name,
@@ -571,6 +575,7 @@ class MediaStoreRepositoryImpl @Inject constructor(
                     
                     val name = cursor.getString(nameCol) ?: File(path).name
                     val mime = cursor.getString(mimeCol)
+                    if (isMediaStoreDirectoryRow(path, mime)) continue
                     val mediaTypeInt = cursor.getInt(typeCol)
                     val type = resolveType(
                         name,

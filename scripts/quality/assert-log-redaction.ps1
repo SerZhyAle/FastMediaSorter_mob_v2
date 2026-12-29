@@ -179,11 +179,11 @@ $hits = [System.Collections.Generic.List[string]]::new()
 
 foreach ($module in @('app_v2', 'wear')) {
     $root = Join-Path $repoRoot "$module/src/main/java"
-    if (-not (Test-Path -LiteralPath $root)) { continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $root)) { continue }
     foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue)) {
         $rel = ($file.FullName.Substring($repoRoot.Length).TrimStart('\', '/') -replace '\\', '/')
         if (-not $rxInScope.IsMatch("/$rel")) { continue }
-        $text = Get-Content -LiteralPath $file.FullName -Raw
+        $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         foreach ($finding in (Get-LogRedactionFindings -Text $text -Relative $rel)) {
             $current++
             $hits.Add(("{0}:{1} {2}" -f $rel, $finding.Line, $finding.Expression))

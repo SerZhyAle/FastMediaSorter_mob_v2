@@ -104,7 +104,7 @@ try {
 }
 
 foreach ($pair in @(@{ n = 'standard'; p = $standardFile }, @{ n = 'noLegal'; p = $noLegalFile })) {
-    if (Test-Path -LiteralPath $pair.p) { continue }
+    if (Test-FmsFileDoPath -LiteralPath $pair.p) { continue }
     if ($RequireArtifacts) {
         Write-Host "assert-wear-store-boundary: COULD NOT VERIFY - $($pair.n) merged manifest not found at $($pair.p)" -ForegroundColor Yellow
         Write-Host "  Build it first: .\a.ps1 fw, or gradlew :wear:processStandardDebugManifest :wear:processNoLegalDebugManifest" -ForegroundColor Yellow

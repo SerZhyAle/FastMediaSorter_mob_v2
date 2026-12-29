@@ -53,6 +53,7 @@ object SettingsSearchOptionCatalog {
         R.id.rowAudioFormat to { localized, _ -> BroadcastSettingsOptions.audioFormatLabels(localized) },
         R.id.rowMicGain to { _, _ -> BroadcastSettingsOptions.micGainLabels() },
         R.id.rowDeviceProfile to strings(deviceProfileLabels),
+        R.id.rowAccessMode to strings(listOf(R.string.access_mode_personal, R.string.access_mode_strict)),
         R.id.rowLanguage to ::interfaceLanguageNames,
         R.id.spinnerTranslationSourceLanguage to { localized, locale ->
             translationLanguageNames(locale) + localized.getString(R.string.language_auto_detect)

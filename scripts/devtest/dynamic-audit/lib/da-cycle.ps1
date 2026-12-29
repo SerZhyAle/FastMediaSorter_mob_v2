@@ -21,6 +21,9 @@
 
 # ------------------------------------------------------------------- load and growth: shared cycle helpers
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 function Get-DaLaunchComponent {
     <#
     .SYNOPSIS
@@ -245,14 +248,14 @@ function Add-DaPlaybackClip {
     #>
     param([Parameter(Mandatory)][hashtable]$Ctx)
     $dir = Join-Path (Get-DaPaths).Fixtures 'playback'
-    [void][System.IO.Directory]::CreateDirectory($dir)
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($dir))
     $local = Join-Path $dir 'clip_play_10s.mp4'
-    if (-not (Test-Path -LiteralPath $local)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $local)) {
         $ff = Get-DaFfmpegPath
         if (-not $ff) { throw 'ffmpeg not found; the playback clip cannot be encoded' }
         if (-not (New-DaFixtureVideo -Ffmpeg $ff -Path $local -Source 'testsrc2=size=640x360:rate=25:duration=10')) { throw 'ffmpeg failed to encode the playback clip' }
     }
-    $size = (Get-Item -LiteralPath $local).Length
+    $size = (Get-FmsFileDoItemFact -LiteralPath $local).Length
     $remote = "$($Ctx.Fixture.src)/clip_play_10s.mp4"
     if (-not (Test-DaPathInside -Root $Ctx.Fixture.runRemoteDir -Path $remote)) { throw "refused: $remote is outside the run directory" }
     $push = Invoke-DaAdb -Serial $Ctx.Serial -Arguments @('push', $local, $remote) -TimeoutMs 300000
@@ -873,7 +876,7 @@ function Invoke-DaCycleScene {
             $priv = Join-Path $privDir "heap-$($Ctx.RunId).hprof"
             $null = Invoke-DaAdb -Serial $s -Arguments @('pull', $dev, $priv) -TimeoutMs 300000
             $null = Invoke-DaAdb -Serial $s -Arguments @('shell', 'rm', '-f', $dev)
-            [ordered]@{ privateFile = Split-Path -Leaf $priv; bytes = if (Test-Path -LiteralPath $priv) { (Get-Item -LiteralPath $priv).Length } else { $null }; note = 'raw heap dump kept in the private directory, never exported (section 5.9)' }
+            [ordered]@{ privateFile = Split-Path -Leaf $priv; bytes = if (Test-FmsFileDoPath -LiteralPath $priv) { (Get-FmsFileDoItemFact -LiteralPath $priv).Length } else { $null }; note = 'raw heap dump kept in the private directory, never exported (section 5.9)' }
         }
         & $emit ([ordered]@{ type = 'heap'; scene = $Ctx.Scene; afterWindow = $true; heap = $heap })
     }

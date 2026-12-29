@@ -74,7 +74,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -151,12 +151,12 @@ if ($PSBoundParameters.ContainsKey('GhPath')) {
     $ghPath = if ($GhPath -and (Test-FmsFileDoPath -LiteralPath $GhPath)) { $GhPath } else { $null }
 }
 else {
-    $ghCommand = Get-Command gh -ErrorAction SilentlyContinue
+    $ghCommand = Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue
     $ghPath = if ($ghCommand) { $ghCommand.Source } else { $null }
     if (-not $ghPath) {
         foreach ($root in @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }) {
             $candidate = Join-Path $root 'GitHub CLI\gh.exe'
-            if (Test-Path $candidate) { $ghPath = $candidate; break }
+            if (Test-FmsFileDoPath $candidate) { $ghPath = $candidate; break }
         }
     }
 }

@@ -29,7 +29,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -78,7 +78,7 @@ foreach ($ef in $enFiles) {
 # recipe must match the English source's skeleton.  Catches misplaced blocks such
 # as an image_bookmark or callout sitting under the wrong step (S3559).
 function Get-KeySkeleton([string]$filePath) {
-    $lines = Get-Content $filePath -Encoding utf8
+    $lines = Get-FmsFileDoContent $filePath -Encoding utf8
     $inFront = $false
     $skeleton = [System.Collections.Generic.List[string]]::new()
     $blockIndent = -1
@@ -138,7 +138,7 @@ foreach ($ef in $enFiles) {
 function Get-RecipeCanonicalChecks($recipeFiles, [string]$suffix) {
     $checks = [System.Collections.Generic.List[object]]::new()
     foreach ($rf in $recipeFiles) {
-        $content = Get-Content $rf.FullName -Raw -Encoding utf8
+        $content = Get-FmsFileDoContent $rf.FullName -Raw -Encoding utf8
         if ($content -notmatch '^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$') {
             $errors.Add("Malformed YAML frontmatter in $($rf.Name)$suffix")
             continue
@@ -205,7 +205,7 @@ function Get-CyrillicShare([string]$html) {
 
 $baseline = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 if (Test-FmsFileDoPath $BaselinePath) {
-    foreach ($line in Get-Content $BaselinePath) {
+    foreach ($line in Get-FmsFileDoContent $BaselinePath) {
         $entry = ($line -replace '#.*$', '').Trim()
         if ($entry) { [void]$baseline.Add($entry.Replace('\', '/')) }
     }
@@ -216,7 +216,7 @@ $untranslated = [System.Collections.Generic.HashSet[string]]::new([StringCompare
 $newUntranslated = [System.Collections.Generic.List[string]]::new()
 foreach ($page in $locPages) {
     $rel = $page.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
-    $share = Get-CyrillicShare ([System.IO.File]::ReadAllText($page.FullName))
+    $share = Get-CyrillicShare ((Read-FmsFileDoText ($page.FullName)))
     if ($share -ge $MinCyrillicShare) { continue }
     [void]$untranslated.Add($rel)
     if (-not $baseline.Contains($rel)) { $newUntranslated.Add(('{0} (Cyrillic share {1:0.00})' -f $rel, $share)) }

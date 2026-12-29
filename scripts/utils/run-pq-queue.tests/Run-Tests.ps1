@@ -18,12 +18,15 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
 
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'run-pq-queue.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Error "script not found: $script" -ErrorAction Continue
     exit 1
 }
@@ -38,7 +41,7 @@ $harnessDir = Join-Path $root 'harness'
 $homeDir = Join-Path $root 'home'
 $stubOut = Join-Path $root 'stub-out.txt'
 foreach ($d in @($repoDir, $portfolioDir, (Join-Path $harnessDir 'portfolio'), $homeDir)) {
-    New-Item -ItemType Directory -Path $d -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $d -Force | Out-Null
 }
 
 # The stub is what the launcher must reach: it proves the arguments arrived and returns a chosen code.
@@ -46,7 +49,7 @@ $stub = @'
 Set-Content -LiteralPath $env:STUB_OUT -Value ($args -join ' ') -Encoding UTF8
 exit ([int]$(if ($env:STUB_EXIT) { $env:STUB_EXIT } else { 0 }))
 '@
-Set-Content -LiteralPath (Join-Path $harnessDir 'portfolio/pq.ps1') -Value $stub -Encoding UTF8
+Set-FmsFileDoContent -LiteralPath (Join-Path $harnessDir 'portfolio/pq.ps1') -Value $stub -Encoding UTF8
 
 $saved = @{}
 foreach ($name in 'FMS_REPO_ROOT', 'SZA_PORTFOLIO_ROOT', 'SZA_HARNESS_ROOT', 'USERPROFILE', 'HOME', 'STUB_OUT', 'STUB_EXIT') {
@@ -63,7 +66,7 @@ $env:STUB_EXIT = ''
 function Set-Registry {
     param([object[]] $Repos)
     $json = [ordered]@{ schemaVersion = '1.0'; repos = $Repos } | ConvertTo-Json -Depth 4
-    Set-Content -LiteralPath (Join-Path $portfolioDir 'repos.json') -Value $json -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $portfolioDir 'repos.json') -Value $json -Encoding UTF8
 }
 
 # The registry spells the path the way pq register wrote it: other casing, forward slashes, a trailing one.
@@ -75,7 +78,7 @@ function Invoke-Launcher {
     param([string[]] $LauncherArgs)
     Remove-FmsFileDoItem -Path $stubOut -Permanent -IgnoreErrors
     $output = & $pwshExe -NoProfile -File $script @LauncherArgs 2>&1 | Out-String
-    return [pscustomobject]@{ Code = $LASTEXITCODE; Output = $output; Stub = $(if (Test-Path -LiteralPath $stubOut) { (Get-Content -LiteralPath $stubOut -Raw).Trim() } else { $null }) }
+    return [pscustomobject]@{ Code = $LASTEXITCODE; Output = $output; Stub = $(if (Test-FmsFileDoPath -LiteralPath $stubOut) { (Get-FmsFileDoContent -LiteralPath $stubOut -Raw).Trim() } else { $null }) }
 }
 
 $script:executed = 0

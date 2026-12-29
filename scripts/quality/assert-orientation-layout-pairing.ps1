@@ -57,7 +57,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -90,7 +90,7 @@ $exemptActivities = @{}
 # list of [PSCustomObject]@{ Layout; Prefix (bool); Owners (string[]) }
 $layoutOwnerMappings = New-Object System.Collections.Generic.List[object]
 if (Test-FmsFileDoPath -LiteralPath $exceptionsPath) {
-    foreach ($line in [System.IO.File]::ReadAllLines($exceptionsPath)) {
+    foreach ($line in @(Read-FmsFileDoLines ($exceptionsPath))) {
         $t = $line.Trim()
         if ($t -eq '' -or $t.StartsWith('#')) { continue }
         $name = ($t -split '\s+#')[0].Trim()
@@ -134,7 +134,7 @@ $fixedOrientations = @('portrait', 'reversePortrait', 'sensorPortrait', 'userPor
 
 $findingsByActivity = @{}
 foreach ($m in $manifests) {
-    $text = [System.IO.File]::ReadAllText($m.FullName)
+    $text = (Read-FmsFileDoText ($m.FullName))
     foreach ($element in [regex]::Matches($text, '(?s)<activity\b[^>]*?/?>')) {
         $el = $element.Value
         $nameMatch = [regex]::Match($el, 'android:name\s*=\s*"([^"]+)"')

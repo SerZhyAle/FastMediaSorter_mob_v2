@@ -33,6 +33,9 @@
     device names, so the stand reads the archive itself.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 . (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot '..\..\lib\find-adb.ps1')
@@ -172,7 +175,7 @@ function Invoke-DaProcess {
     $lines = @()
     if ($stdoutText) { $lines = @(($stdoutText -replace "`r`n", "`n").TrimEnd("`n") -split "`n") }
     $bytes = 0L
-    if (-not [string]::IsNullOrEmpty($StdoutFile) -and (Test-Path -LiteralPath $StdoutFile)) { $bytes = (Get-Item -LiteralPath $StdoutFile).Length }
+    if (-not [string]::IsNullOrEmpty($StdoutFile) -and (Test-FmsFileDoPath -LiteralPath $StdoutFile)) { $bytes = (Get-FmsFileDoItemFact -LiteralPath $StdoutFile).Length }
     $exit = if ($timedOut) { -1 } else { $proc.ExitCode }
     $proc.Dispose()
     return [pscustomobject]@{
@@ -278,8 +281,8 @@ function Read-DaJson {
         File to read.
     #>
     param([Parameter(Mandatory)][string]$Path)
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
-    $text = [System.IO.File]::ReadAllText($Path, [System.Text.UTF8Encoding]::new($false))
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) { return $null }
+    $text = (Read-FmsFileDoText ($Path) ([System.Text.UTF8Encoding]::new($false)))
     return ($text | ConvertFrom-Json -Depth 64)
 }
 
@@ -301,7 +304,7 @@ function Write-DaJson {
         [switch]$Durable
     )
     $dir = Split-Path -Parent $Path
-    if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
     $json = ($InputObject | ConvertTo-Json -Depth 64) -replace "`r`n", "`n"
     $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes($json + "`n")
     $target = if ($Durable) { "$Path.tmp" } else { $Path }
@@ -437,7 +440,7 @@ function Expand-DaTar {
                     $target = Join-Path $Destination $rel
                     try {
                         $parent = Split-Path -Parent $target
-                        if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
+                        if (-not (Test-FmsFileDoPath -LiteralPath $parent)) { New-FmsFileDoItem -ItemType Directory -Path $parent -Force | Out-Null }
                         $out = [System.IO.FileStream]::new($target, [System.IO.FileMode]::Create, [System.IO.FileAccess]::Write)
                     }
                     catch { $errors.Add("cannot extract ${rel}: $($_.Exception.Message)") }

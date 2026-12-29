@@ -40,6 +40,9 @@ Exit codes: 0 = every contract held,
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -53,7 +56,7 @@ function Resolve-HarnessRoot {
     $candidates = @()
     if ($env:SZA_HARNESS_ROOT) { $candidates += $env:SZA_HARNESS_ROOT }
     $cache = Join-Path $env:USERPROFILE '.claude\plugins\cache\sza-unified-rules\sza'
-    if (Test-Path -LiteralPath $cache) {
+    if (Test-FmsFileDoPath -LiteralPath $cache) {
         # Ordered as versions, not as strings - the plugin version is date-derived, so a string
         # sort would put 2026.1001.1 below 2026.903.1 and pick a stale harness after an update.
         $versions = @(Get-FmsFileDoChildItem -LiteralPath $cache -Directory -ErrorAction SilentlyContinue |
@@ -69,14 +72,14 @@ function Resolve-HarnessRoot {
     $checkout = $env:SZA_CANON_ROOT
     if (-not $checkout) {
         $resolver = Join-Path $repoRoot 'scripts/utils/project-paths.ps1'
-        if (Test-Path -LiteralPath $resolver) {
+        if (Test-FmsFileDoPath -LiteralPath $resolver) {
             $checkout = & { param($p) try { . $p; Get-CanonRoot } catch { $null } } $resolver
         }
     }
     if ($checkout) { $candidates += (Join-Path $checkout 'tools\harness') }
 
     foreach ($dir in $candidates) {
-        if (Test-Path -LiteralPath (Join-Path $dir 'spec_catalog\update.ps1')) { return $dir }
+        if (Test-FmsFileDoPath -LiteralPath (Join-Path $dir 'spec_catalog\update.ps1')) { return $dir }
     }
     return $null
 }
@@ -90,8 +93,8 @@ $updateScript = Join-Path $harness 'spec_catalog\update.ps1'
 Write-Host "harness: $harness" -ForegroundColor DarkGray
 
 # The fix must be present in BOTH files it spans, so a half-deployed cache cannot read as ready.
-$updateBody = Get-Content -LiteralPath $updateScript -Raw
-$libBody = Get-Content -LiteralPath (Join-Path $harness 'spec_catalog\_lib.ps1') -Raw
+$updateBody = Get-FmsFileDoContent -LiteralPath $updateScript -Raw
+$libBody = Get-FmsFileDoContent -LiteralPath (Join-Path $harness 'spec_catalog\_lib.ps1') -Raw
 $fixPresent = ($updateBody -match 'S2512') -and ($libBody -match '\[ref\]\s*\$Wrote') -and ($libBody -match 'S2512')
 
 if (-not $fixPresent) {
@@ -114,13 +117,13 @@ function New-Sandbox {
         [switch] $WithTacticalFolder
     )
     $root = Join-Path ([IO.Path]::GetTempPath()) ('s2512-' + [guid]::NewGuid().ToString('N').Substring(0, 10))
-    New-Item -ItemType Directory -Path (Join-Path $root 'PLAN') -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $root 'temp') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'PLAN') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'temp') -Force | Out-Null
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination (Join-Path $root '.sza-profile.json') -Replace -Permanent
 
     $slug = "${Id}_contract-fixture"
     $specPath = Join-Path $root "PLAN/$slug.md"
-    Set-Content -LiteralPath $specPath -Encoding utf8NoBOM -Value @(
+    Set-FmsFileDoContent -LiteralPath $specPath -Encoding utf8NoBOM -Value @(
         "# Strategic spec: $Id - fixture", '',
         "**Ticket:** $Id",
         "**Status:** $HeaderStatus",
@@ -128,23 +131,23 @@ function New-Sandbox {
     )
     if ($WithTacticalFolder) {
         $dir = Join-Path $root "PLAN/$slug"
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
-        Set-Content -LiteralPath (Join-Path $dir 'INDEX.md') -Encoding utf8NoBOM -Value '# Tactical plan'
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
+        Set-FmsFileDoContent -LiteralPath (Join-Path $dir 'INDEX.md') -Encoding utf8NoBOM -Value '# Tactical plan'
     }
     $record = [ordered]@{
         id = $Id; name = 'contract fixture'; status = $JournalStatus; priority = 50
         file = "PLAN/$slug.md"; created = '2026-09-05 10:00'; updated = '2026-09-05 10:00'; tier = 2
     }
-    Set-Content -LiteralPath (Join-Path $root 'PLAN/spec-catalog.jsonl') -Encoding utf8NoBOM `
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'PLAN/spec-catalog.jsonl') -Encoding utf8NoBOM `
         -Value ($record | ConvertTo-Json -Compress -Depth 5)
-    Set-Content -LiteralPath (Join-Path $root 'PLAN/spec-catalog-archive.jsonl') -Encoding utf8NoBOM -Value ''
-    Set-Content -LiteralPath (Join-Path $root 'PLAN/RELEASE_QUEUE.md') -Encoding utf8NoBOM -Value @(
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'PLAN/spec-catalog-archive.jsonl') -Encoding utf8NoBOM -Value ''
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'PLAN/RELEASE_QUEUE.md') -Encoding utf8NoBOM -Value @(
         '# Release Queue', '', 'current-release: 37', '', '```',
         'ticket                                                         changed         status',
         '37',
         "$slug                                    26-09-05 10:00  $JournalStatus", '```'
     )
-    Set-Content -LiteralPath (Join-Path $root 'PLAN/RELEASE_READY.md') -Encoding utf8NoBOM -Value @(
+    Set-FmsFileDoContent -LiteralPath (Join-Path $root 'PLAN/RELEASE_READY.md') -Encoding utf8NoBOM -Value @(
         '# Release Ready', '', '```',
         'ticket                                                         changed         status', '```'
     )
@@ -165,7 +168,7 @@ function Invoke-Mutator {
 
 function Get-HeaderStatus {
     param([Parameter(Mandatory)][string] $SpecPath)
-    $m = [regex]::Match((Get-Content -LiteralPath $SpecPath -Raw), '(?m)^\*\*Status:\*\*[ \t]*([^\r\n]*)')
+    $m = [regex]::Match((Get-FmsFileDoContent -LiteralPath $SpecPath -Raw), '(?m)^\*\*Status:\*\*[ \t]*([^\r\n]*)')
     if ($m.Success) { return $m.Groups[1].Value.Trim() }
     return '<no header>'
 }
@@ -211,7 +214,7 @@ $sb = New-Sandbox -Id 'S9103' -JournalStatus 'Approved' -HeaderStatus 'Approved'
 try {
     $r = Invoke-Mutator -Root $sb.Root -Id 'S9103' -Status 'Tactical'
     $after = Get-HeaderStatus -SpecPath $sb.SpecPath
-    $journal = (Get-Content -LiteralPath (Join-Path $sb.Root 'PLAN/spec-catalog.jsonl') -Raw | ConvertFrom-Json).status
+    $journal = (Get-FmsFileDoContent -LiteralPath (Join-Path $sb.Root 'PLAN/spec-catalog.jsonl') -Raw | ConvertFrom-Json).status
     Add-Result -Name 'transition completes with the tactical folder already present' `
         -Ok ($after -eq 'Tactical' -and $journal -eq 'Tactical' -and $r.ExitCode -eq 0) `
         -Detail "header='$after' journal='$journal' exit=$($r.ExitCode)"
@@ -222,10 +225,10 @@ $sb = New-Sandbox -Id 'S9104' -JournalStatus 'Approved' -HeaderStatus 'Approved'
 try {
     # Write-ReleaseFile stages through "<path>.tmp"; a DIRECTORY at that name makes the staging
     # write throw without touching the journal, which lands first.
-    New-Item -ItemType Directory -Path (Join-Path $sb.Root 'PLAN/RELEASE_QUEUE.md.tmp') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $sb.Root 'PLAN/RELEASE_QUEUE.md.tmp') -Force | Out-Null
     $r = Invoke-Mutator -Root $sb.Root -Id 'S9104' -Status 'Tactical'
     $after = Get-HeaderStatus -SpecPath $sb.SpecPath
-    $journal = (Get-Content -LiteralPath (Join-Path $sb.Root 'PLAN/spec-catalog.jsonl') -Raw | ConvertFrom-Json).status
+    $journal = (Get-FmsFileDoContent -LiteralPath (Join-Path $sb.Root 'PLAN/spec-catalog.jsonl') -Raw | ConvertFrom-Json).status
     Add-Result -Name 'a queue-render failure leaves journal and header agreeing' `
         -Ok ($after -eq 'Tactical' -and $journal -eq 'Tactical') `
         -Detail "header='$after' journal='$journal'"

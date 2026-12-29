@@ -11,7 +11,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name Add-FmsFileDoContent -Value Add-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = "Continue"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -50,7 +50,7 @@ function Write-Metric {
 }
 
 function Get-AdbPath {
-    $adb = Get-Command adb -ErrorAction SilentlyContinue
+    $adb = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($adb) { return $adb.Source }
 
     $paths = @(
@@ -58,7 +58,7 @@ function Get-AdbPath {
         "$env:ANDROID_HOME\platform-tools\adb.exe"
     )
     foreach ($p in $paths) {
-        if (Test-Path $p) { return $p }
+        if (Test-FmsFileDoPath $p) { return $p }
     }
     return $null
 }
@@ -71,7 +71,7 @@ function Get-MaestroCmd {
     $resolved = try { Get-ToolPath -Tool Maestro -Quiet } catch { $null }
     if ($resolved) { return [pscustomobject]@{ Name = (Split-Path $resolved -Leaf); Source = $resolved } }
 
-    return Get-Command maestro-cli -ErrorAction SilentlyContinue
+    return Find-FmsFileDoProgram maestro-cli -ErrorAction SilentlyContinue
 }
 
 function Get-AppMemoryMB {
@@ -80,12 +80,12 @@ function Get-AppMemoryMB {
         # Check if app is running
         $pidCheck = & $AdbPath shell pidof com.sza.fastmediasorter.debug 2>$null
         if (-not $pidCheck) {
-            if ($LogPath) { "[WARN] App not running" | Out-File -Append $LogPath }
+            if ($LogPath) { Add-FmsFileDoContent -LiteralPath $LogPath -Value "[WARN] App not running" }
             return 0
         }
 
         $output = & $AdbPath shell dumpsys meminfo com.sza.fastmediasorter.debug 2>$null
-        if ($LogPath) { "[DEBUG] dumpsys output lines: $($output.Count)" | Out-File -Append $LogPath }
+        if ($LogPath) { Add-FmsFileDoContent -LiteralPath $LogPath -Value "[DEBUG] dumpsys output lines: $($output.Count)" }
         
         # Try multiple patterns
         $memInfo = $output | Select-String "TOTAL\s+(\d+)" | Select-Object -First 1
@@ -96,12 +96,12 @@ function Get-AppMemoryMB {
         if ($memInfo -and $memInfo.Matches[0].Groups[1].Value) {
             $memKB = [int]$memInfo.Matches[0].Groups[1].Value
             $memMB = [math]::Round($memKB / 1024, 1)
-            if ($LogPath) { "[DEBUG] Memory: ${memKB}KB = ${memMB}MB" | Out-File -Append $LogPath }
+            if ($LogPath) { Add-FmsFileDoContent -LiteralPath $LogPath -Value "[DEBUG] Memory: ${memKB}KB = ${memMB}MB" }
             return $memMB
         }
     }
     catch {
-        if ($LogPath) { "[ERROR] Get-AppMemoryMB: $_" | Out-File -Append $LogPath }
+        if ($LogPath) { Add-FmsFileDoContent -LiteralPath $LogPath -Value "[ERROR] Get-AppMemoryMB: $_" }
     }
     return 0
 }
@@ -156,9 +156,9 @@ function Start-CrashMonitor {
 }
 
 function Get-CrashStats {
-    if (-not (Test-Path $CrashLog)) { return @{ Crashes = 0; ANRs = 0; OOMs = 0; Lines = @() } }
+    if (-not (Test-FmsFileDoPath $CrashLog)) { return @{ Crashes = 0; ANRs = 0; OOMs = 0; Lines = @() } }
     
-    $content = Get-Content $CrashLog -ErrorAction SilentlyContinue
+    $content = Get-FmsFileDoContent $CrashLog -ErrorAction SilentlyContinue
     if (-not $content) { return @{ Crashes = 0; ANRs = 0; OOMs = 0; Lines = @() } }
     
     $crashes = ($content | Select-String "FATAL EXCEPTION").Count
@@ -253,8 +253,8 @@ function Run-StressTest {
                 }
 
                 $crashCount = 0; $anrCount = 0; $oomCount = 0
-                if (Test-Path $CrashLogPath) {
-                    $cl = Get-Content $CrashLogPath -ErrorAction SilentlyContinue
+                if (Test-FmsFileDoPath $CrashLogPath) {
+                    $cl = Get-FmsFileDoContent $CrashLogPath -ErrorAction SilentlyContinue
                     if ($cl) {
                         $crashCount = ($cl | Select-String "FATAL EXCEPTION").Count
                         $anrCount = ($cl | Select-String "ANR in|not responding").Count
@@ -277,9 +277,7 @@ function Run-StressTest {
     # Run Maestro test (use absolute path to ensure maestro finds the file)
     $absoluteTestFile = if ([IO.Path]::IsPathRooted($TestFile)) { $TestFile } else { (Resolve-Path $TestFile).Path }
     $cmdArgs = @("test", "--flatten-debug-output", $absoluteTestFile)
-    & $MaestroCmd $cmdArgs 2>&1 | Tee-Object -FilePath $LogFile -Append
-
-    $testExit = $LASTEXITCODE
+    $testExit = Invoke-FmsFileDoRunLogged -FilePath $MaestroCmd -ArgumentList $cmdArgs -LogPath $LogFile -Append
     $testEnd = Get-Date
     $testDuration = $testEnd - $testStart
 
@@ -411,7 +409,7 @@ $rows
 </html>
 "@
 
-    $html | Out-File -FilePath $ReportFile -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $ReportFile -Value $html -Encoding UTF8
     Write-Host "📄 HTML report: $ReportFile" -ForegroundColor Cyan
 }
 
@@ -499,7 +497,7 @@ switch ($Suite) {
 
 # Validate all test files exist
 foreach ($test in $tests) {
-    if (-not (Test-Path $test.File)) {
+    if (-not (Test-FmsFileDoPath $test.File)) {
         Write-Host "❌ Test file not found: $($test.File)" -ForegroundColor Red
         Write-Host "   (Looked in: $StressDir)" -ForegroundColor Red
         exit 1

@@ -8,7 +8,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../scripts/utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Add-FmsFileDoContent -Value Add-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 function Show-Help {
     Write-Host @"
@@ -51,7 +51,7 @@ if ($Help) {
 Write-Host "🔧 Setting up Maestro aliases..."
 
 # Get Maestro path
-$maestroCmd = Get-Command maestro -ErrorAction SilentlyContinue
+$maestroCmd = Find-FmsFileDoProgram maestro -ErrorAction SilentlyContinue
 if (-not $maestroCmd) {
     Write-Host "❌ Maestro not found in PATH"
     Write-Host "Install with: npm install -g maestro-cli"
@@ -72,7 +72,7 @@ $profilePath = $PROFILE
 $profileDir = Split-Path -Parent $profilePath
 
 if (-not (Test-FmsFileDoPath $profileDir)) {
-    New-Item -ItemType Directory -Path $profileDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $profileDir -Force | Out-Null
 }
 
 # Create aliases content
@@ -134,7 +134,7 @@ $adbLine = "    & `"$adbPath`" @args`n"
 
 # Check if profile exists and contains Maestro aliases
 if (Test-FmsFileDoPath $profilePath) {
-    $content = Get-Content $profilePath -Raw
+    $content = Get-FmsFileDoContent $profilePath -Raw
     if ($content -like "*maestro-tests*") {
         Write-Host "⚠️  Aliases already in profile"
         exit 0
@@ -145,7 +145,7 @@ if ($Install) {
     Write-Host "📝 Adding aliases to PowerShell profile..."
     Write-Host "   Profile: $profilePath"
     
-    Add-Content -Path $profilePath -Value "`n`n# --- Maestro Aliases ---`n$aliasesContent" -Force
+    Add-FmsFileDoContent -Path $profilePath -Value "`n`n# --- Maestro Aliases ---`n$aliasesContent" -Force
     
     Write-Host "✅ Aliases installed!"
     Write-Host "`nReload profile with:"

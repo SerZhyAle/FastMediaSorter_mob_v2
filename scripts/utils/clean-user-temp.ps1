@@ -111,7 +111,7 @@ $heldNames = [System.Collections.Generic.List[string]]::new()
 # file another process HOLDS does not go, and that one is left alone.
 Remove-FmsFileDoItem -Path @($stale | ForEach-Object FullName) -Permanent -IgnoreErrors
 foreach ($file in $stale) {
-    if (-not [System.IO.File]::Exists($file.FullName)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath ($file.FullName) -PathType Leaf)) {
         $freed += $file.Length
         $deleted++
         continue

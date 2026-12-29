@@ -49,7 +49,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
@@ -81,7 +81,7 @@ if (-not [string]::IsNullOrWhiteSpace($Ticket) -and -not (Test-TicketId -Id $Tic
 
 $pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
-} else { (Get-Command pwsh).Source }
+} else { (Find-FmsFileDoProgram pwsh).Source }
 
 # Resolve what the child runs: a repository .ps1 goes through pwsh -File, anything else must be
 # on PATH. Refusing here is the only chance to refuse at all - a hidden process has no one to
@@ -95,7 +95,7 @@ if ($Command -match '\.ps1$') {
     $exe = $pwshExe
     $rawArgs = ('-NoProfile -File "{0}" {1}' -f (Resolve-Path -LiteralPath $scriptPath).Path, $Arguments).TrimEnd()
 } else {
-    $resolved = Get-Command $Command -ErrorAction SilentlyContinue
+    $resolved = Find-FmsFileDoProgram $Command -ErrorAction SilentlyContinue
     if (-not $resolved -or -not $resolved.Source) {
         Write-Host "start-detached: command not found '$Command'." -ForegroundColor Red
         exit 2

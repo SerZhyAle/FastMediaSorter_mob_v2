@@ -34,7 +34,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $ErrorActionPreference = 'Stop'
 
@@ -65,7 +65,7 @@ if ($files.Count -eq 0) {
 $records = @()
 foreach ($file in $files) {
     try {
-        $records += (Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json -Depth 20)
+        $records += (Get-FmsFileDoContent -LiteralPath $file.FullName -Raw | ConvertFrom-Json -Depth 20)
     } catch {
         Write-Fail "compare-routes: cannot parse $($file.Name): $($_.Exception.Message)"
         exit 3

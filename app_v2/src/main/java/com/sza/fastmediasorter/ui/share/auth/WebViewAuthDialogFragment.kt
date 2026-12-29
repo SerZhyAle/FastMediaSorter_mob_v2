@@ -29,6 +29,7 @@ import com.sza.fastmediasorter.core.log.LinkDownloadTrace
 import com.sza.fastmediasorter.data.link.auth.AccountNameHintExtractor
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
+import com.sza.fastmediasorter.util.addWebViewOrNotice
 import com.sza.fastmediasorter.util.showBoundTo
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
@@ -73,11 +74,11 @@ class WebViewAuthDialogFragment : DialogFragment() {
         harvestMode = arguments?.getBoolean(ARG_HARVEST_MODE, false) ?: false
         targetHost = Uri.parse(targetUrl).host.orEmpty()
 
-        val web = view.findViewById<WebView>(R.id.webViewAuth)
+        val web = view.findViewById<ViewGroup>(R.id.hostWebViewAuth).addWebViewOrNotice("Web login")
         webView = web
-        configureWebView(web)
+        web?.let(::configureWebView)
         saveButton = view.findViewById(R.id.btnWebviewAuthSave)
-        if (targetUrl.isNotBlank()) {
+        if (web != null && targetUrl.isNotBlank()) {
             val initialCookies = CookieManager.getInstance().getCookie(targetUrl)?.split(';')?.size ?: 0
             LinkDownloadTrace.tag(
                 "webview-auth opened for ${LinkDownloadTrace.truncateUrl(targetUrl)}, cookies-before=$initialCookies, harvest=$harvestMode",
@@ -88,8 +89,8 @@ class WebViewAuthDialogFragment : DialogFragment() {
         view.findViewById<MaterialButton>(R.id.btnWebviewAuthCancel).setOnClickListener {
             emitResultAndDismiss(saved = false)
         }
-        if (harvestMode) {
-            // In harvest mode there's nothing for the user to save manually - hide the button.
+        if (harvestMode || web == null) {
+            // Nothing to save manually in harvest mode, or without a page - hide the button.
             saveButton?.visibility = View.GONE
         } else {
             saveButton?.setOnClickListener { harvestAndDismiss() }
@@ -109,7 +110,7 @@ class WebViewAuthDialogFragment : DialogFragment() {
         // exists - in harvest mode the page auto-closes and the button is hidden by design. The
         // focused WebView consumes keys first, so typing in the login form is never intercepted.
         DialogKeyboardDelegate.applyToDialogFragment(dialog) {
-            if (!harvestMode) harvestAndDismiss()
+            if (!harvestMode && webView != null) harvestAndDismiss()
         }
     }
 

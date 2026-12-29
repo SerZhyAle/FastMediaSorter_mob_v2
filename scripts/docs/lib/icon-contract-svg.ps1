@@ -24,7 +24,7 @@ function Import-Colours([string] $dir, [hashtable] $into) {
     if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { return }
     foreach ($f in Get-FmsFileDoChildItem -LiteralPath $dir -Filter '*.xml' -File) {
         $doc = New-Object System.Xml.XmlDocument
-        try { $doc.LoadXml([System.IO.File]::ReadAllText($f.FullName).TrimStart([char]0xFEFF)) } catch { continue }
+        try { $doc.LoadXml((Read-FmsFileDoText ($f.FullName)).TrimStart([char]0xFEFF)) } catch { continue }
         foreach ($c in @($doc.DocumentElement.SelectNodes('color'))) { $into[$c.GetAttribute('name')] = $c.InnerText.Trim() }
     }
 }
@@ -179,7 +179,7 @@ function Resolve-Drawable([string] $ref) {
     $dir = Join-Path $RepoRoot "$module/src/$set/res/drawable"
     foreach ($ext in '.xml', '.png', '.webp') {
         $p = Join-Path $dir ($name + $ext)
-        if (Test-Path -LiteralPath $p) { return $p }
+        if (Test-FmsFileDoPath -LiteralPath $p) { return $p }
     }
     return $null
 }

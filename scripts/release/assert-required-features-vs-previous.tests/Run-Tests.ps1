@@ -21,28 +21,31 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-required-features-vs-previous.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Host "assert-required-features-vs-previous.tests: FAIL (run=0 skipped=0) - not found: $script" -ForegroundColor Red
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "required-features-tests-$PID"
 Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
-New-Item -ItemType Directory -Path $root -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $root -Force | Out-Null
 $work = Join-Path $root 'work'
 
 function New-Fixture {
     param([string] $Name, [string] $Text)
     $path = Join-Path $root $Name
-    New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
-    [System.IO.File]::WriteAllText($path, $Text)
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+    (Write-FmsFileDoText ($path) ($Text))
     return $path
 }
 
@@ -277,12 +280,12 @@ exit 0
         $target = Join-Path $root 'c18/out/required-features.txt'
         $r = Invoke-Check @('-BadgingFile', $n, '-SnapshotTo', $target, '-ArchiveRoot', (Join-Path $root 'absent-archive'))
         if ($r.Code -ne 0) { return "expected 0, got $($r.Code): $($r.Out)" }
-        if ([System.IO.File]::ReadAllText($target) -cne [System.IO.File]::ReadAllText($n)) { return 'the snapshot differs from the badging text' }
+        if ((Read-FmsFileDoText ($target)) -cne (Read-FmsFileDoText ($n))) { return 'the snapshot differs from the badging text' }
         $bad = New-Fixture 'c18/bad.txt' 'ERROR: dump failed'
         $refused = Join-Path $root 'c18/refused.txt'
         $r = Invoke-Check @('-BadgingFile', $bad, '-SnapshotTo', $refused)
         if ($r.Code -ne 2) { return "expected 2, got $($r.Code): $($r.Out)" }
-        if (Test-Path -LiteralPath $refused) { return 'a snapshot was written from unreadable input' }
+        if (Test-FmsFileDoPath -LiteralPath $refused) { return 'a snapshot was written from unreadable input' }
     }
 
     # The watch app shares the phone's package; both watch artifacts require type.watch.
@@ -313,7 +316,7 @@ exit 0
         $n = New-Fixture 'c20/new.txt' (New-BadgingText -Lines ($watchLines + @("uses-feature: name='android.hardware.wifi'")) -Package $facePackage)
         $r = Invoke-Check @('-Artifact', 'watchface', '-BadgingFile', $n, '-ArchiveRoot', $archive) -Record
         if ($r.Code -ne 1) { return "expected 1, got $($r.Code): $($r.Out)" }
-        if (Test-Path -LiteralPath (Join-Path $archive '261100300')) { return 'a refused bundle left a snapshot' }
+        if (Test-FmsFileDoPath -LiteralPath (Join-Path $archive '261100300')) { return 'a refused bundle left a snapshot' }
     }
 
     Assert-Case 'C21 a bundle that is not the declared watch artifact exits 2' {
@@ -351,11 +354,11 @@ exit 0
         $r = Invoke-Check $checkArgs -Record
         if ($r.Code -ne 0) { return "expected 0, got $($r.Code): $($r.Out)" }
         $pending = Join-Path $archive '261100300/required-features.wear.pending.txt'
-        if ([System.IO.File]::ReadAllText($pending) -cne $wearText) { return 'the pending snapshot is not the judged badging' }
+        if ((Read-FmsFileDoText ($pending)) -cne $wearText) { return 'the pending snapshot is not the judged badging' }
         Move-FmsFileDoItem -Source $pending -Destination (Join-Path $archive '261100300/required-features.wear.txt') -Permanent -NoUndo
         $r = Invoke-Check $checkArgs -Record
         if ($r.Code -ne 0) { return "re-run expected 0, got $($r.Code): $($r.Out)" }
-        if (Test-Path -LiteralPath $pending) { return 'a pending file was written beside the confirmed one' }
+        if (Test-FmsFileDoPath -LiteralPath $pending) { return 'a pending file was written beside the confirmed one' }
     }
 
     $abiLines = $baseLines + @("native-code: 'arm64-v8a' 'armeabi-v7a'", "alt-native-code: 'x86_64'")

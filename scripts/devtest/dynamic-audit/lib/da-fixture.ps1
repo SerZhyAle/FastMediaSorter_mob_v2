@@ -31,6 +31,9 @@
     still records every hash, so a host whose encoder differs is detected rather than assumed equal.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 . (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
 
 function Get-DaFixtureSetNames {
@@ -158,10 +161,10 @@ function Get-DaFfmpegPath {
     .SYNOPSIS
         ffmpeg.exe from PATH or the WinGet links directory; $null when absent.
     #>
-    $cmd = Get-Command ffmpeg.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+    $cmd = Find-FmsFileDoProgram ffmpeg.exe -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($cmd) { return $cmd.Source }
     $links = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\ffmpeg.exe'
-    if (Test-Path -LiteralPath $links) { return $links }
+    if (Test-FmsFileDoPath -LiteralPath $links) { return $links }
     return $null
 }
 
@@ -232,7 +235,7 @@ function Add-DaJpegComment {
         $ms.Write([byte[]](0xFF, 0xFE, (($len -shr 8) -band 0xFF), ($len -band 0xFF)), 0, 4)
         $ms.Write($text, 0, $text.Length)
         $ms.Write($b, 2, $b.Length - 2)
-        [System.IO.File]::WriteAllBytes($Path, $ms.ToArray())
+        (Write-FmsFileDoBytes ($Path) ($ms.ToArray()))
     }
     finally { $ms.Dispose() }
 }
@@ -258,7 +261,7 @@ function New-DaFixtureVideo {
         if ($Audio) { $a += @('-c:a', 'aac', '-b:a', '64k', '-shortest') }
         $a += @('-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact', '-flags:a', '+bitexact', '-movflags', '+faststart', $Path)
         $r = Invoke-DaProcess -FilePath $Ffmpeg -ArgumentList $a -TimeoutMs 120000
-        if ($r.ExitCode -eq 0 -and (Test-Path -LiteralPath $Path)) { return $true }
+        if ($r.ExitCode -eq 0 -and (Test-FmsFileDoPath -LiteralPath $Path)) { return $true }
     }
     return $false
 }
@@ -286,13 +289,13 @@ function New-DaFixtureSet {
     $setDir = Join-Path $Root $Name
     $filesDir = Join-Path $setDir 'files'
     $manifestPath = Join-Path $setDir 'manifest.json'
-    if (-not $Force -and (Test-Path -LiteralPath $manifestPath) -and (Test-Path -LiteralPath $filesDir)) {
+    if (-not $Force -and (Test-FmsFileDoPath -LiteralPath $manifestPath) -and (Test-FmsFileDoPath -LiteralPath $filesDir)) {
         $existing = Read-DaJson -Path $manifestPath
         $now = Get-DaLocalTreeHash -Path $filesDir
         if ($existing -and $existing.treeSha256 -eq $now.TreeSha256) { return $existing }
     }
-    if (Test-Path -LiteralPath $setDir) { Remove-FmsFileDoItem -Path $setDir -Permanent }
-    New-Item -ItemType Directory -Path $filesDir -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $setDir) { Remove-FmsFileDoItem -Path $setDir -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $filesDir -Force | Out-Null
     $seed = (Get-DaFixtureSetNames)[$Name]
     $rng = [System.Random]::new($seed)
     $kinds = @{}
@@ -305,7 +308,7 @@ function New-DaFixtureSet {
         for ($i = 0; $i -lt $sizes.Count; $i++) {
             New-DaFixtureJpeg -Path (& $add ('IMG_{0:D4}.jpg' -f ($i + 1)) 'jpeg') -Width $sizes[$i][0] -Height $sizes[$i][1] -Random $rng
         }
-        New-Item -ItemType Directory -Path (Join-Path $filesDir 'nested/deeper') -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $filesDir 'nested/deeper') -Force | Out-Null
         New-DaFixtureJpeg -Path (& $add 'nested/deeper/IMG_nested.jpg' 'jpeg') -Width 200 -Height 150 -Random $rng
         $s = { param([int[]]$cps) -join ($cps | ForEach-Object { [char]::ConvertFromUtf32($_) }) }
         $unicode = @(
@@ -336,20 +339,20 @@ function New-DaFixtureSet {
 
         $utf8 = [System.Text.UTF8Encoding]::new($false)
         $lines = for ($i = 1; $i -le 40; $i++) { "line $i value $($rng.Next(100000))" }
-        [System.IO.File]::WriteAllText((& $add 'notes.txt' 'text'), (($lines -join "`n") + "`n"), $utf8)
-        [System.IO.File]::WriteAllText((& $add 'readme.md' 'text'), "# Synthetic fixture`n`nGenerated for S4166, seed $seed.`n", $utf8)
+        (Write-FmsFileDoText ((& $add 'notes.txt' 'text')) ((($lines -join "`n") + "`n")) ($utf8))
+        (Write-FmsFileDoText ((& $add 'readme.md' 'text')) ("# Synthetic fixture`n`nGenerated for S4166, seed $seed.`n") ($utf8))
         $csv = @('id,name,value') + (1..25 | ForEach-Object { "$_,item$_,$($rng.Next(1000))" })
-        [System.IO.File]::WriteAllText((& $add 'data.csv' 'text'), (($csv -join "`n") + "`n"), $utf8)
-        [System.IO.File]::WriteAllBytes((& $add 'empty.txt' 'text-empty'), [byte[]]::new(0))
+        (Write-FmsFileDoText ((& $add 'data.csv' 'text')) ((($csv -join "`n") + "`n")) ($utf8))
+        (Write-FmsFileDoBytes ((& $add 'empty.txt' 'text-empty')) ([byte[]]::new(0)))
 
         $donor = Join-Path $setDir 'donor.jpg'
         New-DaFixtureJpeg -Path $donor -Width 300 -Height 200 -Random $rng
         $donorBytes = (Get-FmsFileDoBytes $donor)
         Remove-FmsFileDoItem -Path $donor -Permanent
-        [System.IO.File]::WriteAllBytes((& $add 'corrupt_truncated.jpg' 'corrupt'), [byte[]]$donorBytes[0..299])
+        (Write-FmsFileDoBytes ((& $add 'corrupt_truncated.jpg' 'corrupt')) ([byte[]]$donorBytes[0..299]))
         $garbage = [byte[]]::new(2048); $rng.NextBytes($garbage)
         $png = [byte[]](0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + $garbage
-        [System.IO.File]::WriteAllBytes((& $add 'corrupt_garbage.png' 'corrupt'), [byte[]]$png)
+        (Write-FmsFileDoBytes ((& $add 'corrupt_garbage.png' 'corrupt')) ([byte[]]$png))
     }
     else {
         $n = if ($Name -eq 'n1000') { 1000 } else { 10000 }

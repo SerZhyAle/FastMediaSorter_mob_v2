@@ -101,11 +101,11 @@ $current = 0
 $hits = [System.Collections.Generic.List[string]]::new()
 
 foreach ($root in $scanRoots) {
-    if (-not (Test-Path $root)) { continue }
+    if (-not (Test-FmsFileDoPath $root)) { continue }
     $files = Get-FmsFileDoChildItem -LiteralPath $root -File -Filter '*.xml' -ErrorAction SilentlyContinue |
         Where-Object { $_.Name -match '^(dialog_|bottom_sheet_|sheet_).*\.xml$|_sheet\.xml$' -and $_.Name -notin $exemptFiles }
     foreach ($file in $files) {
-        $text = Get-Content -LiteralPath $file.FullName -Raw
+        $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         if ([string]::IsNullOrEmpty($text)) { continue }
         foreach ($bm in $rxButton.Matches($text)) {
             # Slice the open tag: from the element start to the first '>' (attribute values never contain '>').

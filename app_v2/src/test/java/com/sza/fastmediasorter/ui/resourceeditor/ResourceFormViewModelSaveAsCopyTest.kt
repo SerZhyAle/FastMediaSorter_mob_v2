@@ -22,7 +22,9 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -105,6 +107,44 @@ class ResourceFormViewModelSaveAsCopyTest {
         coVerify(exactly = 0) { useCase.save(any(), any()) }
         assertEquals(ResourceEditorMode.EDIT, viewModel.uiState.value.formData.mode)
         assertEquals(EDITED_ID, viewModel.uiState.value.formData.id)
+    }
+
+    @Test
+    fun `copy mode enables save immediately on valid initial state without edits`() = runBlocking {
+        val copyForm = editedForm.copy(id = null, mode = ResourceEditorMode.COPY, copySourceId = EDITED_ID)
+        coEvery { useCase.initialize(ResourceEditorMode.COPY, ResourceType.LOCAL, EDITED_ID) } returns
+            Result.success(copyForm)
+        val viewModel = ResourceFormViewModel(useCase, ResolveResourceIconUseCase(), generateCopyName)
+        viewModel.initialize(ResourceEditorMode.COPY, ResourceType.LOCAL, EDITED_ID)
+        val state = withTimeout(TIMEOUT_MS) { viewModel.uiState.first { it.originalSnapshot != null } }
+
+        assertEquals(ResourceEditorMode.COPY, state.formData.mode)
+        assertEquals("Home (Copy)", state.formData.name)
+        assertFalse(state.hasChanges)
+        assertFalse(state.hasNameCollision)
+        assertTrue(state.canSave)
+    }
+
+    @Test
+    fun `copy mode disables save when initial state is invalid`() = runBlocking {
+        val copyForm = editedForm.copy(id = null, mode = ResourceEditorMode.COPY, copySourceId = EDITED_ID)
+        coEvery { useCase.initialize(ResourceEditorMode.COPY, ResourceType.LOCAL, EDITED_ID) } returns
+            Result.success(copyForm)
+        every { useCase.validate(any()) } returns ResourceValidationResult(isValid = false)
+        val viewModel = ResourceFormViewModel(useCase, ResolveResourceIconUseCase(), generateCopyName)
+        viewModel.initialize(ResourceEditorMode.COPY, ResourceType.LOCAL, EDITED_ID)
+        val state = withTimeout(TIMEOUT_MS) { viewModel.uiState.first { it.originalSnapshot != null } }
+
+        assertFalse(state.isFormValid)
+        assertFalse(state.canSave)
+    }
+
+    @Test
+    fun `edit mode keeps save disabled until a field changes`() = runBlocking {
+        val state = initializedViewModel().uiState.value
+
+        assertFalse(state.hasChanges)
+        assertFalse(state.canSave)
     }
 
     private companion object {

@@ -52,7 +52,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -80,7 +80,7 @@ Assert-GitHeadResolvable -GateName $gateName -RepoRoot $repoRoot
 # Same shape as assert-unreferenced-strings.ps1: the name is the first token, '#' starts the reason.
 $baseline = [System.Collections.Generic.HashSet[string]]::new()
 if (Test-FmsFileDoPath -LiteralPath $baselineFile) {
-    foreach ($line in [System.IO.File]::ReadAllLines($baselineFile)) {
+    foreach ($line in @(Read-FmsFileDoLines ($baselineFile))) {
         $trimmed = $line.Trim()
         if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
         $name = (($trimmed -split '#', 2)[0].Trim() -split '\s+')[0]
@@ -102,7 +102,7 @@ if ($added.Count -eq 0) {
 }
 
 $kinds = 'string|plurals|array'
-$pathspecs = @("$Module/src") + @(@('shortcuts') | ForEach-Object { "$Module/$_" } | Where-Object { Test-Path -LiteralPath (Join-Path $repoRoot $_) })
+$pathspecs = @("$Module/src") + @(@('shortcuts') | ForEach-Object { "$Module/$_" } | Where-Object { Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $_) })
 $hits = [System.Collections.Generic.List[string]]::new()
 # Chunked: a bulk string addition must not push the pattern past the Windows command-line limit.
 $addedNames = @($added.Keys)

@@ -13,7 +13,6 @@ import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.domain.model.CapturedMediaSave
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
-import com.sza.fastmediasorter.domain.model.ResourceShareFormat
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
@@ -36,6 +35,8 @@ import com.sza.fastmediasorter.domain.usecase.SaveMainListSessionUseCase
 import com.sza.fastmediasorter.domain.usecase.SmbOperationsUseCase
 import com.sza.fastmediasorter.domain.usecase.UpdateResourceUseCase
 import com.sza.fastmediasorter.domain.usecase.companion.ExportCompanionConfigUseCase
+import com.sza.fastmediasorter.domain.usecase.exchange.ObservePersonalExchangeDiscoveryUseCase
+import com.sza.fastmediasorter.domain.usecase.exchange.OpenLinkedDeviceFilesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.HideStreamSourceUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.ObservePinnedStreamSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.RecordStreamPlayOutcomeUseCase
@@ -47,6 +48,10 @@ import com.sza.fastmediasorter.ui.main.helpers.ResourceFilterManager
 import com.sza.fastmediasorter.ui.main.helpers.ResourceNavigationCoordinator
 import com.sza.fastmediasorter.ui.main.helpers.ResourceOrderManager
 import com.sza.fastmediasorter.ui.main.helpers.ResourceScanCoordinator
+import com.sza.fastmediasorter.ui.main.helpers.applyLinkedDeviceFilesOutcome
+import com.sza.fastmediasorter.ui.main.helpers.exportCompanionConfigEvent
+import com.sza.fastmediasorter.ui.main.helpers.exportCompanionQrEvent
+import com.sza.fastmediasorter.ui.main.helpers.exportSingleResourceEvent
 import com.sza.fastmediasorter.ui.main.table.ResourceTableColumn
 import com.sza.fastmediasorter.ui.main.table.ResourceTableSort
 import com.sza.fastmediasorter.ui.main.table.withNextResourceViewMode
@@ -90,6 +95,9 @@ data class MainState(
     val filterByType: Set<ResourceType>? = null,
     val filterByMediaType: Set<MediaType>? = null,
     val filterByName: String? = null,
+    /** Transient device-scoped resource filter opened from `my-device.<n>.open-files`; not persisted. */
+    val filterByResourceIds: Set<Long>? = null,
+    val filterByDeviceLabel: String? = null,
     val activeResourceTab: ResourceTab = ResourceTab.ALL,
     val previousTab: ResourceTab? = null, // Tab to restore when returning from Favorites
     val isNavigating: Boolean = false, // Prevents multiple simultaneous navigation clicks
@@ -207,6 +215,9 @@ class MainViewModel @Inject constructor(
     // S2199: last-session sort and filters for this list.
     private val readMainListSessionUseCase: ReadMainListSessionUseCase,
     private val saveMainListSessionUseCase: SaveMainListSessionUseCase,
+    // FMSAND-6071: lazy personal-mode auto-discovery + device-scoped open-files routing.
+    private val observePersonalExchangeDiscoveryUseCase: dagger.Lazy<ObservePersonalExchangeDiscoveryUseCase>,
+    private val openLinkedDeviceFilesUseCase: dagger.Lazy<OpenLinkedDeviceFilesUseCase>,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : BaseViewModel<MainState, MainEvent>() {
 
@@ -322,7 +333,16 @@ class MainViewModel @Inject constructor(
                 resolveResourceIconUseCase(path = path, profile = profile, type = type)
             }
             observeResourcesFromDatabase()
+            observePersonalExchangeDiscovery()
             scanCoordinator.backfillVirtualResourceCounts()
+        }
+    }
+
+    private fun observePersonalExchangeDiscovery() {
+        viewModelScope.launch(ioDispatcher) {
+            observePersonalExchangeDiscoveryUseCase.get().invoke()
+                .catch { e -> Timber.w(e, "Personal exchange auto-discovery stopped") }
+                .collect { /* sync inside AttachExchangeResourcesUseCase updates Room */ }
         }
     }
 
@@ -335,7 +355,7 @@ class MainViewModel @Inject constructor(
                 // a toggle; this also guarantees applyFiltersAndSorting reads a current gate snapshot.
                 remoteSourceGate.enabledRemoteSources()
             ) { allResources, settings, _ ->
-                val filteredResources = applyFiltersAndSorting(allResources, settings.enableFavorites)
+                val filteredResources = applyFiltersAndSorting(allResources)
                 Triple(filteredResources, settings.isResourceGridMode, settings.isResourceTableMode)
             }
                 .catch { e ->
@@ -353,7 +373,6 @@ class MainViewModel @Inject constructor(
 
     private fun applyFiltersAndSorting(
         resources: List<MediaResource>,
-        enableFavorites: Boolean
     ): List<MediaResource> {
         // S0391: a disabled remote source's resources are invisible everywhere - filter once here,
         // upstream of every tab/type filter, so they never surface (including under the ALL tab).
@@ -365,7 +384,7 @@ class MainViewModel @Inject constructor(
             filterByMediaType = state.value.filterByMediaType,
             filterByName = state.value.filterByName,
             sortMode = state.value.sortMode,
-            enableFavorites = enableFavorites
+            filterByResourceIds = state.value.filterByResourceIds,
         )
     }
 
@@ -377,6 +396,7 @@ class MainViewModel @Inject constructor(
                     activeTab = state.value.activeResourceTab,
                     explicitFilter = state.value.filterByType
                 )
+                val deviceResourceIds = state.value.filterByResourceIds
                 // S0391: the same availability gate as applyFiltersAndSorting - this is the second writer
                 // of state.resources, and without it a refresh re-publishes a disabled source's rows.
                 val resources = filterManager.pinAllFilesFirst(
@@ -385,7 +405,9 @@ class MainViewModel @Inject constructor(
                         filterByMediaType = state.value.filterByMediaType,
                         filterByName = state.value.filterByName,
                         sortMode = state.value.sortMode
-                    ).filter { remoteSourceGate.isEnabled(it) }
+                    ).filter {
+                        remoteSourceGate.isEnabled(it) && (deviceResourceIds == null || it.id in deviceResourceIds)
+                    }
                 )
 
                 updateState { it.withResources(resources) }
@@ -465,22 +487,7 @@ class MainViewModel @Inject constructor(
      * share it via the system share sheet with the vendor MIME type.
      */
     fun exportResourceForShare(resource: MediaResource) {
-        viewModelScope.launch {
-            val safeName = resource.name.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "resource" }
-            val file = java.io.File(context.cacheDir, "$safeName.${ResourceShareFormat.EXTENSION}")
-            when (val result = exportResourcesToFileUseCase(listOf(resource.id), android.net.Uri.fromFile(file))) {
-                is ExportResourcesToFileUseCase.ExportResult.Success ->
-                    if (result.exported > 0) {
-                        sendEvent(MainEvent.ShareResourceFile(file.absolutePath))
-                    } else {
-                        sendEvent(MainEvent.ShowResourceMessage(R.string.resource_share_export_failed))
-                    }
-                is ExportResourcesToFileUseCase.ExportResult.Failure -> {
-                    Timber.e(result.error, "Per-resource export failed")
-                    sendEvent(MainEvent.ShowResourceMessage(R.string.resource_share_export_failed))
-                }
-            }
-        }
+        viewModelScope.launch { sendEvent(exportSingleResourceEvent(context, resource, exportResourcesToFileUseCase)) }
     }
 
     /**
@@ -489,13 +496,7 @@ class MainViewModel @Inject constructor(
      */
     fun shareSftpResourceConfig(resource: MediaResource, includePassword: Boolean) {
         viewModelScope.launch {
-            exportCompanionConfigUseCase(resource, includePassword).fold(
-                onSuccess = { file -> sendEvent(MainEvent.ShareCompanionConfigFile(file.absolutePath)) },
-                onFailure = { e ->
-                    Timber.e(e, "SFTP config export failed")
-                    sendEvent(MainEvent.ShowResourceMessage(shareExportErrorRes(e)))
-                }
-            )
+            sendEvent(exportCompanionConfigEvent(resource, includePassword, exportCompanionConfigUseCase))
         }
     }
 
@@ -505,23 +506,8 @@ class MainViewModel @Inject constructor(
      */
     fun shareSftpResourceConfigAsQr(resource: MediaResource, includePassword: Boolean) {
         viewModelScope.launch {
-            exportCompanionConfigUseCase.exportQrPayload(resource, includePassword).fold(
-                onSuccess = { export ->
-                    sendEvent(MainEvent.ShowCompanionQr(export.payload, resource.name, export.passwordIncluded))
-                },
-                onFailure = { e ->
-                    Timber.e(e, "SFTP QR export failed")
-                    sendEvent(MainEvent.ShowResourceMessage(shareExportErrorRes(e)))
-                }
-            )
+            sendEvent(exportCompanionQrEvent(resource, includePassword, exportCompanionConfigUseCase))
         }
-    }
-
-    // S4649: the unpinned-server refusal is actionable, so it names its own fix; every other export
-    // failure keeps the generic share message.
-    private fun shareExportErrorRes(e: Throwable): Int = when {
-        exportCompanionConfigUseCase.isUnpinnedHostKey(e) -> R.string.companion_share_unpinned_error
-        else -> R.string.sftp_share_export_failed
     }
 
     fun startPlayer() {
@@ -781,19 +767,30 @@ class MainViewModel @Inject constructor(
     fun setFilterByName(name: String?) = applyFilterUpdate { it.copy(filterByName = name) }
 
     fun clearFilters() = applyFilterUpdate {
-        it.copy(filterByType = null, filterByMediaType = null, filterByName = null)
+        it.copy(
+            filterByType = null,
+            filterByMediaType = null,
+            filterByName = null,
+            filterByResourceIds = null,
+            filterByDeviceLabel = null,
+        )
     }
 
     private var tabRefilterJob: Job? = null
 
     fun setActiveTab(tab: ResourceTab) {
-        updateState { it.copy(activeResourceTab = tab) }
+        updateState {
+            it.copy(
+                activeResourceTab = tab,
+                filterByResourceIds = null,
+                filterByDeviceLabel = null,
+            )
+        }
         // Only the newest tab may write the list: an older, slower pass would publish the previous tab.
         tabRefilterJob?.cancel()
         tabRefilterJob = viewModelScope.launch(ioDispatcher) {
-            val settings = settingsRepository.getSettings().first()
             val allResources = getResourcesUseCase().first()
-            val filteredResources = applyFiltersAndSorting(allResources, settings.enableFavorites)
+            val filteredResources = applyFiltersAndSorting(allResources)
             updateState { it.copy(resources = filteredResources) }
         }
     }
@@ -832,6 +829,14 @@ class MainViewModel @Inject constructor(
                     MainEvent.ShowMessage(context.getString(com.sza.fastmediasorter.R.string.main_open_resource_failed))
                 )
             }
+        }
+    }
+
+    /** Routes `my-device.<n>.open-files` directly to Browse (1 folder) or a device-filtered list (N folders). */
+    fun openLinkedDeviceFiles(sourceKey: String, deviceId: String, deviceName: String? = null) {
+        viewModelScope.launch(ioDispatcher + exceptionHandler) {
+            val outcome = openLinkedDeviceFilesUseCase.get().invoke(sourceKey, deviceId, deviceName)
+            applyLinkedDeviceFilesOutcome(context, outcome, ::updateState, ::loadResources, ::sendEvent)
         }
     }
 

@@ -87,7 +87,7 @@ param(
     [string[]] $ChangedFiles,
     [string]   $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
     [string]   $ConfigPath,
-    [string]   $CacheRoot = (Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1'),
+    [string]   $CacheRoot = $(if ($env:GRADLE_USER_HOME) { Join-Path $env:GRADLE_USER_HOME 'caches/modules-2/files-2.1' } else { Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1' }),
     # S1949-follow-up: rewrite what the formatting ruleset can fix by itself instead of reporting it.
     # Import order, a blank line before a brace, a missing trailing newline - findings that cost a
     # full closure round-trip to report and one keystroke to fix. With -Fix this script corrects them
@@ -105,7 +105,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } }; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -140,7 +140,7 @@ function Get-FindingIdentity([object[]] $Findings, [string] $Path) {
     $key = ConvertTo-FindingKey $Path
     $own = @($Findings | Where-Object { $null -ne $_ -and $_.File -eq $key })
     if ($own.Count -eq 0) { return }
-    $lines = [System.IO.File]::ReadAllLines($Path)
+    $lines = @(Read-FmsFileDoLines ($Path))
     foreach ($f in $own) {
         $index = [int]$f.Line - 1
         $text = if ($index -ge 0 -and $index -lt $lines.Length) { $lines[$index] -replace '\s', '' } else { '' }
@@ -201,7 +201,7 @@ foreach ($entry in ($ChangedFiles | Where-Object { $_ })) {
 $byModule = [ordered]@{}
 foreach ($f in ($expanded | Where-Object { $_ })) {
     $p = if ([System.IO.Path]::IsPathRooted($f)) { $f } else { Join-Path $RepoRoot $f }
-    if (-not (Test-Path -LiteralPath $p)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $p)) {
         Exit-CannotVerify "file not found: $f - refusing to report a clean run over a file it could not read."
     }
     if ([System.IO.Path]::GetExtension($p) -ne '.kt') { continue }
@@ -262,9 +262,9 @@ function Invoke-DetektPass {
             if ($inputs.Count -eq 0) { continue }
 
             $baseline = Join-Path $RepoRoot "config/detekt/baseline-$module.xml"
-            if (-not (Test-Path -LiteralPath $baseline)) { Exit-CannotVerify "baseline for $module not found at $baseline." }
+            if (-not (Test-FmsFileDoPath -LiteralPath $baseline)) { Exit-CannotVerify "baseline for $module not found at $baseline." }
             $report = Join-Path $reportDir "$module.xml"
-            if (Test-Path -LiteralPath $report) { Remove-FmsFileDoItem -Path $report -Permanent }
+            if (Test-FmsFileDoPath -LiteralPath $report) { Remove-FmsFileDoItem -Path $report -Permanent }
 
             $argv = @(
                 '--input', ($inputs -join ',')
@@ -285,7 +285,7 @@ function Invoke-DetektPass {
                 # comes from detekt.yml.
                 $argv += '--auto-correct'
                 $overlay = Join-Path $RepoRoot 'config/detekt/format-autocorrect.yml'
-                if (Test-Path -LiteralPath $overlay) {
+                if (Test-FmsFileDoPath -LiteralPath $overlay) {
                     $configIndex = [array]::IndexOf($argv, '--config')
                     $argv[$configIndex + 1] = "$ConfigPath,$overlay"
                 }
@@ -307,10 +307,10 @@ function Invoke-DetektPass {
                 $argLines = @('-cp', ($jars -join ';'), 'io.gitlab.arturbosch.detekt.cli.Main') + @($argv) |
                     ForEach-Object { '"' + ([string]$_).Replace('\', '/') + '"' }
                 $argFile = Join-Path $reportDir "$module.java-args.txt"
-                [System.IO.File]::WriteAllLines($argFile, [string[]]$argLines)
+                (Write-FmsFileDoLines ($argFile) ([string[]]$argLines))
                 $lastOutput = @(& java "@$argFile" 2>&1 |
                         Where-Object { $_ -notmatch '^SLF4J:' })
-                if (Test-Path -LiteralPath $report) {
+                if (Test-FmsFileDoPath -LiteralPath $report) {
                     if ($kotlinVersion -ne $script:PreferredKotlin) {
                         $script:PreferredKotlin = $kotlinVersion
                         Save-DetektClasspathMemo -MemoPath $cpCachePath -DetektVersion $detektVersion -KotlinVersion $kotlinVersion
@@ -319,7 +319,7 @@ function Invoke-DetektPass {
                     break
                 }
             }
-            if (-not (Test-Path -LiteralPath $report)) {
+            if (-not (Test-FmsFileDoPath -LiteralPath $report)) {
                 $tail = (@($lastOutput) | Select-Object -Last 6) -join "`n  "
                 Exit-CannotVerify ("the analyser wrote no report for $module under any cached Kotlin version " +
                     "($($script:KotlinOrder -join ', ')). Its output was:`n  $tail")
@@ -427,7 +427,7 @@ finally {
     if (-not $rejudged) {
         foreach ($abs in @($snapshots.Keys)) {
             if (Test-FileHoldsBytes $abs $snapshots[$abs]) { continue }
-            [System.IO.File]::WriteAllBytes($abs, $snapshots[$abs])
+            (Write-FmsFileDoBytes ($abs) ($snapshots[$abs]))
             Write-Host "detekt-scoped: restored $(Split-Path -Leaf $abs) - the correction could not be re-judged." -ForegroundColor Yellow
         }
     }
@@ -441,7 +441,7 @@ if ($attributed) {
     foreach ($abs in @($snapshots.Keys)) {
         $introduced = @(Select-IntroducedFinding $beforeIdentity[$abs] @(Get-FindingIdentity $after $abs))
         if ($introduced.Count -eq 0) { continue }
-        [System.IO.File]::WriteAllBytes($abs, $snapshots[$abs])
+        (Write-FmsFileDoBytes ($abs) ($snapshots[$abs]))
         $reverted.Add((Split-Path -Leaf $abs))
         foreach ($r in ($introduced | ForEach-Object { $_.RuleId } | Sort-Object -Unique)) {
             if (-not $revertRules.Contains($r)) { $revertRules.Add($r) }
@@ -452,7 +452,7 @@ elseif (@($after).Count -gt 0) {
     # Nothing here can be matched to a file, so nothing can be shown to have been there before:
     # only a correction that leaves the set with no finding at all is kept.
     foreach ($abs in @($snapshots.Keys)) {
-        [System.IO.File]::WriteAllBytes($abs, $snapshots[$abs])
+        (Write-FmsFileDoBytes ($abs) ($snapshots[$abs]))
         $reverted.Add((Split-Path -Leaf $abs))
     }
     foreach ($r in (@($after) | ForEach-Object { $_.RuleId } | Sort-Object -Unique)) {

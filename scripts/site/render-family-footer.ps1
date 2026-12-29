@@ -48,7 +48,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -117,8 +117,8 @@ $drift = [System.Collections.Generic.List[string]]::new()
 $written = 0
 foreach ($page in $pages) {
     $full = Join-Path $Root $page
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { Stop-CannotRender "page not found: $page" }
-    $html = [System.IO.File]::ReadAllText($full, [System.Text.UTF8Encoding]::new($false))
+    if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) { Stop-CannotRender "page not found: $page" }
+    $html = (Read-FmsFileDoText ($full) ([System.Text.UTF8Encoding]::new($false)))
     $eol = if ($html.Contains("`r`n")) { "`r`n" } else { "`n" }
     $locale = Get-PageLocale $page
 
@@ -142,7 +142,7 @@ foreach ($page in $pages) {
         if (-not $Quiet) { Write-Host "  DRIFT ${page}: $reason" -ForegroundColor Red }
         continue
     }
-    [System.IO.File]::WriteAllText($full, $updated, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($full) ($updated) ([System.Text.UTF8Encoding]::new($false)))
     $written++
     if (-not $Quiet) { Write-Host "  wrote ${page} ($reason)" }
 }

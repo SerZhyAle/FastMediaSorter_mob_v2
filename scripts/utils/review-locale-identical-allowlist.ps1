@@ -72,7 +72,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -100,7 +100,7 @@ if ($Keep) {
     # IN THAT ONE LOCALE, and before this shape the only two moves were keeping it everywhere or
     # dropping it everywhere.
     $kept = [ordered]@{}
-    foreach ($line in (Get-Content -LiteralPath $Keep -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Keep -Encoding UTF8)) {
         $trimmed = $line.Trim()
         if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
         $name = $trimmed
@@ -170,7 +170,7 @@ function Get-CachedValues {
 $rows = [System.Collections.Generic.List[object]]::new()
 $seen = [System.Collections.Generic.HashSet[string]]::new()
 
-foreach ($line in (Get-Content -LiteralPath $CorpusIndexPath -Encoding UTF8)) {
+foreach ($line in (Get-FmsFileDoContent -LiteralPath $CorpusIndexPath -Encoding UTF8)) {
     if (-not $line.Trim()) { continue }
     $unit = $line | ConvertFrom-Json
     # Key-level on purpose: the dump's job is to lay out every entry with its evidence, and an entry

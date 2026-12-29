@@ -166,6 +166,7 @@ class WearExchangeControlStreamsTest {
             profile = WearExchangeDeviceProfile("SM-L310", "2.61"),
             e2e = FakeWearExchangeE2eStore(),
             streams = streams,
+            circleStore = mockk(relaxed = true),
         )
 
         val enrolled = repository.enroll(

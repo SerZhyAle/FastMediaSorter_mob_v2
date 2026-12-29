@@ -16,6 +16,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -23,11 +26,11 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $subject = Join-Path $repoRoot 'scripts/release/measure-wear-change.ps1'
-if (-not (Test-Path -LiteralPath $subject)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $subject)) {
     Write-Host "measure-wear-change.tests: CANNOT RUN - not found: $subject"
     exit 2
 }
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+if (-not (Find-FmsFileDoProgram git -ErrorAction SilentlyContinue)) {
     Write-Host 'measure-wear-change.tests: CANNOT RUN - git is not on PATH'
     exit 2
 }
@@ -47,7 +50,7 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 }
 
 $work = Join-Path ([IO.Path]::GetTempPath()) ("measure-wear-change-" + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $work | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $work | Out-Null
 
 function Invoke-Git([string[]] $gitArgs) {
     & git -C $work @gitArgs | Out-Null
@@ -56,8 +59,8 @@ function Invoke-Git([string[]] $gitArgs) {
 
 function Set-File([string] $relative, [string] $text) {
     $path = Join-Path $work $relative
-    New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
-    Set-Content -LiteralPath $path -Value $text
+    New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+    Set-FmsFileDoContent -LiteralPath $path -Value $text
 }
 
 function Add-Commit([string] $date, [string] $message) {

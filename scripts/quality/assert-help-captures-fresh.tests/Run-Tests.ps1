@@ -22,6 +22,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -52,12 +55,12 @@ function New-FixtureRepo {
     $valEn = Join-Path $root 'app_v2/src/main/res/values'
     $layout = Join-Path $root 'app_v2/src/main/res/layout'
     $imgRoot = Join-Path $root 'app_v2/src/main/assets/help/img'
-    $null = New-Item -ItemType Directory -Path $srcDir, $valEn, $layout, $imgRoot -Force
-    [System.IO.File]::WriteAllText((Join-Path $root 'app_v2/build.gradle.kts'), 'val defaultAppVersionName = "2.60.9012.140"' + "`n")
-    [System.IO.File]::WriteAllText((Join-Path $srcDir 'main.json'), '{ "help": "main", "elements": [ { "id": "filter", "viewId": "btnFilter", "labelKey": "filter" } ] }')
-    [System.IO.File]::WriteAllText((Join-Path $valEn 'strings.xml'), '<resources><string name="filter">Filter</string></resources>')
-    [System.IO.File]::WriteAllText((Join-Path $layout 'activity_main.xml'), '<LinearLayout><Button android:id="@+id/btnFilter"/></LinearLayout>')
-    [System.IO.File]::WriteAllText((Join-Path $imgRoot 'main-en-light.webp'), 'img-light')
+    $null = New-FmsFileDoItem -ItemType Directory -Path $srcDir, $valEn, $layout, $imgRoot -Force
+    (Write-FmsFileDoText ((Join-Path $root 'app_v2/build.gradle.kts')) ('val defaultAppVersionName = "2.60.9012.140"' + "`n"))
+    (Write-FmsFileDoText ((Join-Path $srcDir 'main.json')) ('{ "help": "main", "elements": [ { "id": "filter", "viewId": "btnFilter", "labelKey": "filter" } ] }'))
+    (Write-FmsFileDoText ((Join-Path $valEn 'strings.xml')) ('<resources><string name="filter">Filter</string></resources>'))
+    (Write-FmsFileDoText ((Join-Path $layout 'activity_main.xml')) ('<LinearLayout><Button android:id="@+id/btnFilter"/></LinearLayout>'))
+    (Write-FmsFileDoText ((Join-Path $imgRoot 'main-en-light.webp')) ('img-light'))
     return [pscustomobject]@{ Root = $root; ImgRoot = $imgRoot; ValEn = $valEn }
 }
 
@@ -75,12 +78,12 @@ try {
     Assert-Case 'matching inputsHash and targetVersion exits 0 PASS' ($rFresh.Exit -eq 0 -and $rFresh.Text -match 'assert-help-captures-fresh: PASS')
 
     # Edit string -> stale -> exits 1
-    [System.IO.File]::WriteAllText((Join-Path $fx.ValEn 'strings.xml'), '<resources><string name="filter">Filter items</string></resources>')
+    (Write-FmsFileDoText ((Join-Path $fx.ValEn 'strings.xml')) ('<resources><string name="filter">Filter items</string></resources>'))
     $rStale = Invoke-Gate @('-Root', $fx.Root, '-TargetVersion', '2.62.1210.0900', '-RequireInputsHash')
     Assert-Case 'modified string fails with STALE-INPUTS exit 1' ($rStale.Exit -eq 1 -and $rStale.Text -match 'STALE-INPUTS')
 
     # Malformed captures.json -> exit 2 COULD NOT VERIFY
-    [System.IO.File]::WriteAllText((Join-Path $fx.ImgRoot 'captures.json'), '{ "schemaVersion": 99 }')
+    (Write-FmsFileDoText ((Join-Path $fx.ImgRoot 'captures.json')) ('{ "schemaVersion": 99 }'))
     $rBad = Invoke-Gate @('-Root', $fx.Root)
     Assert-Case 'malformed captures.json exits 2 COULD NOT VERIFY' ($rBad.Exit -eq 2 -and $rBad.Text -match 'COULD NOT VERIFY')
 }

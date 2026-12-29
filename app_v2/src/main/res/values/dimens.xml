@@ -928,6 +928,9 @@
     <!-- Now Playing mini bar (III.13) -->
     <dimen name="mini_now_playing_height">56dp</dimen>
     <dimen name="mini_now_playing_artwork">32dp</dimen>
+    <dimen name="mini_now_playing_landscape_height">48dp</dimen>
+    <dimen name="mini_now_playing_landscape_margin">12dp</dimen>
+    <dimen name="mini_now_playing_landscape_title_max_width">220dp</dimen>
 
     <!-- Resource icon composer (S0034) -->
     <dimen name="resource_icon_composite_size">@dimen/icon_tier_48</dimen>

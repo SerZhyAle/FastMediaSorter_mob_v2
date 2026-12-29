@@ -7,6 +7,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -30,8 +33,8 @@ function Assert-Scenario {
 }
 
 try {
-    New-Item -ItemType Directory -Path (Join-Path $tempRoot 'docs') -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $tempRoot 'dev') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $tempRoot 'docs') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $tempRoot 'dev') -Force | Out-Null
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'docs\TECH_STACK.md') -Destination (Join-Path $tempRoot 'docs\TECH_STACK.md') -Replace -Permanent
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'docs\DEV_OPS.md') -Destination (Join-Path $tempRoot 'docs\DEV_OPS.md') -Replace -Permanent
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'dev\TECH_REQUIREMENTS.md') -Destination (Join-Path $tempRoot 'dev\TECH_REQUIREMENTS.md') -Replace -Permanent
@@ -67,7 +70,7 @@ try {
         if ($mutated -eq $Text) {
             throw "fixture no longer matches the tree: $What (pattern '$Pattern' changed nothing)"
         }
-        Set-Content -LiteralPath $Path -Value $mutated
+        Set-FmsFileDoContent -LiteralPath $Path -Value $mutated
     }
 
     # Current values, read from the same source the audit compares against.
@@ -80,39 +83,39 @@ try {
     }
 
     $techPath = Join-Path $tempRoot 'docs\TECH_STACK.md'
-    $techText = Get-Content -LiteralPath $techPath -Raw
+    $techText = Get-FmsFileDoContent -LiteralPath $techPath -Raw
     Set-MutatedContent -Path $techPath -Text $techText -What 'compile-sdk in TECH_STACK.md' `
         -Pattern ('compileSdk`: `' + $compileSdkNow + '`') `
         -Replacement ('compileSdk`: `' + ($compileSdkNow - 1) + '`')
     Assert-Scenario 'compile-sdk-mismatch' {
         @(Get-ScenarioRecords | Where-Object { $_.Pin -eq 'compile-sdk' -and $_.Status -eq 'FAIL' }).Count -eq 1
     }
-    Set-Content -LiteralPath $techPath -Value $techText
+    Set-FmsFileDoContent -LiteralPath $techPath -Value $techText
 
     $requirementsPath = Join-Path $tempRoot 'dev\TECH_REQUIREMENTS.md'
-    $requirementsText = Get-Content -LiteralPath $requirementsPath -Raw
+    $requirementsText = Get-FmsFileDoContent -LiteralPath $requirementsPath -Raw
     Set-MutatedContent -Path $requirementsPath -Text $requirementsText -What 'target-sdk in TECH_REQUIREMENTS.md' `
         -Pattern ("(?m)^(\| targetSdk\s+\| ){0}" -f $targetSdkNow) `         -Replacement ('${1}' + ($targetSdkNow - 1))
     Assert-Scenario 'target-sdk-mismatch' {
         @(Get-ScenarioRecords | Where-Object { $_.Pin -eq 'target-sdk' -and $_.Status -eq 'FAIL' }).Count -eq 1
     }
-    Set-Content -LiteralPath $requirementsPath -Value $requirementsText
+    Set-FmsFileDoContent -LiteralPath $requirementsPath -Value $requirementsText
 
     Set-MutatedContent -Path $requirementsPath -Text $requirementsText -What 'room-schema-version in TECH_REQUIREMENTS.md' `
         -Pattern ("(?m)^(\| Room DB version\s+\| ){0}" -f $roomNow) `         -Replacement ('${1}' + ($roomNow - 1))
     Assert-Scenario 'room-schema-version-mismatch' {
         @(Get-ScenarioRecords | Where-Object { $_.Pin -eq 'room-schema-version' -and $_.Status -eq 'FAIL' }).Count -eq 1
     }
-    Set-Content -LiteralPath $requirementsPath -Value $requirementsText
+    Set-FmsFileDoContent -LiteralPath $requirementsPath -Value $requirementsText
 
     $devOpsPath = Join-Path $tempRoot 'docs\DEV_OPS.md'
-    $devOpsText = Get-Content -LiteralPath $devOpsPath -Raw
+    $devOpsText = Get-FmsFileDoContent -LiteralPath $devOpsPath -Raw
     Set-MutatedContent -Path $devOpsPath -Text $devOpsText -What 'room-schema-version in DEV_OPS.md' `
         -Pattern ("Room schema version: {0}" -f $roomNow) `         -Replacement ("Room schema version: {0}" -f ($roomNow - 1))
     Assert-Scenario 'room-schema-version-dev-ops-mismatch' {
         @(Get-ScenarioRecords | Where-Object { $_.Pin -eq 'room-schema-version' -and $_.Status -eq 'FAIL' }).Count -eq 1
     }
-    Set-Content -LiteralPath $devOpsPath -Value $devOpsText
+    Set-FmsFileDoContent -LiteralPath $devOpsPath -Value $devOpsText
 
     Assert-Scenario 'room-schema-history-excluded' {
         $roomSchemaPin.docs.Keys.Count -eq 2 -and
@@ -123,29 +126,29 @@ try {
     # S3445: absent-dependency claims. A synthetic tree, so the verdict never depends on the live docs.
     . (Join-Path $driftDir 'AbsentDependencyClaims.ps1')
     $claimRoot = Join-Path $tempRoot 'claims'
-    New-Item -ItemType Directory -Path (Join-Path $claimRoot 'gradle') -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $claimRoot 'app_v2') -Force | Out-Null
-    New-Item -ItemType Directory -Path (Join-Path $claimRoot 'docs') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $claimRoot 'gradle') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $claimRoot 'app_v2') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $claimRoot 'docs') -Force | Out-Null
     $claimManifest = Join-Path $claimRoot 'claims.psd1'
-    Set-Content -LiteralPath $claimManifest -Value @'
+    Set-FmsFileDoContent -LiteralPath $claimManifest -Value @'
 @{ Claims = @( @{ name = 'demo'; coordinate = 'com.example:ocr'; reason = 'removed'; docs = @('docs/README.md'); patterns = @('(?i)Example OCR') } ) }
 '@
     $claimToml = Join-Path $claimRoot 'gradle/libs.versions.toml'
     $claimBuild = Join-Path $claimRoot 'app_v2/build.gradle.kts'
-    Set-Content -LiteralPath $claimToml -Value '[libraries]'
-    Set-Content -LiteralPath $claimBuild -Value "    // com.example:ocr was removed`n    implementation(`"com.example:other:1.0`")"
-    Set-Content -LiteralPath (Join-Path $claimRoot 'docs/README.md') -Value "Text is read by Example OCR.`nExample OCR is mentioned on purpose. <!-- absent-dependency-ignore: demo -->"
+    Set-FmsFileDoContent -LiteralPath $claimToml -Value '[libraries]'
+    Set-FmsFileDoContent -LiteralPath $claimBuild -Value "    // com.example:ocr was removed`n    implementation(`"com.example:other:1.0`")"
+    Set-FmsFileDoContent -LiteralPath (Join-Path $claimRoot 'docs/README.md') -Value "Text is read by Example OCR.`nExample OCR is mentioned on purpose. <!-- absent-dependency-ignore: demo -->"
 
     Assert-Scenario 'claim-absent-dependency-is-finding' {
         $found = @(Get-AbsentDependencyClaimFindings -RepoRoot $claimRoot -ManifestPath $claimManifest)
         $found.Count -eq 1 -and $found[0] -match '^CLAIM \| docs/README\.md:1 \| demo'
     }
-    Set-Content -LiteralPath $claimToml -Value "[libraries]`nocr = { group = `"com.example`", name = `"ocr`", version = `"1.0`" }"
+    Set-FmsFileDoContent -LiteralPath $claimToml -Value "[libraries]`nocr = { group = `"com.example`", name = `"ocr`", version = `"1.0`" }"
     Assert-Scenario 'claim-catalog-dependency-silences' {
         @(Get-AbsentDependencyClaimFindings -RepoRoot $claimRoot -ManifestPath $claimManifest).Count -eq 0
     }
-    Set-Content -LiteralPath $claimToml -Value '[libraries]'
-    Set-Content -LiteralPath $claimBuild -Value '    implementation("com.example:ocr:1.0")'
+    Set-FmsFileDoContent -LiteralPath $claimToml -Value '[libraries]'
+    Set-FmsFileDoContent -LiteralPath $claimBuild -Value '    implementation("com.example:ocr:1.0")'
     Assert-Scenario 'claim-build-literal-dependency-silences' {
         @(Get-AbsentDependencyClaimFindings -RepoRoot $claimRoot -ManifestPath $claimManifest).Count -eq 0
     }
@@ -159,7 +162,7 @@ try {
     Write-Error "doc-drift tests: FAIL - $($_.Exception.Message)" -ErrorAction Continue
     exit 1
 } finally {
-    if (Test-Path -LiteralPath $tempRoot) {
+    if (Test-FmsFileDoPath -LiteralPath $tempRoot) {
         Remove-FmsFileDoItem -Path $tempRoot -Permanent
     }
 }

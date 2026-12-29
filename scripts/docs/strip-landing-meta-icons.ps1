@@ -38,6 +38,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 
@@ -49,7 +52,7 @@ $expectedTotal = 37
 $rxLine = [regex]'(?m)^[ \t]*<span class="card-icon">.*?</span>\r?\n'
 foreach ($file in 'index.html', 'index-ru.html', 'index-uk.html') {
     $path = Join-Path $RepoRoot $file
-    $text = Get-Content -LiteralPath $path -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $path -Raw
     $lineMatches = $rxLine.Matches($text)
     if ($lineMatches.Count -ne $expectedTotal) {
         throw "$file - card-icon line count $($lineMatches.Count) != expected $expectedTotal (positions stale - abort)"
@@ -60,7 +63,7 @@ foreach ($file in 'index.html', 'index-ru.html', 'index-uk.html') {
         $m = $lineMatches[$k]
         [void]$sb.Remove($m.Index, $m.Length)
     }
-    [System.IO.File]::WriteAllText($path, $sb.ToString(), $utf8)
+    (Write-FmsFileDoText ($path) ($sb.ToString()) ($utf8))
     Write-Host ("{0}: removed {1} card-icon spans, {2} remain" -f $file, $dropPositions.Count, ($expectedTotal - $dropPositions.Count))
 }
 

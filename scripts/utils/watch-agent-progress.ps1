@@ -99,7 +99,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 $ErrorActionPreference = 'Stop'
 
@@ -157,7 +157,7 @@ function Get-TicketTitle {
         $spec = Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Filter "${Id}_*.md" -File -ErrorAction Stop |
             Select-Object -First 1
         if ($spec) {
-            $head = [string](Get-Content -LiteralPath $spec.FullName -TotalCount 1 -ErrorAction Stop)
+            $head = [string](Get-FmsFileDoContent -LiteralPath $spec.FullName -TotalCount 1 -ErrorAction Stop)
             if ($head -match "\b$Id\s*[-:]\s*(.+)$") { $title = $Matches[1].Trim() }
             if (-not $title) { $title = $spec.BaseName.Substring($Id.Length).TrimStart('_') }
             # A heading that is only the file slug reads better as words.
@@ -226,7 +226,7 @@ function Get-TicketProblemSummary {
         $spec = Get-FmsFileDoChildItem -LiteralPath (Join-Path $RepoRoot 'PLAN') -Filter "${Id}_*.md" -File -ErrorAction Stop |
             Select-Object -First 1
         if ($spec) {
-            $lines = @(Get-Content -LiteralPath $spec.FullName -TotalCount 200 -ErrorAction Stop)
+            $lines = @(Get-FmsFileDoContent -LiteralPath $spec.FullName -TotalCount 200 -ErrorAction Stop)
             # Most informative first: a filled problem section is the triaged statement; the reporter's
             # own capture is next; an audit slice has neither and states its goal instead.
             foreach ($pattern in @('^##\s*1\.\s*Проблема', '^\*\*Текст:\*\*\s*$', '^##\s*1\.\s*Цель')) {
@@ -411,7 +411,7 @@ function Invoke-Pass {
     foreach ($f in $fresh) {
         [void]$seen.Add($f.Name)
         $record = $null
-        try { $record = Get-Content -LiteralPath $f.FullName -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop }
+        try { $record = Get-FmsFileDoContent -LiteralPath $f.FullName -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop }
         catch { continue }   # half-written or malformed: the next pass will not retry it, and one lost progress line is not worth a retry queue
         if (-not $record) { continue }
 

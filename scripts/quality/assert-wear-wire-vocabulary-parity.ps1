@@ -86,7 +86,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -231,11 +231,11 @@ function Read-SideOrNull {
 
     $relNormalized = $Relative -replace '[/\\]', [System.IO.Path]::DirectorySeparatorChar
     $path = Join-Path $Base $relNormalized
-    if (-not (Test-Path -LiteralPath $path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
         $script:unreadable += "$Family - $Label side missing: $Relative"
         return $null
     }
-    return Get-Content -LiteralPath $path -Raw
+    return Get-FmsFileDoContent -LiteralPath $path -Raw
 }
 
 function Format-VocabularyMap {
@@ -361,7 +361,7 @@ function Get-DeclaredEnumName {
     $names = @()
     if (-not (Test-FmsFileDoPath $Dir)) { return $names }
     foreach ($file in Get-FmsFileDoChildItem -Path $Dir -Filter 'Wear*.kt' -File) {
-        $src = Get-Content $file.FullName -Raw
+        $src = Get-FmsFileDoContent $file.FullName -Raw
         foreach ($m in [regex]::Matches($src, '(?m)^\s*enum\s+class\s+(?<n>\w+)')) {
             $names += $m.Groups['n'].Value
         }
@@ -401,7 +401,7 @@ if ($problems.Count -gt 0) {
             (Join-Path $PhoneRoot $_.PhoneFile), (Join-Path $WatchRoot $_.WatchFile)
         }) + @(
         (Join-Path $PhoneRoot 'domain/model'), (Join-Path $WatchRoot 'domain/model') |
-            Where-Object { Test-Path $_ } |
+            Where-Object { Test-FmsFileDoPath $_ } |
             ForEach-Object { (Get-FmsFileDoChildItem -Path $_ -Filter 'Wear*.kt' -File).FullName }
     )
     if (-not (Test-FixedInputsChargeable -ChangedFiles $ChangedFiles -InputPaths $declaredInputs)) {

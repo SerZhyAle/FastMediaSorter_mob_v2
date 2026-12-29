@@ -24,6 +24,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -31,7 +34,7 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-gson-persistence-contract.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else { 'pwsh' }
@@ -68,15 +71,15 @@ function New-Fixture {
         # package says it lives stays readable when a failing case leaves its root behind.
         $package = ([regex]::Match($text, '(?m)^package\s+([\w.]+)')).Groups[1].Value
         $packageDir = Join-Path $root ('app_v2/src/main/java/' + ($package -replace '\.', '/'))
-        New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
-        Set-Content -Path (Join-Path $packageDir $name) -Value $text -Encoding utf8
+        New-FmsFileDoItem -ItemType Directory -Path $packageDir -Force | Out-Null
+        Set-FmsFileDoContent -Path (Join-Path $packageDir $name) -Value $text -Encoding utf8
     }
     # A keep rule is the second form of pinning the gate accepts, so a case about keep-rule matching needs
     # the fixture root to carry its own rules file - the gate reads the module's, never the repository's.
     if ($Proguard) {
         $modulePath = Join-Path $root 'app_v2'
-        New-Item -ItemType Directory -Path $modulePath -Force | Out-Null
-        Set-Content -Path (Join-Path $modulePath 'proguard-rules.pro') -Value $Proguard -Encoding utf8
+        New-FmsFileDoItem -ItemType Directory -Path $modulePath -Force | Out-Null
+        Set-FmsFileDoContent -Path (Join-Path $modulePath 'proguard-rules.pro') -Value $Proguard -Encoding utf8
     }
     $script:roots.Add($root)
     return $root

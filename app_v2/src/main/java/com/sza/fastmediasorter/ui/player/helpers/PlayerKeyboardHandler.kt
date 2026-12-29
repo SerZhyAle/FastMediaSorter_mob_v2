@@ -211,6 +211,9 @@ class PlayerKeyboardHandler(
         }
 
         if (event == null) return false
+        // Android emits fallback keys (e.g. KEYCODE_BUTTON_X -> KEYCODE_DEL) when a gamepad button
+        // goes unconsumed; reject them so they never trigger keyboard bindings such as Delete.
+        if (event.flags and KeyEvent.FLAG_FALLBACK != 0 && isFromGamepad(event)) return false
         if (textInputFocused() || callback.hasModalInput()) return false
 
         // Primary path: resolve trigger → commandId → handleCommand.
@@ -278,6 +281,10 @@ class PlayerKeyboardHandler(
     // An event with no device (injected by a test harness) counts as a keyboard.
     private fun isFromAlphabeticKeyboard(event: KeyEvent): Boolean =
         event.device?.keyboardType?.let { it == InputDevice.KEYBOARD_TYPE_ALPHABETIC } ?: true
+
+    private fun isFromGamepad(event: KeyEvent): Boolean =
+        (event.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+            (event.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
 
     private fun isPlayable(type: MediaType?) = type == MediaType.VIDEO || type == MediaType.AUDIO
 

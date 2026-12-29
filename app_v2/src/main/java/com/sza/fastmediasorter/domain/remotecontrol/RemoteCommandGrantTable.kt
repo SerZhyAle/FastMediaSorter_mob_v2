@@ -102,11 +102,25 @@ object RemoteCommandGrantTable {
             level
         }
 
+    fun effectiveLevelForMode(
+        grant: RemoteControllerGrant?,
+        spec: RemoteVerbSpec,
+        allSpecs: Collection<RemoteVerbSpec>,
+        personalMode: Boolean,
+        circleVerified: Boolean,
+        circleRejected: Boolean = false,
+    ): RemoteAccessLevel = when {
+        personalMode && circleRejected -> RemoteAccessLevel.NO_ACCESS
+        personalMode && circleVerified -> RemoteAccessLevel.ALWAYS
+        else -> effectiveLevel(grant, spec, allSpecs)
+    }
+
     fun effectiveLevel(
         grant: RemoteControllerGrant?,
         spec: RemoteVerbSpec,
         allSpecs: Collection<RemoteVerbSpec>,
     ): RemoteAccessLevel {
+        if (grant?.personalCircleMember == true) return RemoteAccessLevel.ALWAYS
         val raw = when {
             grant == null -> RemoteAccessLevel.NO_ACCESS
             grant.verbs.isEmpty() -> {

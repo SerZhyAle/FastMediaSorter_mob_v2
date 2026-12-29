@@ -62,7 +62,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -345,7 +345,7 @@ else {
 
 if ($Check) {
     foreach ($target in $targets) {
-        if (-not (Test-Path -LiteralPath $target -PathType Leaf)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $target -PathType Leaf)) {
             Stop-VectorExport -Code 2 -Message "target file missing: $target"
         }
         $existingBytes = (Get-FmsFileDoBytes $target)
@@ -359,10 +359,10 @@ if ($Check) {
 
 foreach ($target in $targets) {
     $parent = Split-Path -Path $target -Parent
-    if (-not (Test-Path -LiteralPath $parent -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $parent -PathType Container)) {
         Stop-VectorExport -Code 2 -Message "parent directory missing: $parent"
     }
-    [System.IO.File]::WriteAllBytes($target, $renderedBytes)
+    (Write-FmsFileDoBytes ($target) ($renderedBytes))
     $sha = Get-FmsFileDoSha256 -Path $target
     Write-Host "  wrote $target (sha256=$sha)"
 }

@@ -13,6 +13,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.core.view.isVisible
+import com.sza.fastmediasorter.util.addWebViewOrNotice
 import com.sza.fastmediasorter.util.resolveActivityCompat
 import timber.log.Timber
 
@@ -32,8 +33,11 @@ abstract class WebGadgetFrameView @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : FrameLayout(context, attrs, defStyleAttr) {
 
-    /** The gadget's WebView, owned by the subclass binding. */
-    protected abstract val webView: WebView
+    /** Container from the subclass binding that receives the WebView. */
+    protected abstract val webViewHost: ViewGroup
+
+    /** Null before [attachWebView], without a WebView provider, and after detach. */
+    private var webView: WebView? = null
 
     /** The loading indicator shown between page start and page finish. */
     protected abstract val progressView: View
@@ -52,8 +56,11 @@ abstract class WebGadgetFrameView @JvmOverloads constructor(
 
     /** Wires the WebView; call from the subclass `init` once its binding exists. */
     @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
-    protected fun attachWebView() {
-        with(webView.settings) {
+    protected fun attachWebView(): WebView? {
+        val web = webViewHost.addWebViewOrNotice(styleElementId) ?: return null
+        web.contentDescription = webViewHost.contentDescription
+        webView = web
+        with(web.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
             builtInZoomControls = true
@@ -62,7 +69,7 @@ abstract class WebGadgetFrameView @JvmOverloads constructor(
             loadWithOverviewMode = true
         }
 
-        webView.webViewClient = object : WebViewClient() {
+        web.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                 progressView.isVisible = true
             }
@@ -85,7 +92,7 @@ abstract class WebGadgetFrameView @JvmOverloads constructor(
         }
 
         // Intercept touch events so the gadget's own scroll/drag does not page the Launcher desktop.
-        webView.setOnTouchListener { v, event ->
+        web.setOnTouchListener { v, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
                     parent?.requestDisallowInterceptTouchEvent(true)
@@ -96,20 +103,19 @@ abstract class WebGadgetFrameView @JvmOverloads constructor(
             }
             v.onTouchEvent(event)
         }
+        return web
     }
 
-    private var webViewDestroyed = false
-
     fun loadUrl(url: String) {
-        if (!webViewDestroyed) webView.loadUrl(url)
+        webView?.loadUrl(url)
     }
 
     fun onPause() {
-        if (!webViewDestroyed) webView.onPause()
+        webView?.onPause()
     }
 
     fun onResume() {
-        if (!webViewDestroyed) webView.onResume()
+        webView?.onResume()
     }
 
     /**
@@ -118,12 +124,12 @@ abstract class WebGadgetFrameView @JvmOverloads constructor(
      * The WebView must leave the view tree before [WebView.destroy], per its contract.
      */
     override fun onDetachedFromWindow() {
-        if (!webViewDestroyed) {
-            webViewDestroyed = true
-            webView.stopLoading()
-            webView.onPause()
-            (webView.parent as? ViewGroup)?.removeView(webView)
-            webView.destroy()
+        webView?.let { web ->
+            webView = null
+            web.stopLoading()
+            web.onPause()
+            (web.parent as? ViewGroup)?.removeView(web)
+            web.destroy()
         }
         super.onDetachedFromWindow()
     }

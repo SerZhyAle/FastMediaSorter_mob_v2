@@ -12,7 +12,7 @@ param (
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -819,7 +819,7 @@ $($availabilityHtml.Badges)
 "@) | Out-Null
         foreach ($snp in $m['snippets']) {
             $snipPath = Join-Path $repoRoot $snp['path']
-            $snipContent = if (Test-Path $snipPath) { [System.Web.HttpUtility]::HtmlEncode((Get-Content $snipPath -Raw)) } else { "<!-- Snippet missing at $($snp['path']) -->" }
+            $snipContent = if (Test-FmsFileDoPath $snipPath) { [System.Web.HttpUtility]::HtmlEncode((Get-FmsFileDoContent $snipPath -Raw)) } else { "<!-- Snippet missing at $($snp['path']) -->" }
             $sb.AppendLine(@"
                     <div class="doc-snippet-card">
                         <div class="doc-snippet-header">$(Get-PortalGlyph 'content.document') $($snp['title']) (<code>$($snp['path'])</code>):</div>
@@ -1060,7 +1060,7 @@ $shotManifestPath = Join-Path $repoRoot 'docs/docs-screenshots-manifest.jsonl'
 if (Test-FmsFileDoPath $shotManifestPath) {
     Get-FmsFileDoContent $shotManifestPath -Encoding utf8 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | ForEach-Object {
         $shotRecord = ConvertFrom-Json $_
-        if ($shotRecord.expected_path -like 'documentation/*' -and (Test-Path (Join-Path $repoRoot $shotRecord.expected_path))) {
+        if ($shotRecord.expected_path -like 'documentation/*' -and (Test-FmsFileDoPath (Join-Path $repoRoot $shotRecord.expected_path))) {
             $script:CapturedShots[$shotRecord.shot_id] = $shotRecord.expected_path.Substring('documentation/'.Length)
         }
     }
@@ -1072,7 +1072,7 @@ if (Test-FmsFileDoPath $shotManifestPath) {
 # first-12-lines read the canon sitemap generator uses (S2972).
 $script:DocsAddressMap = @{}
 foreach ($doc in (Get-FmsFileDoChildItem (Join-Path $repoRoot 'docs') -Filter *.md -File)) {
-    $head = (Get-Content $doc.FullName -TotalCount 12) -join "`n"
+    $head = (Get-FmsFileDoContent $doc.FullName -TotalCount 12) -join "`n"
     if ($head -notmatch '(?m)^permalink:\s*(\S+)') { continue }
     $published = $Matches[1].Trim().TrimStart('/').TrimEnd('/')
     $script:DocsAddressMap[$published] = $published
@@ -1088,7 +1088,7 @@ $parsedRecipes = [System.Collections.Generic.List[object]]::new()
 $script:PageTargets = @{}
 $script:CorpusPages = [System.Collections.Generic.List[object]]::new()
 foreach ($rf in $recipeFiles) {
-    $raw = Get-Content $rf.FullName -Raw -Encoding utf8
+    $raw = Get-FmsFileDoContent $rf.FullName -Raw -Encoding utf8
     # The source's last-edited stamp is the page's stamp: it leaves the body so it is not rendered as
     # content, and is re-emitted below as the page's own small header line. Deriving it from the source
     # keeps -Check deterministic - a regeneration never invents a newer date than the last real edit.
@@ -1133,9 +1133,9 @@ foreach ($lCode in $knownContentDirs.Keys) {
         }
     } else {
         $otherRoot = Join-Path $repoRoot $dirRel
-        if (Test-Path $otherRoot) {
+        if (Test-FmsFileDoPath $otherRoot) {
             foreach ($md in (Get-FmsFileDoChildItem $otherRoot -Filter *.md -File)) {
-                $parsed = Parse-Frontmatter (Get-Content $md.FullName -Raw -Encoding utf8)
+                $parsed = Parse-Frontmatter (Get-FmsFileDoContent $md.FullName -Raw -Encoding utf8)
                 $pageId = [string]$parsed.Meta['page_id']
                 $canonical = [string]$parsed.Meta['canonical_url']
                 if (-not $pageId -or $canonical -notmatch '^documentation/(.+\.html)$') { continue }
@@ -1152,11 +1152,11 @@ if ($StampOnly) {
     $stampedPages = 0
     foreach ($pr in $parsedRecipes) {
         $target = Join-Path $outputRoot $pr.OutRel
-        if (-not $pr.StampDate -or -not (Test-Path $target)) { continue }
-        $onDisk = Get-Content $target -Raw -Encoding utf8
+        if (-not $pr.StampDate -or -not (Test-FmsFileDoPath $target)) { continue }
+        $onDisk = Get-FmsFileDoContent $target -Raw -Encoding utf8
         $withStamp = Add-DocStamp -Text $onDisk -Kind html -Date $pr.StampDate
         if ($null -eq $withStamp -or $withStamp -ceq $onDisk) { continue }
-        [System.IO.File]::WriteAllText($target, $withStamp, [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ($target) ($withStamp) ([System.Text.UTF8Encoding]::new($false)))
         $stampedPages++
     }
     Write-Host "generate-docs-pages -StampOnly: $stampedPages page(s) restamped ($ContentDir)" -ForegroundColor Green
@@ -1180,16 +1180,16 @@ foreach ($pr in $parsedRecipes) {
     $outFileName = $pr.OutRel
     $outFilePath = Join-Path $outputRoot $outFileName
     $outFileDir = Split-Path $outFilePath -Parent
-    if (-not $Check -and -not (Test-Path $outFileDir)) {
-        $null = New-Item -ItemType Directory -Force $outFileDir
+    if (-not $Check -and -not (Test-FmsFileDoPath $outFileDir)) {
+        $null = New-FmsFileDoItem -ItemType Directory -Force $outFileDir
     }
 
     if ($Check) {
-        if (-not (Test-Path $outFilePath)) {
+        if (-not (Test-FmsFileDoPath $outFilePath)) {
             Write-Host "  [MISSING] $outFileName does not exist on disk" -ForegroundColor Red
             $mismatches++
         } else {
-            $existing = Get-Content $outFilePath -Raw -Encoding utf8
+            $existing = Get-FmsFileDoContent $outFilePath -Raw -Encoding utf8
             # S4105: documentation/*.html has no .gitattributes eol rule, so core.autocrlf decides
             # the on-disk line endings; judge content only, or every checkout flavour reads OUTDATED.
             if (($existing -replace "`r`n", "`n") -cne ($html -replace "`r`n", "`n")) {
@@ -1201,7 +1201,7 @@ foreach ($pr in $parsedRecipes) {
         }
     } else {
         # No BOM: Jekyll detects front matter only when the file starts with `---`.
-        [System.IO.File]::WriteAllText($outFilePath, $html, [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ($outFilePath) ($html) ([System.Text.UTF8Encoding]::new($false)))
         Write-Host "  [COMPILED] -> $outFileName" -ForegroundColor Green
         $compiledCount++
     }

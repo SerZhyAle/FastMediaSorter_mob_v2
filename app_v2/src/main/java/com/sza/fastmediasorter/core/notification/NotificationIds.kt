@@ -73,6 +73,12 @@ object NotificationIds {
     /** FMSAND-5970: the newest file the watch sent here. One slot, so a newer file replaces it. */
     const val WEAR_RECEIVED_FILE = 4217
 
+    /** FMSAND-6072: quiet coalesced notice when one or more devices join the personal circle. */
+    const val CIRCLE_DEVICE_JOINED = 4218
+
+    /** FMSAND-6072: quiet notice when another family program joins on this same device, with Undo. */
+    const val CIRCLE_SAME_DEVICE_JOINED = 4219
+
     /** Foreground notification of the shared-link download worker. */
     const val LINK_DOWNLOAD_PROGRESS = 7100
 

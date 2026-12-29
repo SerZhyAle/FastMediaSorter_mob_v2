@@ -84,7 +84,26 @@ class LauncherDesktopViewportWidthTest {
         assertEquals(1, LauncherGridGeometry.wholeRowsForViewportDp(30f, 64f))
     }
 
+    @Test
+    fun `wholeRowBottomPaddingPx snaps non-editing viewport to complete grid rows`() {
+        assertEquals(
+            S21_REMAINDER_PX,
+            LauncherDesktopGeometryManager.wholeRowBottomPaddingPx(S21_VIEWPORT_HEIGHT_PX, S21_CELL_SIZE_PX),
+        )
+        assertEquals(
+            0,
+            LauncherDesktopGeometryManager.wholeRowBottomPaddingPx(S21_EXACT_EIGHT_ROWS_PX, S21_CELL_SIZE_PX),
+        )
+        assertEquals(0, LauncherDesktopGeometryManager.wholeRowBottomPaddingPx(SHORT_VIEWPORT_PX, S21_CELL_SIZE_PX))
+        assertEquals(0, LauncherDesktopGeometryManager.wholeRowBottomPaddingPx(0, S21_CELL_SIZE_PX))
+    }
+
     private companion object {
         const val DELTA = 0.01f
+        const val S21_VIEWPORT_HEIGHT_PX = 1828
+        const val S21_CELL_SIZE_PX = 211
+        const val S21_REMAINDER_PX = 140
+        const val S21_EXACT_EIGHT_ROWS_PX = 1688
+        const val SHORT_VIEWPORT_PX = 150
     }
 }

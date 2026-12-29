@@ -63,7 +63,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -98,13 +98,13 @@ foreach ($module in $Modules) {
     }
 
     $sidecar = Join-Path $outDir 'all_texts_index.jsonl'
-    if (-not (Test-Path -LiteralPath $sidecar)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $sidecar)) {
         Write-Error "migrate-locale-fingerprints-module: no sidecar at $sidecar - ownership cannot be resolved." -ErrorAction Continue
         exit 1
     }
 
     $units = 0
-    foreach ($line in (Get-Content -LiteralPath $sidecar -Encoding UTF8 | Where-Object { $_ })) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $sidecar -Encoding UTF8 | Where-Object { $_ })) {
         $record = $line | ConvertFrom-Json
         $unit = if ($record.slot) { "$($record.set)|$($record.file)|$($record.key)|$($record.slot)" } else { "$($record.set)|$($record.file)|$($record.key)" }
         if (-not $ownership.ContainsKey($unit)) { $ownership[$unit] = @{} }
@@ -196,7 +196,7 @@ $baselineLines = @()
 $baselineRewritten = 0
 $baselineOrphans = [System.Collections.Generic.List[string]]::new()
 if (Test-FmsFileDoPath -LiteralPath $BaselinePath) {
-    foreach ($line in (Get-Content -LiteralPath $BaselinePath -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $BaselinePath -Encoding UTF8)) {
         $trimmed = $line.Trim()
         if (-not $trimmed -or $trimmed.StartsWith('#')) { $baselineLines += $line; continue }
         # No module declares it, so no run can ever match it again; keeping it unqualified would

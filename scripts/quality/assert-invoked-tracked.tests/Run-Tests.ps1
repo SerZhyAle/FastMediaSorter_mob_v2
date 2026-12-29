@@ -25,13 +25,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else { 'pwsh' }
@@ -64,15 +67,15 @@ function Invoke-Gate([string[]]$Arguments) {
 function New-FixtureInvocation([string]$Parent, [string]$ConsumerName, [string]$TargetName) {
     $targetPath = Join-Path $Parent "$TargetName.ps1"
     $consumerPath = Join-Path $Parent "$ConsumerName.ps1"
-    Set-Content -LiteralPath $targetPath -Value @('#requires -Version 7.0', 'exit 0') -Encoding utf8NoBOM
-    Set-Content -LiteralPath $consumerPath -Value @(
+    Set-FmsFileDoContent -LiteralPath $targetPath -Value @('#requires -Version 7.0', 'exit 0') -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $consumerPath -Value @(
         '#requires -Version 7.0',
         ('& "$PSScriptRoot/{0}.ps1"' -f $TargetName)
     ) -Encoding utf8NoBOM
     return @{ Consumer = $consumerPath; Target = $targetPath }
 }
 
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+if (-not (Find-FmsFileDoProgram git -ErrorAction SilentlyContinue)) {
     Write-Host 'git is not on PATH - the fixtures cannot be prepared.' -ForegroundColor Yellow
     exit 2
 }
@@ -84,8 +87,8 @@ $noGitDir = Join-Path ([System.IO.Path]::GetTempPath()) ('fms-s2654-nogit-{0}' -
 $prepared = $false
 
 try {
-    New-Item -ItemType Directory -Force -Path $sandbox | Out-Null
-    New-Item -ItemType Directory -Force -Path $noGitDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $sandbox | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $noGitDir | Out-Null
 
     & git -C $sandbox init --quiet 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "git init failed in $sandbox" }
@@ -121,8 +124,8 @@ try {
     # E. a comment mentioning an untracked script produces no finding.
     $commentOnlyConsumer = Join-Path $sandbox 'comment_caller.ps1'
     $untrackedCommentScript = Join-Path $sandbox 'comment_target.ps1'
-    Set-Content -LiteralPath $untrackedCommentScript -Value @('exit 0') -Encoding utf8NoBOM
-    Set-Content -LiteralPath $commentOnlyConsumer -Value @('# This calls comment_target.ps1 in prose only') -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $untrackedCommentScript -Value @('exit 0') -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $commentOnlyConsumer -Value @('# This calls comment_target.ps1 in prose only') -Encoding utf8NoBOM
     & git -C $sandbox add -- $commentOnlyConsumer 2>&1 | Out-Null
 
     $e = Invoke-Gate @('-Gate', '-Root', $sandbox, '-GitRoot', $sandbox)
@@ -141,8 +144,8 @@ catch {
     Write-Host "  fixture error: $($_.Exception.Message)" -ForegroundColor Yellow
 }
 finally {
-    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
-    if (Test-Path -LiteralPath $noGitDir) { Remove-FmsFileDoItem -Path $noGitDir -Permanent -IgnoreErrors }
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
+    if (Test-FmsFileDoPath -LiteralPath $noGitDir) { Remove-FmsFileDoItem -Path $noGitDir -Permanent -IgnoreErrors }
 }
 
 if (-not $prepared) {

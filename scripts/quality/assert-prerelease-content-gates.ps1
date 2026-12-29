@@ -54,6 +54,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -72,7 +75,7 @@ function Invoke-Gate {
     $path = Join-Path $gateDir $Name
     $label = if ($Module) { "$Name $Module" } else { $Name }
 
-    if (-not (Test-Path -LiteralPath $path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
         Write-Host "content-gates: $label -> missing gate script" -ForegroundColor Yellow
         return [pscustomobject]@{ Gate = $Name; Module = $Module; Exit = 2; Advisory = [bool]$Advisory; Detail = "gate script not found: $path" }
     }

@@ -4,10 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.Context
-import android.os.Build
 import android.os.Bundle
-import android.os.StrictMode
-import androidx.core.os.ConfigurationCompat
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -22,13 +19,11 @@ import com.sza.fastmediasorter.core.apps.InstalledAppsChangeWatcher
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.core.cache.TranslationCacheManager
 import com.sza.fastmediasorter.core.debug.DebugToolsBridge
-import com.sza.fastmediasorter.core.debug.StrictModeReportingCanary
-import com.sza.fastmediasorter.core.debug.StrictModeViolationFilter
-import com.sza.fastmediasorter.core.debug.StrictModeViolationReport
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.init.AppStartupInitializer
 import com.sza.fastmediasorter.core.init.FirstFrameSignal
 import com.sza.fastmediasorter.core.init.StartupWindowTimer
+import com.sza.fastmediasorter.core.logging.AppStartupDiagnosticsManager
 import com.sza.fastmediasorter.core.logging.LoggingHelper
 import com.sza.fastmediasorter.core.memory.MemoryCheckpoint
 import com.sza.fastmediasorter.core.memory.MemoryProbe
@@ -40,7 +35,6 @@ import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
 import com.sza.fastmediasorter.data.network.glide.NetworkFileDataFetcher
-import com.sza.fastmediasorter.domain.model.SensitiveSetting
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.PushWearClockStyleUseCase
 import com.sza.fastmediasorter.domain.usecase.PushWearFaceSlotsUseCase
@@ -56,8 +50,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.util.Locale
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -73,17 +65,6 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
         // Static context for Glide ModelLoader factory (needed for Hilt EntryPoint access)
         lateinit var appContext: Context
             private set
-
-        private const val ENABLE_DEBUG_STRICT_MODE = true
-        private const val SETTINGS_HASH_INITIAL = 17
-        private const val SETTINGS_HASH_MULTIPLIER = 31
-
-        // Field-name fragments that mark a value as a credential / token.
-        // Matched case-insensitively against lowercase AppSettings field names.
-        // Extend (don't replace) when AppSettings gains a new credential-like field.
-        private val SECRET_FIELD_HINTS = listOf(
-            "password", "secret", "token", "apikey", "credential",
-        )
     }
     
     // S0194: 13 Application-level singletons wrapped in dagger.Lazy<T> so Hilt
@@ -139,6 +120,11 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
     lateinit var exchangeFileInboxCoordinator:
         dagger.Lazy<com.sza.fastmediasorter.domain.exchange.ExchangeFileInboxCoordinator>
 
+    /** FMSAND-6072: handles `circle-v1` link/SAS handshakes, box drain, and quiet coalesced join notices. */
+    @Inject
+    lateinit var circleLinkCoordinator:
+        dagger.Lazy<com.sza.fastmediasorter.domain.exchange.CircleLinkCoordinator>
+
     /** S4225: resumes the phone's sharing each time the app comes to the foreground, launcher mode included. */
     @Inject
     lateinit var sftpServerResumeCoordinator:
@@ -190,6 +176,11 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
     @Inject
     lateinit var s0981OpenInPlayerDefaultOff:
         dagger.Lazy<com.sza.fastmediasorter.data.migration.S0981OpenInPlayerDefaultOff>
+
+    /** Idempotent upgrade bridge from legacy exchange stores into sza-core-exchange keeping STRICT mode. */
+    @Inject
+    lateinit var legacyExchangeStartupMigration:
+        dagger.Lazy<com.sza.fastmediasorter.data.migration.LegacyExchangeStartupMigration>
 
     @Inject
     lateinit var cachedFileListRepository: dagger.Lazy<com.sza.fastmediasorter.data.repository.CachedFileListRepository>
@@ -396,6 +387,7 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
             notesSyncTriggerManager.get().start()
             streamMarksSyncManager.get().start()
             exchangeFileInboxCoordinator.get().start()
+            circleLinkCoordinator.get().start()
         }
         applicationScope.launch(Dispatchers.IO) {
             sftpServerResumeCoordinator.get().start()
@@ -418,7 +410,7 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
             DebugToolsBridge.install(this)
         }
 
-        setupDebugStrictMode()
+        AppStartupDiagnosticsManager.setupDebugStrictMode(this)
         // S4884: the probe is binder IPC into PackageManager and Play Services. A process cold-started
         // for a WorkManager job runs this onCreate inside the service-start ANR window, so the check
         // never runs on the main thread. The cached status stays OK until it lands, which only delays
@@ -578,7 +570,7 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
 
         applicationScope.launch(Dispatchers.IO) {
             firstFrameSignal.await(timeoutMs = 60_000)
-            logAppStartupInfo()
+            AppStartupDiagnosticsManager.logAppStartupInfo(this@FastMediaSorterApp)
         }
 
         // S0200 Phase 05: legacy auth-state wipe - idempotent, runs once after upgrade then no-ops.
@@ -607,13 +599,19 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
             s0981OpenInPlayerDefaultOff.get().runIfNeeded()
         }
 
+        // Idempotent exchange store migration keeping existing accounts, tokens, keys, and STRICT mode.
+        applicationScope.launch(Dispatchers.IO) {
+            firstFrameSignal.await(timeoutMs = 60_000)
+            legacyExchangeStartupMigration.get().runIfNeeded()
+        }
+
         // Phase 06: anchor startup scheduling on the shared first-frame signal instead of a
         // hard-coded delay so every deferred startup path follows the same gate.
         applicationScope.launch(Dispatchers.IO) {
             try {
                 firstFrameSignal.await(timeoutMs = 60_000)
                 val settings = settingsRepository.get().getSettings().first()
-                logSettingsInfo(settings)
+                AppStartupDiagnosticsManager.logSettingsInfo(settings)
                 // Sync the synchronous SP mirror so the player picks the right controls layout
                 // on first inflate after upgrade from a build that didn't write the SP file yet.
                 com.sza.fastmediasorter.ui.player.helpers.PlayerLayoutModePrefs.setCompact(
@@ -694,66 +692,6 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
             } catch (e: Exception) {
                 Timber.e(e, "FastMediaSorterApp: gesture overlay restore failed on startup")
             }
-        }
-    }
-
-    private fun setupDebugStrictMode() {
-        if (!BuildConfig.DEBUG || !ENABLE_DEBUG_STRICT_MODE) return
-
-        // Configure StrictMode to detect issues while allowing necessary startup operations
-        // Note: Early initialization (attachBaseContext, onCreate) wrapped in StrictModeHelper
-        val threadPolicy = StrictMode.ThreadPolicy.Builder()
-            .detectDiskReads()
-            .detectDiskWrites()
-            .detectNetwork()
-        val canary = StrictModeReportingCanary()
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            // S2670: report violations through Timber so the platform's own (Samsung's Toast/Knox
-            // disk reads, attributed to this app by Binder propagation) can be dropped before they
-            // bury this app's. The listener runs on its own thread, which carries no policy, so
-            // logging a violation cannot trigger another one.
-            threadPolicy.penaltyListener(Executors.newSingleThreadExecutor()) { violation ->
-                if (!canary.consume(violation) && !StrictModeViolationFilter.isPlatformNoise(violation)) {
-                    logStrictModeViolation(violation)
-                }
-            }
-        } else {
-            // Below API 28 there is no listener to filter with; log everything rather than nothing.
-            // penaltyLog() over penaltyDeath() keeps development going while real issues surface.
-            threadPolicy.penaltyLog()
-        }
-
-        val builtThreadPolicy = threadPolicy.build()
-        StrictMode.setThreadPolicy(builtThreadPolicy)
-        // Below API 28 no listener exists to deliver the canary, so it would always read as silent.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            canary.arm(this, builtThreadPolicy)
-        }
-
-            StrictMode.setVmPolicy(
-                StrictMode.VmPolicy.Builder()
-                .detectLeakedClosableObjects()
-                .detectLeakedSqlLiteObjects()
-                .penaltyLog()
-                .build()
-            )
-    }
-
-    /**
-     * S3129: the session file keeps a WARN to one line and drops the stack, so the call site goes into
-     * the message. The throwable rides along on the first occurrence only, giving logcat one full stack
-     * per site instead of one per touch.
-     */
-    private fun logStrictModeViolation(violation: Throwable) {
-        val kind = violation.javaClass.simpleName
-        val site = StrictModeViolationReport.describeSite(violation)
-        val occurrence = StrictModeViolationReport.occurrence("$kind $site") ?: return
-        val message = "StrictMode $kind $site (x$occurrence)"
-        if (occurrence == 1) {
-            Timber.w(violation, message)
-        } else {
-            Timber.w(message)
         }
     }
 
@@ -909,201 +847,6 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
     private fun releaseRecomputableCaches() {
         MediaFilesCacheManager.clearAllCaches()
         TranslationCacheManager.trimForMemoryPressure()
-    }
-
-    private fun logAppStartupInfo() {
-        val sb = StringBuilder()
-        sb.append("Startup info:\n==========================================\n")
-        sb.append("   FAST MEDIA SORTER V2 - STARTUP INFO\n")
-        sb.append("==========================================\n")
-
-        // App Info
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Version Name", BuildConfig.VERSION_NAME))
-        sb.append(String.format(Locale.US, "%-20s: %d\n", "Version Code", BuildConfig.VERSION_CODE))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "App ID", BuildConfig.APPLICATION_ID))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Build Type", BuildConfig.BUILD_TYPE))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Flavor", BuildConfig.FLAVOR))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Git Hash", BuildConfig.GIT_HASH))
-
-        // Android & Device Info
-        sb.append("------------------------------------------\n")
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Android Version", android.os.Build.VERSION.RELEASE))
-        sb.append(String.format(Locale.US, "%-20s: %d\n", "SDK / API Level", android.os.Build.VERSION.SDK_INT))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Security Patch", android.os.Build.VERSION.SECURITY_PATCH))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Manufacturer", android.os.Build.MANUFACTURER))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Brand", android.os.Build.BRAND))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Model", android.os.Build.MODEL))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Device", android.os.Build.DEVICE))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Product", android.os.Build.PRODUCT))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Hardware", android.os.Build.HARDWARE))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Board", android.os.Build.BOARD))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Supported ABIs", android.os.Build.SUPPORTED_ABIS.joinToString()))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Fingerprint", android.os.Build.FINGERPRINT))
-
-        // Screen Info
-        sb.append("------------------------------------------\n")
-        val dm = resources.displayMetrics
-        sb.append(String.format(Locale.US, "%-20s: %d x %d px\n", "Screen Resolution", dm.widthPixels, dm.heightPixels))
-        sb.append(String.format(Locale.US, "%-20s: %.1f\n", "Density", dm.density))
-        sb.append(String.format(Locale.US, "%-20s: %d dpi\n", "DPI", dm.densityDpi))
-        sb.append(String.format(Locale.US, "%-20s: %.1f x %.1f dp\n", "Screen (dp)", dm.widthPixels / dm.density, dm.heightPixels / dm.density))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Density Bucket", when {
-            dm.densityDpi <= android.util.DisplayMetrics.DENSITY_LOW -> "ldpi"
-            dm.densityDpi <= android.util.DisplayMetrics.DENSITY_MEDIUM -> "mdpi"
-            dm.densityDpi <= android.util.DisplayMetrics.DENSITY_HIGH -> "hdpi"
-            dm.densityDpi <= android.util.DisplayMetrics.DENSITY_XHIGH -> "xhdpi"
-            dm.densityDpi <= android.util.DisplayMetrics.DENSITY_XXHIGH -> "xxhdpi"
-            else -> "xxxhdpi"
-        }))
-
-        // Memory Info
-        sb.append("------------------------------------------\n")
-        val activityManager = getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
-        val memInfo = android.app.ActivityManager.MemoryInfo()
-        activityManager.getMemoryInfo(memInfo)
-        val totalRamMb = memInfo.totalMem / (1024L * 1024L)
-        val availRamMb = memInfo.availMem / (1024L * 1024L)
-        sb.append(String.format(Locale.US, "%-20s: %d MB\n", "Total RAM", totalRamMb))
-        sb.append(String.format(Locale.US, "%-20s: %d MB\n", "Available RAM", availRamMb))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Low Memory", if (memInfo.lowMemory) "YES" else "no"))
-        val rt = Runtime.getRuntime()
-        sb.append(String.format(Locale.US, "%-20s: %d MB\n", "Heap Max", rt.maxMemory() / (1024L * 1024L)))
-        sb.append(String.format(Locale.US, "%-20s: %d MB\n", "Heap Total", rt.totalMemory() / (1024L * 1024L)))
-        sb.append(String.format(Locale.US, "%-20s: %d MB\n", "Heap Free", rt.freeMemory() / (1024L * 1024L)))
-        sb.append(String.format(Locale.US, "%-20s: %d\n", "Memory Class", activityManager.memoryClass))
-        sb.append(String.format(Locale.US, "%-20s: %d\n", "Large Memory Class", activityManager.largeMemoryClass))
-
-        // Storage Info
-        sb.append("------------------------------------------\n")
-        val stat = android.os.StatFs(android.os.Environment.getDataDirectory().path)
-        val internalTotalGb = (stat.blockSizeLong * stat.blockCountLong) / (1024L * 1024L * 1024L)
-        val internalFreeGb = (stat.blockSizeLong * stat.availableBlocksLong) / (1024L * 1024L * 1024L)
-        sb.append(String.format(Locale.US, "%-20s: %d GB\n", "Internal Total", internalTotalGb))
-        sb.append(String.format(Locale.US, "%-20s: %d GB\n", "Internal Free", internalFreeGb))
-
-        // CPU Info
-        sb.append("------------------------------------------\n")
-        sb.append(String.format(Locale.US, "%-20s: %d\n", "CPU Cores", Runtime.getRuntime().availableProcessors()))
-
-        // Locale & Timezone
-        sb.append("------------------------------------------\n")
-        val currentLocale = ConfigurationCompat.getLocales(resources.configuration)[0] ?: Locale.getDefault()
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "System Locale", currentLocale.toLanguageTag()))
-        sb.append(String.format(Locale.US, "%-20s: %s\n", "Timezone", java.util.TimeZone.getDefault().id))
-
-        sb.append("==========================================")
-
-        Timber.i(sb.toString())
-    }
-
-    private fun logSettingsInfo(
-        settings: com.sza.fastmediasorter.domain.model.AppSettings,
-        forceFullDump: Boolean = false
-    ) {
-        val sb = StringBuilder()
-        sb.append("Settings dump:\n==========================================\n")
-        sb.append("   FAST MEDIA SORTER V2 - SETTINGS DUMP")
-        if (!forceFullDump) {
-            sb.append(" (NON-DEFAULT)")
-        }
-        sb.append("\n==========================================\n")
-        sb.append(String.format(Locale.US, "%-36s: %s\n", "Flavor", BuildConfig.FLAVOR))
-        sb.append(String.format(Locale.US, "%-36s: %s\n", "Build type", BuildConfig.BUILD_TYPE))
-        sb.append("------------------------------------------\n")
-
-        // S4387: print only settings differing from AppSettings defaults on startup.
-        // Reflection-based dump of AppSettings fields. Adding a new field to
-        // the data class auto-extends the dump on next launch - no edits here.
-        // Java reflection avoids the kotlin-reflect runtime (not on classpath).
-        val defaultSettings = com.sza.fastmediasorter.domain.model.AppSettings()
-        var totalCount = 0
-        var diffCount = 0
-        var hash = SETTINGS_HASH_INITIAL
-
-        try {
-            // getDeclaredFields() preserves source order on HotSpot/ART for data classes.
-            val fields = settings.javaClass.declaredFields
-            for (field in fields) {
-                if (field.isSynthetic) continue
-                val mods = field.modifiers
-                if (java.lang.reflect.Modifier.isStatic(mods)) continue
-                field.isAccessible = true
-                totalCount++
-
-                val raw: Any? = field.get(settings)
-                val defaultRaw: Any? = field.get(defaultSettings)
-
-                hash = SETTINGS_HASH_MULTIPLIER * hash + (raw?.hashCode() ?: 0)
-
-                val isDiff = raw != defaultRaw
-                if (isDiff || forceFullDump) {
-                    diffCount++
-                    val name = field.name
-                    val display = formatSettingValue(field, raw)
-                    sb.append(String.format(Locale.US, "%-36s: %s\n", name, display))
-                }
-            }
-        } catch (t: Throwable) {
-            sb.append("[reflection failed: ").append(t.javaClass.simpleName)
-                .append(": ").append(t.message).append("]\n")
-        }
-
-        val hexHash = String.format(Locale.US, "%08x", hash)
-        if (!forceFullDump) {
-            val omitted = totalCount - diffCount
-            if (diffCount == 0) {
-                sb.append(
-                    String.format(
-                        Locale.US,
-                        "All %d settings match defaults (hash: %s)\n",
-                        totalCount,
-                        hexHash
-                    )
-                )
-            } else {
-                sb.append("------------------------------------------\n")
-                sb.append(
-                    String.format(
-                        Locale.US,
-                        "%d of %d settings differ from defaults (%d default settings omitted, hash: %s)\n",
-                        diffCount,
-                        totalCount,
-                        omitted,
-                        hexHash
-                    )
-                )
-            }
-        }
-
-        sb.append("==========================================")
-        Timber.i(sb.toString())
-    }
-
-    /**
-     * Renders one AppSettings value for the dump. Masks credential-like fields
-     * by field-name pattern. The matcher is intentionally broad so any future
-     * `*password*`, `*secret*`, `*token*`, `*apiKey*` field is masked on day one.
-     *
-     * S1254: the name hints die silently when R8 renames fields (a real password reached
-     * exported diagnostics twice), so [SensitiveSetting] presence - checked via class
-     * identity, rename-proof - is the second, authoritative trigger.
-     */
-    private fun formatSettingValue(field: java.lang.reflect.Field, value: Any?): String {
-        val nameLower = field.name.lowercase(Locale.US)
-        val isSecret = field.isAnnotationPresent(SensitiveSetting::class.java) ||
-            SECRET_FIELD_HINTS.any { it in nameLower }
-        if (isSecret) {
-            return when (value) {
-                null -> "<null>"
-                is CharSequence -> if (value.isEmpty()) "<empty>" else "<set>"
-                else -> "<set>"
-            }
-        }
-        return when (value) {
-            null -> "null"
-            is CharSequence -> if (value.isEmpty()) "<empty>" else value.toString()
-            else -> value.toString()
-        }
     }
 }
 

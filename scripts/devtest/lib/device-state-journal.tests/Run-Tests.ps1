@@ -23,12 +23,15 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
 
 $lib = Join-Path $PSScriptRoot '..\device-state-journal.ps1'
-if (-not (Test-Path -LiteralPath $lib)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $lib)) {
     Write-Error "library not found: $lib" -ErrorAction Continue
     exit 1
 }
@@ -136,7 +139,7 @@ try {
     }
 
     Assert-Case 'J8 a journal survives a write and a read with a null original' {
-        if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
+        if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
         $path = Join-Path $fixture 'RFGL1148CRZ.json'
         $j = New-DeviceStateJournal -Serial 'RFGL1148CRZ'
         Add-DeviceStateOriginal -Journal $j -Key 'wm.density' -Original $null | Out-Null
@@ -157,7 +160,7 @@ try {
     }
 }
 finally {
-    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors }
+    if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors }
 }
 
 if ($failures -gt 0) {

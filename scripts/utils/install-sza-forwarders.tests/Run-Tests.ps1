@@ -26,6 +26,9 @@ Exit codes: 0 = every case passed; 1 = a case failed; 2 = the generator or its t
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -33,14 +36,14 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $generator = Join-Path $repoRoot 'scripts\utils\install-sza-forwarders.ps1'
-if (-not (Test-Path -LiteralPath $generator)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $generator)) {
     Write-Host "install-sza-forwarders.tests: generator not found at $generator" -ForegroundColor Red
     exit 2
 }
 
 # The template is read out of the generator rather than restated here: a local copy would keep
 # passing while the shipped template stayed broken, which is the failure this suite exists to catch.
-$generatorText = Get-Content -LiteralPath $generator -Raw
+$generatorText = Get-FmsFileDoContent -LiteralPath $generator -Raw
 $templateMatch = [regex]::Match($generatorText, "(?s)\`$template\s*=\s*@'\r?\n(.*?)\r?\n'@")
 if (-not $templateMatch.Success) {
     Write-Host "install-sza-forwarders.tests: no `$template here-string found in $generator" -ForegroundColor Red
@@ -77,9 +80,9 @@ function Invoke-Probe {
 
     $sandbox = Join-Path $repoRoot ('temp\scratch\sza-fwd-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     $harnessRoot = Join-Path $sandbox 'harness'
-    New-Item -ItemType Directory -Force -Path $harnessRoot | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $harnessRoot | Out-Null
     try {
-        Set-Content -LiteralPath (Join-Path $harnessRoot 'probe-lib.ps1') -Encoding UTF8 -Value @'
+        Set-FmsFileDoContent -LiteralPath (Join-Path $harnessRoot 'probe-lib.ps1') -Encoding UTF8 -Value @'
 function Get-SzaFwdTestMarker { 'harness-reached' }
 '@
         if ($ViaCanonFallback) {
@@ -87,10 +90,10 @@ function Get-SzaFwdTestMarker { 'harness-reached' }
             # canon root is the PARENT of tools\harness, so the stub points one level above the
             # stub harness and the forwarder has to append tools\harness itself.
             $canonRoot = Join-Path $sandbox 'canon'
-            New-Item -ItemType Directory -Force -Path (Join-Path $canonRoot 'tools\harness') | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $canonRoot 'tools\harness') | Out-Null
             Copy-FmsFileDoItem -Source (Join-Path $harnessRoot 'probe-lib.ps1') -Destination (Join-Path $canonRoot 'tools\harness\probe-lib.ps1') -Replace -Permanent
-            New-Item -ItemType Directory -Force -Path (Join-Path $sandbox 'scripts\utils') | Out-Null
-            Set-Content -LiteralPath (Join-Path $sandbox 'scripts\utils\project-paths.ps1') -Encoding UTF8 -Value @"
+            New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sandbox 'scripts\utils') | Out-Null
+            Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'scripts\utils\project-paths.ps1') -Encoding UTF8 -Value @"
 function Get-CanonRoot { '$canonRoot' }
 "@
         }
@@ -98,8 +101,8 @@ function Get-CanonRoot { '$canonRoot' }
             Replace('{HARNESS}', 'probe-lib.ps1').
             Replace('{LEAF}', 'probe-fwd.ps1').
             Replace('{UP}', '.')
-        [System.IO.File]::WriteAllText((Join-Path $sandbox 'probe-fwd.ps1'), $forwarder, [System.Text.UTF8Encoding]::new($false))
-        Set-Content -LiteralPath (Join-Path $sandbox 'probe.ps1') -Encoding UTF8 -Value $ProbeBody
+        (Write-FmsFileDoText ((Join-Path $sandbox 'probe-fwd.ps1')) ($forwarder) ([System.Text.UTF8Encoding]::new($false)))
+        Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'probe.ps1') -Encoding UTF8 -Value $ProbeBody
 
         $previousHarnessRoot = $env:SZA_HARNESS_ROOT
         $previousProjectRoot = $env:SZA_PROJECT_ROOT
@@ -223,9 +226,9 @@ if (-not $case3) {
 Write-Host 'case 4: an incomplete call fails fast instead of hanging on an open stdin pipe'
 $sandbox4 = Join-Path $repoRoot ('temp\scratch\sza-fwd-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $harness4 = Join-Path $sandbox4 'harness'
-New-Item -ItemType Directory -Force -Path $harness4 | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $harness4 | Out-Null
 try {
-    Set-Content -LiteralPath (Join-Path $harness4 'probe-cli.ps1') -Encoding UTF8 -Value @'
+    Set-FmsFileDoContent -LiteralPath (Join-Path $harness4 'probe-cli.ps1') -Encoding UTF8 -Value @'
 param([Parameter(Mandatory = $true)][string]$Required)
 "reached with $Required"
 '@
@@ -234,7 +237,7 @@ param([Parameter(Mandatory = $true)][string]$Required)
         Replace('{LEAF}', 'probe-cli-fwd.ps1').
         Replace('{UP}', '.')
     $forwarder4Path = Join-Path $sandbox4 'probe-cli-fwd.ps1'
-    [System.IO.File]::WriteAllText($forwarder4Path, $forwarder4, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($forwarder4Path) ($forwarder4) ([System.Text.UTF8Encoding]::new($false)))
 
     $psi = [System.Diagnostics.ProcessStartInfo]::new()
     $psi.FileName = (Get-Process -Id $PID).Path
@@ -275,14 +278,14 @@ finally {
 # that message, and any crash on the way to it is the defect.
 Write-Host 'case 5: a runtime with no home variable refuses instead of crashing'
 $sandbox5 = Join-Path $repoRoot ('temp\scratch\sza-fwd-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-New-Item -ItemType Directory -Force -Path $sandbox5 | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $sandbox5 | Out-Null
 try {
     $forwarder5 = $template.
         Replace('{HARNESS}', 'probe-lib.ps1').
         Replace('{LEAF}', 'probe-nohome-fwd.ps1').
         Replace('{UP}', '.')
     $forwarder5Path = Join-Path $sandbox5 'probe-nohome-fwd.ps1'
-    [System.IO.File]::WriteAllText($forwarder5Path, $forwarder5, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($forwarder5Path) ($forwarder5) ([System.Text.UTF8Encoding]::new($false)))
 
     $psi5 = [System.Diagnostics.ProcessStartInfo]::new()
     $psi5.FileName = (Get-Process -Id $PID).Path

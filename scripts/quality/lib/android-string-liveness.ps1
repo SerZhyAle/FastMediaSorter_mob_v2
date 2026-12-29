@@ -41,7 +41,7 @@
 #>
 
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 Set-StrictMode -Version Latest
 
@@ -117,7 +117,7 @@ function Get-AndroidReferenceScanFiles {
     $moduleRoot = Split-Path -Parent $SrcRoot
     foreach ($dir in $script:AndroidBuildTemplateDirs) {
         $candidate = Join-Path $moduleRoot $dir
-        if (Test-Path -LiteralPath $candidate) { $roots.Add($candidate) }
+        if (Test-FmsFileDoPath -LiteralPath $candidate) { $roots.Add($candidate) }
     }
     $files = foreach ($root in $roots) {
         Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Include $script:AndroidReferenceScanExtensions -ErrorAction SilentlyContinue
@@ -190,7 +190,7 @@ function Get-ReferencedResourceNames {
 
     $rx = [regex]$script:AndroidResourceReferencePattern
     foreach ($f in $files) {
-        $text = [System.IO.File]::ReadAllText($f.FullName)
+        $text = (Read-FmsFileDoText ($f.FullName))
         foreach ($m in $rx.Matches($text)) {
             $name = if ($m.Groups['code'].Success) { $m.Groups['code'].Value } else { $m.Groups['res'].Value }
             [void]$referenced.Add($name)
@@ -235,7 +235,7 @@ function Get-ResourceReferenceLocations {
     $hits = [System.Collections.Generic.List[string]]::new()
     foreach ($f in $files) {
         $lineNo = 0
-        foreach ($line in [System.IO.File]::ReadAllLines($f.FullName)) {
+        foreach ($line in @(Read-FmsFileDoLines ($f.FullName))) {
             $lineNo++
             if ($rx.IsMatch($line)) {
                 $path = $f.FullName

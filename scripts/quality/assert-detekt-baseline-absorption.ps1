@@ -73,7 +73,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -95,7 +95,7 @@ function Read-BaselineIds {
     $idLineRegex = [regex]'<ID>(?<id>.*?)</ID>'
     $ids = [System.Collections.Generic.List[string]]::new()
     $rawOpenTags = 0
-    foreach ($line in Get-Content -LiteralPath $Path) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $Path) {
         $rawOpenTags += ([regex]::Matches($line, '<ID>')).Count
         foreach ($m in $idLineRegex.Matches($line)) {
             $ids.Add($m.Groups['id'].Value)
@@ -128,7 +128,7 @@ function New-StringSet {
 function Read-SnapshotIds {
     param([string]$Path)
     $ids = [System.Collections.Generic.List[string]]::new()
-    foreach ($line in Get-Content -LiteralPath $Path) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $Path) {
         if ($line.StartsWith('#')) { continue }
         if ([string]::IsNullOrWhiteSpace($line)) { continue }
         $ids.Add($line)
@@ -176,7 +176,7 @@ foreach ($m in $modules) {
     $baselinePath = if ($BaselineFile) { Resolve-RepoPath $BaselineFile } else { Resolve-RepoPath "config/detekt/baseline-$m.xml" }
     $snapshotPath = if ($SnapshotFile) { Resolve-RepoPath $SnapshotFile } else { Resolve-RepoPath "config/detekt/baseline-$m.ids" }
 
-    if (-not (Test-Path -LiteralPath $baselinePath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $baselinePath)) {
         Write-Error "assert-detekt-baseline-absorption: COULD NOT VERIFY - baseline not found: $baselinePath" -ErrorAction Continue
         $cannotVerify = $true
         continue
@@ -186,7 +186,7 @@ foreach ($m in $modules) {
     if ($null -eq $baselineIds) { $cannotVerify = $true; continue }
 
     if ($Update) {
-        $hadSnapshot = Test-Path -LiteralPath $snapshotPath
+        $hadSnapshot = Test-FmsFileDoPath -LiteralPath $snapshotPath
         $previous = if ($hadSnapshot) { Read-SnapshotIds -Path $snapshotPath } else { @() }
         $previousSet = New-StringSet -Items $previous
         # On the very first seed every entry is "new", so listing them is 12k lines of noise that
@@ -214,7 +214,7 @@ foreach ($m in $modules) {
         try {
             $codeScope = Enter-CodeLockOrExit -Path $snapshotPath `
                 -Reason "assert-detekt-baseline-absorption.ps1 -Update ($m snapshot)"
-            Set-Content -LiteralPath $snapshotPath -Value ($header + $sorted) -Encoding utf8NoBOM
+            Set-FmsFileDoContent -LiteralPath $snapshotPath -Value ($header + $sorted) -Encoding utf8NoBOM
         }
         finally { Exit-CodeLockScope -Scope $codeScope }
 
@@ -230,7 +230,7 @@ foreach ($m in $modules) {
         continue
     }
 
-    if (-not (Test-Path -LiteralPath $snapshotPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $snapshotPath)) {
         Write-Error ("assert-detekt-baseline-absorption: COULD NOT VERIFY - snapshot not found: $snapshotPath. " +
             "Seed it once with -Module $m -Update -Reason '<why>'. Refusing to report PASS against a " +
             'snapshot that does not exist.') -ErrorAction Continue

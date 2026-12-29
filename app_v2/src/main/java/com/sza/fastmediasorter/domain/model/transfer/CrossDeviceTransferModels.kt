@@ -20,7 +20,10 @@ enum class CrossDevicePayloadKind {
     REQUEST,
     REPLY,
     COMMAND_REQUEST,
-    COMMAND_RESULT
+    COMMAND_RESULT,
+    CIRCLE_JOIN_REQUEST,
+    CIRCLE_JOIN_BOX,
+    CIRCLE_SECRET_BOX
 }
 
 /** Where a packet stands in the queue, as recorded in its own manifest. */
@@ -88,7 +91,14 @@ data class CrossDevicePacketManifest(
     val command: String? = null,
 
     /** The sealed answer box of a `COMMAND_RESULT`, as JSON text (1.30 item HH). */
-    val result: String? = null
+    val result: String? = null,
+
+    /** `circle-v1` Drive packet fields (DEVICE-EXCHANGE 1.43 item IX, P23). */
+    val linkId: String? = null,
+    val proof: String? = null,
+    val contextRef: String? = null,
+    val epoch: Long? = null,
+    val box: String? = null
 ) {
 
     companion object {

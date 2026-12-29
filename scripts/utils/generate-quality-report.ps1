@@ -62,7 +62,7 @@ function Get-UnitTestStats {
 
     foreach ($f in $xmlFiles) {
         try {
-            [xml]$xml = Get-Content $f.FullName
+            [xml]$xml = Get-FmsFileDoContent $f.FullName
             foreach ($suite in $xml.SelectNodes("//testsuite")) {
                 $total   += [int]($suite.tests   -replace '[^0-9]','')  
                 $failed  += [int]($suite.failures -replace '[^0-9]','')

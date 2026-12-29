@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.wear.service.helpers
 
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeBroadcastAnnouncer
+import com.sza.fastmediasorter.wear.data.exchange.WearExchangeCircleCoordinator
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangeControlStreams
 import com.sza.fastmediasorter.wear.data.exchange.WearExchangePresence
 import com.sza.fastmediasorter.wear.di.ApplicationScope
@@ -12,8 +13,7 @@ import javax.inject.Singleton
 
 /**
  * Starts the watch's exchange layer with the process: the control streams under the presence policy, the
- * broadcast announcer and the cast coordinator. Each outlives every screen, so a broadcast keeps being announced and
- * a cast keeps being heard after the window that started them is gone.
+ * broadcast announcer, the cast coordinator, and the circle auto-join / record-publish coordinator.
  */
 @Singleton
 class WearExchangeRuntime @Inject constructor(
@@ -22,6 +22,7 @@ class WearExchangeRuntime @Inject constructor(
     private val announcer: WearExchangeBroadcastAnnouncer,
     private val coordinator: WearExchangeCastCoordinator,
     private val marks: WearStreamMarksSyncCoordinator,
+    private val circleCoordinator: WearExchangeCircleCoordinator,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
 
@@ -33,5 +34,6 @@ class WearExchangeRuntime @Inject constructor(
         scope.launch { announcer.follow() }
         scope.launch { coordinator.follow() }
         scope.launch { marks.follow() }
+        scope.launch { circleCoordinator.follow() }
     }
 }

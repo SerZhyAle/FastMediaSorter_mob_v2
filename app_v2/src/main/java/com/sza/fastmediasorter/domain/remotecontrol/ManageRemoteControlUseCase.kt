@@ -104,6 +104,8 @@ class ManageRemoteControlUseCase @Inject constructor(
 
     suspend fun setListening(on: Boolean) = repository.setListening(on)
 
+    suspend fun isPersonalMode(): Boolean = repository.isPersonalMode()
+
     suspend fun setLastView(view: String) = repository.setLastView(view)
 
     suspend fun setLastPickedTargetId(deviceId: String?) = repository.setLastPickedTargetId(deviceId)

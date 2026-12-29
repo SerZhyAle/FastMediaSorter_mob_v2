@@ -39,6 +39,9 @@ param(
     [switch]$SkipHiltPass
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -48,14 +51,14 @@ $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 Set-Location $RepoRoot
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $runDir = Join-Path $RepoRoot "temp/selftest/$stamp"
-New-Item -ItemType Directory -Force -Path $runDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $runDir | Out-Null
 $xmlSource = Join-Path $RepoRoot 'app_v2/build/outputs/androidTest-results/connected'
 
 Write-Host "selftest: device $DeviceId, artifacts $runDir"
 
 $provisionJson = & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'selftest-provision.ps1') -DeviceId $DeviceId -Json
 $provisionCode = $LASTEXITCODE
-[System.IO.File]::WriteAllText((Join-Path $runDir 'provision.json'), "$provisionJson", [System.Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ((Join-Path $runDir 'provision.json')) ("$provisionJson") ([System.Text.UTF8Encoding]::new($false)))
 if ($provisionCode -ne 0) {
     Write-Host "selftest: provisioning exit $provisionCode - see provision.json"
     exit $provisionCode
@@ -67,11 +70,11 @@ $adb = Find-Adb
 
 function Invoke-Pass([string]$Name, [string[]]$ExtraArgs) {
     $passDir = Join-Path $runDir $Name
-    New-Item -ItemType Directory -Force -Path $passDir | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $passDir | Out-Null
     # The gradle daemon can still hold the previous pass's crash-report file open, so a failed delete
     # is not fatal: only XML written after this pass started is copied below.
     $passStart = Get-Date
-    if (Test-Path -LiteralPath $xmlSource) {
+    if (Test-FmsFileDoPath -LiteralPath $xmlSource) {
         try { Remove-FmsFileDoItem -Path $xmlSource -Permanent }
         catch { Write-Warning "selftest: could not clear $xmlSource ($($_.Exception.Message)); older XML is filtered by time" }
     }
@@ -87,8 +90,8 @@ function Invoke-Pass([string]$Name, [string[]]$ExtraArgs) {
         '-Mode', 'ConnectedAndroidTest', '-DeviceId', $DeviceId, '-BlockThrough') + $ExtraArgs
     & pwsh @cfArgs *> (Join-Path $passDir 'gradle.log')
     $code = $LASTEXITCODE
-    if ($logcat -and -not $logcat.HasExited) { Stop-Process -Id $logcat.Id -Force }
-    if (Test-Path -LiteralPath $xmlSource) {
+    if ($logcat -and -not $logcat.HasExited) { Stop-FmsFileDoProcess -ProcessId $logcat.Id -Name $logcat.ProcessName }
+    if (Test-FmsFileDoPath -LiteralPath $xmlSource) {
         Get-FmsFileDoChildItem -LiteralPath $xmlSource -Recurse -File -Filter '*.xml' |
             Where-Object { $_.LastWriteTime -ge $passStart } |
             ForEach-Object { Copy-FmsFileDoItem -Source $_.FullName -Destination $passDir -Replace -Permanent }

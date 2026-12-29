@@ -31,6 +31,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -43,7 +46,7 @@ $subjects = @(
     'scripts/builders/gradle-run-verdict.ps1'
 )
 foreach ($subject in $subjects) {
-    if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $subject))) {
+    if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $subject))) {
         Write-Host "spawn-handle-isolation: COULD NOT VERIFY - missing $subject"
         exit 2
     }
@@ -133,11 +136,11 @@ $cases = @{}
 try {
     foreach ($shape in 'process', 'gradle', 'control') {
         $dir = Join-Path $scratch $shape
-        $null = New-Item -ItemType Directory -Path $dir -Force
-        Set-Content -LiteralPath (Join-Path $dir 'survivor.ps1') -Value $survivorScript -Encoding utf8
-        Set-Content -LiteralPath (Join-Path $dir 'gate.ps1') -Value $gateScript -Encoding utf8
-        Set-Content -LiteralPath (Join-Path $dir 'caller.ps1') -Value $callerScript -Encoding utf8
-        Set-Content -LiteralPath (Join-Path $dir 'fake gradlew.bat') -Encoding ascii -Value @"
+        $null = New-FmsFileDoItem -ItemType Directory -Path $dir -Force
+        Set-FmsFileDoContent -LiteralPath (Join-Path $dir 'survivor.ps1') -Value $survivorScript -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $dir 'gate.ps1') -Value $gateScript -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $dir 'caller.ps1') -Value $callerScript -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $dir 'fake gradlew.bat') -Encoding ascii -Value @"
 @echo off
 "$pwshExe" -NoProfile -File "%~dp0survivor.ps1"
 echo BUILD SUCCESSFUL
@@ -164,8 +167,8 @@ exit /b 7
         $text = if ($closed) { [string]$case.Output.Result } else { '' }
 
         $pidFile = Join-Path $case.Dir 'survivor.pid'
-        $alive = (Test-Path -LiteralPath $pidFile) -and
-            ($null -ne (Get-Process -Id ([int](Get-Content -LiteralPath $pidFile -Raw)) -ErrorAction SilentlyContinue))
+        $alive = (Test-FmsFileDoPath -LiteralPath $pidFile) -and
+            ($null -ne (Get-Process -Id ([int](Get-FmsFileDoContent -LiteralPath $pidFile -Raw)) -ErrorAction SilentlyContinue))
         Assert-That "$shape - the survivor is still alive at that moment" $alive 'the case proves nothing without it'
         Assert-That "$shape - the client exit code survives" ($text -match 'client exit=7') "got '$text'"
         Assert-That "$shape - the client output is delivered" ($text -match 'BUILD SUCCESSFUL') "got '$text'"
@@ -175,18 +178,18 @@ exit /b 7
     $control = $cases['control']
     $gateDone = Join-Path $control.Dir 'gate.done'
     $watch = [System.Diagnostics.Stopwatch]::StartNew()
-    while (-not (Test-Path -LiteralPath $gateDone) -and $watch.ElapsedMilliseconds -lt $returnCeilingMs) {
+    while (-not (Test-FmsFileDoPath -LiteralPath $gateDone) -and $watch.ElapsedMilliseconds -lt $returnCeilingMs) {
         Start-Sleep -Milliseconds 100
     }
-    Assert-That 'control - the unisolated gate finished its own work' (Test-Path -LiteralPath $gateDone) 'gate never finished'
+    Assert-That 'control - the unisolated gate finished its own work' (Test-FmsFileDoPath -LiteralPath $gateDone) 'gate never finished'
     Assert-That 'control - the unisolated spawn holds the caller' `
         (-not $control.Caller.WaitForExit($controlGraceMs)) 'the shape does not reproduce the defect'
 }
 finally {
     foreach ($case in $cases.Values) {
         $pidFile = Join-Path $case.Dir 'survivor.pid'
-        if (Test-Path -LiteralPath $pidFile) {
-            Stop-Process -Id ([int](Get-Content -LiteralPath $pidFile -Raw)) -Force -ErrorAction SilentlyContinue
+        if (Test-FmsFileDoPath -LiteralPath $pidFile) {
+            Stop-Process -Id ([int](Get-FmsFileDoContent -LiteralPath $pidFile -Raw)) -Force -ErrorAction SilentlyContinue
         }
         if (-not $case.Caller.WaitForExit(3000)) { $case.Caller.Kill($true) }
         $case.Caller.Dispose()

@@ -17,6 +17,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -43,7 +46,7 @@ function Assert-Equal($Expected, $Actual, [string]$What) {
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gate = Join-Path $repoRoot 'scripts/quality/assert-credential-encryption.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("credential-encryption-fixture-{0}" -f $PID)
 $dbDir = Join-Path $fixtureRoot 'app_v2/src/main/java/com/sza/fastmediasorter/data/local/db'
@@ -59,16 +62,16 @@ function Initialize-FixtureRepo {
 }
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
-    New-Item -ItemType Directory -Path $dbDir -Force | Out-Null
-    New-Item -ItemType Directory -Path $uiDir -Force | Out-Null
-    New-Item -ItemType Directory -Path $domainDir -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $dbDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $uiDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $domainDir -Force | Out-Null
     Initialize-FixtureRepo
-    Set-Content -LiteralPath $baseline -Value '0' -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $baseline -Value '0' -Encoding UTF8
 }
 
 function Set-Entity([string]$Directory, [string[]]$Body) {
-    Set-Content -LiteralPath (Join-Path $Directory 'SampleEntity.kt') -Value $Body -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $Directory 'SampleEntity.kt') -Value $Body -Encoding UTF8
 }
 
 function Invoke-Gate {
@@ -143,7 +146,7 @@ try {
 
     Test-Case 'the same field in a view model is out of scope' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $uiDir 'NetworkFormState.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $uiDir 'NetworkFormState.kt') -Encoding UTF8 -Value @(
             'data class NetworkFormState(',
             '    val password: String = ""',
             ')'
@@ -154,7 +157,7 @@ try {
 
     Test-Case 'an entity declared outside the persistence tree is still judged' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $uiDir 'StrayEntity.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $uiDir 'StrayEntity.kt') -Encoding UTF8 -Value @(
             '@Entity(tableName = "stray")',
             'data class StrayEntity(',
             '    val apiKey: String',
@@ -166,7 +169,7 @@ try {
 
     Test-Case 'a Store interface in the domain layer is judged by no file-name suffix' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $domainDir 'SecretStore.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $domainDir 'SecretStore.kt') -Encoding UTF8 -Value @(
             'interface SecretStore {',
             '    data class StoredPair(val user: String, val password: String?)',
             '}'
@@ -177,7 +180,7 @@ try {
 
     Test-Case 'an entity declared in the domain layer is still judged' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $domainDir 'DomainEntity.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $domainDir 'DomainEntity.kt') -Encoding UTF8 -Value @(
             '@Entity(tableName = "domain_stray")',
             'data class DomainEntity(',
             '    val apiKey: String',
@@ -189,7 +192,7 @@ try {
 
     Test-Case 'a baseline at the current count suppresses the existing finding' {
         Reset-Fixture
-        Set-Content -LiteralPath $baseline -Value '1' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $baseline -Value '1' -Encoding UTF8
         Set-Entity $dbDir @(
             '@Entity(tableName = "sample")',
             'data class SampleEntity(',
@@ -202,7 +205,7 @@ try {
 
     Test-Case 'one more finding than the baseline still fails' {
         Reset-Fixture
-        Set-Content -LiteralPath $baseline -Value '1' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $baseline -Value '1' -Encoding UTF8
         Set-Entity $dbDir @(
             '@Entity(tableName = "sample")',
             'data class SampleEntity(',

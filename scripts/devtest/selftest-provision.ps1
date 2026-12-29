@@ -40,6 +40,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -73,9 +76,9 @@ function Complete-Run([int]$Code) {
 function Test-FreeHandDevice([string]$Serial) {
     if ($Serial -like 'emulator-*') { return $true }
     $fleet = Join-Path $RepoRoot 'docs/DEVICE_FLEET.md'
-    if (-not (Test-Path $fleet)) { return $false }
+    if (-not (Test-FmsFileDoPath $fleet)) { return $false }
     $heading = ''
-    foreach ($line in Get-Content -LiteralPath $fleet) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $fleet) {
         if ($line -match '^###\s+(.+)$') { $heading = $Matches[1] }
         elseif ($line.Contains($Serial)) { return ($heading -match 'test phone') }
     }
@@ -140,7 +143,7 @@ if ($readBack -notin '0', '0.0') {
 Add-Stage 'animations' 'OK' 'three scales at 0'
 
 $networkFile = if ($env:FMS_SELFTEST_NETWORK_FILE) { $env:FMS_SELFTEST_NETWORK_FILE } else { Join-Path $HOME '.fms/selftest-network.properties' }
-if (Test-Path -LiteralPath $networkFile -PathType Leaf) {
+if (Test-FmsFileDoPath -LiteralPath $networkFile -PathType Leaf) {
     $null = & $adb -s $DeviceId push $networkFile $DeviceNetworkFile 2>&1
     if ($LASTEXITCODE -ne 0) {
         Add-Stage 'network' 'FAIL' "push of the credentials file exit $LASTEXITCODE"

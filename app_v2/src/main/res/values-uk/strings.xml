@@ -1888,6 +1888,7 @@
     <string name="ext_status_installed">Встановлено</string>
     <string name="ext_status_available">Доступно</string>
     <string name="ext_status_downloading">Завантаження</string>
+    <string name="ext_status_waiting_for_network">Очікування мережі…</string>
     <string name="ext_status_failed">Помилка</string>
     <string name="ext_downloading_progress">Завантаження: %d%%</string>
     <string name="ext_ocr_engines_title">Модулі розпізнавання тексту</string>
@@ -1941,13 +1942,13 @@
     <string name="s0413_audio_track_skipped">Пропущено файл «%1$s» - не вдалося відтворити.</string>
     <string name="s0413_audio_queue_unplayable">Не вдалося відтворити жоден файл.</string>
     <string name="settings_remote_sources_title">Віддалені ресурси</string>
-    <string name="settings_remote_source_smb_title">Локальна мережа (SMB)</string>
+    <string name="settings_remote_source_smb_title">Локальна мережа</string>
     <string name="settings_remote_source_smb_subtitle">Спільні папки в домашній мережі або на NAS</string>
-    <string name="settings_remote_source_smb_help_title">Джерела SMB</string>
+    <string name="settings_remote_source_smb_help_title">Джерела в локальній мережі</string>
     <string name="settings_remote_source_smb_help_message">Доступ до спільних папок у локальній мережі - наприклад, домашній NAS, комп\'ютер із Windows та увімкненим спільним доступом, роутер із USB-накопичувачем або інший пристрій із підтримкою SMB.</string>
-    <string name="settings_remote_source_ftp_title">Комп\'ютер в інтернеті (S)FTP</string>
-    <string name="settings_remote_source_ftp_subtitle">Папки на сервері через FTP та SFTP</string>
-    <string name="settings_remote_source_ftp_help_title">Джерела (S)FTP</string>
+    <string name="settings_remote_source_ftp_title">Комп\'ютер в інтернеті</string>
+    <string name="settings_remote_source_ftp_subtitle">Папки на віддаленому комп\'ютері або NAS</string>
+    <string name="settings_remote_source_ftp_help_title">Джерела на віддаленому комп\'ютері</string>
     <string name="settings_remote_source_ftp_help_message">Доступ до папок на сервері через FTP або SFTP - наприклад, домашній сервер, NAS, вебхостинг або роутер із підтримкою (S)FTP.</string>
     <string name="settings_remote_source_cloud_title">Хмарні сховища</string>
     <string name="settings_remote_source_cloud_subtitle">Google Drive, OneDrive, Dropbox</string>
@@ -4595,7 +4596,7 @@
     <string name="streams_resume">Продовжити</string>
     <string name="streams_paused">На паузі</string>
     <string name="streams_unavailable_refused_message">«%1$s» - сервер відмовив у підключенні.</string>
-    <string name="streams_unavailable_certificate_message">«%1$s» не пройшов перевірку безпеки на цьому пристрої.</string>
+    <string name="streams_unavailable_certificate_message">«%1$s» не пройшов перевірку безпеки на цьому пристрої. Спочатку перевірте дату й час на пристрої, потім посилання на потік.</string>
     <string name="companion_import_no_access_path_error">У цьому файлі немає адреси для прямого підключення. Попросіть відправника поділитися ще раз із локальною або переадресованою адресою.</string>
     <string name="companion_share_unpinned_error">Підключіться до цього сервера хоча б раз перед тим, як ділитися доступом - застосунку потрібен його перевірений ключ.</string>
     <string name="perm_rationale_access_coarse_location">Приблизне місцезнаходження потрібне, щоб записати координати у зняті в застосунку фото. Коли ви ділитеся фото, координати передаються разом із ним. Сам застосунок їх нікуди не надсилає.</string>
@@ -5643,4 +5644,13 @@
     <string name="wear_stream_pins_push_own_sync">Не надіслано: годинник сам синхронізує мітки потоків через свій сервер.</string>
     <string name="wear_stream_pins_description_own_sync">Годинник показує ці канали першими. Годинник зі своєю синхронізацією отримує зміни з телефона, лише поки синхронізація телефона з тим самим сервером увімкнена (Налаштування &gt; Потоки, «Закріплені та обрані канали»).</string>
     <string name="notes_sync_status_synced_generic">Синхронізовано</string>
+    <string name="exchange_standard_settings_no_groups">Виберіть принаймні одну групу налаштувань.</string>
+    <string name="exchange_standard_settings_save_confirm_title">Зберегти як стандарт?</string>
+    <string name="exchange_standard_settings_save_confirm_message">Попередній стандарт на сервері обміну буде замінено такими групами:\n\n%1$s</string>
+    <string name="exchange_standard_settings_read_confirm_title">Завантажити стандарт?</string>
+    <string name="exchange_standard_settings_read_confirm_message">Поточні налаштування на цьому пристрої буде замінено для таких груп:\n\n%1$s</string>
+    <string name="broadcast_failed_camera">На цьому пристрої немає придатної камери. Скористайтеся мовленням лише зі звуком.</string>
+    <string name="webview_unavailable">Вебперегляд недоступний. Увімкніть або оновіть Android System WebView.</string>
+    <string name="delivery_state_no_space">Бракує вільного місця. Звільніть пам’ять і повторіть.</string>
+    <string name="broadcast_permission_microphone_background_required">Для мовлення потрібен доступ до мікрофона, щоб камера працювала у фоні</string>
 </resources>

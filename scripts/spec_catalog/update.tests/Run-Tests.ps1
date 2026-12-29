@@ -37,11 +37,14 @@ param(
     [string]$SubjectId = 'S1504'
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
@@ -76,7 +79,7 @@ function Get-SubjectField([string]$field) {
 }
 
 function Get-LineCount([string]$path) {
-    if (Test-Path $path) { return @(Get-Content -LiteralPath $path).Count }
+    if (Test-FmsFileDoPath $path) { return @(Get-FmsFileDoContent -LiteralPath $path).Count }
     return 0
 }
 
@@ -132,7 +135,7 @@ try {
     # Timber.d probe so the positive case does not add a fixture to production sources. ---
     Write-Host "C2: explicit acceptance-probe contracts are checked before write" -ForegroundColor Yellow
     . $probeHelper
-    $active = @((Get-Content -LiteralPath $catalog | ForEach-Object { $_ | ConvertFrom-Json }) | ForEach-Object { $_.id })
+    $active = @((Get-FmsFileDoContent -LiteralPath $catalog | ForEach-Object { $_ | ConvertFrom-Json }) | ForEach-Object { $_.id })
     $candidates = @(Get-TimberProbeTemplates -SourceRoots @((Join-Path $repoRoot 'app_v2/src'), (Join-Path $repoRoot 'wear/src')) |
         Where-Object { $_.Ticket -in $active } | Select-Object -First 1)
     # S2372: indexing `[0]` on an empty pipeline threw "Index was outside the bounds of the array" and

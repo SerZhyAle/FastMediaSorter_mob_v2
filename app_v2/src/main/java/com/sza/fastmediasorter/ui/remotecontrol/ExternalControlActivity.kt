@@ -41,7 +41,10 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState != null && !openedByAction()) intent.removeExtra(EXTRA_OPEN_CONTROLLERS)
+        if (savedInstanceState != null && !openedByAction()) {
+            intent.removeExtra(EXTRA_OPEN_CONTROLLERS)
+            intent.removeExtra(EXTRA_TARGET_DEVICE_ID)
+        }
     }
 
     override fun onResume() {
@@ -73,7 +76,8 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
             targetsManager.onPanelAvailabilityChanged = screenManager::syncTargetPanelVisibility
             targetsManager.bind()
             val openControllers = !openedByAction() && intent.getBooleanExtra(EXTRA_OPEN_CONTROLLERS, false)
-            screenManager.bind(openControllers, targetsManager)
+            val targetDeviceId = if (openedByAction()) null else intent.getStringExtra(EXTRA_TARGET_DEVICE_ID)
+            screenManager.bind(openControllers, targetsManager, targetDeviceId)
         }
     }
 
@@ -111,9 +115,17 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
         const val ACTION_OPEN_EXTERNAL_CONTROL = "com.sza.fastmediasorter.action.OPEN_EXTERNAL_CONTROL"
 
         private const val EXTRA_OPEN_CONTROLLERS = "open_controllers"
+        const val EXTRA_TARGET_DEVICE_ID = "target_device_id"
         private const val TITLE_MAX_LINES = 2
 
-        fun intent(context: Context, openControllers: Boolean = false): Intent =
-            Intent(context, ExternalControlActivity::class.java).putExtra(EXTRA_OPEN_CONTROLLERS, openControllers)
+        fun intent(
+            context: Context,
+            openControllers: Boolean = false,
+            targetDeviceId: String? = null,
+        ): Intent = Intent(context, ExternalControlActivity::class.java)
+            .putExtra(EXTRA_OPEN_CONTROLLERS, openControllers)
+            .apply {
+                if (!targetDeviceId.isNullOrBlank()) putExtra(EXTRA_TARGET_DEVICE_ID, targetDeviceId)
+            }
     }
 }

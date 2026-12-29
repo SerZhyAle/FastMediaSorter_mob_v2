@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.sza.fastmediasorter.ui.common.widget.StandardToolbar
+        android:id="@+id/toolbar"
+        style="@style/Widget.FastMediaSorter.Toolbar.Primary"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:nextFocusDown="@id/btnLinkScanQr"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        app:stbTitleIcon="@drawable/ic_exchange_mono"
+        app:title="@string/link_screen" />
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scrollLinkDevice"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:paddingBottom="@dimen/margin_large">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:paddingHorizontal="@dimen/margin_medium"
+            android:paddingTop="@dimen/margin_medium">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/margin_medium"
+                android:layout_weight="0.48"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/textLinkOptInNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_medium"
+                    android:text="@string/link_opt_in_note"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                <TextView
+                    android:id="@+id/textLinkServerUpdate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:text="@string/my_devices_server_update"
+                    android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    android:visibility="gone" />
+
+                <ProgressBar
+                    android:id="@+id/progressLinkDevice"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:indeterminate="true"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/textLinkStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/textLinkError"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                    android:textColor="?attr/colorError"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLinkLocalHandover"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:nextFocusDown="@id/btnLinkScanQr"
+                    android:nextFocusRight="@id/btnLinkConfirm"
+                    android:nextFocusUp="@id/toolbar"
+                    android:text="@string/link_local_handover_title"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_exchange_mono" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLinkScanQr"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:nextFocusDown="@id/btnLinkFileOpen"
+                    android:nextFocusRight="@id/btnLinkConfirm"
+                    android:nextFocusUp="@id/btnLinkLocalHandover"
+                    android:text="@string/link_scan_qr"
+                    app:icon="@drawable/ic_qr_scan" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLinkFileOpen"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:nextFocusDown="@id/btnLinkFileSave"
+                    android:nextFocusRight="@id/btnLinkConfirm"
+                    android:nextFocusUp="@id/btnLinkScanQr"
+                    android:text="@string/link_file_open"
+                    app:icon="@drawable/ic_folder_open" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLinkFileSave"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:nextFocusDown="@id/btnLinkShowQr"
+                    android:nextFocusRight="@id/btnLinkConfirm"
+                    android:nextFocusUp="@id/btnLinkFileOpen"
+                    android:text="@string/link_file_save"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_storage" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLinkShowQr"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:nextFocusDown="@id/btnLinkStartSas"
+                    android:nextFocusRight="@id/btnLinkConfirm"
+                    android:nextFocusUp="@id/btnLinkFileSave"
+                    android:text="@string/link_show_qr_action"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_qr_scan" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnLinkStartSas"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:minHeight="@dimen/touch_target_min_height"
+                    android:nextFocusRight="@id/btnLinkConfirm"
+                    android:nextFocusUp="@id/btnLinkShowQr"
+                    android:text="@string/link_sas_start_action"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_exchange_mono" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="0.52"
+                android:orientation="vertical">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardLinkConfirm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_medium"
+                    android:visibility="gone"
+                    app:cardCornerRadius="@dimen/card_corner_radius">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="@dimen/margin_medium">
+
+                        <TextView
+                            android:id="@+id/textLinkSasPrompt"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleMedium"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/textLinkSasCode"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_small"
+                            android:textAppearance="@style/TextAppearance.Material3.TitleLarge"
+                            android:visibility="gone" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_medium"
+                            android:gravity="end"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnLinkDecline"
+                                style="@style/Widget.FastMediaSorter.Button.DialogCancel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="@dimen/margin_small"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:minHeight="@dimen/touch_target_min_height"
+                                android:nextFocusLeft="@id/btnLinkScanQr"
+                                android:nextFocusRight="@id/btnLinkConfirm"
+                                android:text="@string/link_decline" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnLinkConfirm"
+                                style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:minHeight="@dimen/touch_target_min_height"
+                                android:nextFocusLeft="@id/btnLinkDecline"
+                                android:text="@string/link_confirm" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardLinkQr"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone"
+                    app:cardCornerRadius="@dimen/card_corner_radius">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:padding="@dimen/margin_medium">
+
+                        <ImageView
+                            android:id="@+id/imgLinkQr"
+                            android:layout_width="@dimen/sftp_server_qr_size"
+                            android:layout_height="@dimen/sftp_server_qr_size"
+                            android:contentDescription="@string/link_qr"
+                            android:scaleType="fitCenter" />
+
+                        <TextView
+                            android:id="@+id/textLinkQrCaption"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_small"
+                            android:gravity="center"
+                            android:text="@string/link_qr"
+                            android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+</LinearLayout>

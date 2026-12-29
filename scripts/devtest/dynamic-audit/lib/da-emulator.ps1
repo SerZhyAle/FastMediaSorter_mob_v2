@@ -22,6 +22,9 @@
     kernel property that only the emulator kernel sets is read as well.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
 
 . (Join-Path $PSScriptRoot '..\..\lib\target-device.ps1')
@@ -67,7 +70,7 @@ function Get-DaSdkRoot {
         Android SDK root: ANDROID_HOME, ANDROID_SDK_ROOT, then the parent of the adb platform-tools folder.
     #>
     foreach ($root in @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT)) {
-        if ($root -and (Test-Path -LiteralPath (Join-Path $root 'emulator'))) { return $root }
+        if ($root -and (Test-FmsFileDoPath -LiteralPath (Join-Path $root 'emulator'))) { return $root }
     }
     $adb = Find-Adb
     if ($adb) { return (Split-Path -Parent (Split-Path -Parent $adb)) }
@@ -100,9 +103,9 @@ function Start-DaEmulator {
     )
     $adb = Get-DaAdbPath
     $emulatorExe = Join-Path (Join-Path (Get-DaSdkRoot) 'emulator') 'emulator.exe'
-    if (-not (Test-Path -LiteralPath $emulatorExe)) { throw "emulator.exe not found at $emulatorExe" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $emulatorExe)) { throw "emulator.exe not found at $emulatorExe" }
     $paths = Get-DaPaths
-    New-Item -ItemType Directory -Path $paths.State -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $paths.State -Force | Out-Null
     $before = @(Get-OnlineAdbDevices -Adb $adb)
     $argList = @('-avd', $Avd, '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot-save', '-gpu', 'swiftshader_indirect') + $ExtraArgs
     $logOut = Join-Path $paths.State "emulator-$Avd.out.log"
@@ -229,7 +232,7 @@ function Get-DaSubject {
     }
     $hostMatch = $null
     # The watch build shares the debug application id, so its artifact is looked up beside the phone's.
-    $apkRoots = @(@('app_v2/build/outputs/apk', 'wear/build/outputs/apk') | ForEach-Object { Join-Path (Get-DaPaths).RepoRoot $_ } | Where-Object { Test-Path -LiteralPath $_ })
+    $apkRoots = @(@('app_v2/build/outputs/apk', 'wear/build/outputs/apk') | ForEach-Object { Join-Path (Get-DaPaths).RepoRoot $_ } | Where-Object { Test-FmsFileDoPath -LiteralPath $_ })
     if ($deviceSha -and $apkRoots.Count) {
         foreach ($apk in (Get-FmsFileDoChildItem -LiteralPath $apkRoots -Recurse -Filter '*.apk' -File)) {
             if ((Get-DaFileSha256 -Path $apk.FullName) -eq $deviceSha) {

@@ -157,5 +157,60 @@ class RemoteScheduleResponderCodecTest {
         assertFalse(RemoteScheduleResponderCodec.encodePlacesOk(places.take(3)).get("truncated").asBoolean)
     }
 
+    @Test
+    fun `encodes haltReason and run reason only when present`() {
+        val opWithReason = RemoteScheduleOperation(
+            operationId = "1",
+            definition = RemoteScheduleDefinition(
+                action = RemoteScheduleAction.COPY,
+                source = RemoteScheduleLocation.Resource("d1", "r1"),
+                destination = RemoteScheduleLocation.Resource("d2", "r2"),
+                at = RemoteScheduleTimeOfDay(2, 0),
+                intervalMinutes = 60,
+            ),
+            state = RemoteScheduleState(
+                halt = RemoteScheduleHalt.STOPPED,
+                haltReason = RemoteScheduleReason.SOURCE_UNREACHABLE,
+            ),
+        )
+        val opWithoutReason = opWithReason.copy(
+            operationId = "2",
+            state = RemoteScheduleState(halt = RemoteScheduleHalt.NONE, haltReason = null),
+        )
+        val listJson = RemoteScheduleResponderCodec.encodeListOk(listOf(opWithReason, opWithoutReason))
+        val opsArr = listJson.getAsJsonArray("operations")
+        val state0 = opsArr[0].asJsonObject.getAsJsonObject("state")
+        val state1 = opsArr[1].asJsonObject.getAsJsonObject("state")
+        assertEquals("source-unreachable", state0.get("haltReason").asString)
+        assertFalse(state1.has("haltReason"))
+
+        val historyJson = RemoteScheduleResponderCodec.encodeHistoryOk(
+            runs = listOf(
+                RemoteScheduleRun(
+                    startedAt = "2026-12-28T02:00:00Z",
+                    finishedAt = "2026-12-28T02:00:01Z",
+                    trigger = RemoteScheduleTrigger.RUN_NOW,
+                    outcome = RemoteScheduleRunOutcome.REFUSED,
+                    files = 0,
+                    failed = 0,
+                    reason = RemoteScheduleReason.PIN_REQUIRED,
+                ),
+                RemoteScheduleRun(
+                    startedAt = "2026-12-28T01:00:00Z",
+                    finishedAt = "2026-12-28T01:00:01Z",
+                    trigger = RemoteScheduleTrigger.SCHEDULE,
+                    outcome = RemoteScheduleRunOutcome.OK,
+                    files = 2,
+                    failed = 0,
+                    reason = null,
+                ),
+            ),
+            hasMore = false,
+        )
+        val runsArr = historyJson.getAsJsonArray("runs")
+        assertEquals("pin-required", runsArr[0].asJsonObject.get("reason").asString)
+        assertFalse(runsArr[1].asJsonObject.has("reason"))
+    }
+
     private fun json(raw: String): JsonObject = JsonParser.parseString(raw).asJsonObject
 }

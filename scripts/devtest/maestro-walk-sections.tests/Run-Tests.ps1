@@ -20,6 +20,9 @@
       0 - every case passed.
       1 - at least one case failed.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -35,7 +38,7 @@ $runnerPath = Join-Path $repoRoot 'maestro/run-tests.ps1'
 $halfPath = Join-Path $repoRoot 'scripts/devtest/prerelease-device-half.ps1'
 
 foreach ($required in @($flowSelLib, $walkLib, $sectionsConfigPath, $runnerPath, $halfPath)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Host "FAIL | not found: $required" -ForegroundColor Red
         exit 1
     }
@@ -62,15 +65,15 @@ function Write-TextFile {
     param([string]$Root, [string]$RelPath, [string]$Content)
     $full = Join-Path $Root ($RelPath -replace '/', '\')
     $dir = Split-Path -Parent $full
-    if ($dir -and -not (Test-Path -LiteralPath $dir -PathType Container)) {
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) {
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     }
-    Set-Content -LiteralPath $full -Value $Content -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $full -Value $Content -Encoding utf8NoBOM
     return Get-Item -LiteralPath $full
 }
 
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ('fmsand5703-walk-' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $scratch -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $scratch -Force | Out-Null
 
 try {
     # --- 1. Live repo config coverage -----------------------------------------------------------
@@ -88,7 +91,7 @@ try {
     $emptyPathSections = 0
     foreach ($sec in $liveCfg.sections) {
         foreach ($f in $sec.flows) {
-            if (-not (Test-Path -LiteralPath (Join-Path $repoRoot ($f -replace '/', '\')) -PathType Leaf)) {
+            if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot ($f -replace '/', '\')) -PathType Leaf)) {
                 $missingFlowFiles++
             }
         }
@@ -258,7 +261,7 @@ try {
     Assert-Equal -Label 'CLI prerelease-device-half -PlanOnly (cold) exits 0' -Expected 0 -Actual $LASTEXITCODE
     $planJson = ($planOutRaw | Where-Object { $_ -match '^\s*\{' } | Select-Object -First 1) | ConvertFrom-Json
     Assert-Equal -Label 'CLI prerelease-device-half -PlanOnly (cold) reports 26 fresh, 0 carried' -Expected 'changed-only/26/0/True' `
-        -Actual ("{0}/{1}/{2}/{3}" -f $planJson.walkMode, $planJson.flowsToRun, $planJson.flowsCarried, (Test-Path -LiteralPath $planJson.walkPlan))
+        -Actual ("{0}/{1}/{2}/{3}" -f $planJson.walkMode, $planJson.flowsToRun, $planJson.flowsCarried, (Test-FmsFileDoPath -LiteralPath $planJson.walkPlan))
 
     $planWarmRaw = & pwsh -NoProfile -File $halfPath -DeviceIds 'emulator-5554,emulator-5556' -SelfTestDeviceId 'emulator-5558' -PlanOnly -OutDir $halfOutDir -LastValidPassPath $seededState -Json 2>&1
     Assert-Equal -Label 'CLI prerelease-device-half -PlanOnly (warm) exits 0' -Expected 0 -Actual $LASTEXITCODE

@@ -1,11 +1,6 @@
 {
   "_comment": "S0889 - maps every FEATURE emoji slot in docs/site to the nearest existing app drawable (owner decision 2026-07-03: 'nearest app drawable for all'). Addendum (2026-07-03, same day): the 16 meta/nav/legal landing cards - What's New, Quick Start Guide, FAQ, Troubleshooting, How-To & Scenarios, APK Editions & Mirrors, Documentation Map, Settings Reference, User Manual, Technical Specification, Architecture Overview, Terminology Reference, Development Roadmap, GitHub Repository, Privacy Policy, Terms of Service - go text-only instead (owner reversal); they are intentionally absent from `landing` below and their card-icon span was removed from index*.html by scripts/docs/strip-landing-meta-icons.ps1 (one-time; not regenerated). Consumed by export-doc-icon-pngs.ps1 (asset gen) and apply-doc-icons.ps1 (content rewrite). Landing is order-indexed (index*.html cards share order across locales). Never hand-embed icons; regenerate. S3442 (2026-09-24): every slot draws the ICON-SET vocabulary glyph of the concept it illustrates (rule 8) - the nearest-drawable choice is retired; a concept with no meaning of its own takes the closest meaning (Duplicate Cleanup is a search). `pageIcons` declares each page-title icon embedded outside the generated surfaces, so assert-doc-icons-sync.ps1 can refuse an undeclared icon on any docs page and assert-icon-contract.ps1 judges it by meaning. `controlGlyphs` declares the glyph shown inline beside a control's name in prose, titled with the meaning's canonical EN name so the title check proves the pairing; it replaced the emoji that stood in for those controls, which the sync gate now refuses.",
   "landing": [
-    { "title": "Home Screen & Device", "drawable": "ic_launcher_mode" },
-    { "title": "Viewing & Playback", "drawable": "ic_play" },
-    { "title": "Capture & Create", "drawable": "ic_shutter_photo" },
-    { "title": "Text & Utilities", "drawable": "ic_calculator" },
-    { "title": "File Management", "drawable": "ic_folder" },
     { "title": "Home Screen Replacement (Launcher)", "drawable": "ic_launcher_mode" },
     { "title": "Home-Screen Smart Widgets", "drawable": "ic_widget_resource_launch" },
     { "title": "Taskbar, Start Menu & Gestures", "drawable": "ic_gesture" },
@@ -29,7 +24,12 @@
     { "title": "SMB Network Setup", "drawable": "ic_resource_smb" },
     { "title": "Windows Folder Share (PC Companion)", "drawable": "ic_resource_sftp" },
     { "title": "Offline Travel Folder", "drawable": "ic_resource_local" },
-    { "title": "Duplicate Cleanup", "drawable": "ic_search" }
+    { "title": "Duplicate Cleanup", "drawable": "ic_search" },
+    { "title": "Home Screen & Device", "drawable": "ic_launcher_mode" },
+    { "title": "Viewing & Playback", "drawable": "ic_play" },
+    { "title": "Capture & Create", "drawable": "ic_shutter_photo" },
+    { "title": "Text & Utilities", "drawable": "ic_calculator" },
+    { "title": "File Management", "drawable": "ic_folder" }
   ],
   "howto": [
     { "emoji": "📷", "drawable": "ic_camera_capture" },

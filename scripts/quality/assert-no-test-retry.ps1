@@ -76,6 +76,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -148,10 +151,10 @@ function Get-RetryFinding {
 
     foreach ($tree in $Trees) {
         $full = Join-Path $Root $tree
-        if (-not (Test-Path -LiteralPath $full)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) { continue }
 
         foreach ($file in Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File | Where-Object { $_.Extension -in '.kt', '.java' }) {
-            $text = Get-Content -LiteralPath $file.FullName -Raw
+            $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
             if (-not $text) { continue }
             $relative = $file.FullName.Substring($Root.Length).TrimStart('\', '/').Replace('\', '/')
 
@@ -170,8 +173,8 @@ function Get-RetryFinding {
 
     foreach ($script in $Scripts) {
         $full = Join-Path $Root $script
-        if (-not (Test-Path -LiteralPath $full)) { continue }
-        $text = Get-Content -LiteralPath $full -Raw
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) { continue }
+        $text = Get-FmsFileDoContent -LiteralPath $full -Raw
         if (-not $text) { continue }
 
         foreach ($detector in $script:BuildScriptDetectors) {
@@ -189,13 +192,13 @@ function Get-RetryFinding {
     return $findings
 }
 
-$existingTrees = @($script:TestTrees | Where-Object { Test-Path -LiteralPath (Join-Path $RepoRoot $_) })
+$existingTrees = @($script:TestTrees | Where-Object { Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $_) })
 if ($existingTrees.Count -eq 0) {
     [Console]::Error.WriteLine("assert-no-test-retry: COULD NOT VERIFY - not one test source tree exists under '$RepoRoot' (looked for: $($script:TestTrees -join ', ')).")
     exit 2
 }
 
-$existingScripts = @($script:BuildScripts | Where-Object { Test-Path -LiteralPath (Join-Path $RepoRoot $_) })
+$existingScripts = @($script:BuildScripts | Where-Object { Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $_) })
 $findings = @(Get-RetryFinding -Root $RepoRoot -Trees $existingTrees -Scripts $existingScripts)
 
 if ($List) {

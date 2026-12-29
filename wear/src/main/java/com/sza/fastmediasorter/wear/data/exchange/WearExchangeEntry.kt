@@ -37,6 +37,11 @@ data class WearExchangeEntry(
     @SerializedName("pinnedKey") val pinnedKey: String? = null,
     /** The person's choice to keep pins and stars on this account; off until switched on, also for old records. */
     @SerializedName("marksSync") val marksSync: Boolean = false,
+    /**
+     * The `deviceName` enrolled for this watch entry (DEVICE-EXCHANGE 1.44 section 68 item JA, DN-5).
+     * Null on pre-upgrade entries so upgrading never silently renames or re-enrolls them.
+     */
+    @SerializedName("deviceName") val deviceName: String? = null,
 ) {
 
     /** Host lower-cased, port and login compared case-insensitively (5.1); the phone keys its entries alike. */
@@ -65,6 +70,26 @@ data class WearExchangeEntry(
     val syncsMarks: Boolean
         get() = marksSync && accountKind != ACCOUNT_KIND_GUEST
 
+    /**
+     * Server-side `circle-v1` negotiation state (DEVICE-EXCHANGE 1.43 section 67, P22): requires a `member`
+     * account and both `circle` and `sealed` in `welcome.features`.
+     */
+    val circleServerSupport: WearCircleServerSupport
+        get() = when {
+            accountKind == ACCOUNT_KIND_GUEST -> WearCircleServerSupport.GUEST_NOT_PERMITTED
+            features == null -> WearCircleServerSupport.UNKNOWN
+            carriesCircle(features) -> WearCircleServerSupport.SUPPORTED
+            else -> WearCircleServerSupport.SERVER_NEEDS_UPDATE
+        }
+
+    /** True only when this member entry's server advertises both `circle` and `sealed`. */
+    val takesPartInCircle: Boolean
+        get() = circleServerSupport == WearCircleServerSupport.SUPPORTED
+
+    /** P22: member server answered `welcome` without `circle` + `sealed`; surface quiet update notice. */
+    val circleServerNeedsUpdate: Boolean
+        get() = circleServerSupport == WearCircleServerSupport.SERVER_NEEDS_UPDATE
+
     /** The address the person connected to, the only server name the watch shows (contract 25 item DA). */
     val label: String
         get() = "$host:$port"
@@ -83,6 +108,15 @@ data class WearExchangeEntry(
         /** S4240: the server keeps and delivers sealed content (27 item DP); nothing goes through one without it. */
         const val FEATURE_SEALED = "sealed"
 
+        /** DEVICE-EXCHANGE 1.43 section 67.1: personal access circle server feature. */
+        const val FEATURE_CIRCLE = "circle"
+
+        /** DEVICE-EXCHANGE 1.43 section 67.1: personal access circle device capability. */
+        const val CAPABILITY_CIRCLE_V1 = "circle-v1"
+
+        fun carriesCircle(features: Collection<String>?): Boolean =
+            features?.let { FEATURE_CIRCLE in it && FEATURE_SEALED in it } == true
+
         private const val DEVICE_ID_BYTES = 16
         private val random = SecureRandom()
 
@@ -92,6 +126,14 @@ data class WearExchangeEntry(
             return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
         }
     }
+}
+
+/** P22 server negotiation state for `circle-v1` on one watch exchange entry. */
+enum class WearCircleServerSupport {
+    SUPPORTED,
+    SERVER_NEEDS_UPDATE,
+    GUEST_NOT_PERMITTED,
+    UNKNOWN,
 }
 
 /** How one `enroll` ended; only [Enrolled] carries a token, and only the repository stores it. */

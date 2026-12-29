@@ -61,6 +61,7 @@ internal data class ExternalControlState(
     val pickerTarget: ExternalControlPickerTarget = ExternalControlPickerTarget.AllDevices,
     val undoState: ExternalControlUndoState? = null,
     val tableSaveFailed: Boolean = false,
+    val personalMode: Boolean = false,
 ) {
     val selectedControllerKey: RemoteControllerKey?
         get() = (pickerTarget as? ExternalControlPickerTarget.Device)?.key
@@ -80,7 +81,12 @@ internal class ExternalControlViewModel @Inject constructor(
     private val pickerTarget = MutableStateFlow<ExternalControlPickerTarget>(ExternalControlPickerTarget.AllDevices)
     private val undoState = MutableStateFlow<ExternalControlUndoState?>(null)
     private val tableSaveFailed = MutableStateFlow(false)
+    private val personalMode = MutableStateFlow(false)
     private var pickerInitialized = false
+
+    init {
+        refreshPersonalMode()
+    }
 
     private val tableUiState = combine(
         manage.newDeviceTemplates,
@@ -118,10 +124,11 @@ internal class ExternalControlViewModel @Inject constructor(
         coreState,
         offerInputs,
         tableUiState,
-    ) { core, offers, tableUi ->
-        val showRefusalOffer = !core.listening && !offers.refusalDismissed && offers.hasRefusal
+        personalMode,
+    ) { core, offers, tableUi, isPersonal ->
+        val showRefusalOffer = !isPersonal && !core.listening && !offers.refusalDismissed && offers.hasRefusal
         val grantsByKey = core.grants.associateBy(RemoteControllerGrant::key)
-        val newDeviceOffer = if (core.listening && offers.optedIn) {
+        val newDeviceOffer = if (!isPersonal && core.listening && offers.optedIn) {
             core.directory.controllers.firstOrNull { controller ->
                 val allowed = grantsByKey[controller.key]?.isAllowed(core.commands) == true
                 val templateActive = RemoteCommandGrantTable.resolveTemplateForNewDevice(
@@ -141,6 +148,7 @@ internal class ExternalControlViewModel @Inject constructor(
             pickerTarget = effectivePicker,
             undoState = tableUi.undo,
             tableSaveFailed = tableUi.saveFailed,
+            personalMode = isPersonal,
         )
     }
         .onEach(::removeInvalidGrants)
@@ -198,6 +206,16 @@ internal class ExternalControlViewModel @Inject constructor(
 
     fun refreshCommands() {
         availableCommands.value = currentAvailableCommands()
+    }
+
+    fun refreshPersonalMode() {
+        viewModelScope.launch {
+            try {
+                personalMode.value = manage.isPersonalMode()
+            } catch (error: IOException) {
+                Timber.w(error, "Could not read access mode for External control")
+            }
+        }
     }
 
     private fun currentAvailableCommands(): List<RemoteVerbSpec> =
@@ -305,7 +323,8 @@ internal class ExternalControlViewModel @Inject constructor(
 
     private suspend fun removeInvalidGrants(value: ExternalControlState) {
         val snapshot = value.directory
-        if (!value.listening) return
+        // Preserve strict grants_v3 and new-devices untouched while in personal mode (REMOTE-CONTROL 0.29 rule 35).
+        if (value.personalMode || !value.listening) return
         val serverListed = snapshot.controllers
             .filter { it.transport == RemoteTransport.SERVER }
             .mapTo(HashSet()) { it.device.deviceId }
@@ -340,6 +359,7 @@ internal class ExternalControlViewModel @Inject constructor(
     }
 
     private suspend fun reconcileVisibleDirectory(value: ExternalControlState) {
+        if (value.personalMode) return
         val snapshot = value.directory
         if (snapshot.checked) {
             reconcileCarrier(

@@ -208,6 +208,8 @@
       "reason": "A transparent host that shows the same quick sign-in dialog as the My devices screen; the My devices page explains the connection string and the sign-in fields." },
     { "id": "ExchangeServerAdminActivity", "name": "Manage exchange server", "form": "inherit", "parent": "MyDevicesActivity",
       "reason": "Opened only from a server card of My devices; the My devices page explains server administration." },
+    { "id": "CircleLocalHandoverActivity", "name": "Link another app on this device", "form": "inherit", "parent": "MyDevicesActivity",
+      "reason": "A transparent confirmation dialog launched by another family app on the same phone to request personal-mode linking; the My devices page explains linking." },
     { "id": "BroadcastEntryActivity", "name": "Live broadcast entry", "form": "none",
       "reason": "A routing proxy with no window: the shortcut, tile, widget and panel entries open the broadcast control screen through it, and it closes at once (CONTEXT-HELP rule 4)." },
     { "id": "BroadcastShareActivity", "name": "Broadcast share entry", "form": "none",

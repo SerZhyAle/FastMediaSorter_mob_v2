@@ -72,17 +72,16 @@ while (-not $buildSuccess -and $retryCount -lt $maxRetries) {
         # default 8 workers OOMs the Kotlin daemon (GC overhead limit exceeded) under parallel
         # compilation of this many flavors at once - see agent-memory project_build_gotchas.md
         # #13. Capping concurrency here trades some wall-clock for not crashing the daemon.
-        & $gradlew `
-            :app_v2:assembleStandardDebug :app_v2:assembleLiteDebug :app_v2:assemblePhotosDebug :app_v2:assembleLegacyDebug :app_v2:assembleVrDebug `
-            :app_v2:assembleStandardRelease :app_v2:assembleLiteRelease :app_v2:assemblePhotosRelease :app_v2:assembleLegacyRelease :app_v2:assembleVrRelease `
-            "-Pchaquopy.enabled=false" `
-            "-Pfms.versionCode=$($stamp.AppVersionCode)" `
-            "-Pfms.versionName=$($stamp.VersionName)" `
-            --max-workers=4 `
-            --configuration-cache `
-            | Tee-Object -FilePath $buildLog
+        $pass1Exit = Invoke-FmsFileDoRunLogged -FilePath $gradlew -ArgumentList @(
+            ':app_v2:assembleStandardDebug', ':app_v2:assembleLiteDebug', ':app_v2:assemblePhotosDebug', ':app_v2:assembleLegacyDebug', ':app_v2:assembleVrDebug',
+            ':app_v2:assembleStandardRelease', ':app_v2:assembleLiteRelease', ':app_v2:assemblePhotosRelease', ':app_v2:assembleLegacyRelease', ':app_v2:assembleVrRelease',
+            '-Pchaquopy.enabled=false',
+            "-Pfms.versionCode=$($stamp.AppVersionCode)",
+            "-Pfms.versionName=$($stamp.VersionName)",
+            '--max-workers=4',
+            '--configuration-cache'
+        ) -LogPath $buildLog -KeepDescendants
 
-        $pass1Exit = $LASTEXITCODE
         if ($pass1Exit -ne 0) {
             throw "Pass 1 (non-noLegal) failed with exit code $pass1Exit"
         }
@@ -92,30 +91,30 @@ while (-not $buildSuccess -and $retryCount -lt $maxRetries) {
         # built on request rather than on every batch run (ADR-6). The copy loop below still scans both,
         # so a noLegal build made by hand is still picked up and mirrored under its own name.
         Write-Host "  Pass 1b: Wear OS (standard)..." -ForegroundColor DarkGray
-        & $gradlew `
-            :wear:assembleStandardDebug :wear:assembleStandardRelease `
-            "-Pchaquopy.enabled=false" `
-            "-Pfms.versionCode=$($stamp.WearVersionCode)" `
-            "-Pfms.versionName=$($stamp.VersionName)" `
-            --max-workers=4 `
-            --configuration-cache `
-            | Tee-Object -Append -FilePath $buildLog
+        $pass1bExit = Invoke-FmsFileDoRunLogged -FilePath $gradlew -ArgumentList @(
+            ':wear:assembleStandardDebug', ':wear:assembleStandardRelease',
+            '-Pchaquopy.enabled=false',
+            "-Pfms.versionCode=$($stamp.WearVersionCode)",
+            "-Pfms.versionName=$($stamp.VersionName)",
+            '--max-workers=4',
+            '--configuration-cache'
+        ) -LogPath $buildLog -Append -KeepDescendants
 
-        if ($LASTEXITCODE -ne 0) {
-            throw "Pass 1b (Wear OS) failed with exit code $LASTEXITCODE"
+        if ($pass1bExit -ne 0) {
+            throw "Pass 1b (Wear OS) failed with exit code $pass1bExit"
         }
 
         Write-Host "  Pass 2: noLegal flavor..." -ForegroundColor DarkGray
-        & $gradlew `
-            :app_v2:assembleNoLegalDebug :app_v2:assembleNoLegalRelease `
-            "-Pchaquopy.enabled=true" `
-            "-Pfms.versionCode=$($stamp.AppVersionCode)" `
-            "-Pfms.versionName=$($stamp.VersionName)" `
-            --max-workers=4 `
-            --no-configuration-cache `
-            | Tee-Object -Append -FilePath $buildLog
+        $pass2Exit = Invoke-FmsFileDoRunLogged -FilePath $gradlew -ArgumentList @(
+            ':app_v2:assembleNoLegalDebug', ':app_v2:assembleNoLegalRelease',
+            '-Pchaquopy.enabled=true',
+            "-Pfms.versionCode=$($stamp.AppVersionCode)",
+            "-Pfms.versionName=$($stamp.VersionName)",
+            '--max-workers=4',
+            '--no-configuration-cache'
+        ) -LogPath $buildLog -Append -KeepDescendants
 
-        if ($LASTEXITCODE -eq 0) {
+        if ($pass2Exit -eq 0) {
             $buildSuccess = $true
         }
         else {
@@ -123,7 +122,7 @@ while (-not $buildSuccess -and $retryCount -lt $maxRetries) {
             if ($retryCount -ge $maxRetries) {
                 Write-Host "`nBuild Exit Code Non-Zero after $maxRetries attempts! Stopping." -ForegroundColor Red
                 # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
-                if ($LASTEXITCODE -eq 1) { exit 1 }
+                if ($pass2Exit -eq 1) { exit 1 }
                 exit 2
             }
         }
@@ -216,7 +215,7 @@ if (Test-FmsFileDoPath $wearApkRoot) {
     foreach ($wearFlavor in @("standard", "noLegal")) {
     foreach ($buildType in @("debug", "release")) {
         $wearApkDir = "$wearApkRoot\$wearFlavor\$buildType"
-        if (-not (Test-Path $wearApkDir)) { continue }
+        if (-not (Test-FmsFileDoPath $wearApkDir)) { continue }
 
         # S1972: one resolver for every builder - it selects by ABI from output-metadata.json
         # and refuses to guess, where this block used to take element 0 and then the newest file.
@@ -224,7 +223,7 @@ if (Test-FmsFileDoPath $wearApkRoot) {
         $resolvedArtifact = Find-BuildArtifact -Dir $wearApkDir
         $apkPath = if ($resolvedArtifact) { $resolvedArtifact.FullName } else { $null }
 
-        if (-not $apkPath -or -not (Test-Path $apkPath)) {
+        if (-not $apkPath -or -not (Test-FmsFileDoPath $apkPath)) {
             Write-Host "  Warning: Wear $wearFlavor $buildType APK not found, skipping." -ForegroundColor Yellow
             continue
         }

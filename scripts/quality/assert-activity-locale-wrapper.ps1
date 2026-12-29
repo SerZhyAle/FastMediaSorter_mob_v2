@@ -41,7 +41,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -68,7 +68,7 @@ $baseClassPattern = ':\s*BaseActivity\b'
 $excused = @{}
 if (Test-FmsFileDoPath -LiteralPath $baselinePath) {
     $rowNumber = 0
-    foreach ($row in (Get-Content -LiteralPath $baselinePath)) {
+    foreach ($row in (Get-FmsFileDoContent -LiteralPath $baselinePath)) {
         $rowNumber++
         $text = $row.Trim()
         if (-not $text -or $text.StartsWith('#')) { continue }
@@ -104,7 +104,7 @@ if ($ChangedFiles) {
     $candidates = $named |
         Where-Object { $_.EndsWith('.kt') -and (Test-InScope $_) } |
         ForEach-Object { Join-Path $repoRoot $_ } |
-        Where-Object { Test-Path -LiteralPath $_ }
+        Where-Object { Test-FmsFileDoPath -LiteralPath $_ }
 } else {
     $candidates = Get-FmsFileDoChildItem -LiteralPath $srcRoot -Recurse -Filter '*.kt' -File |
         ForEach-Object { $_.FullName } |
@@ -119,7 +119,7 @@ $activities = 0
 
 foreach ($full in $candidates) {
     $checked++
-    $text = [System.IO.File]::ReadAllText($full)
+    $text = (Read-FmsFileDoText ($full))
     $relative = ($full.Substring($repoRoot.Length + 1)) -replace '\\', '/'
 
     $declarationLine = 0

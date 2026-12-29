@@ -104,6 +104,21 @@ function Invoke-SuitePass {
     Assert-True $threw "[$Mode] Stop-FmsFileDoProcess throws for a process that is gone"
     Stop-FmsFileDoProcess -ProcessId $gone -Name 'ping' -Quiet
 
+    # Scheduled task: read only, over a task this computer already has in the root folder
+    $known = Get-ScheduledTask -TaskPath '\' -ErrorAction SilentlyContinue | Where-Object State -NE 'Running' | Select-Object -First 1
+    if ($known) {
+        $info = Get-ScheduledTaskInfo -TaskName $known.TaskName -TaskPath '\'
+        $got = Get-FmsFileDoTask -TaskName $known.TaskName
+        Assert-True ($got.State -eq [string]$known.State) "[$Mode] Get-FmsFileDoTask names the state as Get-ScheduledTask does"
+        $same = [string]$got.NextRunTime -eq [string]$info.NextRunTime -and [long]$got.LastTaskResult -eq [long]$info.LastTaskResult
+        Assert-True $same "[$Mode] Get-FmsFileDoTask gives the next run and the last result ($($known.TaskName))"
+    }
+    $absent = 'fms-absent-' + [guid]::NewGuid().ToString('N')
+    Assert-True ($null -eq (Get-FmsFileDoTask -TaskName $absent)) "[$Mode] Get-FmsFileDoTask returns nothing for an absent task"
+    $threw = $false
+    try { Remove-FmsFileDoTask -TaskName $absent } catch { $threw = $true }
+    Assert-True $threw "[$Mode] Remove-FmsFileDoTask throws for an absent task"
+
     # Matched files: literal, missing, mask, mask matching a folder, folder named literally
     $patterns = @(
         (Join-Path $folder 'c.txt')

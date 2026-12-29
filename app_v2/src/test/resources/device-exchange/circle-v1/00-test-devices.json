@@ -1,0 +1,101 @@
+{
+  "contract": "DEVICE-EXCHANGE",
+  "version": "1.43",
+  "section": "67",
+  "items": [
+    "IS",
+    "IT",
+    "IU",
+    "IV",
+    "IW",
+    "IX",
+    "IY",
+    "IZ"
+  ],
+  "note": "Synthetic test-only P-256 keys and circle secrets for Rung 1 conformance replay. Never use these keys or secrets in production.",
+  "scope": {
+    "server": {
+      "publicEndpoint": "exchange.example.test:8443",
+      "login": "alice",
+      "scopeBytesUtf8": "server/exchange.example.test:8443/alice",
+      "scopeBytesHex": "7365727665722f65786368616e67652e6578616d706c652e746573743a383434332f616c696365"
+    },
+    "drive": {
+      "scopeBytesUtf8": "drive",
+      "scopeBytesHex": "6472697665"
+    },
+    "alternateAccount": {
+      "scopeBytesUtf8": "server/exchange.example.test:8443/mallory",
+      "scopeBytesHex": "7365727665722f65786368616e67652e6578616d706c652e746573743a383434332f6d616c6c6f7279"
+    }
+  },
+  "circle": {
+    "id": "24Ns3GBEVMb94CSQCJMrog",
+    "epoch1Secret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+    "epoch2SecretA": "76WNmdufsnvkXKqsMQbueEReVQuXNPDjhG5C97XPdW0",
+    "epoch2SecretB": "qIg42t0AfU0NDZhXtXj3Hj5UAZurwu-c2gjfBOd2IBc",
+    "epoch3Secret": "9iiHO-u0Zo4MMFKIwdtj7_BlRyTa8U8CnCNM_r4-w30"
+  },
+  "devices": [
+    {
+      "name": "dev-pc-a",
+      "role": "inviter / existing member",
+      "deviceId": "cvICdUgbsDuahhItEKwSOg",
+      "privateKey": "cd5fa0f8279a16e2f4012b43ca69068e4ea62cc6603614475cec301098206608",
+      "e2eKey": {
+        "v": 1,
+        "kem": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE"
+      },
+      "kemSha256": "ZUqmYkZgxkxzxVDokRxbfkOhRsMoEjZZi3XoE11LkR8",
+      "checkCode": "2837 2276 0817"
+    },
+    {
+      "name": "dev-phone-b",
+      "role": "joiner / new member",
+      "deviceId": "AKk0ezqEzqIl49NMi8S2bg",
+      "privateKey": "c88fa75e88913e48199b8201f447a3ee4e617a5ca5b42841a4f85f992dbbccde",
+      "e2eKey": {
+        "v": 1,
+        "kem": "BBy6lkYepXrgvojy5gcuiibfLVbnhNaphGTXRI0hhtI9xSYNraaFPrnG1U5EK38tMeVoLP0jq3JxoabJnPFndJo"
+      },
+      "kemSha256": "euJB7JwYza-tZLwqP88LMMvK7W4kDhYUpK3lwjC4xs8",
+      "checkCode": "3981 0523 6349"
+    },
+    {
+      "name": "dev-tablet-c",
+      "role": "offline member",
+      "deviceId": "C20Vfo8GTwPCaJScr6UgGQ",
+      "privateKey": "3f6e0598dc1e091a28e00656be60155858619105d1dfe19e455510bf19484884",
+      "e2eKey": {
+        "v": 1,
+        "kem": "BCDGKmv3xM75_tGAMGto-qow3O6mtinTSaWdj4nQf5ejOACT4av0jTN3gdgMcQlcPhOYy6OBwFs1LqI_1q9rHfk"
+      },
+      "kemSha256": "uu9mb5Ga-Spv1_l3MClTL32w4jVvkmBHi2EgkTowhEA",
+      "checkCode": "6206 3456 9768"
+    },
+    {
+      "name": "dev-removed-d",
+      "role": "removed member",
+      "deviceId": "7mcPz3ssh_n8B6a0ZGvDbA",
+      "privateKey": "21485d4a720cb44f8c63aeb298b5da2671389955f7891d7bac31513919cfb2df",
+      "e2eKey": {
+        "v": 1,
+        "kem": "BMszHGoa2nzUMpqlkgT2nUuKjdjNPqG0og-mQz5A3ZXUyyRb3M3I8wVEhOx4iWl_uG1Ad2TS6TlvHyrIxlOPwTQ"
+      },
+      "kemSha256": "igAL-aMsjMmym6FkJtEq7aby_FnL-zb1RRcu9Qm8Zxs",
+      "checkCode": "8061 0064 1335"
+    },
+    {
+      "name": "dev-rogue-server",
+      "role": "server-injected non-member",
+      "deviceId": "DaP7AuPtUOWsR-lfmbYisg",
+      "privateKey": "c19da8ac938e67644edfff84b271105d717c8aed3bafcb8dba1015d78aa47afe",
+      "e2eKey": {
+        "v": 1,
+        "kem": "BHhH2wXzk95qCFjuLBy0n3uYA2r1g4ZMS2jL0bYOc_Cxg-v_6GFgqgGTQtbgHY5xpFaWkWXbAwd7HOHxNJBDCLI"
+      },
+      "kemSha256": "A8a-9J1KhYILbapqDdrqDGqX5WiEJHFqqZ_Ci9DssPA",
+      "checkCode": "0340 2599 9030"
+    }
+  ]
+}

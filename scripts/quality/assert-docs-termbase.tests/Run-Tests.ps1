@@ -14,6 +14,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -150,17 +153,17 @@ $cases = @(
 )
 
 $scratchRoot = Join-Path $repoRoot 'temp/scratch'
-if (-not (Test-Path -LiteralPath $scratchRoot)) { New-Item -ItemType Directory -Path $scratchRoot | Out-Null }
+if (-not (Test-FmsFileDoPath -LiteralPath $scratchRoot)) { New-FmsFileDoItem -ItemType Directory -Path $scratchRoot | Out-Null }
 $utf8 = New-Object Text.UTF8Encoding($false)
 
 Write-Host "assert-docs-termbase suite: $($cases.Count) case(s)"
 foreach ($case in $cases) {
     $tree = Join-Path $scratchRoot ("docs-termbase-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
     try {
-        New-Item -ItemType Directory -Path (Join-Path $tree 'docs/flavors') -Force | Out-Null
-        New-Item -ItemType Directory -Path (Join-Path $tree 'app_v2/src/main/res/values') -Force | Out-Null
-        [IO.File]::WriteAllText((Join-Path $tree 'docs/flavors/flavor-matrix.json'), $matrixJson, $utf8)
-        [IO.File]::WriteAllText((Join-Path $tree 'app_v2/src/main/res/values/strings.xml'), $stringsXml, $utf8)
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $tree 'docs/flavors') -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path (Join-Path $tree 'app_v2/src/main/res/values') -Force | Out-Null
+        (Write-FmsFileDoText ((Join-Path $tree 'docs/flavors/flavor-matrix.json')) ($matrixJson) ($utf8))
+        (Write-FmsFileDoText ((Join-Path $tree 'app_v2/src/main/res/values/strings.xml')) ($stringsXml) ($utf8))
 
         if (-not $case.ContainsKey('NoTermbase')) {
             if ($case.ContainsKey('Raw')) {
@@ -171,16 +174,16 @@ foreach ($case in $cases) {
                 if ($case.ContainsKey('Mutate')) { & $case.Mutate $records }
                 $termbaseText = (($records | ForEach-Object { $_ | ConvertTo-Json -Compress -Depth 5 }) -join "`n") + "`n"
             }
-            [IO.File]::WriteAllText((Join-Path $tree 'docs/termbase.jsonl'), $termbaseText, $utf8)
+            (Write-FmsFileDoText ((Join-Path $tree 'docs/termbase.jsonl')) ($termbaseText) ($utf8))
         }
 
         if (-not $case.ContainsKey('NoCorpus')) {
-            New-Item -ItemType Directory -Path (Join-Path $tree 'documentation') -Force | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Path (Join-Path $tree 'documentation') -Force | Out-Null
             if ($case.ContainsKey('Pages')) {
                 foreach ($name in $case.Pages.Keys) {
                     $pagePath = Join-Path $tree "documentation/$name"
-                    New-Item -ItemType Directory -Path (Split-Path $pagePath -Parent) -Force | Out-Null
-                    [IO.File]::WriteAllText($pagePath, $case.Pages[$name], $utf8)
+                    New-FmsFileDoItem -ItemType Directory -Path (Split-Path $pagePath -Parent) -Force | Out-Null
+                    (Write-FmsFileDoText ($pagePath) ($case.Pages[$name]) ($utf8))
                 }
             }
         }
@@ -188,20 +191,20 @@ foreach ($case in $cases) {
         if ($case.ContainsKey('Recipes')) {
             foreach ($name in $case.Recipes.Keys) {
                 $recipePath = Join-Path $tree "docs/content/recipes/$name"
-                New-Item -ItemType Directory -Path (Split-Path $recipePath -Parent) -Force | Out-Null
-                [IO.File]::WriteAllText($recipePath, $case.Recipes[$name], $utf8)
+                New-FmsFileDoItem -ItemType Directory -Path (Split-Path $recipePath -Parent) -Force | Out-Null
+                (Write-FmsFileDoText ($recipePath) ($case.Recipes[$name]) ($utf8))
             }
         }
 
         if ($case.ContainsKey('Help')) {
-            New-Item -ItemType Directory -Path (Join-Path $tree 'docs/content/help') -Force | Out-Null
-            foreach ($name in $case.Help.Keys) { [IO.File]::WriteAllText((Join-Path $tree "docs/content/help/$name"), $case.Help[$name], $utf8) }
+            New-FmsFileDoItem -ItemType Directory -Path (Join-Path $tree 'docs/content/help') -Force | Out-Null
+            foreach ($name in $case.Help.Keys) { (Write-FmsFileDoText ((Join-Path $tree "docs/content/help/$name")) ($case.Help[$name]) ($utf8)) }
         }
 
         if ($case.ContainsKey('Defs')) {
-            New-Item -ItemType Directory -Path (Join-Path $tree 'scripts/docs/lib') -Force | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Path (Join-Path $tree 'scripts/docs/lib') -Force | Out-Null
             foreach ($locale in $case.Defs.Keys) {
-                [IO.File]::WriteAllText((Join-Path $tree "scripts/docs/lib/termbase-definitions-$locale.json"), $case.Defs[$locale], $utf8)
+                (Write-FmsFileDoText ((Join-Path $tree "scripts/docs/lib/termbase-definitions-$locale.json")) ($case.Defs[$locale]) ($utf8))
             }
         }
 
@@ -215,7 +218,7 @@ foreach ($case in $cases) {
             $(if ($case.ContainsKey('Expect')) { " and output '$($case.Expect)'" } else { '' }), $code, $text)
     }
     finally {
-        if (Test-Path -LiteralPath $tree) { Remove-FmsFileDoItem -Path $tree -Permanent }
+        if (Test-FmsFileDoPath -LiteralPath $tree) { Remove-FmsFileDoItem -Path $tree -Permanent }
     }
 }
 

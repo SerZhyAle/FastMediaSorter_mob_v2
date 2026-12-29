@@ -260,4 +260,5 @@
         <item quantity="one">%1$d أمر</item>
         <item quantity="other">%1$d أوامر</item>
     </plurals>
+    <string name="external_control_program_streamsplayer_wear">StreamsPlayer للساعة</string>
 </resources>

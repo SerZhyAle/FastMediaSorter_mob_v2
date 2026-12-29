@@ -97,7 +97,7 @@ $docText = Get-FmsFileDoContent -LiteralPath $docPath -Raw
 # --- declared permissions, from every manifest of both modules ----------------------------------
 $manifestRoots = @('app_v2/src', 'wear/src') |
     ForEach-Object { Join-Path $RepoRoot $_ } |
-    Where-Object { Test-Path -LiteralPath $_ }
+    Where-Object { Test-FmsFileDoPath -LiteralPath $_ }
 
 if (-not $manifestRoots) {
     Write-Host "assert-security-posture: COULD NOT VERIFY - neither app_v2/src nor wear/src is present."
@@ -107,7 +107,7 @@ if (-not $manifestRoots) {
 $declared = [System.Collections.Generic.HashSet[string]]::new()
 foreach ($manifest in Get-FmsFileDoChildItem -Path $manifestRoots -Recurse -Filter 'AndroidManifest.xml' -File) {
     try {
-        [xml]$xml = Get-Content -LiteralPath $manifest.FullName -Raw
+        [xml]$xml = Get-FmsFileDoContent -LiteralPath $manifest.FullName -Raw
     } catch {
         Write-Host "assert-security-posture: COULD NOT VERIFY - $($manifest.FullName) is not parsable XML."
         exit 2
@@ -203,7 +203,7 @@ if ($claimsNoTelemetry) {
         'gradle/libs.versions.toml',
         'app_v2/build.gradle.kts',
         'wear/build.gradle.kts'
-    ) | ForEach-Object { Join-Path $RepoRoot $_ } | Where-Object { Test-Path -LiteralPath $_ }
+    ) | ForEach-Object { Join-Path $RepoRoot $_ } | Where-Object { Test-FmsFileDoPath -LiteralPath $_ }
 
     # Each token names a product, not a word that happens to appear in prose: a match is an artifact
     # coordinate or a version alias, which is why the search is over build inputs only.
@@ -213,7 +213,7 @@ if ($claimsNoTelemetry) {
         'play-services-ads', 'admob', 'google-analytics', 'play-services-analytics'
     )
     foreach ($buildInput in $buildInputs) {
-        $text = Get-Content -LiteralPath $buildInput -Raw
+        $text = Get-FmsFileDoContent -LiteralPath $buildInput -Raw
         foreach ($token in $telemetryTokens) {
             foreach ($line in ($text -split "`r?`n")) {
                 if ($line -match [regex]::Escape($token)) {
@@ -288,15 +288,15 @@ foreach ($check in $declarationChecks) {
     $declarationSummaries[$name] = 'not required (permission not declared)'
     if (-not $declared.Contains("android.permission.$($check.Permission)")) { continue }
     $declarationSummaries[$name] = 'state=unknown date=-'
-    if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot $check.File))) {
+    if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot $check.File))) {
         $findings.Add("${name}: $($check.Permission) is declared and $($check.File) is missing.")
     }
     $statusPath = Join-Path $RepoRoot 'docs/PLAY_PUBLISHING_STATE.md'
-    if (-not (Test-Path -LiteralPath $statusPath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $statusPath)) {
         $findings.Add("${name}: docs/PLAY_PUBLISHING_STATE.md is missing.")
         continue
     }
-    $statusText = Get-Content -LiteralPath $statusPath -Raw
+    $statusText = Get-FmsFileDoContent -LiteralPath $statusPath -Raw
     $markerAt = $statusText.IndexOf($check.Marker, [System.StringComparison]::Ordinal)
     if ($markerAt -lt 0) {
         $findings.Add("${name}: docs/PLAY_PUBLISHING_STATE.md carries no '$($check.Marker)' block.")

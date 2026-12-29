@@ -54,7 +54,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 $ErrorActionPreference = "Stop"
 
@@ -105,7 +105,7 @@ function Get-CheckRunWindows {
         # would discard minutes of exclusive Build.Phone time. That is not hypothetical - the first
         # version threw here and did exactly that.
         try {
-            $header = Get-Content -Path $_.FullName -TotalCount 8 -ErrorAction SilentlyContinue
+            $header = Get-FmsFileDoContent -Path $_.FullName -TotalCount 8 -ErrorAction SilentlyContinue
             $dateLine = @($header | Where-Object { $_ -like 'Date:*' })
             if ($dateLine.Count -eq 0) { return }
             $raw = ($dateLine[0] -replace '^Date:\s*', '').Trim()
@@ -149,7 +149,7 @@ foreach ($repeat in 1..$Repeats) {
             continue
         }
 
-        $text = Get-Content -Path $runLog.FullName -ErrorAction SilentlyContinue
+        $text = Get-FmsFileDoContent -Path $runLog.FullName -ErrorAction SilentlyContinue
         # Each forked test worker prints this once on startup; the count is how often the worker was
         # recycled, which forkEvery bounds in theory and has not matched in practice.
         $jvmForks = @($text | Where-Object { $_ -like '*Sharing is only supported*' }).Count

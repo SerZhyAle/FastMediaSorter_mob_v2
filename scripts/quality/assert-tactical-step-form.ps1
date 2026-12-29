@@ -134,7 +134,7 @@ $phaseFiles = @(Get-FmsFileDoChildItem -LiteralPath $planRoot -Directory -ErrorA
 $offenders = [System.Collections.Generic.List[string]]::new()
 foreach ($file in $phaseFiles) {
     $rel = 'PLAN/' + $file.Directory.Name + '/' + $file.Name
-    foreach ($o in (Get-OffendingSteps -Lines (Get-Content -LiteralPath $file.FullName) -RelPath $rel)) {
+    foreach ($o in (Get-OffendingSteps -Lines (Get-FmsFileDoContent -LiteralPath $file.FullName) -RelPath $rel)) {
         $offenders.Add($o)
     }
 }

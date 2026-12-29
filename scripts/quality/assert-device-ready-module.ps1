@@ -137,19 +137,19 @@ if ($ChangedFiles) {
         })
     foreach ($rel in $wanted) {
         $full = Join-Path $repoRoot $rel
-        if (Test-Path -LiteralPath $full -PathType Leaf) { $candidates += (Get-Item -LiteralPath $full -Force) }
+        if (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf) { $candidates += (Get-Item -LiteralPath $full -Force) }
     }
 }
 else {
     foreach ($root in $scanRoots) {
         $full = Join-Path $repoRoot $root
-        if (-not (Test-Path -LiteralPath $full)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) { continue }
         $candidates += @(Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File -Force -ErrorAction SilentlyContinue |
                 Where-Object { $_.FullName -notmatch '[\\/](node_modules|build|\.gradle|\.kotlin)[\\/]' })
     }
     foreach ($rel in $scanRootFiles) {
         $full = Join-Path $repoRoot $rel
-        if (Test-Path -LiteralPath $full -PathType Leaf) { $candidates += (Get-Item -LiteralPath $full -Force) }
+        if (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf) { $candidates += (Get-Item -LiteralPath $full -Force) }
     }
 }
 
@@ -161,7 +161,7 @@ foreach ($file in $candidates) {
     if ($exempt -contains $rel) { continue }
     if ($excludedRoots | Where-Object { $rel.StartsWith($_) }) { continue }
 
-    $lines = @(Get-Content -LiteralPath $file.FullName -ErrorAction SilentlyContinue)
+    $lines = @(Get-FmsFileDoContent -LiteralPath $file.FullName -ErrorAction SilentlyContinue)
     if ($lines.Count -eq 0) { continue }
     # `deviceReadyArgs` is the profile's spelling: the harness splats that array into the probe, so
     # the array IS the call site even though the file never writes the script's name beside it.

@@ -32,7 +32,8 @@ class ConnectWatchToExchangeEntryUseCaseTest {
     private val dataLayer = mockk<WearableDataLayerRepository>()
     private val gson = Gson()
     private val e2e = mockk<ExchangeE2eRepository>(relaxed = true)
-    private val useCase = ConnectWatchToExchangeEntryUseCase(accounts, dataLayer, gson, e2e)
+    private val sendWatchCircleJoin = mockk<SendWatchCircleJoinUseCase>(relaxed = true)
+    private val useCase = ConnectWatchToExchangeEntryUseCase(accounts, dataLayer, gson, e2e, sendWatchCircleJoin)
 
     @Test
     fun `companion off asks the server nothing`() = runTest {
@@ -86,18 +87,26 @@ class ConnectWatchToExchangeEntryUseCaseTest {
     }
 
     @Test
-    fun `the key the watch answered with is trusted for its deviceId`() = runTest {
-        companion()
-        coEvery { accounts.issuePairingCode(ENTRY) } returns DeviceExchangePairingCode(CODE, EXPIRES_AT)
-        coEvery { dataLayer.sendMessage(any(), any(), any()) } coAnswers {
-            val parsed = WearExchangeHandoverCodec.parse(thirdArg(), gson) as WearExchangeHandoverParseResult.Parsed
-            val ack = WearExchangeHandoverAck(parsed.payload.requestId, true, deviceId = WATCH_ID, e2eKem = WATCH_KEM)
-            WearSyncEvents.emitExchangeHandoverAck(ack)
-        }
+    fun `the key the watch answered with is trusted for its deviceId and triggers circle join on the winning node`() =
+        runTest {
+            companion()
+            coEvery { accounts.issuePairingCode(ENTRY) } returns DeviceExchangePairingCode(CODE, EXPIRES_AT)
+            coEvery { dataLayer.sendMessage(any(), any(), any()) } coAnswers {
+                val parsed = WearExchangeHandoverCodec.parse(thirdArg(), gson)
+                    as WearExchangeHandoverParseResult.Parsed
+                val ack = WearExchangeHandoverAck(
+                    parsed.payload.requestId,
+                    enrolled = true,
+                    deviceId = WATCH_ID,
+                    e2eKem = WATCH_KEM,
+                )
+                WearSyncEvents.emitExchangeHandoverAck(ack)
+            }
 
-        assertEquals(WatchExchangeHandoverOutcome.Enrolled, useCase(ENTRY))
-        coVerify(exactly = 1) { e2e.trustHandedOver(ENTRY, WATCH_ID, WATCH_KEM) }
-    }
+            assertEquals(WatchExchangeHandoverOutcome.Enrolled, useCase(ENTRY))
+            coVerify(exactly = 1) { e2e.trustHandedOver(ENTRY, WATCH_ID, WATCH_KEM) }
+            coVerify(exactly = 1) { sendWatchCircleJoin.deliverToWatch(ENTRY, "a", WATCH_ID, WATCH_KEM) }
+        }
 
     @Test
     fun `a watch refusal carries its reason`() = runTest {

@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.model
 
 import com.google.gson.JsonObject
+import com.sza.core.exchange.directory.DeviceExchangeCircleRecord
 import com.sza.fastmediasorter.core.security.PrivateDiagnosticValues
 import com.sza.fastmediasorter.core.security.SecretMasker.REDACTED
 import java.io.IOException
@@ -45,6 +46,11 @@ data class DeviceExchangeAccountEntry(
     val syncNotes: Boolean = false,
     /** The `serverVersion` of the last `welcome` or `enrolled`; null until this build has seen one that names it. */
     val serverVersion: String? = null,
+    /**
+     * The `deviceName` enrolled for this entry (DEVICE-EXCHANGE 1.44 section 68 item JA, DN-5).
+     * Null on pre-upgrade entries so upgrading never silently renames or re-enrolls them.
+     */
+    val deviceName: String? = null,
 ) {
 
     /** Host lower-cased, port and login compared case-insensitively (5.1); the device token is kept under it. */
@@ -127,6 +133,27 @@ data class DeviceExchangeAccountEntry(
         get() = features?.containsAll(listOf(FEATURE_SETTINGS, FEATURE_SETTINGS_SEALED, FEATURE_SEALED)) == true
 
     /**
+     * Server-side `circle-v1` negotiation state (DEVICE-EXCHANGE 1.43 section 67, P22): requires a `member`
+     * account and both `circle` and `sealed` in `welcome.features`. When a member server answered without
+     * either feature, surfaces [CircleServerSupport.SERVER_NEEDS_UPDATE] silently without weakening security.
+     */
+    val circleServerSupport: CircleServerSupport
+        get() = when {
+            accountKind == ACCOUNT_KIND_GUEST -> CircleServerSupport.GUEST_NOT_PERMITTED
+            features == null -> CircleServerSupport.UNKNOWN
+            carriesCircle(features) -> CircleServerSupport.SUPPORTED
+            else -> CircleServerSupport.SERVER_NEEDS_UPDATE
+        }
+
+    /** True only when this member entry's server advertises both `circle` and `sealed` (1.43 section 67.1). */
+    val takesPartInCircle: Boolean
+        get() = circleServerSupport == CircleServerSupport.SUPPORTED
+
+    /** P22: member server answered `welcome` without `circle` and `sealed`; caller surfaces quiet update notice. */
+    val circleServerNeedsUpdate: Boolean
+        get() = circleServerSupport == CircleServerSupport.SERVER_NEEDS_UPDATE
+
+    /**
      * Human-readable account or server name for novice-facing status lines: prefers [login], falls back to a
      * non-IP [host], and returns null when neither is a friendly name (raw IP literal or blank).
      */
@@ -149,10 +176,12 @@ data class DeviceExchangeAccountEntry(
         const val FEATURE_STREAM_MARKS = "stream-marks"
         const val FEATURE_TICKETS = "tickets"
         const val FEATURE_FILES = "files"
+        const val FEATURE_FILE_RESUME = "file-resume"
         const val FEATURE_SETTINGS = "settings"
         const val FEATURE_SETTINGS_SEALED = "settings-sealed"
         const val FEATURE_COMMAND = "command"
         const val FEATURE_SCHEDULE = "schedule"
+        const val FEATURE_CIRCLE = "circle"
         const val ACCOUNT_KIND_MEMBER = "member"
         const val ACCOUNT_KIND_GUEST = "guest"
 
@@ -165,6 +194,10 @@ data class DeviceExchangeAccountEntry(
         /** A stream may carry schedule frames only when its `welcome` lists `schedule` and `sealed` (1.15 item FQ). */
         fun carriesSchedule(features: Collection<String>?): Boolean =
             features?.let { FEATURE_SCHEDULE in it && FEATURE_SEALED in it } == true
+
+        /** A stream may carry `circle-*` frames only when `welcome` lists `circle` and `sealed` (1.43 section 67.1). */
+        fun carriesCircle(features: Collection<String>?): Boolean =
+            features?.let { FEATURE_CIRCLE in it && FEATURE_SEALED in it } == true
 
         /** The login form of 5.1: 3 to 64 characters of `[a-z0-9._-]`, compared case-insensitively. */
         fun isValidLogin(login: String?): Boolean = login != null && LOGIN.matches(login)
@@ -231,6 +264,10 @@ data class DeviceExchangeEnrollment(
     val receiver: JsonObject? = null,
     /** Declared at `enroll` only (17 item AG); the server keeps it with the device record. */
     val capabilities: List<String> = listOf(CAPABILITY_PIN_V1),
+    /** Optional `circle-v1` membership proof declared on re-enrollment (1.43 section 67.1). */
+    val circle: DeviceExchangeCircleRecord? = null,
+    /** True when the user explicitly supplied [deviceName] on a form; false preserves stored names on re-enroll. */
+    val explicitDeviceName: Boolean = false,
 ) {
 
     companion object {
@@ -299,6 +336,10 @@ data class DeviceExchangeWelcome(
     val filesPerAccount: Int? = null,
     /** Optional server limit in total stored sealed bytes per account (1.36 item HT), null when omitted. */
     val fileBytesPerAccount: Long? = null,
+    /** Optional server limit of pending `circle-box` records per account (1.43 section 67.3), null when omitted. */
+    val circleBoxesPerAccount: Int? = null,
+    /** Optional server limit of stored `circle-box` bytes per account (1.43 section 67.3), null when omitted. */
+    val circleBytesPerAccount: Long? = null,
 ) {
 
     // The account is the login and the endpoint an address the sink must know (DIAGNOSTIC-REPORT section 10).
@@ -386,6 +427,14 @@ sealed interface DeviceExchangeAddressChange {
 
     /** The secret store refused the token under the new identity; nothing was changed. */
     data object TokenNotMoved : DeviceExchangeAddressChange
+}
+
+/** Negotiation verdict for `circle-v1` support on a server entry (DEVICE-EXCHANGE 1.43, P22). */
+enum class CircleServerSupport {
+    SUPPORTED,
+    SERVER_NEEDS_UPDATE,
+    GUEST_NOT_PERMITTED,
+    UNKNOWN,
 }
 
 /** How removing an entry ended (item AB); both forget the token and the entry and keep every resource. */

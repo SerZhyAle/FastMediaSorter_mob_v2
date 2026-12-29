@@ -21,6 +21,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -45,7 +48,7 @@ $sandboxRoot = Join-Path $repoRoot "temp/scratch/derive-room-schema-tests/$([gui
 $dbDir = 'wear/src/main/java/com/sza/fastmediasorter/wear/data/db'
 $schemaDir = 'wear/schemas/com.sza.fastmediasorter.wear.data.db.WearVoiceNoteDatabase'
 $fixtures = Join-Path $PSScriptRoot 'fixtures'
-$compiled = [System.IO.File]::ReadAllText((Join-Path $fixtures '2.json')).Replace("`r`n", "`n").TrimEnd("`n")
+$compiled = (Read-FmsFileDoText ((Join-Path $fixtures '2.json'))).Replace("`r`n", "`n").TrimEnd("`n")
 
 $baseProperties = @(
     '@PrimaryKey(autoGenerate = true) val id: Long = 0L'
@@ -67,21 +70,21 @@ function New-Sandbox {
         [string]$RoomVersion = '2.7.0'
     )
     $box = Join-Path $sandboxRoot ([guid]::NewGuid().ToString('N'))
-    foreach ($dir in $dbDir, $schemaDir, 'gradle') { New-Item -ItemType Directory -Force -Path (Join-Path $box $dir) | Out-Null }
+    foreach ($dir in $dbDir, $schemaDir, 'gradle') { New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $box $dir) | Out-Null }
     Copy-FmsFileDoItem -Source (Join-Path $fixtures '1.json') -Destination (Join-Path $box $schemaDir) -Replace -Permanent
-    Set-Content -LiteralPath (Join-Path $box 'gradle/libs.versions.toml') -Value "[versions]`nandroidx-room-compiler = `"$RoomVersion`""
-    Set-Content -LiteralPath (Join-Path $box "$dbDir/WearVoiceNoteDatabase.kt") -Value @'
+    Set-FmsFileDoContent -LiteralPath (Join-Path $box 'gradle/libs.versions.toml') -Value "[versions]`nandroidx-room-compiler = `"$RoomVersion`""
+    Set-FmsFileDoContent -LiteralPath (Join-Path $box "$dbDir/WearVoiceNoteDatabase.kt") -Value @'
 @Database(entities = [VoiceNoteEntity::class], version = 2, exportSchema = true)
 abstract class WearVoiceNoteDatabase : RoomDatabase()
 '@
-    Set-Content -LiteralPath (Join-Path $box "$dbDir/VoiceNoteEntity.kt") -Value @"
+    Set-FmsFileDoContent -LiteralPath (Join-Path $box "$dbDir/VoiceNoteEntity.kt") -Value @"
 /** A comment naming class VoiceNoteEntity, with a bracket ( that must not count. */
 @Entity($EntityArguments)
 data class VoiceNoteEntity(
     $($Properties -join ",`n    ")
 )
 "@
-    Set-Content -LiteralPath (Join-Path $box "$dbDir/WearVoiceNoteMigrations.kt") -Value @"
+    Set-FmsFileDoContent -LiteralPath (Join-Path $box "$dbDir/WearVoiceNoteMigrations.kt") -Value @"
 object WearVoiceNoteMigrations {
     val MIGRATION_1_2 = object : Migration(1, 2) {
         override fun migrate(db: SupportSQLiteDatabase) {
@@ -111,7 +114,7 @@ function Assert-Refusal([string]$Name, [string]$Box, [int]$Code, [string]$Patter
 try {
     $mismatched = @(foreach ($row in (Get-RoomDatabaseRegistry -RepoRoot $repoRoot)) {
             $newest = Get-FmsFileDoChildItem -LiteralPath $row.SchemaDir -Filter '*.json' -File | Sort-Object { [int]$_.BaseName } | Select-Object -Last 1
-            $text = [System.IO.File]::ReadAllText($newest.FullName)
+            $text = (Read-FmsFileDoText ($newest.FullName))
             if ((Get-RoomIdentityHash $text) -cne (ConvertFrom-RoomSchemaText $text).database.identityHash) { "$($row.Key)/$($newest.Name)" }
         })
     Assert-Case 'identity hash reproduces the newest exported schema of every database' ($mismatched.Count -eq 0) ($mismatched -join ', ')
@@ -154,15 +157,15 @@ try {
     $pwsh = (Get-Process -Id $PID).Path
     $arguments = @('-NoProfile', '-File', $command, '-RepoRoot', $box, '-Database', 'wear-voice-note')
     $out = & $pwsh @arguments 2>&1
-    Assert-Case 'the command writes the compiler-identical file' ($LASTEXITCODE -eq 0 -and [System.IO.File]::ReadAllText($target) -ceq $compiled) ($out -join ' ')
-    Set-Content -LiteralPath $target -Value $compiled.Replace('"version": 2', '"version": 3')
+    Assert-Case 'the command writes the compiler-identical file' ($LASTEXITCODE -eq 0 -and (Read-FmsFileDoText ($target)) -ceq $compiled) ($out -join ' ')
+    Set-FmsFileDoContent -LiteralPath $target -Value $compiled.Replace('"version": 2', '"version": 3')
     $out = & $pwsh @arguments -Check 2>&1
     Assert-Case '-Check fails on a differing file' ($LASTEXITCODE -eq 1) ($out -join ' ')
     $out = & $pwsh @arguments 2>&1
-    Assert-Case 'a differing file is not replaced without -Overwrite' ($LASTEXITCODE -eq 1 -and [System.IO.File]::ReadAllText($target).Contains('"version": 3')) ($out -join ' ')
+    Assert-Case 'a differing file is not replaced without -Overwrite' ($LASTEXITCODE -eq 1 -and (Read-FmsFileDoText ($target)).Contains('"version": 3')) ($out -join ' ')
 }
 finally {
-    if (Test-Path -LiteralPath $sandboxRoot) { Remove-FmsFileDoItem -Path $sandboxRoot -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath $sandboxRoot) { Remove-FmsFileDoItem -Path $sandboxRoot -Permanent }
 }
 
 $verdict = if ($script:failures -gt 0) { 'FAIL' } else { 'PASS' }

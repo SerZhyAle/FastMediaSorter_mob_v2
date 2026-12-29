@@ -22,7 +22,14 @@ class RendezvousOwnDriveDevices @Inject constructor(
         return records.snapshot().map { snapshot ->
             snapshot.devices
                 .filter { it.record.deviceId != self }
-                .map { OwnDriveDevice(it.record.deviceId, it.record.deviceName, it.modifiedMs) }
+                .map {
+                    OwnDriveDevice(
+                        deviceId = it.record.deviceId,
+                        displayName = it.record.deviceName,
+                        lastSeenMs = it.modifiedMs,
+                        product = it.record.product,
+                    )
+                }
         }
     }
 

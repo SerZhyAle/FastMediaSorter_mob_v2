@@ -31,6 +31,9 @@ param(
     [string]$Root = ''
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -40,9 +43,9 @@ $targetRoot = if ([string]::IsNullOrWhiteSpace($Root)) { $repoRoot } else { $Roo
 . (Join-Path $repoRoot 'scripts/utils/lib/python-interpreter.ps1')
 $candidates = @(
     (Join-Path $repoRoot '.venv/Scripts/python.exe'),
-    (Get-Command python -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }),
-    (Get-Command py -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source })
-) | ForEach-Object { $_ } | Where-Object { $_ -and (Test-Path $_) -and -not (Test-StoreAliasPath -Path $_) } | Select-Object -Unique
+    (Find-FmsFileDoProgram python -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }),
+    (Find-FmsFileDoProgram py -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source })
+) | ForEach-Object { $_ } | Where-Object { $_ -and (Test-FmsFileDoPath $_) -and -not (Test-StoreAliasPath -Path $_) } | Select-Object -Unique
 
 $pythonExe = $null
 foreach ($candidate in $candidates) {

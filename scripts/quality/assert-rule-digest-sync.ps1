@@ -93,7 +93,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -122,8 +122,8 @@ $closingGateHeadingRx = '^##\s+Closing gates\b'
 
 function Read-RepoFile([string] $relative) {
     $full = Join-Path $repoRoot $relative
-    if (-not (Test-Path -LiteralPath $full)) { return $null }
-    return [System.IO.File]::ReadAllText($full)
+    if (-not (Test-FmsFileDoPath -LiteralPath $full)) { return $null }
+    return (Read-FmsFileDoText ($full))
 }
 
 function Get-AuthorityRuleNumbers([string] $text) {

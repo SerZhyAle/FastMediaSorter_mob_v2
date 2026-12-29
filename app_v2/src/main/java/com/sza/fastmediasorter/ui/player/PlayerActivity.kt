@@ -536,6 +536,9 @@ class PlayerActivity :
     // S4444: a broadcast row's stop - ended, reconnect or lost connection (LIVE-BROADCAST item T).
     @Inject internal lateinit var broadcastEnd: PlayerBroadcastEndManager
 
+    @Inject internal lateinit var broadcastCastManager:
+        com.sza.fastmediasorter.ui.broadcast.helpers.BroadcastCastManager
+
     @Inject lateinit var castControllerFactory: com.sza.fastmediasorter.core.cast.CastControllerFactory
 
     @Inject lateinit var activeCastControllerHolder: com.sza.fastmediasorter.core.cast.ActiveCastControllerHolder
@@ -699,6 +702,12 @@ class PlayerActivity :
         lastAppliedOrientation = resources.configuration.orientation
         orientationModeManager.consumeQuarterTurn(ContextCompat.getDisplayOrDefault(this).rotation)
         initializeManagers()
+        commandPanelController.isExchangeBroadcastCastAvailableProvider = { path ->
+            broadcastCastManager.canCastPlaybackUrl(path)
+        }
+        broadcastCastManager.bindWatchedBroadcasts(this) {
+            commandPanelController.refreshCachedAvailability()
+        }
         playerFolderPickerHandler.restoreState(savedInstanceState)
         // S0159: pre-activate draw overlay when launched from Browse overflow ⋮ menu
         if (intent.getBooleanExtra(EXTRA_ACTIVATE_DRAW_MODE, false)) {
@@ -1089,8 +1098,12 @@ class PlayerActivity :
     internal fun searchInYoutubeMusic() = audioMetadataManager.searchInYoutubeMusic()
 
     internal fun castCurrentMedia() {
+        val currentFile = viewModel.state.value.currentFile
+        if (currentFile != null && broadcastCastManager.openPickerForPlaybackUrl(this, currentFile.path)) {
+            return
+        }
         castMediaManager.showCastDialog(this)
-        val currentFile = viewModel.state.value.currentFile ?: return
+        if (currentFile == null) return
         // S1558: read the crop off the backing field, never the lazy getter - casting an image must
         // not be what instantiates VideoPlayerManager.
         if (castMediaManager.isCasting) {

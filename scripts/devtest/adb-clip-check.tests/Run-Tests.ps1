@@ -25,6 +25,9 @@
       0 - every case passed
       1 - at least one case failed
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -52,7 +55,7 @@ $watch = [ordered]@{ width = 480; height = 480; radius = 240; round = $true; sou
 function Get-Findings {
     param([string]$FixtureName)
     $path = Join-Path $PSScriptRoot "fixtures/$FixtureName"
-    $tree = [xml](Get-Content -LiteralPath $path -Raw -Encoding UTF8)
+    $tree = [xml](Get-FmsFileDoContent -LiteralPath $path -Raw -Encoding UTF8)
     $out = @{ 'EDGE' = 0; 'CLIPPED' = 0; 'OFF-GLASS' = 0 }
     # Mirrors the clip-check verb's own filter, including the `labelled` half added by S1879 - a
     # suite that selects a different set than the script proves nothing about the script.

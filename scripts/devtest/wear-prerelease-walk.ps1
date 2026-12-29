@@ -157,6 +157,9 @@ param(
     [string]$DeviceReady
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -215,15 +218,15 @@ function Stop-Run {
     exit $Code
 }
 
-if (-not (Test-Path -LiteralPath $AdbWrapper)) { Stop-Run 2 "required script not found: $AdbWrapper" }
-if (-not (Test-Path -LiteralPath $ScreenList)) { Stop-Run 2 "screen list not found: $ScreenList" }
+if (-not (Test-FmsFileDoPath -LiteralPath $AdbWrapper)) { Stop-Run 2 "required script not found: $AdbWrapper" }
+if (-not (Test-FmsFileDoPath -LiteralPath $ScreenList)) { Stop-Run 2 "screen list not found: $ScreenList" }
 
-try { $screens = @((Get-Content -LiteralPath $ScreenList -Raw | ConvertFrom-Json).screens) }
+try { $screens = @((Get-FmsFileDoContent -LiteralPath $ScreenList -Raw | ConvertFrom-Json).screens) }
 catch { Stop-Run 2 "screen list is not readable JSON: $ScreenList" }
 if ($screens.Count -eq 0) { Stop-Run 2 "screen list declares no screen: $ScreenList" }
 
 $outPath = if ([System.IO.Path]::IsPathRooted($OutDir)) { $OutDir } else { Join-Path $repoRoot $OutDir }
-New-Item -ItemType Directory -Path $outPath -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $outPath -Force | Out-Null
 $result.outDir = $outPath
 
 function Invoke-AdbVerb {
@@ -643,8 +646,8 @@ function Get-WalkCompanionHintTokens {
 
     $tokens = [System.Collections.Generic.List[string]]::new()
     $tagFile = Join-Path $WearRoot 'src/main/java/com/sza/fastmediasorter/wear/ui/testing/WearTestTags.kt'
-    if (Test-Path -LiteralPath $tagFile) {
-        $tag = [regex]::Match((Get-Content -LiteralPath $tagFile -Raw), 'WEAR_HOME_COMPANION_HINT\s*=\s*"([^"]+)"')
+    if (Test-FmsFileDoPath -LiteralPath $tagFile) {
+        $tag = [regex]::Match((Get-FmsFileDoContent -LiteralPath $tagFile -Raw), 'WEAR_HOME_COMPANION_HINT\s*=\s*"([^"]+)"')
         if ($tag.Success) { $tokens.Add($tag.Groups[1].Value) }
     }
 
@@ -655,7 +658,7 @@ function Get-WalkCompanionHintTokens {
         $xml = $null
         # One malformed locale must not cost the others their channel; the strings gates judge the
         # file itself, and a missing token here only moves this run toward walking the entry.
-        try { $xml = [xml](Get-Content -LiteralPath $file.FullName -Raw) } catch { continue }
+        try { $xml = [xml](Get-FmsFileDoContent -LiteralPath $file.FullName -Raw) } catch { continue }
         foreach ($node in @($xml.SelectNodes('/resources/string[@name]'))) {
             if ($hintNames -notcontains $node.GetAttribute('name')) { continue }
             $value = $node.InnerText.Trim()
@@ -1036,7 +1039,7 @@ $result.screens = $rows
 # below. It exists because a PASS used to say nothing about how much of the app it had opened, and
 # clip-check - which decides WO-V16 - only runs on a screen the walk actually reached.
 $excludedDeclared = @()
-try { $excludedDeclared = @((Get-Content -LiteralPath $ScreenList -Raw | ConvertFrom-Json).excluded) } catch { $excludedDeclared = @() }
+try { $excludedDeclared = @((Get-FmsFileDoContent -LiteralPath $ScreenList -Raw | ConvertFrom-Json).excluded) } catch { $excludedDeclared = @() }
 $result['coverage'] = [ordered]@{
     walked   = @($screens | ForEach-Object { $_.screen } | Where-Object { $_ } | Select-Object -Unique).Count
     excluded = $excludedDeclared.Count
@@ -1082,10 +1085,10 @@ if (-not $SkipLogAudit) {
         $result.logAuditExit = 2
     }
     else {
-        Set-Content -LiteralPath $logPath -Value $log.Output -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $logPath -Value $log.Output -Encoding UTF8
         $result.logFile = $logPath
 
-        if (-not (Test-Path -LiteralPath $logAudit)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $logAudit)) {
             $result.logAuditExit = 2
         }
         else {
@@ -1120,7 +1123,7 @@ $result.ok = ($verdict -eq 0)
 # The artifact is stamped AFTER the verdict: written before it, the file carried the initializer's
 # exitCode 2 on the 2026-09-22 02:10 run while the process exited 1, and the session reading the
 # file afterwards saw a could-not-verify where the run had judged and failed.
-[pscustomobject]$result | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $walkPath -Encoding UTF8
+[pscustomobject]$result | ConvertTo-Json -Depth 8 | Set-FmsFileDoContent -LiteralPath $walkPath -Encoding UTF8
 
 if ($Json) { [pscustomobject]$result | ConvertTo-Json -Depth 8 -Compress }
 else {

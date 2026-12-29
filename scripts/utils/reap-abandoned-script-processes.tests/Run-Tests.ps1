@@ -21,18 +21,21 @@ Exit codes: 0 = every case passed; 1 = a case failed; 2 = the reaper could not b
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $reaper = Join-Path $repoRoot 'scripts\utils\reap-abandoned-script-processes.ps1'
-if (-not (Test-Path -LiteralPath $reaper)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $reaper)) {
     Write-Host "reap tests: reaper not found at $reaper" -ForegroundColor Red
     exit 2
 }
 $probe = Join-Path $PSScriptRoot 'fixtures\probe.ps1'
 $supervise = Join-Path $PSScriptRoot 'fixtures\supervise.ps1'
-$pwshPath = (Get-Command pwsh).Source
+$pwshPath = (Find-FmsFileDoProgram pwsh).Source
 
 $spawned = [System.Collections.Generic.List[object]]::new()
 

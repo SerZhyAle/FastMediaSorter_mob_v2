@@ -46,6 +46,9 @@
       0 - every case passed
       1 - at least one case failed
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -91,16 +94,16 @@ Get-FmsFileDoChildItem -Path (Join-Path $repoRoot 'temp/scratch') -Filter 'adb-j
             Remove-FmsFileDoItem -Path $_.FullName -Permanent -IgnoreErrors
         }
     }
-if (Test-Path -LiteralPath $runDir) { Remove-FmsFileDoItem -Path $runDir -Permanent }
-New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+if (Test-FmsFileDoPath -LiteralPath $runDir) { Remove-FmsFileDoItem -Path $runDir -Permanent }
+New-FmsFileDoItem -ItemType Directory -Path $runDir -Force | Out-Null
 Copy-FmsFileDoItem -Source (Join-Path $suiteDir 'stub') -Destination (Join-Path $runDir 'stub') -Replace -Permanent -KeepEmptyDirs
 Copy-FmsFileDoItem -Source (Join-Path $suiteDir 'fixtures') -Destination (Join-Path $runDir 'fixtures') -Replace -Permanent -KeepEmptyDirs
 $outDir = Join-Path $runDir 'out'
-New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $outDir -Force | Out-Null
 $missFile = Join-Path $runDir 'stub-misses.txt'
 # `install` needs a file that exists; its contents never matter, only the Test-Path.
 $fakeApk = Join-Path $runDir 'fake.apk'
-Set-Content -LiteralPath $fakeApk -Value 'not really an apk' -Encoding UTF8
+Set-FmsFileDoContent -LiteralPath $fakeApk -Value 'not really an apk' -Encoding UTF8
 
 $treeClean    = Join-Path $runDir 'fixtures/tree_watch_clean.xml'
 $treeOffGlass = Join-Path $runDir 'fixtures/tree_watch_offglass.xml'
@@ -118,7 +121,7 @@ $env:FMS_ANDROID_CLI  = 'off'
 # machine-wide lease store made the lease-taking verbs exit 3 whenever a session leased that AVD.
 # The harness refuses a portfolio root inside a git working tree, hence the system temp directory.
 $leaseRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("adb-json-suite-leases-{0}" -f $PID)
-New-Item -ItemType Directory -Path $leaseRoot -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $leaseRoot -Force | Out-Null
 $env:SZA_PORTFOLIO_ROOT = $leaseRoot
 
 $stubDefaults = @{
@@ -156,7 +159,7 @@ function Invoke-Verb {
         [hashtable]$Stub = @{},
         [switch]$NoOutDir
     )
-    if (-not (Test-Path -LiteralPath (Join-Path $runDir 'stub/adb.cmd'))) {
+    if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $runDir 'stub/adb.cmd'))) {
         throw 'Hermetic adb stub is missing; refusing to discover a real device.'
     }
     foreach ($k in $stubDefaults.Keys) {
@@ -178,7 +181,7 @@ function Invoke-Verb {
         exit   = $code
         stdout = $text
         json   = $obj
-        stderr = (Get-Content -LiteralPath $stderrFile -Raw -ErrorAction SilentlyContinue)
+        stderr = (Get-FmsFileDoContent -LiteralPath $stderrFile -Raw -ErrorAction SilentlyContinue)
     }
 }
 
@@ -374,7 +377,7 @@ if (Assert-Envelope $r 'tap-id' $true 0) {
 # shows - that is the success case; any other value is the mismatch case among the failures.
 $treeIds = Join-Path $repoRoot 'scripts/devtest/adb-tap-id.tests/fixtures/phone_settings_ids.xml'
 $treeProbed = Join-Path ([System.IO.Path]::GetTempPath()) ('adb-probed-' + [guid]::NewGuid().ToString('N') + '.xml')
-$probedXml = [xml](Get-Content -LiteralPath $treeIds -Raw -Encoding UTF8)
+$probedXml = [xml](Get-FmsFileDoContent -LiteralPath $treeIds -Raw -Encoding UTF8)
 foreach ($node in $probedXml.SelectNodes("//node[contains(@resource-id,'rowExport')]")) { $node.SetAttribute('text', $node.GetAttribute('text') + '0') }
 $probedXml.Save($treeProbed)
 $r = Invoke-Verb @('set-text', '-ResourceId', 'rowExport', '-Exact', '-Text', 'Export') -Stub @{ FMS_STUB_TREE = $treeIds; FMS_STUB_TREE_PROBED = $treeProbed }
@@ -477,17 +480,17 @@ try {
 
     $r = Invoke-Verb @('shell', '-Cmd', 'wm density 380')
     Assert-Envelope $r 'shell' $true 0 | Out-Null
-    Assert-True (Test-Path -LiteralPath $densityMarker) 'the stub now reports a density override'
+    Assert-True (Test-FmsFileDoPath -LiteralPath $densityMarker) 'the stub now reports a density override'
 
     $r = Invoke-Verb @('state-check', '-NoRestore')
     Assert-Envelope $r 'state-check' $false 13 | Out-Null
-    Assert-True (Test-Path -LiteralPath $densityMarker) 'state-check -NoRestore put nothing back'
+    Assert-True (Test-FmsFileDoPath -LiteralPath $densityMarker) 'state-check -NoRestore put nothing back'
 
     $r = Invoke-Verb @('state-check')
     if (Assert-Envelope $r 'state-check' $true 0) {
         Assert-Equal 'wm.density' (@($r.json.data.restored)[0].key) 'state-check -Json: the drifted density is reported as restored'
-        Assert-True (-not (Test-Path -LiteralPath $densityMarker)) 'state-check ran `wm density reset` for a value that had no override'
-        Assert-True (-not (Test-Path -LiteralPath "$($r.json.data.journal)")) 'state-check cleared the journal after a clean restore'
+        Assert-True (-not (Test-FmsFileDoPath -LiteralPath $densityMarker)) 'state-check ran `wm density reset` for a value that had no override'
+        Assert-True (-not (Test-FmsFileDoPath -LiteralPath "$($r.json.data.journal)")) 'state-check cleared the journal after a clean restore'
     }
 
     # A mutation with no open run still records its original, so the next run's state-begin restores it.
@@ -507,7 +510,7 @@ try {
         $restoredKeys = @($r.json.data.restoredLeftovers | ForEach-Object { $_.key })
         Assert-True ($restoredKeys -contains 'wm.density') 'state-begin -KeepRotation still restores wm.density'
         Assert-True ($restoredKeys -notcontains 'settings.system.accelerometer_rotation') 'state-begin -KeepRotation does not restore accelerometer_rotation'
-        $newJ = Get-Content -LiteralPath "$($r.json.data.journal)" -Raw | ConvertFrom-Json -AsHashtable
+        $newJ = Get-FmsFileDoContent -LiteralPath "$($r.json.data.journal)" -Raw | ConvertFrom-Json -AsHashtable
         Assert-True ($newJ.entries.ContainsKey('settings.system.accelerometer_rotation')) 'state-begin -KeepRotation carries rotation original forward'
     }
     Invoke-Verb @('state-check') | Out-Null
@@ -525,7 +528,7 @@ try {
     $r = Invoke-Verb @('state-check')
     if (Assert-Envelope $r 'state-check' $true 0) {
         Assert-Equal 3 @($r.json.data.restored).Count 'state-check puts the three animation scales back'
-        Assert-Equal '1.0' (Get-Content -LiteralPath $animatorMarker -Raw).Trim() 'state-check wrote the original scale'
+        Assert-Equal '1.0' (Get-FmsFileDoContent -LiteralPath $animatorMarker -Raw).Trim() 'state-check wrote the original scale'
     }
     $r = Invoke-Verb @('animations-off') -Stub @{ FMS_STUB_DEVICES = 'RFCR110NBQJ' }
     if (Assert-Envelope $r 'animations-off' $false 11) {
@@ -545,21 +548,21 @@ try {
     $r = Invoke-Verb @('shell', '-Cmd', 'wm density 380', '-DeviceId', 'emulator-5554') -Stub $twoEmulators
     Assert-Envelope $r 'shell' $true 0 | Out-Null
     $firstJournal = Join-Path $env:FMS_DEVICE_STATE_ROOT 'temp/DEVICE.STATE/avd-Pixel_9.json'
-    Assert-True (Test-Path -LiteralPath $firstJournal) 'two emulators: the first emulator recorded its change under avd-Pixel_9' $firstJournal
+    Assert-True (Test-FmsFileDoPath -LiteralPath $firstJournal) 'two emulators: the first emulator recorded its change under avd-Pixel_9' $firstJournal
     $r = Invoke-Verb @('state-begin', '-DeviceId', 'emulator-5556') -Stub $twoEmulators
     if (Assert-Envelope $r 'state-begin' $true 0) {
         Assert-True ("$($r.json.data.journal)" -like '*DEVICE.STATE*avd-Pixel_6.json') 'two emulators: the second emulator opens its own journal, avd-Pixel_6' "$($r.json.data.journal)"
         Assert-Equal 0 @($r.json.data.restoredLeftovers).Count 'two emulators: state-begin on the second restores nothing the first left'
-        Assert-True (Test-Path -LiteralPath $densityMarker) 'two emulators: the first emulator density override survives the second state-begin'
-        Assert-True (Test-Path -LiteralPath $firstJournal) 'two emulators: the first emulator journal is untouched by the second state-begin'
+        Assert-True (Test-FmsFileDoPath -LiteralPath $densityMarker) 'two emulators: the first emulator density override survives the second state-begin'
+        Assert-True (Test-FmsFileDoPath -LiteralPath $firstJournal) 'two emulators: the first emulator journal is untouched by the second state-begin'
     }
     $r = Invoke-Verb @('state-check', '-DeviceId', 'emulator-5554') -Stub $twoEmulators
     if (Assert-Envelope $r 'state-check' $true 0) {
-        Assert-True (-not (Test-Path -LiteralPath $densityMarker)) 'two emulators: state-check on the first removes its density override'
+        Assert-True (-not (Test-FmsFileDoPath -LiteralPath $densityMarker)) 'two emulators: state-check on the first removes its density override'
     }
     $r = Invoke-Verb @('state-check', '-DeviceId', 'emulator-5556') -Stub $twoEmulators
     if (Assert-Envelope $r 'state-check' $true 0) {
-        Assert-True (-not (Test-Path -LiteralPath "$($r.json.data.journal)")) 'two emulators: state-check on the second closes its own journal'
+        Assert-True (-not (Test-FmsFileDoPath -LiteralPath "$($r.json.data.journal)")) 'two emulators: state-check on the second closes its own journal'
     }
 
     # S4304: a physical device keeps its ro.serialno key; the wireless watch's adb id moves between sessions.
@@ -572,21 +575,21 @@ try {
 
     # Runtime updates must survive both a normal close and recovery of a pre-allowlist journal.
     $dataStoreDir = Join-Path $runDir 'datastore'
-    New-Item -ItemType Directory -Path $dataStoreDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $dataStoreDir -Force | Out-Null
     $settingNames = @('settings', 'wear_settings', 'wear_face_slots', 'wear_tile_assignments')
     $runtimeNames = @('wear_now_playing', 'wear_phone_battery', 'wear_voice_note_titles', 'future_runtime')
     foreach ($name in ($settingNames + $runtimeNames)) {
-        [System.IO.File]::WriteAllText((Join-Path $dataStoreDir "$name.preferences_pb"), 'original')
+        (Write-FmsFileDoText ((Join-Path $dataStoreDir "$name.preferences_pb")) ('original'))
     }
     $r = Invoke-Verb @('state-begin')
     if (Assert-Envelope $r 'state-begin' $true 0) {
         Assert-Equal 4 $r.json.data.dataStoreFiles 'state-begin snapshots only declared settings'
         $journalPath = "$($r.json.data.journal)"
-        $journal = Get-Content -LiteralPath $journalPath -Raw | ConvertFrom-Json -AsHashtable
+        $journal = Get-FmsFileDoContent -LiteralPath $journalPath -Raw | ConvertFrom-Json -AsHashtable
         $recorded = $journal.entries['datastore.com.sza.fastmediasorter.debug'].original.files
         foreach ($name in $runtimeNames) {
             Assert-True (-not $recorded.ContainsKey("$name.preferences_pb")) "runtime $name is absent from the new journal"
-            [System.IO.File]::WriteAllText((Join-Path $dataStoreDir "$name.preferences_pb"), 'live')
+            (Write-FmsFileDoText ((Join-Path $dataStoreDir "$name.preferences_pb")) ('live'))
         }
         $r = Invoke-Verb @('state-check', '-NoRestore')
         Assert-Envelope $r 'state-check' $true 0 | Out-Null
@@ -598,11 +601,11 @@ try {
         $r = Invoke-Verb @('state-begin')
         Assert-Envelope $r 'state-begin' $true 0 | Out-Null
         # Emulate the old format with stale and missing runtime records, including a deleted file.
-        $journal = Get-Content -LiteralPath $journalPath -Raw | ConvertFrom-Json -AsHashtable
+        $journal = Get-FmsFileDoContent -LiteralPath $journalPath -Raw | ConvertFrom-Json -AsHashtable
         $recorded = $journal.entries['datastore.com.sza.fastmediasorter.debug'].original.files
         foreach ($name in $runtimeNames) { $recorded["$name.preferences_pb"] = 'stale-hash' }
         $recorded['deleted_runtime.preferences_pb'] = 'stale-hash'
-        $journal | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $journalPath -Encoding UTF8
+        $journal | ConvertTo-Json -Depth 20 | Set-FmsFileDoContent -LiteralPath $journalPath -Encoding UTF8
         $r = Invoke-Verb @('state-check', '-NoRestore')
         Assert-Envelope $r 'state-check' $true 0 | Out-Null
         $r = Invoke-Verb @('state-begin')
@@ -610,30 +613,30 @@ try {
             Assert-Equal 0 @($r.json.data.restoredLeftovers).Count 'old runtime records cause no leftover restore'
         }
         $callsPath = Join-Path $runDir 'datastore-calls.txt'
-        $calls = Get-Content -LiteralPath $callsPath -Raw
+        $calls = Get-FmsFileDoContent -LiteralPath $callsPath -Raw
         Assert-True ($calls -notmatch 'force-stop|fms_state_|base64 files/datastore/(wear_now_playing|wear_phone_battery|wear_voice_note_titles|future_runtime)') 'runtime-only checks neither stop the app nor read or write runtime bytes'
 
         # Mixed drift still restores changed/deleted settings and removes a newly created setting.
-        $journal = Get-Content -LiteralPath $journalPath -Raw | ConvertFrom-Json -AsHashtable
+        $journal = Get-FmsFileDoContent -LiteralPath $journalPath -Raw | ConvertFrom-Json -AsHashtable
         $recorded = $journal.entries['datastore.com.sza.fastmediasorter.debug'].original.files
         foreach ($name in $runtimeNames) { $recorded["$name.preferences_pb"] = 'stale-hash' }
-        $journal | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $journalPath -Encoding UTF8
-        [System.IO.File]::WriteAllText((Join-Path $dataStoreDir 'wear_settings.preferences_pb'), 'changed')
+        $journal | ConvertTo-Json -Depth 20 | Set-FmsFileDoContent -LiteralPath $journalPath -Encoding UTF8
+        (Write-FmsFileDoText ((Join-Path $dataStoreDir 'wear_settings.preferences_pb')) ('changed'))
         Remove-FmsFileDoItem -Path (Join-Path $dataStoreDir 'settings.preferences_pb') -Permanent
-        [System.IO.File]::WriteAllText((Join-Path $dataStoreDir 'wear_clock_style.preferences_pb'), 'new')
+        (Write-FmsFileDoText ((Join-Path $dataStoreDir 'wear_clock_style.preferences_pb')) ('new'))
         $r = Invoke-Verb @('state-check', '-NoRestore')
         Assert-Envelope $r 'state-check' $false 13 | Out-Null
         $r = Invoke-Verb @('state-check')
         if (Assert-Envelope $r 'state-check' $true 0) {
             Assert-Equal 3 @($r.json.data.restored).Count 'mixed drift restores exactly the three setting changes'
             foreach ($name in $settingNames) {
-                Assert-Equal 'original' ([System.IO.File]::ReadAllText((Join-Path $dataStoreDir "$name.preferences_pb"))) "setting $name retains its original bytes"
+                Assert-Equal 'original' ((Read-FmsFileDoText ((Join-Path $dataStoreDir "$name.preferences_pb")))) "setting $name retains its original bytes"
             }
-            Assert-True (-not (Test-Path -LiteralPath (Join-Path $dataStoreDir 'wear_clock_style.preferences_pb'))) 'new setting file is removed'
+            Assert-True (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $dataStoreDir 'wear_clock_style.preferences_pb'))) 'new setting file is removed'
             foreach ($name in $runtimeNames) {
-                Assert-Equal 'live' ([System.IO.File]::ReadAllText((Join-Path $dataStoreDir "$name.preferences_pb"))) "runtime $name retains live bytes"
+                Assert-Equal 'live' ((Read-FmsFileDoText ((Join-Path $dataStoreDir "$name.preferences_pb")))) "runtime $name retains live bytes"
             }
-            Assert-True (-not (Test-Path -LiteralPath $journalPath)) 'mixed restore clears the verified journal'
+            Assert-True (-not (Test-FmsFileDoPath -LiteralPath $journalPath)) 'mixed restore clears the verified journal'
         }
     }
 }
@@ -703,7 +706,7 @@ if (Assert-Envelope $r 'uninstall' $true 0) { Assert-DataFields $r 'uninstall' @
 $r = Invoke-Verb @('prefs')
 if (Assert-Envelope $r 'prefs' $true 0) {
     Assert-DataFields $r 'prefs' @('id', 'package', 'file')
-    Assert-True (Test-Path -LiteralPath $r.json.data.file) 'prefs -Json: data.file names a file that exists' $r.json.data.file
+    Assert-True (Test-FmsFileDoPath -LiteralPath $r.json.data.file) 'prefs -Json: data.file names a file that exists' $r.json.data.file
     $prefsBytes = [System.IO.File]::ReadAllBytes($r.json.data.file)
     Assert-Equal 'settings-prefs-fixture' ([System.Text.Encoding]::UTF8.GetString($prefsBytes)) 'prefs -Json: data.file preserves decoded DataStore bytes'
 }
@@ -734,7 +737,7 @@ $r = Invoke-Verb @('hid-press', '-Kind', 'gamepad', '-Key', 'A', '-Repeat', '2')
 if (Assert-Envelope $r 'hid-press' $true 0) {
     Assert-DataFields $r 'hid-press' @('id', 'kind', 'key', 'repeat', 'longPress')
     Assert-Equal 2 $r.json.data.repeat 'hid-press -Json: data.repeat'
-    Assert-Equal 2 @(Get-Content -LiteralPath $hidPresses -ErrorAction SilentlyContinue).Count 'hid-press: one feed record per repeat reached the device'
+    Assert-Equal 2 @(Get-FmsFileDoContent -LiteralPath $hidPresses -ErrorAction SilentlyContinue).Count 'hid-press: one feed record per repeat reached the device'
 }
 $r = Invoke-Verb @('hid-detach', '-Kind', 'gamepad')
 if (Assert-Envelope $r 'hid-detach' $true 0) {
@@ -756,7 +759,7 @@ if (Assert-Envelope $r 'hid-press' $true 0) {
 $r = Invoke-Verb @('hid-press', '-Kind', 'mouse', '-Key', 'WHEEL_DOWN')
 if (Assert-Envelope $r 'hid-press' $true 0) {
     Assert-DataFields $r 'hid-press' @('id', 'kind', 'key', 'repeat', 'longPress')
-    Assert-Equal 2 @(Get-Content -LiteralPath $mousePresses -ErrorAction SilentlyContinue).Count 'hid-press mouse: button and wheel records reached the device'
+    Assert-Equal 2 @(Get-FmsFileDoContent -LiteralPath $mousePresses -ErrorAction SilentlyContinue).Count 'hid-press mouse: button and wheel records reached the device'
 }
 $r = Invoke-Verb @('hid-detach', '-Kind', 'mouse')
 if (Assert-Envelope $r 'hid-detach' $true 0) {
@@ -833,7 +836,7 @@ $registryStore = Join-Path $repoRoot 'temp/DEVICE.REGISTRY'
 $testSerial = 'test-registry-emulator'
 $testRecord = Join-Path $registryStore "$testSerial.json"
 $recordApk = Join-Path $runDir 'record-case.apk'
-Set-Content -LiteralPath $recordApk -Value 'not a real apk - the stub accepts any install -r -d' -Encoding UTF8
+Set-FmsFileDoContent -LiteralPath $recordApk -Value 'not a real apk - the stub accepts any install -r -d' -Encoding UTF8
 # One stamp, captured once: the stale variant is derived from the fresh body by a literal replace,
 # so the only difference between the two cases is the lastUpdateTime the hook judges.
 $recordStamp = [DateTime]::Now.ToString('yyyy-MM-dd HH:mm:ss')
@@ -849,8 +852,8 @@ try {
         FMS_STUB_DUMPSYS_PACKAGE    = $dumpsysBody
     }
     if (Assert-Envelope $r 'install' $true 0) {
-        if (Test-Path -LiteralPath $testRecord) {
-            $record = Get-Content -LiteralPath $testRecord -Raw | ConvertFrom-Json
+        if (Test-FmsFileDoPath -LiteralPath $testRecord) {
+            $record = Get-FmsFileDoContent -LiteralPath $testRecord -Raw | ConvertFrom-Json
             Assert-Equal 'com.sza.fastmediasorter.debug' $record.lastInstall.package 'recorded package'
             Assert-Equal '2.60.9100.999'                 $record.lastInstall.versionName 'recorded versionName'
             Assert-Equal 'debug'                         $record.lastInstall.buildType 'recorded buildType'
@@ -871,7 +874,7 @@ try {
         FMS_STUB_DUMPSYS_PACKAGE = $staleBody
     }
     if (Assert-Envelope $r 'install' $true 0) {
-        Assert-True (-not (Test-Path -LiteralPath $testRecord)) 'a stale lastUpdateTime produced a record - the freshness guard failed'
+        Assert-True (-not (Test-FmsFileDoPath -LiteralPath $testRecord)) 'a stale lastUpdateTime produced a record - the freshness guard failed'
     }
 }
 finally {
@@ -887,7 +890,7 @@ Write-Host "== coverage ratchet ==" -ForegroundColor Cyan
 $verbsWithJson = [System.Collections.Generic.List[object]]::new()
 $currentLabel = $null
 $currentBody = [System.Text.StringBuilder]::new()
-foreach ($line in (Get-Content -LiteralPath $adbScript -Encoding UTF8)) {
+foreach ($line in (Get-FmsFileDoContent -LiteralPath $adbScript -Encoding UTF8)) {
     # A top-level case label sits at exactly four spaces of indent and ends the line with `{`.
     # Two shapes exist: one or more quoted names, and the `{ $_ -in 'a', 'b' }` alias form.
     if ($line -match "^    (?<label>'[^']+'(\s*,\s*'[^']+')*|\{\s*\`$_ -in\s+'[^{]+)\s*\{\s*$") {
@@ -922,8 +925,8 @@ Write-Host ""
 Write-Host "== hermetic check ==" -ForegroundColor Cyan
 # A stub call the table does not know answers with a miss, never with silence (ADR-3): silence
 # would turn a change in adb.ps1 into a green run that proved nothing.
-if (Test-Path -LiteralPath $missFile) {
-    $misses = @(Get-Content -LiteralPath $missFile | Sort-Object -Unique)
+if (Test-FmsFileDoPath -LiteralPath $missFile) {
+    $misses = @(Get-FmsFileDoContent -LiteralPath $missFile | Sort-Object -Unique)
     Assert-Equal '' ($misses -join ' ;; ') 'the stub answered every adb call the verbs made'
 } else {
     Assert-Equal 'no misses' 'no misses' 'the stub answered every adb call the verbs made'

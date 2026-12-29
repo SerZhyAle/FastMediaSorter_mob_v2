@@ -71,7 +71,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -80,13 +80,13 @@ $ErrorActionPreference = "Stop"
 # Ensure the GitHub CLI is resolvable even when PATH (e.g. under -NoProfile)
 # omits the standard install directory. Without this, gh detection below
 # falls through to the unwired REST branch and publication aborts.
-if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
+if (-not (Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue)) {
     foreach ($ghDir in @(
         (Join-Path ${env:ProgramFiles} "GitHub CLI"),
         (Join-Path ${env:ProgramW6432} "GitHub CLI"),
         (Join-Path ${env:LOCALAPPDATA} "Microsoft\WinGet\Links")
     )) {
-        if ($ghDir -and (Test-Path -LiteralPath (Join-Path $ghDir "gh.exe"))) {
+        if ($ghDir -and (Test-FmsFileDoPath -LiteralPath (Join-Path $ghDir "gh.exe"))) {
             $env:PATH = "$ghDir;$env:PATH"
             break
         }
@@ -200,7 +200,7 @@ $null = New-FmsFileDoItem -ItemType Directory -Path $stagingDir -Force
 $stagedAssets = @()
 foreach ($flavor in $spectrum.Keys) {
     $dir = Join-Path $repoRoot $spectrum[$flavor]
-    if (-not (Test-Path -LiteralPath $dir)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) {
         throw "$flavor APK directory missing: $dir. Run the appropriate builder first (a.ps1 r / a.ps1 vr)."
     }
     # No -Abi: policy settled by S2067 - one unsliced APK per flavor. Asking for nothing is what
@@ -239,7 +239,7 @@ Write-Host "Discovery + staging complete: $($stagedAssets.Count) assets staged f
 # Runs after staging and before release-create, dry-run or not.
 # ----------------------------------------------------------------------
 function Resolve-Apksigner {
-    $cmd = Get-Command apksigner -ErrorAction SilentlyContinue
+    $cmd = Find-FmsFileDoProgram apksigner -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     # Fall back: scan local Android SDK build-tools for apksigner.bat (Windows).
     $sdkRoot = $env:ANDROID_HOME
@@ -374,7 +374,7 @@ if (-not $notesAvailable -and $DryRun) {
 
 $tag      = "v$version"
 $title    = "FastMediaSorter $version"
-$ghOnPath = Get-Command gh -ErrorAction SilentlyContinue
+$ghOnPath = Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue
 
 # ----------------------------------------------------------------------
 # Compose the create-release command (gh-first, REST fallback).

@@ -12,6 +12,9 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -44,15 +47,15 @@ $cleanPage = @'
 function New-Fixture {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ('s3452-' + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($root)
-    New-Item -ItemType Directory -Path $root -Force | Out-Null
-    foreach ($name in $pageNames) { Set-Content -LiteralPath (Join-Path $root $name) -Value $cleanPage -Encoding utf8 }
+    New-FmsFileDoItem -ItemType Directory -Path $root -Force | Out-Null
+    foreach ($name in $pageNames) { Set-FmsFileDoContent -LiteralPath (Join-Path $root $name) -Value $cleanPage -Encoding utf8 }
     return $root
 }
 
 function Set-Page([string]$root, [string]$name, [string]$text) {
     $path = Join-Path $root $name
-    New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
-    Set-Content -LiteralPath $path -Value $text -Encoding utf8
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath $path -Value $text -Encoding utf8
 }
 
 function Invoke-Case([string]$Name, [string]$Root, [int]$ExpectedExit, [string]$ExpectedText) {

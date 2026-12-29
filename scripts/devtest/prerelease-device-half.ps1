@@ -123,6 +123,9 @@ param(
     [string]$LastFailedPath
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -138,7 +141,7 @@ $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $OutDir) { $OutDir = Join-Path $RepoRoot 'temp/S0484' }
 if (-not $Stamp) { $Stamp = (Get-Date).ToString('yyyyMMdd_HHmmss') }
 $ChildDir = Join-Path $OutDir "device-half_$Stamp"
-New-Item -ItemType Directory -Path $ChildDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $ChildDir -Force | Out-Null
 
 $pwshExe = (Get-Process -Id $PID).Path
 $stages = [System.Collections.Generic.List[object]]::new()
@@ -151,12 +154,12 @@ function Write-Info {
 
 function Get-Adb {
     foreach ($root in @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT)) {
-        if ($root) { $c = Join-Path $root 'platform-tools\adb.exe'; if (Test-Path $c) { return $c } }
+        if ($root) { $c = Join-Path $root 'platform-tools\adb.exe'; if (Test-FmsFileDoPath $c) { return $c } }
     }
-    $onPath = Get-Command adb -ErrorAction SilentlyContinue
+    $onPath = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($onPath) { return $onPath.Source }
     $known = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-    if (Test-Path $known) { return $known }
+    if (Test-FmsFileDoPath $known) { return $known }
     return $null
 }
 
@@ -172,7 +175,7 @@ function Invoke-HalfLanes {
 function Clear-MaestroSessions {
     foreach ($root in @($env:USERPROFILE, $env:HOME) | Where-Object { $_ } | ForEach-Object { Join-Path $_ '.maestro' }) {
         $sessions = Join-Path $root 'sessions'
-        if (Test-Path -Path $sessions -PathType Container) {
+        if (Test-FmsFileDoPath -Path $sessions -PathType Container) {
             Remove-FmsFileDoItem -Path $sessions -Permanent -IgnoreErrors
         }
     }
@@ -250,9 +253,9 @@ if ($Suite.ToLower() -eq 'all') {
     $lastValidDoc = if ($FullWalk) { $null } else { Read-WalkLastValidPass -Path $effectiveLastValidPath }
     $previouslyFailed = @()
     $lastFailedPath = $effectiveLastFailedPath
-    if (Test-Path -LiteralPath $lastFailedPath -PathType Leaf) {
+    if (Test-FmsFileDoPath -LiteralPath $lastFailedPath -PathType Leaf) {
         try {
-            $previouslyFailed = @((Get-Content -LiteralPath $lastFailedPath -Raw | ConvertFrom-Json) | ForEach-Object { [string]$_ })
+            $previouslyFailed = @((Get-FmsFileDoContent -LiteralPath $lastFailedPath -Raw | ConvertFrom-Json) | ForEach-Object { [string]$_ })
         } catch {
             $previouslyFailed = @()
         }
@@ -279,7 +282,7 @@ if ($Suite.ToLower() -eq 'all') {
         carriedSections    = @($walkPlan.carriedSections)
         unmappedFlows      = @($walkPlan.unmappedFlows)
     }
-    Set-Content -LiteralPath $walkPlanPath -Encoding utf8NoBOM -Value ($walkPlanPayload | ConvertTo-Json -Depth 8)
+    Set-FmsFileDoContent -LiteralPath $walkPlanPath -Encoding utf8NoBOM -Value ($walkPlanPayload | ConvertTo-Json -Depth 8)
     $summary.walkPlan = $walkPlanPath
     Write-Info ("WALK-PLAN mode={0} fresh={1} carried={2} plan={3}" -f $walkPlan.mode, $walkPlan.flowsToRun.Count, $walkPlan.carriedFlows.Count, $walkPlanPath) 'Cyan'
 }
@@ -320,7 +323,7 @@ if (-not $SetupOnly -and $null -ne $walkPlan) {
         $activeShards = @($roles.Shards | Select-Object -First $activeCount)
         $flowListPath = Join-Path $ChildDir 'selected-flows.txt'
         $selectedRelLines = @($walkPlan.flowsToRun | ForEach-Object { ConvertTo-WalkRelativePath -RepoRoot $RepoRoot -Path $_.FullName })
-        Set-Content -LiteralPath $flowListPath -Value $selectedRelLines -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $flowListPath -Value $selectedRelLines -Encoding utf8NoBOM
     }
     $summary.shards = @($activeShards | ForEach-Object { [ordered]@{ index = $_.Index; device = $_.DeviceId } })
 }
@@ -448,10 +451,10 @@ if ($zeroFreshWalk) {
         flows        = @()
     }
     $enriched = Merge-CarriedFlowsIntoResult -RunResult $emptyBase -Plan $walkPlan
-    Set-Content -LiteralPath $merged -Encoding utf8NoBOM -Value ($enriched | ConvertTo-Json -Depth 8 -Compress)
+    Set-FmsFileDoContent -LiteralPath $merged -Encoding utf8NoBOM -Value ($enriched | ConvertTo-Json -Depth 8 -Compress)
     $summary.mergedResult = $merged
     $summary.mergeExit = 0
-    Set-Content -LiteralPath $runLog -Encoding utf8NoBOM -Value (
+    Set-FmsFileDoContent -LiteralPath $runLog -Encoding utf8NoBOM -Value (
         "prerelease-device-half: 0 fresh Maestro flows; $($walkPlan.carriedFlows.Count) carried from last valid pass ($Stamp)"
     )
     $summary.runLog = $runLog
@@ -471,11 +474,11 @@ if ($LastFailedPath -or $LastValidPassPath) {
 $mergeCode = $LASTEXITCODE
 $stages.Add((New-StageRecord -Name 'merge' -Device $null -Start $mergeStart -End (Get-Date) -Exit $mergeCode))
 $summary.mergeExit = $mergeCode
-if (Test-Path -LiteralPath $merged) {
+if (Test-FmsFileDoPath -LiteralPath $merged) {
     if ($null -ne $walkPlan -and $mergeCode -in @(0, 3)) {
-        $mergedObj = Get-Content -LiteralPath $merged -Raw -Encoding utf8NoBOM | ConvertFrom-Json
+        $mergedObj = Get-FmsFileDoContent -LiteralPath $merged -Raw -Encoding utf8NoBOM | ConvertFrom-Json
         $enriched = Merge-CarriedFlowsIntoResult -RunResult $mergedObj -Plan $walkPlan
-        Set-Content -LiteralPath $merged -Encoding utf8NoBOM -Value ($enriched | ConvertTo-Json -Depth 8 -Compress)
+        Set-FmsFileDoContent -LiteralPath $merged -Encoding utf8NoBOM -Value ($enriched | ConvertTo-Json -Depth 8 -Compress)
         $null = Update-WalkLastValidPass -StatePath $effectiveLastValidPath -Plan $walkPlan -RunResult $enriched -Stamp $Stamp
     }
     $summary.mergedResult = $merged
@@ -485,10 +488,10 @@ if (Test-Path -LiteralPath $merged) {
 # self-test device is left out on purpose - its instrumented tests throw by design, and the
 # single-device sweep never captured them either. A pid shared by two shard devices can only add
 # findings to the audit, never hide one.
-Set-Content -LiteralPath $runLog -Value $null -Encoding utf8NoBOM
+Set-FmsFileDoContent -LiteralPath $runLog -Value $null -Encoding utf8NoBOM
 foreach ($device in $shardDevices) {
     $capFile = Join-Path $OutDir ("run_{0}_{1}.log" -f $Stamp, $device)
-    if (Test-Path -LiteralPath $capFile) {
+    if (Test-FmsFileDoPath -LiteralPath $capFile) {
         Get-Content -LiteralPath $capFile -ReadCount 5000 | Add-Content -LiteralPath $runLog -Encoding utf8NoBOM
     }
 }

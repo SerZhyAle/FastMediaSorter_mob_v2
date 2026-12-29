@@ -149,7 +149,7 @@ foreach ($row in $selected) {
         if ([string]$row.command -like "*$marker*") { $isGateRunner = $true; break }
     }
 
-    if ($isGateRunner -and (Test-Path -LiteralPath $gateJournalPath)) {
+    if ($isGateRunner -and (Test-FmsFileDoPath -LiteralPath $gateJournalPath)) {
         if ($null -eq $gateRows) {
             try { $gateRows = @(Read-TailLines $gateJournalPath 4000) } catch { $gateRows = @() }
         }

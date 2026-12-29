@@ -727,7 +727,10 @@ class MainLayoutChromeManager(
      * the device language instead of spelling enum constants.
      */
     fun updateFilterWarning(state: MainState) {
+        val deviceLabel = state.filterByDeviceLabel?.takeIf { it.isNotBlank() }
+            ?: state.filterByResourceIds?.let { activity.getString(R.string.add_resource_my_devices) }
         val parts = listOfNotNull(
+            deviceLabel,
             state.filterByType?.let { types ->
                 joinLabels(types.sortedBy { it.ordinal }.map { FilterResourceDialog.resourceTypeLabelRes(it) })
             },

@@ -25,18 +25,21 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
 $gateScript = Join-Path $repoRoot 'scripts/quality/assert-wear-wire-nullability.ps1'
-if (-not (Test-Path -LiteralPath $gateScript)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $gateScript)) {
     Write-Error "assert-wear-wire-nullability.tests: COULD NOT VERIFY - missing $gateScript" -ErrorAction Continue
     exit 2
 }
@@ -69,7 +72,7 @@ function New-Sandbox([string]$declaration) {
     $sandbox = Join-Path ([System.IO.Path]::GetTempPath()) ('s2887-' + [Guid]::NewGuid().ToString('N'))
     foreach ($rel in $declaredInputs) {
         $full = Join-Path $sandbox $rel
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $full) | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path -Parent $full) | Out-Null
         $body = if ($rel -eq $subjectFile) { $declaration } else { '    val required: String' }
         @"
 package fixture
@@ -77,7 +80,7 @@ package fixture
 data class FixturePayload(
 $body
 )
-"@ | Set-Content -LiteralPath $full -Encoding utf8NoBOM
+"@ | Set-FmsFileDoContent -LiteralPath $full -Encoding utf8NoBOM
     }
     $sandbox
 }
@@ -87,7 +90,7 @@ function Invoke-Gate([string]$declaration, [string]$baselineBody) {
     $args = @('-NoProfile', '-File', $gateScript, '-RepoRoot', $sandbox, '-Gate')
     if ($null -ne $baselineBody) {
         $baseline = Join-Path $sandbox 'baseline.txt'
-        Set-Content -LiteralPath $baseline -Value $baselineBody -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $baseline -Value $baselineBody -Encoding utf8NoBOM
         $args += @('-BaselinePath', $baseline)
     }
     $output = & $pwshExe @args 2>&1 | Out-String

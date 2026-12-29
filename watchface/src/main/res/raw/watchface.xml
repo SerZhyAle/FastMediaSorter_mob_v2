@@ -1010,7 +1010,8 @@
 
         <!-- ========== phone battery bar (S3764) ==========
              The paired phone's charge, bottom center below the icon arc (the bottom slots' lowest
-             edge is y=433; the bar sits at y=446..456). A plain scene element - no slot - fed by the
+             edge is y=433; the bar sits at y=433..443, above the system's charging bolt, which
+             covers the dial from y=444 down - FMSAND-6102). A plain scene element - no slot - fed by the
              style slot's multiplexed code: the phone band decodes as
              floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024): 0..100 is a discharging percent,
              101..201 a charging one (S4039, percent = band - 101), 202..254 is reserved and 255 is the
@@ -1019,10 +1020,10 @@
              the color Condition never shows, then, because the fill has
              no width. Threshold colors
              follow the reference bar (ADR-2) and the 140x10 track fits the clip circle (farthest
-             corner 227.1 px against the 240 px radius). Hidden in ambient like the watch bar above.
+             corner 214.7 px against the 240 px radius). Hidden in ambient like the watch bar above.
              S4943: both bars read alike, so this one carries the watch bar's permanent 1 px frame
              (70% white, drawn before the fill); it stays on an empty track too. -->
-        <Group name="phone_battery_bar" x="170" y="446" width="140" height="10" alpha="255">
+        <Group name="phone_battery_bar" x="170" y="433" width="140" height="10" alpha="255">
             <ScreenReader stringId="phone_battery_bar_reader"><Parameter expression="(floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) - 101 * clamp(floor(floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) / 101), 0, 1)) * (1 - clamp(floor(floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) / 202), 0, 1)) + 255 * clamp(floor(floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) / 202), 0, 1)" /></ScreenReader>
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <PartDraw x="0" y="0" width="140" height="10">
@@ -1104,7 +1105,7 @@
         <!-- S4946: tiny right-aligned percentage (0-19) to the left of phone_battery_bar when fresh
              level < 20%, keeping the bar centred at x=170. Guarded by fmsStyleCode >= 0 so an unbound
              slot (-1 clamped to 0) never paints a false 0. -->
-        <Group name="phone_battery_label" x="152" y="445" width="16" height="12" alpha="255">
+        <Group name="phone_battery_label" x="152" y="432" width="16" height="12" alpha="255">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Condition>
                 <Expressions>

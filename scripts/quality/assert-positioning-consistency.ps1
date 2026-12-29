@@ -97,8 +97,8 @@ $surfaces = [ordered]@{
 
 function Read-Surface([string]$rel) {
     $full = Join-Path $Root $rel
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { Stop-CannotVerify "file not found: $rel" }
-    return Get-Content -LiteralPath $full -Raw -Encoding utf8
+    if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) { Stop-CannotVerify "file not found: $rel" }
+    return Get-FmsFileDoContent -LiteralPath $full -Raw -Encoding utf8
 }
 
 function ConvertTo-Plain([string]$text) {
@@ -138,8 +138,8 @@ if ($landingFiles.Count -gt 0) {
     foreach ($file in $landingFiles) {
         $slug = $file.BaseName
         $rel = "_data/landing/$($file.Name)"
-        try { $data = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable } catch { Stop-CannotVerify "$rel is not valid JSON" }
-        if (-not (Test-Path -LiteralPath (Join-Path $Root "index-$slug.html") -PathType Leaf)) {
+        try { $data = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable } catch { Stop-CannotVerify "$rel is not valid JSON" }
+        if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $Root "index-$slug.html") -PathType Leaf)) {
             $failures.Add("${rel}: generated page index-$slug.html is missing")
         }
         $text = if ($data.ContainsKey('text') -and $data['text'] -is [System.Collections.IDictionary]) { $data['text'] } else { @{} }

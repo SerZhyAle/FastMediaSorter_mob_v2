@@ -80,7 +80,7 @@ try {
 
     foreach ($name in $distinct) {
         $src = Join-Path $drawableDir ($name + '.xml')
-        if (-not (Test-Path -LiteralPath $src)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $src)) {
             $missing.Add($name)
             continue
         }
@@ -92,7 +92,7 @@ try {
         }
         $svgPath = Join-Path $outDir ($name + '.svg')
         $pngPath = Join-Path $outDir ($name + '.png')
-        [System.IO.File]::WriteAllText($svgPath, $result.Svg, $utf8)
+        (Write-FmsFileDoText ($svgPath) ($result.Svg) ($utf8))
         [void]$expected.Add($name + '.svg')
         [void]$expected.Add($name + '.png')
         $jobs.Add([ordered]@{ svg = $svgPath; png = $pngPath; width = $PngWidth; color = $Color })
@@ -130,7 +130,7 @@ try {
     # A partial asset set is fatal (S1956): the SVG half is written before rasterization, so a
     # rasterizer that failed - or silently skipped a job - would leave the tree half-exported and
     # apply-doc-icons.ps1 would then publish a reference to a PNG that is not there.
-    $absent = @($expected | Where-Object { -not (Test-Path -LiteralPath (Join-Path $outDir $_)) } | Sort-Object)
+    $absent = @($expected | Where-Object { -not (Test-FmsFileDoPath -LiteralPath (Join-Path $outDir $_)) } | Sort-Object)
     if ($absent.Count -gt 0) {
         Write-Host ''
         Write-Host ('ERROR: ' + $absent.Count + ' expected asset(s) missing after export under ' + $outDir + ':')

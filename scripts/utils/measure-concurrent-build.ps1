@@ -52,7 +52,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
@@ -116,8 +116,8 @@ function Test-Contention {
     param([Parameter(Mandatory)][string[]]$LogPath)
     foreach ($path in $LogPath) {
         foreach ($candidate in @($path, "$path.err")) {
-            if (-not (Test-Path -LiteralPath $candidate)) { continue }
-            $text = Get-Content -LiteralPath $candidate -Raw -ErrorAction SilentlyContinue
+            if (-not (Test-FmsFileDoPath -LiteralPath $candidate)) { continue }
+            $text = Get-FmsFileDoContent -LiteralPath $candidate -Raw -ErrorAction SilentlyContinue
             if ([string]::IsNullOrEmpty($text)) { continue }
             foreach ($pattern in $contentionPatterns) {
                 if ($text -like "*$pattern*") { return $true }

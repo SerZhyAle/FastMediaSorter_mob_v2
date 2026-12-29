@@ -112,6 +112,9 @@ param(
     [string]$Route = 'ocr'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -284,9 +287,9 @@ function Resolve-Python {
     # via its own shim, so a name that works in one shell must not be assumed in the other.
     $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
     $venv = Join-Path $repoRoot '.venv/Scripts/python.exe'
-    if (Test-Path $venv) { return $venv }
+    if (Test-FmsFileDoPath $venv) { return $venv }
     foreach ($name in 'python', 'py') {
-        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        $cmd = Find-FmsFileDoProgram $name -ErrorAction SilentlyContinue
         if ($cmd -and $cmd.Source -notmatch 'WindowsApps') { return $cmd.Source }
     }
     return $null
@@ -491,7 +494,7 @@ function Set-FrameShape {
     return $true
 }
 
-if (-not (Test-Path $comparator)) {
+if (-not (Test-FmsFileDoPath $comparator)) {
     Write-Host "camera-wysiwyg-sweep: comparator missing at $comparator"
     exit 2
 }
@@ -500,7 +503,7 @@ if (-not $python) {
     Write-Host 'camera-wysiwyg-sweep: no usable Python found (need the repo .venv, or python/py with PIL + numpy).'
     exit 2
 }
-New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $OutDir | Out-Null
 
 if (-not (Test-CameraOpen)) {
     if (-not (Open-CameraScreen)) {
@@ -685,7 +688,7 @@ foreach ($shape in $Shapes) {
             Invoke-Adb @('pull', '-Remote', $remote, '-Local', $localPhoto) | Out-Null
             # The device copy goes regardless of the verdict: this runs on the owner's working phone.
             Invoke-Adb @('shell', '-Cmd', "rm -f '$remote'") | Out-Null
-            if (-not (Test-Path $localPhoto)) {
+            if (-not (Test-FmsFileDoPath $localPhoto)) {
                 Write-Host "  $label - SKIP: pull failed for $remote"
                 continue
             }
@@ -698,7 +701,7 @@ foreach ($shape in $Shapes) {
             if ($Route -eq 'video') {
                 $framePng = [System.IO.Path]::ChangeExtension($localPhoto, '.png')
                 $frameOut = & $python $frameExtractor '--video' $localPhoto '--out' $framePng '--json' 2>&1 | Out-String
-                if ($LASTEXITCODE -ne 0 -or -not (Test-Path $framePng)) {
+                if ($LASTEXITCODE -ne 0 -or -not (Test-FmsFileDoPath $framePng)) {
                     Write-Host "  $label - SKIP: could not read a frame from the clip - $($frameOut.Trim())"
                     continue
                 }
@@ -759,7 +762,7 @@ if ($rows.Count -eq 0) {
 }
 
 $reportPath = Join-Path $OutDir 'sweep-report.json'
-$rows | ConvertTo-Json -Depth 4 | Set-Content -Path $reportPath -Encoding UTF8
+$rows | ConvertTo-Json -Depth 4 | Set-FmsFileDoContent -Path $reportPath -Encoding UTF8
 $failed = @($rows | Where-Object { $_.verdict -eq 'FAIL' })
 Write-Host ''
 $pinState = if ($NoPhysicalLensPin) { 'physical lens pin OFF (S1988 experiment)' } else { 'physical lens pin on (shipped behaviour)' }

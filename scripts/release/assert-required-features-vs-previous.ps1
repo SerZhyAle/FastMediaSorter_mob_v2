@@ -166,7 +166,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 if ($Help) {
     Get-Help -Full $MyInvocation.MyCommand.Path
@@ -256,9 +256,9 @@ function Resolve-Aapt2 {
         $sdkRoots = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, $(if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'Android/Sdk' })) | Where-Object { $_ }
         foreach ($sdk in $sdkRoots) {
             $toolsDir = Join-Path $sdk 'build-tools'
-            if (-not (Test-Path -LiteralPath $toolsDir -PathType Container)) { continue }
+            if (-not (Test-FmsFileDoPath -LiteralPath $toolsDir -PathType Container)) { continue }
             $newest = Get-FmsFileDoChildItem -LiteralPath $toolsDir -Directory -ErrorAction SilentlyContinue |
-                Where-Object { $_.Name -match '^\d+(\.\d+)*' -and (Test-Path -LiteralPath (Join-Path $_.FullName $exe) -PathType Leaf) } |
+                Where-Object { $_.Name -match '^\d+(\.\d+)*' -and (Test-FmsFileDoPath -LiteralPath (Join-Path $_.FullName $exe) -PathType Leaf) } |
                 Sort-Object { [version](([regex]::Match($_.Name, '^\d+(\.\d+){0,3}').Value) + $(if ($_.Name -notmatch '\.') { '.0' } else { '' })) } -Descending |
                 Select-Object -First 1
             if ($newest) { $aapt = Join-Path $newest.FullName $exe; break }
@@ -275,10 +275,10 @@ function Resolve-Bundletool {
     <# Returns Problem, Command (the argument prefix that runs bundletool). #>
     $bt = $Bundletool
     if (-not $bt) {
-        $onPath = Get-Command bundletool -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        $onPath = Find-FmsFileDoProgram bundletool -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($onPath) { $bt = $onPath.Source }
         else {
-            foreach ($dir in (($env:PATH -split [System.IO.Path]::PathSeparator) | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Container) })) {
+            foreach ($dir in (($env:PATH -split [System.IO.Path]::PathSeparator) | Where-Object { $_ -and (Test-FmsFileDoPath -LiteralPath $_ -PathType Container) })) {
                 $jar = Get-FmsFileDoChildItem -LiteralPath $dir -File -Filter 'bundletool*.jar' -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 1
                 if ($jar) { $bt = $jar.FullName; break }
             }
@@ -289,7 +289,7 @@ function Resolve-Bundletool {
         return [pscustomobject]@{ Problem = $problem; Command = @() }
     }
     if ($bt -notlike '*.jar') { return [pscustomobject]@{ Problem = ''; Command = @($bt) } }
-    $java = Get-Command java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    $java = Find-FmsFileDoProgram java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     $javaPath = if ($java) { $java.Source } elseif ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME ($(if ($IsWindows) { 'bin/java.exe' } else { 'bin/java' })) } else { '' }
     if (-not $javaPath -or -not (Test-FmsFileDoPath -LiteralPath $javaPath -PathType Leaf)) {
         return [pscustomobject]@{ Problem = "java not found (on PATH or under JAVA_HOME) to run $bt"; Command = @() }

@@ -73,6 +73,9 @@ param(
     [switch]$SkipWizard
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot  = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -104,17 +107,17 @@ function Invoke-DeviceShell {
     return (Invoke-Device @('shell', '-Cmd', $Command))
 }
 
-if (-not (Test-Path $adbScript)) {
+if (-not (Test-FmsFileDoPath $adbScript)) {
     Write-Host "SEED FAIL: device wrapper not found at $adbScript"
     exit 2
 }
-if (-not (Test-Path $generator)) {
+if (-not (Test-FmsFileDoPath $generator)) {
     Write-Host "SEED FAIL: generator not found at $generator"
     exit 2
 }
 
 $python = Join-Path $repoRoot '.venv/Scripts/python.exe'
-if (-not (Test-Path $python)) { $python = 'python' }
+if (-not (Test-FmsFileDoPath $python)) { $python = 'python' }
 
 # --- [1/7] generate ------------------------------------------------------------------------------
 
@@ -183,7 +186,7 @@ if ($script:deviceExit -ne 0) {
 Write-Host "[4/7] Pushing $($localFiles.Count) file(s).."
 foreach ($folder in $folders) {
     $source = Join-Path $localRoot $folder
-    if (-not (Test-Path $source)) { continue }
+    if (-not (Test-FmsFileDoPath $source)) { continue }
     $out = Invoke-Device @('push', '-Local', $source, '-Remote', $Root)
     if ($script:deviceExit -ne 0) {
         Write-Host ($out -join "`n")

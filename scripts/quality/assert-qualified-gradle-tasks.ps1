@@ -66,7 +66,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -124,7 +124,7 @@ $files = if ($ChangedFiles) {
     $ChangedFiles |
         Where-Object { $_ -match '\.ps1$' -or ($_ -match '\.ya?ml$' -and $_ -match '^\.github/workflows/') } |
         ForEach-Object { Join-Path $repoRoot $_ } |
-        Where-Object { Test-Path -LiteralPath $_ } |
+        Where-Object { Test-FmsFileDoPath -LiteralPath $_ } |
         ForEach-Object { Get-Item -LiteralPath $_ }
 }
 else {
@@ -148,7 +148,7 @@ foreach ($file in $files) {
     $inBlockComment = $false
     $lineNumber = 0
 
-    foreach ($line in (Get-Content -LiteralPath $file.FullName)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $file.FullName)) {
         $lineNumber++
 
         # Comment-based help and block comments describe tasks by name constantly. YAML has no <# #>

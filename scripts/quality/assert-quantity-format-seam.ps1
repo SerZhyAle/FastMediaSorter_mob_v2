@@ -92,7 +92,7 @@ $patternMirror = @{
     )
 }
 
-$missingRoots = @($sourceRoots | Where-Object { -not (Test-Path (Join-Path $repoRoot $_)) })
+$missingRoots = @($sourceRoots | Where-Object { -not (Test-FmsFileDoPath (Join-Path $repoRoot $_)) })
 if ($missingRoots.Count -gt 0) {
     Write-Host "assert-quantity-format-seam: COULD NOT VERIFY - missing source root(s): $($missingRoots -join ', ')"
     exit 2
@@ -141,7 +141,7 @@ foreach ($root in $sourceRoots) {
         $relative = $file.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
         if (Test-Baselined -RelativePath $relative) { continue }
         $lineNumber = 0
-        foreach ($line in Get-Content $file.FullName) {
+        foreach ($line in Get-FmsFileDoContent $file.FullName) {
             $lineNumber++
             $match = $kotlinRegex.Match($line)
             if ($match.Success) {
@@ -153,7 +153,7 @@ foreach ($root in $sourceRoots) {
     foreach ($file in Get-FmsFileDoChildItem -Path $absoluteRoot -Filter '*.xml' -Recurse -File) {
         $relative = $file.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
         if (Test-Baselined -RelativePath $relative) { continue }
-        $text = Get-Content -Raw $file.FullName
+        $text = Get-FmsFileDoContent -Raw $file.FullName
         if ($text -match 'format12Hour' -and $text -match 'format24Hour') {
             Add-Finding -RelativePath $relative -LineNumber 1 -Detail 'declares both format12Hour and format24Hour - the DEVICE decides the clock length'
         }
@@ -166,7 +166,7 @@ foreach ($file in $stringsFiles) {
     $relative = $file.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
     if (Test-Baselined -RelativePath $relative) { continue }
     $lineNumber = 0
-    foreach ($line in Get-Content $file.FullName) {
+    foreach ($line in Get-FmsFileDoContent $file.FullName) {
         $lineNumber++
         if ($line -notmatch '<string\s+name="([^"]+)"') { continue }
         $key = $Matches[1]
@@ -180,7 +180,7 @@ foreach ($file in $stringsFiles) {
 function Get-PatternLiterals {
     param([string]$AbsolutePath)
     $literals = [ordered]@{}
-    foreach ($line in Get-Content $AbsolutePath) {
+    foreach ($line in Get-FmsFileDoContent $AbsolutePath) {
         foreach ($name in $patternMirror.Names) {
             if ($line -match "$name\s*(?::\s*String)?\s*=\s*`"([^`"]*)`"") {
                 $literals[$name] = $Matches[1]

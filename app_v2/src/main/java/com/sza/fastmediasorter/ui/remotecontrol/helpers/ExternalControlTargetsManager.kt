@@ -63,7 +63,12 @@ internal class ExternalControlTargetsManager(
     private var spinnerTargets = emptyList<RemoteControlTarget>()
     private var updatingSpinner = false
     private var shownSent: List<RemoteSentCommand>? = null
+    private var pendingTargetDeviceId: String? = null
     var onPanelAvailabilityChanged: ((Boolean) -> Unit)? = null
+
+    fun setPendingTargetDeviceId(deviceId: String?) {
+        pendingTargetDeviceId = deviceId?.takeIf(String::isNotBlank)
+    }
 
     fun bind() {
         sections.externalControlTargetVerbRows.addView(panelView.root, LinearLayout.LayoutParams(MATCH, WRAP))
@@ -184,8 +189,18 @@ internal class ExternalControlTargetsManager(
 
     private fun bindPickerItems(targets: List<RemoteControlTarget>, state: ExternalControlTargetsState) {
         val currentPicked = state.session.pickedId
-        val resolvedTarget = resolveSelectedTarget(targets, currentPicked, state.lastPickedTargetId)
-        if (resolvedTarget != null &&
+        val requestedId = pendingTargetDeviceId
+        val resolvedTarget = resolveSelectedTarget(targets, currentPicked, state.lastPickedTargetId, requestedId)
+        val matchedRequested = requestedId != null && resolvedTarget?.device?.deviceId == requestedId
+        if (matchedRequested) {
+            pendingTargetDeviceId = null
+            if (ExternalControlUiPolicy.isTargetPickable(requireNotNull(resolvedTarget))) {
+                viewModel.pick(resolvedTarget, currentLangTag(), persistPick = true)
+                revealTargetCommands()
+            }
+        } else if (requestedId != null && state.directory.checked && state.directory.driveChecked) {
+            pendingTargetDeviceId = null
+        } else if (resolvedTarget != null &&
             ExternalControlUiPolicy.isTargetPickable(resolvedTarget) &&
             resolvedTarget.device.deviceId != currentPicked
         ) {
@@ -201,16 +216,31 @@ internal class ExternalControlTargetsManager(
         renderC1StateLine(resolvedTarget, state)
     }
 
+    private fun revealTargetCommands() {
+        val header = sections.headerExternalControlTargetCommands
+        header.setExpanded(true)
+        binding.externalControlScroll.post {
+            val bounds = android.graphics.Rect()
+            header.getDrawingRect(bounds)
+            binding.externalControlScroll.offsetDescendantRectToMyCoords(header, bounds)
+            binding.externalControlScroll.scrollTo(0, bounds.top)
+            header.requestFocus()
+        }
+    }
+
     private fun resolveSelectedTarget(
         targets: List<RemoteControlTarget>,
         currentPickedId: String?,
         rememberedId: String?,
+        requestedId: String?,
     ): RemoteControlTarget? {
+        val requested = requestedId?.let { id -> targets.firstOrNull { it.device.deviceId == id } }
         val current = targets.firstOrNull { it.device.deviceId == currentPickedId }
             ?.takeIf(ExternalControlUiPolicy::isTargetPickable)
         val remembered = targets.firstOrNull { it.device.deviceId == rememberedId }
             ?.takeIf(ExternalControlUiPolicy::isTargetPickable)
-        return current
+        return requested
+            ?: current
             ?: remembered
             ?: targets.firstOrNull(ExternalControlUiPolicy::isTargetPickable)
             ?: targets.firstOrNull()

@@ -22,7 +22,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Save-FmsFileDoUrl -Value Invoke-WebRequest }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -60,7 +60,7 @@ $wanted = @('media3-decoder', 'media3-exoplayer', 'media3-common')
 $cpEntries = @($androidJar)
 foreach ($name in $wanted) {
     $artifactDir = Join-Path $cacheRoot "androidx.media3\$name\$Media3Version"
-    $aar = if (Test-Path $artifactDir) {
+    $aar = if (Test-FmsFileDoPath $artifactDir) {
         Get-FmsFileDoChildItem -Path $artifactDir -Filter '*.aar' -Recurse -ErrorAction SilentlyContinue -File | Select-Object -First 1
     } else { $null }
     $aarPath = if ($aar) {
@@ -68,17 +68,17 @@ foreach ($name in $wanted) {
     } else {
         $dl = Join-Path $CpDir "$name-$Media3Version.aar"
         $url = "https://dl.google.com/dl/android/maven2/androidx/media3/$name/$Media3Version/$name-$Media3Version.aar"
-        Invoke-WebRequest -Uri $url -OutFile $dl
+        Save-FmsFileDoUrl -Uri $url -OutFile $dl
         $dl
     }
-    if (-not (Test-Path $aarPath)) {
+    if (-not (Test-FmsFileDoPath $aarPath)) {
         Write-Error "artifact missing and download failed: ${name}:${Media3Version}" -ErrorAction Continue
         exit 1
     }
     $extract = Join-Path $CpDir $name
     Expand-FmsFileDoZip -Archive $aarPath -Destination $extract -Force
     $classes = Join-Path $extract 'classes.jar'
-    if (-not (Test-Path $classes)) {
+    if (-not (Test-FmsFileDoPath $classes)) {
         Write-Error "no classes.jar inside $aarPath" -ErrorAction Continue
         exit 1
     }
@@ -87,7 +87,7 @@ foreach ($name in $wanted) {
 $annotationJar = $null
 foreach ($annSub in @('androidx.annotation\annotation-jvm', 'androidx.annotation\annotation')) {
     $annotationRoot = Join-Path $cacheRoot $annSub
-    if (Test-Path $annotationRoot) {
+    if (Test-FmsFileDoPath $annotationRoot) {
         $annotationJar = Get-FmsFileDoChildItem -Path $annotationRoot -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue -File |
             Where-Object { $_.Name -notmatch 'sources|javadoc' } |
             Sort-Object FullName -Descending |
@@ -98,7 +98,7 @@ foreach ($annSub in @('androidx.annotation\annotation-jvm', 'androidx.annotation
 if (-not $annotationJar) {
     $annVer = '1.9.1'
     $annPath = Join-Path $CpDir "annotation-jvm-$annVer.jar"
-    Invoke-WebRequest -Uri "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/$annVer/annotation-jvm-$annVer.jar" -OutFile $annPath
+    Save-FmsFileDoUrl -Uri "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/$annVer/annotation-jvm-$annVer.jar" -OutFile $annPath
     $cpEntries += $annPath
 } else {
     $cpEntries += $annotationJar.FullName
@@ -114,7 +114,7 @@ $guavaJar = if (Test-FmsFileDoPath $guavaRoot) {
 if (-not $guavaJar) {
     $guavaVer = '33.8.0-android'
     $guavaPath = Join-Path $CpDir "guava-$guavaVer.jar"
-    Invoke-WebRequest -Uri "https://repo1.maven.org/maven2/com/google/guava/guava/$guavaVer/guava-$guavaVer.jar" -OutFile $guavaPath
+    Save-FmsFileDoUrl -Uri "https://repo1.maven.org/maven2/com/google/guava/guava/$guavaVer/guava-$guavaVer.jar" -OutFile $guavaPath
     $cpEntries += $guavaPath
 } else {
     $cpEntries += $guavaJar.FullName
@@ -150,9 +150,11 @@ Remove-FmsFileDoItem -Path $ClassesDir -Permanent -IgnoreErrors
 New-FmsFileDoItem -ItemType Directory -Force -Path $ClassesDir | Out-Null
 $sourceList = Join-Path $Scratch 'av1-sources.txt'
 $sources.FullName | Set-FmsFileDoContent -Path $sourceList -Encoding UTF8
-& $javac -nowarn -source 11 -target 11 -encoding UTF-8 -classpath ($cpEntries -join ';') -d $ClassesDir "@$sourceList" 2>&1 |
-    Tee-Object -FilePath (Join-Path $Scratch 'av1-javac.log')
-if ($LASTEXITCODE -ne 0) {
+$javacExit = Invoke-FmsFileDoRunLogged -FilePath $javac -ArgumentList @(
+    '-nowarn', '-source', '11', '-target', '11', '-encoding', 'UTF-8',
+    '-classpath', ($cpEntries -join ';'), '-d', $ClassesDir, "@$sourceList"
+) -LogPath (Join-Path $Scratch 'av1-javac.log')
+if ($javacExit -ne 0) {
     Write-Error "javac failed - see $Scratch\av1-javac.log" -ErrorAction Continue
     exit 3
 }

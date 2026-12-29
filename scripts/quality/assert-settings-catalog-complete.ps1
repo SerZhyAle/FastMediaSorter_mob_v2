@@ -48,7 +48,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $ErrorActionPreference = 'Stop'
 
@@ -60,7 +60,7 @@ $docScopeCatalogFile = Join-Path $RepoRoot 'app_v2/src/main/java/com/sza/fastmed
 $exclusionsFile = Join-Path $RepoRoot 'docs/settings/settings-scope-exclusions.json'
 
 foreach ($f in @($searchCatalogFile, $docScopeCatalogFile, $exclusionsFile)) {
-    if (-not (Test-Path $f)) {
+    if (-not (Test-FmsFileDoPath $f)) {
         Write-Error "settings catalog: required file not found: $f" -ErrorAction Continue
         Write-Host "assert-settings-catalog-complete: COULD NOT VERIFY (required file not found: $f)"
         exit 2
@@ -82,7 +82,7 @@ $widgetTagPattern = '<[\w.]*\b(?:SettingsToggleRow|SettingsDropdownRow|SettingsI
 $layoutFiles = @(Get-FmsFileDoChildItem -Path $searchDir -Recurse -Filter '*.xml' -File |
     Where-Object { $_.DirectoryName -match '[\\/]res[\\/]layout' })
 $discovered = @($layoutFiles |
-    Where-Object { (Get-Content $_.FullName -Raw) -match $widgetTagPattern } |
+    Where-Object { (Get-FmsFileDoContent $_.FullName -Raw) -match $widgetTagPattern } |
     ForEach-Object { $_.BaseName } |
     Sort-Object -Unique)
 

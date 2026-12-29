@@ -2626,9 +2626,9 @@
       "destination": "GENERAL",
       "layout": "fragment_settings_general",
       "kind": "TOGGLE_ROW",
-      "titleEn": "Computer on the internet (S)FTP",
-      "titleRu": "Компьютер в интернете (S)FTP",
-      "titleUk": "Комп'ютер в інтернеті (S)FTP"
+      "titleEn": "Computer on the internet",
+      "titleRu": "Компьютер в интернете",
+      "titleUk": "Комп'ютер в інтернеті"
     },
     {
       "key": "rowSourceSmb",
@@ -2636,9 +2636,9 @@
       "destination": "GENERAL",
       "layout": "fragment_settings_general",
       "kind": "TOGGLE_ROW",
-      "titleEn": "Local network (SMB)",
-      "titleRu": "Локальная сеть (SMB)",
-      "titleUk": "Локальна мережа (SMB)"
+      "titleEn": "Local network",
+      "titleRu": "Локальная сеть",
+      "titleUk": "Локальна мережа"
     },
     {
       "key": "rowThumbnailPreloadWifiOnly",

@@ -147,6 +147,9 @@ param(
     [string]$Command = ''
 )
 
+$fmsGuard = "$PSScriptRoot/scripts/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . (Join-Path $PSScriptRoot 'scripts\utils\filedo-cli.ps1')
 
 # Everything after <Command> is forwarded verbatim to the target script (after its preset
@@ -183,7 +186,7 @@ function Test-GradleBackedScript {
     # and the hang would come back for exactly the target nobody remembered to add.
     # `gradlew` is the invocation itself; `Enter-BuildLockOrExit` is what Rule 23 obliges every
     # gradle entry point to call, and catches a target that assembles its command line elsewhere.
-    $text = Get-Content -LiteralPath $Path -Raw -ErrorAction SilentlyContinue
+    $text = Get-FmsFileDoContent -LiteralPath $Path -Raw -ErrorAction SilentlyContinue
     if (-not $text) { return $false }
     return ($text -match 'gradlew') -or ($text -match 'Enter-BuildLockOrExit')
 }
@@ -597,7 +600,7 @@ if ($scriptArgs -is [hashtable] -and $scriptArgs.ContainsKey('Instance') -and
     -not (@($Rest) -match '^-ModelPolicy$')) {
     $profilePath = Join-Path $ProjectRoot '.sza-profile.json'
     try {
-        $record = (Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json).runner.instances.($scriptArgs.Instance)
+        $record = (Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json).runner.instances.($scriptArgs.Instance)
         $policy = if ($null -ne $record) { [string]$record.modelPolicy } else { '' }
     }
     catch {
@@ -673,7 +676,7 @@ if ($scriptArgs -is [hashtable] -and $scriptArgs.Count -gt 0 -and @($Rest).Count
 }
 
 # Verify script exists
-if (-not (Test-Path $scriptPath)) {
+if (-not (Test-FmsFileDoPath $scriptPath)) {
     Write-Host "❌ Script not found: $scriptPath" -ForegroundColor Red
     exit 1
 }
@@ -684,7 +687,7 @@ if (-not (Test-Path $scriptPath)) {
 $releaseCommands = @('r', 'nl', 'vr')
 if ($releaseCommands -contains $Command) {
     $worktreePath = Get-SiblingPath -Name "FastMediaSorter_release"
-    if (Test-Path $worktreePath) {
+    if (Test-FmsFileDoPath $worktreePath) {
         Write-Host "Release build - delegating to release worktree [main]" -ForegroundColor Cyan
         Write-Host "  $worktreePath" -ForegroundColor DarkGray
 
@@ -704,17 +707,17 @@ if ($releaseCommands -contains $Command) {
         # Sync gitignored-but-required files from dev directory to release worktree.
         # Source of truth is always the dev directory; worktree copies are transient.
         $syncManifest = Join-Path $ProjectRoot "scripts\release-worktree-sync.txt"
-        if (Test-Path $syncManifest) {
+        if (Test-FmsFileDoPath $syncManifest) {
             Write-Host "Syncing local files to release worktree..." -ForegroundColor Yellow
-            $syncLines = Get-Content $syncManifest | Where-Object { $_ -notmatch '^\s*#' -and $_.Trim() -ne '' }
+            $syncLines = Get-FmsFileDoContent $syncManifest | Where-Object { $_ -notmatch '^\s*#' -and $_.Trim() -ne '' }
             foreach ($relPath in $syncLines) {
                 $relPath = $relPath.Trim()
                 $srcFile = Join-Path $ProjectRoot $relPath
                 $dstFile = Join-Path $worktreePath $relPath
-                if (Test-Path $srcFile) {
+                if (Test-FmsFileDoPath $srcFile) {
                     $dstDir = Split-Path $dstFile -Parent
-                    if (-not (Test-Path $dstDir)) {
-                        New-Item -ItemType Directory -Path $dstDir -Force | Out-Null
+                    if (-not (Test-FmsFileDoPath $dstDir)) {
+                        New-FmsFileDoItem -ItemType Directory -Path $dstDir -Force | Out-Null
                     }
                     Copy-FmsFileDoItem -Source $srcFile -Destination $dstFile -Replace -Permanent
                     Write-Host "  synced: $relPath" -ForegroundColor DarkGray
@@ -727,7 +730,7 @@ if ($releaseCommands -contains $Command) {
 
         # Run the script from inside the worktree so $PSScriptRoot resolves there
         $worktreeScript = Join-Path $worktreePath $scriptEntry.Path
-        if (-not (Test-Path $worktreeScript)) {
+        if (-not (Test-FmsFileDoPath $worktreeScript)) {
             Write-Host "Error: script not found in release worktree: $worktreeScript" -ForegroundColor Red
             exit 1
         }
@@ -759,9 +762,9 @@ if ($releaseCommands -contains $Command) {
         if ($buildExit -eq 0) {
             $worktreeDownloads = Join-Path $worktreePath "DOWNLOADS"
             $localDownloads = Join-Path $ProjectRoot  "DOWNLOADS"
-            if (Test-Path $worktreeDownloads) {
-                if (-not (Test-Path $localDownloads)) {
-                    New-Item -ItemType Directory -Path $localDownloads | Out-Null
+            if (Test-FmsFileDoPath $worktreeDownloads) {
+                if (-not (Test-FmsFileDoPath $localDownloads)) {
+                    New-FmsFileDoItem -ItemType Directory -Path $localDownloads | Out-Null
                 }
                 # Copy all build artifacts (overwrite) - skip the journal so we append below
                 Get-FmsFileDoChildItem -Path $worktreeDownloads -File |
@@ -772,8 +775,8 @@ if ($releaseCommands -contains $Command) {
                 # Append only the last journal line (most recent build entry) to local journal
                 $worktreeJournal = Join-Path $worktreeDownloads "builds_versions.lst"
                 $localJournal = Join-Path $localDownloads    "builds_versions.lst"
-                if (Test-Path $worktreeJournal) {
-                    $lastEntry = Get-Content $worktreeJournal | Select-Object -Last 1
+                if (Test-FmsFileDoPath $worktreeJournal) {
+                    $lastEntry = Get-FmsFileDoContent $worktreeJournal | Select-Object -Last 1
                     if ($lastEntry) {
                         Add-FmsFileDoText -Path $localJournal -Value $lastEntry
                     }
@@ -808,8 +811,8 @@ $queueRunnerStartCommands = @('r1', 'r2', 'r3')
 if ($queueRunnerStartCommands -contains $Command) {
     $concurrency = $null
     $profilePath = Join-Path $ProjectRoot '.sza-profile.json'
-    if (Test-Path $profilePath) {
-        try { $concurrency = (Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json).concurrency } catch { $concurrency = $null }
+    if (Test-FmsFileDoPath $profilePath) {
+        try { $concurrency = (Get-FmsFileDoContent -LiteralPath $profilePath -Raw | ConvertFrom-Json).concurrency } catch { $concurrency = $null }
     }
 
     if ($concurrency) {
@@ -820,7 +823,7 @@ if ($queueRunnerStartCommands -contains $Command) {
         $lastSeen = @{}
         foreach ($record in @(Get-FmsFileDoChildItem -Path (Join-Path $ProjectRoot 'temp\AGENT-CHAT') -Filter '*.json' -File -Recurse -ErrorAction SilentlyContinue)) {
             if ($record.LastWriteTime -lt $cutoff) { continue }
-            try { $parsed = Get-Content -LiteralPath $record.FullName -Raw | ConvertFrom-Json } catch { continue }
+            try { $parsed = Get-FmsFileDoContent -LiteralPath $record.FullName -Raw | ConvertFrom-Json } catch { continue }
             $agentId = [string]$parsed.agent.id
             if (-not $agentId) { continue }
             $lastSeen[$agentId] = $true
@@ -837,7 +840,7 @@ if ($queueRunnerStartCommands -contains $Command) {
         # The price of another lane is read as the wait in the build queue, never as the duration of a
         # check: a duration grows with the size of the edit on an otherwise idle machine.
         $summaryScript = Join-Path $ProjectRoot 'scripts\utils\measure-process-throughput.ps1'
-        if (Test-Path $summaryScript) {
+        if (Test-FmsFileDoPath $summaryScript) {
             $loadWindow = if ($concurrency.loadWindowMinutes) { [double]$concurrency.loadWindowMinutes } else { 60 }
             $minSamples = if ($concurrency.loadMinSamples) { [int]$concurrency.loadMinSamples } else { 3 }
             $since = (Get-Date).AddMinutes(-$loadWindow).ToString('yyyy-MM-ddTHH:mm:ss')
@@ -892,7 +895,7 @@ if ($queueRunnerInstanceNames.ContainsKey($Command)) {
     # when the runner is killed rather than stopped. Best-effort: no progress view is worth failing a
     # runner start over.
     $progressWatcher = Join-Path $ProjectRoot 'scripts\utils\watch-agent-progress.ps1'
-    if (Test-Path $progressWatcher) {
+    if (Test-FmsFileDoPath $progressWatcher) {
         try {
             $queueRunnerProgressProc = Start-Process -FilePath 'pwsh' -NoNewWindow -PassThru -ArgumentList @(
                 '-NoProfile', '-File', $progressWatcher,
@@ -915,7 +918,7 @@ if ($queueRunnerInstanceNames.ContainsKey($Command)) {
 # expired freeze would hold its worker idle exactly as it held the lanes.
 if ($queueRunnerInstanceNames.ContainsKey($Command) -or $Command -eq 'r0') {
     $freezeStatusScript = Join-Path $ProjectRoot 'scripts\utils\release-freeze.ps1'
-    if (Test-Path $freezeStatusScript) {
+    if (Test-FmsFileDoPath $freezeStatusScript) {
         try { & $freezeStatusScript -Verb Status }
         catch {
             Write-Host "  freeze status unavailable, continuing - $($_.Exception.Message)" -ForegroundColor DarkYellow
@@ -936,7 +939,7 @@ if ($queueRunnerInstanceNames.ContainsKey($Command) -or $Command -eq 'r0') {
 # would still be swept by its own staleness window eventually.
 if ($queueRunnerStartCommands -contains $Command) {
     $leaseCleanScript = Join-Path $ProjectRoot 'scripts\spec_catalog\ticket-lease.ps1'
-    if (Test-Path $leaseCleanScript) {
+    if (Test-FmsFileDoPath $leaseCleanScript) {
         Write-Host "Cleaning stale ticket leases before starting instance.." -ForegroundColor DarkGray
         try {
             & $leaseCleanScript -Verb Clean

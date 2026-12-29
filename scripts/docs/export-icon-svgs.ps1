@@ -44,6 +44,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 . (Join-Path $PSScriptRoot '../utils/code-lock-scope.ps1')
@@ -57,12 +60,12 @@ $inventoryPath = Join-Path $RepoRoot 'docs/icons/icon-inventory.json'
 $drawableDir   = Join-Path $RepoRoot 'app_v2/src/main/res/drawable'
 $svgDir        = Join-Path $RepoRoot 'docs/icons/svg'
 
-if (-not (Test-Path -LiteralPath $inventoryPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $inventoryPath)) {
     Write-Host "ERROR: inventory not found: $inventoryPath"
     exit 1
 }
 
-$inventory = Get-Content -LiteralPath $inventoryPath -Raw | ConvertFrom-Json
+$inventory = Get-FmsFileDoContent -LiteralPath $inventoryPath -Raw | ConvertFrom-Json
 
 # Drawables are reused across many inventory rows - dedup to distinct names so we
 # emit one SVG per drawable, not one per entry.
@@ -85,11 +88,11 @@ $pruned   = 0
 $codeScope = $null
 try {
     $codeScope = Enter-CodeLockOrExit -Path @($svgDir) -Reason 'export-icon-svgs.ps1 (docs/icons/svg)'
-    $null = New-Item -ItemType Directory -Force -Path $svgDir
+    $null = New-FmsFileDoItem -ItemType Directory -Force -Path $svgDir
 
     foreach ($name in $vectorNames) {
         $src = Join-Path $drawableDir ($name + '.xml')
-        if (-not (Test-Path -LiteralPath $src)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $src)) {
             $missing.Add($name + ' (vector source: ' + $src + ')')
             continue
         }
@@ -99,14 +102,14 @@ try {
             $skipped.Add($name + ' - ' + $result.Skip)
             continue
         }
-        [System.IO.File]::WriteAllText((Join-Path $svgDir ($name + '.svg')), $result.Svg, $utf8)
+        (Write-FmsFileDoText ((Join-Path $svgDir ($name + '.svg'))) ($result.Svg) ($utf8))
         [void]$expected.Add($name + '.svg')
         $emitted++
     }
 
     foreach ($name in $rasterNames) {
         $src = Join-Path $drawableDir ($name + '.png')
-        if (-not (Test-Path -LiteralPath $src)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $src)) {
             $missing.Add($name + ' (raster source: ' + $src + ')')
             continue
         }

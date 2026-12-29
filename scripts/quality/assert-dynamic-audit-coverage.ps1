@@ -329,7 +329,7 @@ function Invoke-CoverageValidation {
             if ($f.Name -eq 'restore-pending.json') { continue }
             $named = $f.Name -match 'manifest'
             $j = $null
-            try { $j = Get-Content -LiteralPath $f.FullName -Raw | ConvertFrom-Json -AsHashtable } catch {
+            try { $j = Get-FmsFileDoContent -LiteralPath $f.FullName -Raw | ConvertFrom-Json -AsHashtable } catch {
                 if ($named) { Add-Blocker "backup unverified: $(Get-RelPath $f.FullName) does not parse" }
                 continue
             }
@@ -465,9 +465,9 @@ function Invoke-CoverageValidation {
             } else {
                 $fromProblem = Get-RefProblem $fromFile
                 $fromPath = if ($fromProblem) { $null } else { Resolve-InsideRepo $fromFile }
-                if (-not $fromPath -or -not (Test-Path -LiteralPath $fromPath -PathType Leaf)) {
+                if (-not $fromPath -or -not (Test-FmsFileDoPath -LiteralPath $fromPath -PathType Leaf)) {
                     Add-Blocker "pointer removed: pointer origin $(Format-Ref $from) cannot be read"
-                } elseif (-not (Get-Content -LiteralPath $fromPath -Raw).Contains($tok)) {
+                } elseif (-not (Get-FmsFileDoContent -LiteralPath $fromPath -Raw).Contains($tok)) {
                     Add-Blocker "pointer removed: '$fromFile' no longer names '$tok'"
                 }
             }
@@ -487,7 +487,7 @@ function Invoke-CoverageValidation {
             $problem = Get-RefProblem $rel
             $full = if ($problem) { $null } else { Resolve-InsideRepo $rel }
             if (-not $full) { Add-Blocker "source unreadable: manifest source $(Format-Ref $rel) is not a safe repo-relative path"; continue }
-            if (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+            if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) {
                 if ($s['required'] -eq $true) { Add-Blocker "source unreadable: required source '$rel' is absent" }
                 continue
             }
@@ -720,7 +720,7 @@ function Invoke-CoverageValidation {
                             $pm = [regex]::Match($src, '^((?:[A-Za-z0-9_.\-]+/)*[A-Za-z0-9_\-][A-Za-z0-9_.\-]*\.(?:md|json|jsonl|kts|kt|xml|txt|ps1|yml|yaml|csv))(?=$|[#:\s,;)])')
                             if ($pm.Success) {
                                 $sp = Resolve-InsideRepo $pm.Groups[1].Value
-                                if (-not $sp -or -not (Test-Path -LiteralPath $sp -PathType Leaf)) { Add-Defect 'na-wrong' "$kind '$key' cites source '$($pm.Groups[1].Value)', which does not exist" }
+                                if (-not $sp -or -not (Test-FmsFileDoPath -LiteralPath $sp -PathType Leaf)) { Add-Defect 'na-wrong' "$kind '$key' cites source '$($pm.Groups[1].Value)', which does not exist" }
                             }
                         }
                     }
@@ -752,7 +752,7 @@ function Invoke-CoverageValidation {
                                 } elseif (-not $full) {
                                     Add-Defect 'evidence-unsafe' "evidence $(Format-Ref $eid) uri $(Format-Ref $uri) is refused ($(if ($problem) { $problem } else { 'outside the repository' })); not followed"
                                     $evidenceVerdict[$eid] = $false
-                                } elseif (-not (Test-Path -LiteralPath $full -PathType Leaf)) {
+                                } elseif (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) {
                                     Add-Defect 'measured-without-evidence' "evidence $(Format-Ref $eid) file '$uri' is absent"
                                     $evidenceVerdict[$eid] = $false
                                 } else {
@@ -848,11 +848,11 @@ function Invoke-SelfTestMode {
     function Write-FixtureText([string]$Root, [string]$Rel, [string]$Text) {
         $path = Join-Path $Root $Rel
         $dir = Split-Path -Parent $path
-        if (-not (Test-Path -LiteralPath $dir)) { $null = New-Item -ItemType Directory -Path $dir -Force }
-        [System.IO.File]::WriteAllText($path, $Text, $utf8)
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { $null = New-FmsFileDoItem -ItemType Directory -Path $dir -Force }
+        (Write-FmsFileDoText ($path) ($Text) ($utf8))
     }
     function Write-FixtureJson([string]$Root, [string]$Rel, $Data) { Write-FixtureText $Root $Rel (($Data | ConvertTo-Json -Depth 32) + "`n") }
-    function Read-FixtureJson([string]$Root, [string]$Rel) { return Get-Content -LiteralPath (Join-Path $Root $Rel) -Raw | ConvertFrom-Json -AsHashtable -Depth 32 }
+    function Read-FixtureJson([string]$Root, [string]$Rel) { return Get-FmsFileDoContent -LiteralPath (Join-Path $Root $Rel) -Raw | ConvertFrom-Json -AsHashtable -Depth 32 }
     function Get-AuditRel([string]$Name) { return "$AuditRel/$Name" }
 
     function Get-FixtureClaude([string]$Where) {
@@ -879,7 +879,7 @@ function Invoke-SelfTestMode {
             $sources += [ordered]@{ path = $rel; sha256 = (Get-LfSha256 (Join-Path $Root $rel)); required = $true }
         }
         $m['sources'] = $sources
-        $lines = @([System.IO.File]::ReadAllLines((Join-Path $Root $ledgerRel)) | Where-Object { $_ })
+        $lines = @(@(Read-FmsFileDoLines ((Join-Path $Root $ledgerRel))) | Where-Object { $_ })
         $active = @($lines | Where-Object { $_ -notmatch '"status":"removed"' }).Count
         $m['counts'] = [ordered]@{ publicRecords = $lines.Count; publicActive = $active; privateActive = 0; active = $active; excluded = 2 }
         Write-FixtureJson $Root (Get-AuditRel 'manifest.json') $m
@@ -895,7 +895,7 @@ function Invoke-SelfTestMode {
 
     function New-CoverageFixture([string]$Id) {
         $root = Join-Path $base $Id
-        $null = New-Item -ItemType Directory -Path $root -Force
+        $null = New-FmsFileDoItem -ItemType Directory -Path $root -Force
         Write-FixtureText $root 'CLAUDE.md' (Get-FixtureClaude '11')
         Write-FixtureJson $root '.sza-profile.json' ([ordered]@{ paths = [ordered]@{ allFeatures = $ledgerRel; allFeaturesPrivate = $privateLedgerRel; allFeaturesSchema = $schemaRel } })
         Write-FixtureText $root $ledgerRel (((Get-LedgerLines) -join "`n") + "`n")

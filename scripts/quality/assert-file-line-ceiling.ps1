@@ -75,7 +75,7 @@ $baselinePath = Join-Path $PSScriptRoot 'file-line-ceiling-baseline.txt'
 $over = New-Object System.Collections.Generic.List[object]
 foreach ($root in $sourceRoots) {
     $full = Join-Path $RepoRoot ($root -replace '/', [IO.Path]::DirectorySeparatorChar)
-    if (-not (Test-Path -LiteralPath $full)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
         Write-Host "assert-file-line-ceiling: COULD NOT VERIFY - source root missing: $root" -ForegroundColor Yellow
         exit 2
     }

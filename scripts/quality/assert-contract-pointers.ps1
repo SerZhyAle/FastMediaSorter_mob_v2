@@ -133,7 +133,7 @@ function Join-IdVersion([string[]] $ids, [string[]] $versions, [string] $where, 
 }
 
 foreach ($required in @($pointerDir, $indexPath, $summaryPath)) {
-    if (-not (Test-Path -LiteralPath $required)) { Deny "cannot run - $required missing." }
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) { Deny "cannot run - $required missing." }
 }
 
 $findings = @()
@@ -142,7 +142,7 @@ $pointers = [ordered]@{}
 $pointerFiles = @(Get-FmsFileDoChildItem -LiteralPath $pointerDir -Filter '*.md' -File | Where-Object Name -ne 'README.md')
 if ($pointerFiles.Count -eq 0) { Deny "no pointer file in $pointerDir." }
 foreach ($file in $pointerFiles) {
-    $text = Get-Content -LiteralPath $file.FullName -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
     $idRow = [regex]::Match($text, '(?m)^\|\s*\*\*Id\*\*\s*\|(?<cell>[^|]+)\|')
     $versionRow = [regex]::Match($text, '(?m)^\|\s*\*\*Version\*\*\s*\|(?<cell>[^|]+)\|')
     if (-not $idRow.Success -or -not $versionRow.Success) {
@@ -167,13 +167,13 @@ foreach ($file in $pointerFiles) {
     if ($file.Name -notin $indexed) { $findings += "$pointerDirRel/README.md does not index $($file.Name)" }
 }
 foreach ($file in $indexed) {
-    if (-not (Test-Path -LiteralPath (Join-Path $pointerDir $file))) {
+    if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $pointerDir $file))) {
         $findings += "$pointerDirRel/README.md indexes $file, which does not exist"
     }
 }
 
 $summary = [ordered]@{}
-foreach ($line in Get-Content -LiteralPath $summaryPath) {
+foreach ($line in Get-FmsFileDoContent -LiteralPath $summaryPath) {
     if ($line -notmatch '^\|\s*`') { continue }
     $cells = $line.Trim().Trim('|') -split '\|'
     if ($cells.Count -lt 2) { continue }
@@ -204,7 +204,7 @@ if ($null -eq $registryPath) {
     # A contract row is the first table row whose second cell links the contract's home; later
     # tables (exceptions, adoption) mention the same ids without a version.
     $registry = @{}
-    foreach ($line in Get-Content -LiteralPath $registryPath) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $registryPath) {
         $row = [regex]::Match($line, '^\|\s*`(?<id>[A-Z0-9][A-Z0-9-]+)`\s*\|\s*\[[^\]]*\]\([^)]*\)\s*\|\s*(?<version>\d+\.\d+)\s*\|')
         if ($row.Success -and -not $registry.ContainsKey($row.Groups['id'].Value)) {
             $registry[$row.Groups['id'].Value] = $row.Groups['version'].Value

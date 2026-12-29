@@ -1,4 +1,7 @@
-﻿$modulePath = Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Common.ps1'
+﻿$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
+
+$modulePath = Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Common.ps1'
 $Schema = @(
     'category', 'topic', 'name', 'url', 'media_kind', 'protocol', 'format', 'bitrate',
     'is_live', 'https', 'language', 'country', 'homepage', 'source_kind',
@@ -44,7 +47,7 @@ Describe 'StreamPublisher.Common' {
         $failures = @()
         $count = 0
         # The raw column is untrimmed: a whitespace-only raw value is a vector, not a blank line.
-        foreach ($line in [System.IO.File]::ReadAllLines($vectors, [System.Text.Encoding]::UTF8)) {
+        foreach ($line in @(Read-FmsFileDoLines ($vectors) ([System.Text.Encoding]::UTF8))) {
             if ($line.Length -eq 0 -or $line.StartsWith('#')) { continue }
             $parts = $line.Split("`t")
             $in = $parts[0]; $want = if ($parts.Count -gt 1) { $parts[1] } else { '' }
@@ -78,7 +81,7 @@ Describe 'StreamPublisher.Common' {
         $golden = Join-Path $PSScriptRoot '..\..\app_v2\src\test\resources\streams\facet-golden.tsv'
         $failures = @()
         $count = 0
-        foreach ($line in [System.IO.File]::ReadAllLines($golden, [System.Text.Encoding]::UTF8)) {
+        foreach ($line in @(Read-FmsFileDoLines ($golden) ([System.Text.Encoding]::UTF8))) {
             if ($line.StartsWith('#') -or -not $line.Trim()) { continue }
             $parts = $line.Split("`t")
             $kind = $parts[0]; $in = $parts[1]; $want = $parts[2]

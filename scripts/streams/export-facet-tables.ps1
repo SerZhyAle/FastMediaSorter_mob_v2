@@ -74,7 +74,7 @@ if (-not (Test-FmsFileDoPath -LiteralPath $outDir -PathType Container)) {
     Stop-Verdict 2 "COULD NOT VERIFY - no stream-catalog folder under $CatalogRoot." @()
 }
 foreach ($path in @($modulePath, $goldenPath)) {
-    if (-not (Test-Path -LiteralPath $path)) { Stop-Verdict 2 "COULD NOT VERIFY - not found: $path" @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path)) { Stop-Verdict 2 "COULD NOT VERIFY - not found: $path" @() }
 }
 
 . $modulePath

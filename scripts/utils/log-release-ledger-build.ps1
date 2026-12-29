@@ -85,7 +85,7 @@ if ($rlCheckout) { $candidates += (Join-Path $rlCheckout 'tools/harness') }
 $rlWriter = $null
 foreach ($rlDir in $candidates) {
     $rlProbe = Join-Path $rlDir 'releases/release-ledger.ps1'
-    if (Test-Path -LiteralPath $rlProbe -PathType Leaf) { $rlWriter = $rlProbe; break }
+    if (Test-FmsFileDoPath -LiteralPath $rlProbe -PathType Leaf) { $rlWriter = $rlProbe; break }
 }
 if (-not $rlWriter) { Stop-RlLog 'the writer releases/release-ledger.ps1 was not found (SZA_HARNESS_ROOT, plugin cache, canon checkout).' }
 

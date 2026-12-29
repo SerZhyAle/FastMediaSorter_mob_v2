@@ -9,7 +9,7 @@ param (
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -30,7 +30,7 @@ $emptyAltImages = [System.Collections.Generic.List[object]]::new()
 $imageBookmarks = [System.Collections.Generic.List[object]]::new()
 
 foreach ($file in $docFiles) {
-    $content = Get-Content $file.FullName -Raw
+    $content = Get-FmsFileDoContent $file.FullName -Raw
     $fileRelPath = (Resolve-Path $file.FullName -Relative).Replace('\', '/').TrimStart('./')
 
     # 1. Check <img> elements
@@ -53,7 +53,7 @@ foreach ($file in $docFiles) {
         $cleanSrc = $src -replace '\?.*$', '' -replace '#.*$', ''
         $targetPhysicalPath = Join-Path $file.DirectoryName $cleanSrc
 
-        if (Test-Path $targetPhysicalPath) {
+        if (Test-FmsFileDoPath $targetPhysicalPath) {
             $validImages++
         } else {
             $missingImages.Add([PSCustomObject]@{

@@ -48,7 +48,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $ErrorActionPreference = 'Stop'
 
@@ -59,14 +59,14 @@ $baselineFile = Join-Path $PSScriptRoot 'archive-artefacts-baseline.txt'
 Write-Host 'assert-archive-artefacts: spec archive journal vs PLAN/DONE (module: none - repository scope)'
 
 foreach ($required in @($journal, $baselineFile)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Error "assert-archive-artefacts: COULD NOT VERIFY - not found: $required" -ErrorAction Continue
         exit 2
     }
 }
 
 $baseline = @{}
-foreach ($line in (Get-Content -LiteralPath $baselineFile -Encoding utf8)) {
+foreach ($line in (Get-FmsFileDoContent -LiteralPath $baselineFile -Encoding utf8)) {
     $trimmed = $line.Trim()
     if ($trimmed -eq '' -or $trimmed.StartsWith('#')) { continue }
     $id = ($trimmed -split '\s+')[0]
@@ -80,7 +80,7 @@ $dangling = [System.Collections.Generic.List[object]]::new()
 $resolvedIds = [System.Collections.Generic.HashSet[string]]::new()
 foreach ($r in $records) {
     $rel = [string]$r.file
-    if ($rel -and (Test-Path -LiteralPath (Join-Path $repoRoot ($rel -replace '/', '\')))) {
+    if ($rel -and (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot ($rel -replace '/', '\')))) {
         [void]$resolvedIds.Add([string]$r.id)
     }
     else {

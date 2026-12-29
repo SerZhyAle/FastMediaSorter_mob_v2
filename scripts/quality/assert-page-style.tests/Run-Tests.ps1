@@ -12,6 +12,9 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -57,19 +60,19 @@ function New-Fixture([string]$until = '2026-12-31', [string]$productCell = 'Fast
     $site = Join-Path $root 'site'
     $catalog = Join-Path $root 'catalog'
     foreach ($dir in $site, (Join-Path $catalog '_meta'), (Join-Path $catalog 'product-web-pages/reference')) {
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     }
-    foreach ($name in $pageNames) { Set-Content -LiteralPath (Join-Path $site $name) -Value $cleanPage -Encoding utf8 }
-    Set-Content -LiteralPath (Join-Path $catalog 'product-web-pages/reference/sza-kit.css') -Value ":root { --kit: 1; }`n" -Encoding utf8 -NoNewline
+    foreach ($name in $pageNames) { Set-FmsFileDoContent -LiteralPath (Join-Path $site $name) -Value $cleanPage -Encoding utf8 }
+    Set-FmsFileDoContent -LiteralPath (Join-Path $catalog 'product-web-pages/reference/sza-kit.css') -Value ":root { --kit: 1; }`n" -Encoding utf8 -NoNewline
     $customRow = $exceptionRow -replace 'FastMediaSorter website', $productCell
     $row = if ($until) { $customRow -f $until } else { '' }
     $registry = "# Registry`n`n## 2. Adoption`n`n$($customRow -f '2099-01-01')`n`n## 3. Exceptions`n`n| Contract | Product | Deviation | Status | Until |`n| --- | --- | --- | --- | --- |`n$row`n`n## 4. Planned`n"
-    Set-Content -LiteralPath (Join-Path $catalog '_meta/REGISTRY.md') -Value $registry -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $catalog '_meta/REGISTRY.md') -Value $registry -Encoding utf8
     return [pscustomobject]@{ Site = $site; Catalog = $catalog }
 }
 
 function Set-Page($fixture, [string]$name, [string]$text) {
-    Set-Content -LiteralPath (Join-Path $fixture.Site $name) -Value $text -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixture.Site $name) -Value $text -Encoding utf8
 }
 
 function Invoke-Case {
@@ -164,28 +167,28 @@ try {
     }
     Invoke-Case 'a byte-identical vendored kit passes with no exception' $f 0 'PASS (6 pages)'
 
-    Set-Content -LiteralPath (Join-Path $f.Site 'sza-kit.css') -Value ":root { --kit: 2; }`n" -Encoding utf8 -NoNewline
+    Set-FmsFileDoContent -LiteralPath (Join-Path $f.Site 'sza-kit.css') -Value ":root { --kit: 2; }`n" -Encoding utf8 -NoNewline
     Invoke-Case 'a vendored kit that differs fails' $f 1 'differs from the catalog reference kit'
 
     $f = New-Fixture
-    Set-Content -LiteralPath (Join-Path $f.Site 'styles.css') -Value ":root { --wide: 1100px; }`n.card { max-width: 340px; }`n@media (min-width: 900px) {`n  .container { max-width: var(--wide); margin: 0 auto; }`n}`n" -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $f.Site 'styles.css') -Value ":root { --wide: 1100px; }`n.card { max-width: 340px; }`n@media (min-width: 900px) {`n  .container { max-width: var(--wide); margin: 0 auto; }`n}`n" -Encoding utf8
     Invoke-Case 'a capped page wrapper fails, a capped card does not' $f 1 'FAIL [WIDTH] styles.css: .container has max-width 1100px'
 
     $f = New-Fixture
-    Set-Content -LiteralPath (Join-Path $f.Site 'styles.css') -Value ":root { --wide: 100%; }`n.container, .card { max-width: var(--wide); }`nmain { max-width: none !important; }`n" -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $f.Site 'styles.css') -Value ":root { --wide: 100%; }`n.container, .card { max-width: var(--wide); }`nmain { max-width: none !important; }`n" -Encoding utf8
     Invoke-Case 'an uncapped wrapper passes' $f 0 'PASS (6 pages)'
 
     $f = New-Fixture
-    New-Item -ItemType Directory -Path (Join-Path $f.Site 'assets/css') -Force | Out-Null
-    Set-Content -LiteralPath (Join-Path $f.Site 'assets/css/style.scss') -Value "---`n---`n@import `"{{ site.theme }}`";`n.main-content { max-width: 64rem; }`n" -Encoding utf8
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $f.Site 'assets/css') -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath (Join-Path $f.Site 'assets/css/style.scss') -Value "---`n---`n@import `"{{ site.theme }}`";`n.main-content { max-width: 64rem; }`n" -Encoding utf8
     Invoke-Case 'a capped theme column fails' $f 1 'FAIL [WIDTH] assets/css/style.scss: .main-content has max-width 64rem'
 
     $f = New-Fixture
-    Set-Content -LiteralPath (Join-Path $f.Site '404.html') -Value '<html><body><main style="max-width: 46rem; margin: 0 auto;"></main></body></html>' -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $f.Site '404.html') -Value '<html><body><main style="max-width: 46rem; margin: 0 auto;"></main></body></html>' -Encoding utf8
     Invoke-Case 'an inline cap on main fails' $f 1 'FAIL [WIDTH] 404.html: an inline max-width 46rem on <main>'
 
     $f = New-Fixture
-    New-Item -ItemType Directory -Path (Join-Path $f.Site '_layouts') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $f.Site '_layouts') -Force | Out-Null
     Set-Page $f '_layouts/doc.html' $cleanPage
     Invoke-Case 'a clean docs/ layout is judged and passes' $f 0 'PASS (7 pages)'
     Set-Page $f '_layouts/doc.html' ($cleanPage -replace 'data-lang="ua">UA<', 'data-lang="uk">UA<')
@@ -203,7 +206,7 @@ try {
     Invoke-Case 'a landing with the picker form fails' $f 1 'FAIL [LANG] index.html: no data-lang="ua" link labelled UA'
 
     $f = New-Fixture
-    New-Item -ItemType Directory -Path (Join-Path $f.Site 'documentation/storage') -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path (Join-Path $f.Site 'documentation/storage') -Force | Out-Null
     $portalMenu = @'
     <button id="langBtn">EN</button>
     <div id="langMenu">

@@ -19,6 +19,7 @@ import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleOperation
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleOutcome
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeFailurePanel
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeMessageText
+import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteDeviceWords
 import com.sza.fastmediasorter.ui.scheduledops.RemoteScheduleDirectoryState
 import com.sza.fastmediasorter.ui.scheduledops.RemoteScheduleEvent
 import com.sza.fastmediasorter.ui.scheduledops.RemoteScheduleTarget
@@ -156,7 +157,7 @@ class RemoteScheduledOperationsSectionManager(
         binding.containerRemoteScheduledOps.isVisible = isRemote
         renderConsentDropdown()
         onModeChanged(isRemote)
-        if (!isRemote || target == null) return
+        if (target == null) return
 
         val name = target.device.deviceName
         binding.actvScheduleDeviceTarget.setText(targetLabel(target), false)
@@ -262,13 +263,17 @@ class RemoteScheduledOperationsSectionManager(
         RemoteScheduleAction.BACKUP -> activity.getString(R.string.remote_schedule_action_backup)
     }
 
-    private fun targetLabel(target: RemoteScheduleTarget): String =
-        if (target.device.isOnline) {
-            target.device.deviceName
+    private fun targetLabel(target: RemoteScheduleTarget): String {
+        val program = target.device.product.takeIf(String::isNotBlank)
+            ?.let { RemoteDeviceWords.program(activity, it) }
+        val base = if (program != null) "${target.device.deviceName} - $program" else target.device.deviceName
+        return if (target.device.isOnline) {
+            base
         } else {
             val offline = activity.getString(R.string.remote_schedule_device_offline_suffix)
-            "${target.device.deviceName} ($offline)"
+            "$base ($offline)"
         }
+    }
 
     private fun setupConsentDropdown() {
         val options = listOf(

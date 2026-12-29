@@ -232,7 +232,7 @@ function Get-Schema([string]$schemaDir, [int]$version) {
     $cacheKey = "$schemaDir|$version"
     if ($schemaCache.ContainsKey($cacheKey)) { return $schemaCache[$cacheKey] }
     $path = Join-Path $schemaDir "$version.json"
-    $value = if (Test-Path $path) { (Get-Content $path -Raw | ConvertFrom-Json).database } else { $null }
+    $value = if (Test-FmsFileDoPath $path) { (Get-FmsFileDoContent $path -Raw | ConvertFrom-Json).database } else { $null }
     $schemaCache[$cacheKey] = $value
     return $value
 }
@@ -287,9 +287,9 @@ foreach ($db in $databases) {
     # heart-rate and blood-pressure databases landed - and the scan then refused to verify ANY of
     # them, including the phone's, because the refusal aborts the whole run.
     $dbClassPath = $db.DatabaseClassPath
-    if (-not (Test-Path $dbClassPath)) { Stop-CannotVerify "$($db.Key): registry names $($db.RelativePaths.DatabaseClassPath) as the @Database class and it does not exist" }
+    if (-not (Test-FmsFileDoPath $dbClassPath)) { Stop-CannotVerify "$($db.Key): registry names $($db.RelativePaths.DatabaseClassPath) as the @Database class and it does not exist" }
 
-    $dbClassText = Get-Content $dbClassPath -Raw
+    $dbClassText = Get-FmsFileDoContent $dbClassPath -Raw
     if ($dbClassText -notmatch '(?m)^\s*@Database\s*\(') { Stop-CannotVerify "$($db.Key): $($db.RelativePaths.DatabaseClassPath) carries no @Database annotation - the registry row names the wrong file" }
     # Read the version from INSIDE the annotation body, never from the whole file - see
     # Get-DatabaseAnnotationBody for what the unanchored form silently accepted.
@@ -311,7 +311,7 @@ foreach ($db in $databases) {
     $migrations = @(Get-RoomMigrationSource -Database $db)
 
     # ---- registration ---------------------------------------------------------------------
-    $moduleText = Get-Content $db.RegistrationFile -Raw
+    $moduleText = Get-FmsFileDoContent $db.RegistrationFile -Raw
     $addBlock = [regex]::Match($moduleText, '\.addMigrations\s*\((?<body>[\s\S]*?)\)\s*$', 'Multiline')
     $registeredBody = if ($addBlock.Success) { $addBlock.Groups['body'].Value } else { $moduleText }
     $registeredEdges = @{}
@@ -326,7 +326,7 @@ foreach ($db in $databases) {
         Stop-CannotVerify "$($db.Key): $($migrations.Count) migration(s) are declared but no MIGRATION_N_M reference is in $($db.RelativePaths.RegistrationFile)"
     }
 
-    if (-not (Test-Path (Join-Path $db.SchemaDir "$declaredVersion.json"))) {
+    if (-not (Test-FmsFileDoPath (Join-Path $db.SchemaDir "$declaredVersion.json"))) {
         Add-Finding $db.Key "v$declaredVersion" 'registration' "schemas/$declaredVersion.json" `
             "$($db.Key): the database declares version $declaredVersion but no exported schema exists for it - Room has nothing to validate an upgraded database against. Without a compile: pwsh -NoProfile -File scripts/utils/derive-room-schema.ps1 -Database $($db.Key)"
     }
@@ -352,12 +352,12 @@ foreach ($db in $databases) {
     # no chain to walk, and demanding the file would block the gate's own activation.
     if ($migrations.Count -gt 0) {
         $chainTestFile = Join-Path $db.AndroidTestDir $db.ChainTestFile
-        if (-not (Test-Path $chainTestFile)) {
+        if (-not (Test-FmsFileDoPath $chainTestFile)) {
             Add-Finding $db.Key 'chain' 'chain-test' $db.ChainTestFile `
                 "$($db.Key): $($db.ChainTestFile) does not exist in $($db.RelativePaths.AndroidTestDir), so nothing walks the whole migration chain"
         }
         else {
-            $chainText = Get-Content $chainTestFile -Raw
+            $chainText = Get-FmsFileDoContent $chainTestFile -Raw
             $chainVersionMatch = [regex]::Match($chainText, "$($db.ChainTestConstant)\s*=\s*(\d+)")
             if (-not $chainVersionMatch.Success) {
                 Add-Finding $db.Key 'chain' 'chain-test' $db.ChainTestConstant `

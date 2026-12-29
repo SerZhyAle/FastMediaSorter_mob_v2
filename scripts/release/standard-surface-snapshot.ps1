@@ -56,7 +56,7 @@ if (-not (Test-FmsFileDoPath $buildGradle))   { Write-Host 'build.gradle.kts not
 
 # ---- standard capabilities from the developer inventory -------------------
 $capabilities = @()
-foreach ($line in Get-Content -Path $featuresJsonl) {
+foreach ($line in Get-FmsFileDoContent -Path $featuresJsonl) {
     $t = $line.Trim()
     if (-not $t) { continue }
     $rec = $t | ConvertFrom-Json

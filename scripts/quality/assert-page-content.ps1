@@ -64,7 +64,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -129,13 +129,13 @@ function Test-Emoji([string]$page, [string]$html) {
 
 foreach ($file in $portalFiles) {
     $relative = [System.IO.Path]::GetRelativePath($Root, $file.FullName).Replace('\', '/')
-    Test-Emoji $relative (Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8)
+    Test-Emoji $relative (Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding utf8)
 }
 
 foreach ($page in $pages) {
     $full = Join-Path $Root $page
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { Stop-CannotVerify "page not found: $page" }
-    $html = Get-Content -LiteralPath $full -Raw -Encoding utf8
+    if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) { Stop-CannotVerify "page not found: $page" }
+    $html = Get-FmsFileDoContent -LiteralPath $full -Raw -Encoding utf8
 
     Test-Emoji $page $html
 

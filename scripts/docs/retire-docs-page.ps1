@@ -54,6 +54,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 . (Join-Path $PSScriptRoot 'lib/site-addresses.ps1')
@@ -76,7 +79,7 @@ if (-not $Reason) { $Reason = "Page retired with the capability it described ($T
 $pagesPath = Join-Path $RepoRoot 'docs/docs-pages-manifest.jsonl'
 $redirectsPath = Join-Path $RepoRoot 'docs/site-redirects.jsonl'
 $registryPath = Join-Path $RepoRoot 'dev/DOCUMENT_REGISTRY.jsonl'
-if (-not (Test-Path -LiteralPath $registryPath)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) {
     $registryPath = Join-Path $RepoRoot 'docs/DOCUMENT_REGISTRY.jsonl'
 }
 
@@ -125,32 +128,32 @@ Write-Host "  unpublish docs/docs-pages-manifest.jsonl row $PageId"
 if ($WhatIfPreference) { exit 0 }
 
 # 1-2. sources, generated pages, registry paths
-$registryText = if (Test-Path -LiteralPath $registryPath) { [IO.File]::ReadAllText($registryPath) } else { $null }
+$registryText = if (Test-FmsFileDoPath -LiteralPath $registryPath) { (Read-FmsFileDoText ($registryPath)) } else { $null }
 foreach ($copy in $copies) {
     $source = $outputs[$copy].Source
     Remove-FmsFileDoItem -Path (Join-Path $RepoRoot $source) -Permanent
     $html = Join-Path $RepoRoot $copy
-    if (Test-Path -LiteralPath $html) { Remove-FmsFileDoItem -Path $html -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath $html) { Remove-FmsFileDoItem -Path $html -Permanent }
     if ($null -ne $registryText) {
         # A path is a list element: first with its trailing comma, then as the last element, then alone.
         $quoted = '"' + $source + '"'
         $registryText = $registryText.Replace($quoted + ',', '').Replace(',' + $quoted, '').Replace($quoted, '')
     }
 }
-if ($null -ne $registryText) { [IO.File]::WriteAllText($registryPath, $registryText, [Text.UTF8Encoding]::new($false)) }
+if ($null -ne $registryText) { (Write-FmsFileDoText ($registryPath) ($registryText) ([Text.UTF8Encoding]::new($false))) }
 
 # 3. unpublish: one targeted substitution so every other byte of the manifest stays as it was
-$manifestText = [IO.File]::ReadAllText($pagesPath)
+$manifestText = (Read-FmsFileDoText ($pagesPath))
 $rowPattern = '(?m)^(\{"page_id":"' + [regex]::Escape($PageId) + '".*?)"is_published":true(.*)$'
 $flipped = [regex]::Replace($manifestText, $rowPattern, '$1"is_published":false$2')
 if ($flipped -ceq $manifestText) { Stop-Retire "could not flip is_published for '$PageId'; edit docs/docs-pages-manifest.jsonl by hand" 2 }
-[IO.File]::WriteAllText($pagesPath, $flipped, [Text.UTF8Encoding]::new($false))
+(Write-FmsFileDoText ($pagesPath) ($flipped) ([Text.UTF8Encoding]::new($false)))
 
 # 4. redirect records
 if ($newRecords.Count -gt 0) {
-    $current = if (Test-Path -LiteralPath $redirectsPath) { [IO.File]::ReadAllText($redirectsPath) } else { '' }
+    $current = if (Test-FmsFileDoPath -LiteralPath $redirectsPath) { (Read-FmsFileDoText ($redirectsPath)) } else { '' }
     if ($current.Length -gt 0 -and -not $current.EndsWith("`n")) { $current += "`n" }
-    [IO.File]::WriteAllText($redirectsPath, $current + (($newRecords -join "`n") + "`n"), [Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($redirectsPath) ($current + (($newRecords -join "`n") + "`n")) ([Text.UTF8Encoding]::new($false)))
 }
 
 if ($SkipRebuild) {

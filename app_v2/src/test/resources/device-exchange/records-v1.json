@@ -67,6 +67,13 @@
       "id": "AAECAwQFBgcICQoLDA0ODw",
       "text": "{\"schemaVersion\":1,\"type\":\"device\",\"writtenAt\":\"2026-12-04T12:00:00.000Z\",\"ttlSeconds\":1800,\"record\":{\"deviceId\":\"AAECAwQFBgcICQoLDA0ODw\",\"deviceName\":\"Pixel 8\",\"product\":\"fms-android\",\"productVersion\":\"2.6.1\",\"platform\":\"android\",\"roles\":[\"resource-consumer\"],\"capabilities\":[\"e2e-v1\",\"command-v1\"],\"e2eKey\":{\"v\":1,\"kem\":\"BMHBNOi24fTvs6FVK82lwF9b1Kmd1yjW_czRpmXYba0FIgE5tdQz6-ECIg4o1ZsDxuymoQC3aCvBDvmY6UO4iZw\"},\"presence\":\"online\",\"updatedAt\":\"2026-12-04T11:59:30.000Z\"}}",
       "fileName": "fmsx-device-AAECAwQFBgcICQoLDA0ODw.json"
+    },
+    {
+      "name": "resource-recycle-bin",
+      "type": "resource",
+      "id": "EBESExQVFhcYGRobHB0eHw",
+      "text": "{\"schemaVersion\":1,\"type\":\"resource\",\"writtenAt\":\"2026-12-27T12:00:00.000Z\",\"ttlSeconds\":1800,\"record\":{\"resourceId\":\"EBESExQVFhcYGRobHB0eHw\",\"deviceId\":\"AAECAwQFBgcICQoLDA0ODw\",\"kind\":\"sftp-share\",\"name\":\"Desktop PC\",\"updatedAt\":\"2026-12-27T12:00:00.000Z\",\"presence\":\"online\",\"access\":{\"descriptor\":\"FMSSFTP1:h=192.168.1.23&p=2022&u=fms&pw=k7PmQ2wXr9TzS4vGnHb3JdLe&fp=SHA256%3A8f6TQvCbXjDMOyu4A9JzKcWlEHmR5pNsGgVaU2wYqhk\",\"root\":\"/Media\"},\"recycleBin\":true}}",
+      "fileName": "fmsx-resource-EBESExQVFhcYGRobHB0eHw.json"
     }
   ],
   "tolerated": [
@@ -94,6 +101,11 @@
       "name": "resource-without-access",
       "text": "{\"schemaVersion\":1,\"type\":\"resource\",\"writtenAt\":\"2026-10-07T12:00:00.000Z\",\"ttlSeconds\":1800,\"record\":{\"resourceId\":\"EBESExQVFhcYGRobHB0eHw\",\"deviceId\":\"AAECAwQFBgcICQoLDA0ODw\",\"kind\":\"sftp-share\",\"name\":\"Pixel 8\"}}",
       "canonical": "{\"schemaVersion\":1,\"type\":\"resource\",\"writtenAt\":\"2026-10-07T12:00:00.000Z\",\"ttlSeconds\":1800,\"record\":{\"resourceId\":\"EBESExQVFhcYGRobHB0eHw\",\"deviceId\":\"AAECAwQFBgcICQoLDA0ODw\",\"kind\":\"sftp-share\",\"name\":\"Pixel 8\",\"updatedAt\":\"2026-10-07T12:00:00.000Z\"}}"
+    },
+    {
+      "name": "recycle-bin-false-omitted",
+      "text": "{\"schemaVersion\":1,\"type\":\"resource\",\"writtenAt\":\"2026-12-27T12:00:00.000Z\",\"ttlSeconds\":1800,\"record\":{\"resourceId\":\"EBESExQVFhcYGRobHB0eHw\",\"deviceId\":\"AAECAwQFBgcICQoLDA0ODw\",\"kind\":\"sftp-share\",\"name\":\"Desktop PC\",\"updatedAt\":\"2026-12-27T12:00:00.000Z\",\"recycleBin\":false}}",
+      "canonical": "{\"schemaVersion\":1,\"type\":\"resource\",\"writtenAt\":\"2026-12-27T12:00:00.000Z\",\"ttlSeconds\":1800,\"record\":{\"resourceId\":\"EBESExQVFhcYGRobHB0eHw\",\"deviceId\":\"AAECAwQFBgcICQoLDA0ODw\",\"kind\":\"sftp-share\",\"name\":\"Desktop PC\",\"updatedAt\":\"2026-12-27T12:00:00.000Z\"}}"
     }
   ],
   "skipped": [

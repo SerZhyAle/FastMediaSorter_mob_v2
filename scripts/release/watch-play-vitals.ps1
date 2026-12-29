@@ -82,7 +82,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -118,8 +118,7 @@ function Complete-Run([int] $Code) {
             measuredUtc = $script:runMeasured
             finishedUtc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
         }
-        [System.IO.File]::WriteAllText((Join-Path $LogDir 'last-exit.json'), ($marker | ConvertTo-Json),
-            [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ((Join-Path $LogDir 'last-exit.json')) (($marker | ConvertTo-Json)) ([System.Text.UTF8Encoding]::new($false)))
     }
     if ($script:transcribing) { Stop-Transcript | Out-Null }
     exit $Code
@@ -134,7 +133,7 @@ $stateDoc = Join-Path $DocRoot 'docs\PLAY_PUBLISHING_STATE.md'
 $thresholdsDoc = Join-Path $DocRoot 'dev\PLAY_QUALITY_THRESHOLDS_2027.md'
 $configPath = Join-Path $repoRoot 'scripts\devtest\prerelease.config.psd1'
 foreach ($required in @($stateDoc, $thresholdsDoc, $configPath)) {
-    if (-not (Test-Path -LiteralPath $required)) { Stop-Run 2 "required file not found - $required" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) { Stop-Run 2 "required file not found - $required" }
 }
 
 # --- 1. read ---------------------------------------------------------------------------------------
@@ -313,7 +312,7 @@ if ($Check) {
 
 foreach ($update in $stale) {
     $encoding = [System.Text.UTF8Encoding]::new($update.Bom)
-    [System.IO.File]::WriteAllText($update.Path, $update.New, $encoding)
+    (Write-FmsFileDoText ($update.Path) ($update.New) ($encoding))
     Write-Host "watch-play-vitals: rewrote the measured block in $(Split-Path $update.Path -Leaf)."
 }
 if ($stale.Count -eq 0) { Write-Host 'watch-play-vitals: both measured blocks already current, nothing written.' }

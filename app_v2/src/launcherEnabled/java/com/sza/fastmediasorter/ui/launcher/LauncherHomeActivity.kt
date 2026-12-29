@@ -750,14 +750,7 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
             if (cells.isEmpty()) geometryManager.seedDesktopIfNeeded()
         }
         collectOnLifecycle(viewModel.editMode) { editMode ->
-            val padRes = R.dimen.launcher_edit_grid_bottom_padding
-            val bottomPadding = if (editMode) resources.getDimensionPixelSize(padRes) else 0
-            binding.launcherGridScroll.setPaddingRelative(
-                binding.launcherGridScroll.paddingStart,
-                binding.launcherGridScroll.paddingTop,
-                binding.launcherGridScroll.paddingEnd,
-                bottomPadding,
-            )
+            geometryManager.applyViewportBottomPadding(editMode)
             geometryManager.renderDesktop(pagingManager.activeScreenIndex)
             taskbarManager.setEditMode(editMode)
         }

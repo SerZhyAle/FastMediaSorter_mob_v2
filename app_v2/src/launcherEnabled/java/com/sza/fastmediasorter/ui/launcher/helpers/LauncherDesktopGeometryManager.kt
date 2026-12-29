@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.launcher.helpers
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.view.View
+import android.view.ViewGroup
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellUi
 import com.sza.fastmediasorter.domain.model.launcher.LauncherOrientation
@@ -113,6 +114,7 @@ class LauncherDesktopGeometryManager(
     fun applyGridGeometry() {
         val orientation = currentOrientation()
         val columns = currentColumns()
+        applyViewportBottomPadding(viewModel.editMode.value)
         viewModel.setOrientation(orientation)
         if (cellsMatchOrientation(viewModel.cells.value, orientation)) {
             renderDesktop()
@@ -182,18 +184,51 @@ class LauncherDesktopGeometryManager(
     )
 
     /**
+     * Outside edit mode, clips the scroll viewport to whole grid rows so the initial un-scrolled
+     * view never slices a bottom row's label across the page-dot boundary.
+     */
+    fun applyViewportBottomPadding(editMode: Boolean) {
+        if (viewport is ViewGroup) {
+            viewport.clipToPadding = !editMode
+        }
+        val bottomPadding = if (editMode) {
+            resources.getDimensionPixelSize(R.dimen.launcher_edit_grid_bottom_padding)
+        } else {
+            val outerHeightPx = measuredOuterHeightPx.takeIf { isMeasuredForCurrentConfiguration() }
+                ?: viewport.height
+            val outerWidthPx = measuredOuterWidthPx.takeIf { isMeasuredForCurrentConfiguration() }
+                ?: viewport.width
+            val contentWidthPx = outerWidthPx - viewport.paddingStart - viewport.paddingEnd
+            val cellSizePx = LauncherGridGeometry.cellSizePx(contentWidthPx, currentColumns())
+            wholeRowBottomPaddingPx(outerHeightPx - viewport.paddingTop, cellSizePx)
+        }
+        if (viewport.paddingBottom != bottomPadding) {
+            viewport.setPaddingRelative(
+                viewport.paddingStart,
+                viewport.paddingTop,
+                viewport.paddingEnd,
+                bottomPadding,
+            )
+        }
+    }
+
+    /**
      * Reserves the page-dot strip height before the first multi-screen seed reveals it, so
      * bottom-row shortcut captions are not clipped once the indicator appears below the grid.
      */
     private fun seedContentHeightDp(): Float {
-        val measuredHeightDp = contentHeightDp()
-        if (viewModel.launcherDesktopSettings.value.launcherScreenCount > 1) return measuredHeightDp
+        val rawHeightDp = viewportContentHeightDp(
+            measuredOuterHeightPx = measuredOuterHeightPx.takeIf { isMeasuredForCurrentConfiguration() },
+            verticalPaddingPx = viewport.paddingTop,
+            density = resources.displayMetrics.density,
+        )
+        if (viewModel.launcherDesktopSettings.value.launcherScreenCount > 1) return rawHeightDp
         val chrome = LauncherGridGeometry.chromeMetricsDp(
             windowWidthDp = resources.configuration.screenWidthDp.toFloat(),
             densityFactor = viewModel.densityFactor.value,
             strongFocusFrame = viewModel.cellLook.value.strongFocusFrame,
         )
-        return (measuredHeightDp - chrome.pageDotSizeDp - PAGE_INDICATOR_VERTICAL_PADDING_DP).coerceAtLeast(0f)
+        return (rawHeightDp - chrome.pageDotSizeDp - PAGE_INDICATOR_VERTICAL_PADDING_DP).coerceAtLeast(0f)
     }
 
     private fun isMeasuredForCurrentConfiguration(): Boolean =
@@ -229,7 +264,11 @@ class LauncherDesktopGeometryManager(
             (resources.configuration.screenWidthDp * density).toInt()
         }
         val heightPx = if (viewport.height > 0) {
-            viewport.height
+            if (viewModel.editMode.value) {
+                viewport.height
+            } else {
+                (viewport.height - viewport.paddingTop - viewport.paddingBottom).coerceAtLeast(0)
+            }
         } else {
             (resources.configuration.screenHeightDp * density).toInt() -
                 resources.getDimensionPixelSize(R.dimen.launcher_taskbar_height)
@@ -344,6 +383,17 @@ class LauncherDesktopGeometryManager(
             val outerPx = measuredOuterHeightPx ?: return 0f
             val safeDensity = density.takeIf { it > 0f } ?: 1f
             return ((outerPx - verticalPaddingPx) / safeDensity).coerceAtLeast(0f)
+        }
+
+        /**
+         * Bottom padding in px that snaps the non-editing desktop scroll viewport to whole grid
+         * rows so an un-scrolled screen never crops a bottom row's label vertically.
+         */
+        fun wholeRowBottomPaddingPx(viewportHeightPx: Int, cellSizePx: Int): Int {
+            if (viewportHeightPx <= 0 || cellSizePx <= 0) return 0
+            val wholeRows = viewportHeightPx / cellSizePx
+            if (wholeRows <= 0) return 0
+            return viewportHeightPx - wholeRows * cellSizePx
         }
 
         /**

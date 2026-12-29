@@ -28,6 +28,9 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -36,7 +39,7 @@ $parser = Join-Path $RepoRoot 'scripts/docs/OssDependencyParser.ps1'
 $fixtures = Join-Path $PSScriptRoot 'fixtures'
 
 foreach ($required in @($parser, (Join-Path $fixtures 'app_v2.build.gradle.kts'), (Join-Path $fixtures 'wear.build.gradle.kts'))) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Error "missing: $required" -ErrorAction Continue
         exit 2
     }
@@ -116,7 +119,7 @@ Assert-That -Name 'wear module is stamped on every entry' -Condition (@($wear | 
 Write-Host 'Parser - refusal'
 
 $broken = Join-Path ([System.IO.Path]::GetTempPath()) "s1495-no-deps-$PID.gradle.kts"
-Set-Content -LiteralPath $broken -Value "android {`n    compileSdk = 36`n}`n" -Encoding utf8
+Set-FmsFileDoContent -LiteralPath $broken -Value "android {`n    compileSdk = 36`n}`n" -Encoding utf8
 try {
     $null = & pwsh -NoProfile -Command ". '$parser'; Get-OssDependencies -GradleFile '$broken' -Module 'app_v2' -Flavors @('standard')" 2>&1
     Assert-That -Name 'missing dependencies block exits 2' -Condition ($LASTEXITCODE -eq 2) -Detail "got $LASTEXITCODE"
@@ -130,7 +133,7 @@ $generator = Join-Path $RepoRoot 'scripts/docs/generate-oss-notices.ps1'
 $manifestPath = Join-Path $RepoRoot 'scripts/docs/oss-licenses.psd1'
 $englishPage = Join-Path $RepoRoot 'docs/OPEN_SOURCE.md'
 
-if (-not (Test-Path -LiteralPath $generator)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $generator)) {
     Write-Error "missing: $generator" -ErrorAction Continue
     exit 2
 }
@@ -151,28 +154,28 @@ $null = & pwsh -NoProfile -File $generator -Check -Quiet 2>&1
 Assert-That -Name 'a freshly generated tree reports no drift' -Condition ($LASTEXITCODE -eq 0) -Detail "got $LASTEXITCODE"
 
 # Alter one character of a rendered page; -Check must notice and the file must come back.
-$pageBefore = [System.IO.File]::ReadAllText($englishPage)
+$pageBefore = (Read-FmsFileDoText ($englishPage))
 try {
-    [System.IO.File]::WriteAllText($englishPage, $pageBefore.Replace('# Open Source Notices', '# Open Source Notice'))
+    (Write-FmsFileDoText ($englishPage) ($pageBefore.Replace('# Open Source Notices', '# Open Source Notice')))
     $null = & pwsh -NoProfile -File $generator -Check -Quiet 2>&1
     Assert-That -Name 'a single altered character is drift' -Condition ($LASTEXITCODE -eq 1) -Detail "got $LASTEXITCODE"
 } finally {
-    [System.IO.File]::WriteAllText($englishPage, $pageBefore)
+    (Write-FmsFileDoText ($englishPage) ($pageBefore))
 }
 
 $null = & pwsh -NoProfile -File $generator -Check -Quiet 2>&1
 Assert-That -Name 'restoring the page clears the drift' -Condition ($LASTEXITCODE -eq 0) -Detail "got $LASTEXITCODE"
 
 # A shipping coordinate with no licence must stop the generator, not render a gap.
-$manifestBefore = [System.IO.File]::ReadAllText($manifestPath)
+$manifestBefore = (Read-FmsFileDoText ($manifestPath))
 try {
-    [System.IO.File]::WriteAllText($manifestPath, $manifestBefore.Replace("'com.hierynomus:smbj'", "'com.hierynomus:smbj-REMOVED'"))
+    (Write-FmsFileDoText ($manifestPath) ($manifestBefore.Replace("'com.hierynomus:smbj'", "'com.hierynomus:smbj-REMOVED'")))
     $refusal = & pwsh -NoProfile -File $generator -Quiet 2>&1
     $refusalCode = $LASTEXITCODE
     Assert-That -Name 'an unlisted shipping coordinate exits 2' -Condition ($refusalCode -eq 2) -Detail "got $refusalCode"
     Assert-That -Name 'the refusal names the missing coordinate' -Condition (($refusal | Out-String) -match 'com\.hierynomus:smbj')
 } finally {
-    [System.IO.File]::WriteAllText($manifestPath, $manifestBefore)
+    (Write-FmsFileDoText ($manifestPath) ($manifestBefore))
     $null = & pwsh -NoProfile -File $generator -Quiet 2>&1
 }
 
@@ -185,8 +188,8 @@ Write-Host 'Generator - rendered pages'
 
 foreach ($page in @('docs/OPEN_SOURCE.md', 'docs/OPEN_SOURCE-ru.md', 'docs/OPEN_SOURCE-uk.md')) {
     $full = Join-Path $RepoRoot $page
-    Assert-That -Name "$page exists" -Condition (Test-Path -LiteralPath $full)
-    $body = Get-Content -LiteralPath $full -Raw
+    Assert-That -Name "$page exists" -Condition (Test-FmsFileDoPath -LiteralPath $full)
+    $body = Get-FmsFileDoContent -LiteralPath $full -Raw
     Assert-That -Name "$page names the GPL component" -Condition ($body -match 'NewPipeExtractor')
     Assert-That -Name "$page scopes the GPL component to noLegal" -Condition ($body -match 'NewPipeExtractor.*noLegal')
     Assert-That -Name "$page names tessdata_fast OCR models" -Condition ($body -match 'github:tesseract-ocr/tessdata_fast')
@@ -196,13 +199,13 @@ foreach ($page in @('docs/OPEN_SOURCE.md', 'docs/OPEN_SOURCE-ru.md', 'docs/OPEN_
 
 foreach ($ocrFlavor in @('standard', 'nolegal', 'legacy', 'vr', 'xr')) {
     $rawPath = Join-Path $RepoRoot "app_v2/src/main/res/raw/oss_notices_$ocrFlavor.json"
-    $rawBody = Get-Content -LiteralPath $rawPath -Raw
+    $rawBody = Get-FmsFileDoContent -LiteralPath $rawPath -Raw
     Assert-That -Name "oss_notices_$ocrFlavor includes tessdata_fast" -Condition ($rawBody -match 'github:tesseract-ocr/tessdata_fast')
     Assert-That -Name "oss_notices_$ocrFlavor includes tessdata_best" -Condition ($rawBody -match 'github:tesseract-ocr/tessdata_best')
 }
 foreach ($nonOcrFlavor in @('lite', 'photos', 'foss')) {
     $rawPath = Join-Path $RepoRoot "app_v2/src/main/res/raw/oss_notices_$nonOcrFlavor.json"
-    $rawBody = Get-Content -LiteralPath $rawPath -Raw
+    $rawBody = Get-FmsFileDoContent -LiteralPath $rawPath -Raw
     Assert-That -Name "oss_notices_$nonOcrFlavor omits tessdata_fast" -Condition (-not ($rawBody -match 'github:tesseract-ocr/tessdata_fast'))
     Assert-That -Name "oss_notices_$nonOcrFlavor omits tessdata_best" -Condition (-not ($rawBody -match 'github:tesseract-ocr/tessdata_best'))
 }

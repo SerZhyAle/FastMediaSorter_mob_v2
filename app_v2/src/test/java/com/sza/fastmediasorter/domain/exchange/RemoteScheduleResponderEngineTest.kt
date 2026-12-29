@@ -16,7 +16,9 @@ import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.ScheduledOpType
 import com.sza.fastmediasorter.domain.model.ScheduledOperation
 import com.sza.fastmediasorter.domain.model.ScheduledRunOutcome
+import com.sza.fastmediasorter.domain.model.ScheduledRunReason
 import com.sza.fastmediasorter.domain.model.ScheduledRunRecord
+import com.sza.fastmediasorter.domain.model.ScheduledRunStatus
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.model.SftpRendezvousResource
 import com.sza.fastmediasorter.domain.model.TimeFilter
@@ -307,6 +309,109 @@ class RemoteScheduleResponderEngineTest {
         )
         assertEquals(1, histRes.getAsJsonArray("runs").size())
         assertEquals(5, histRes.getAsJsonArray("runs")[0].asJsonObject.get("files").asInt)
+    }
+
+    @Test
+    fun `list emits haltReason for stopped and resource-removed operations`() = runBlocking {
+        gateway.policy = RemoteScheduleConsentPolicy.ALWAYS
+        gateway.operations[20L] = ScheduledOperation(
+            id = 20L,
+            isEnabled = false,
+            sourceResourceId = 1L,
+            operationType = ScheduledOpType.COPY,
+            targetResourceId = 2L,
+            timeFilter = TimeFilter.ALL,
+            startTimeHour = 2,
+            startTimeMinute = 0,
+            intervalHours = 1,
+            intervalMinutes = 0,
+            lastRunStatus = ScheduledRunStatus.format(ScheduledRunOutcome.ERROR, "source-missing"),
+        )
+        gateway.operations[21L] = ScheduledOperation(
+            id = 21L,
+            isEnabled = true,
+            sourceResourceId = 999L,
+            operationType = ScheduledOpType.DELETE,
+            targetResourceId = null,
+            timeFilter = TimeFilter.ALL,
+            startTimeHour = 3,
+            startTimeMinute = 0,
+            intervalHours = 1,
+            intervalMinutes = 0,
+        )
+        gateway.journals[20L] = listOf(
+            ScheduledRunRecord(
+                2_000L,
+                2_500L,
+                ScheduledRunOutcome.ERROR,
+                0,
+                reason = ScheduledRunReason.SOURCE_MISSING,
+            ),
+        )
+        val listFrame = sealRequest("l-reason", """{"v":1,"verb":"list"}""")
+        val listRes = openResult(
+            "l-reason",
+            requireNotNull(manager.answer(ENTRY, listFrame, { phoneSealing }, emptyFlow())),
+        )
+        val ops = listRes.getAsJsonArray("operations")
+        val state20 = ops[0].asJsonObject.getAsJsonObject("state")
+        assertEquals("stopped", state20.get("halt").asString)
+        assertEquals("source-missing", state20.get("haltReason").asString)
+        val state21 = ops[1].asJsonObject.getAsJsonObject("state")
+        assertEquals("resource-removed", state21.get("halt").asString)
+        assertEquals("resource-removed", state21.get("haltReason").asString)
+    }
+
+    @Test
+    fun `history emits structured reason without leaking raw paths`() = runBlocking {
+        gateway.policy = RemoteScheduleConsentPolicy.ALWAYS
+        gateway.operations[20L] = ScheduledOperation(
+            id = 20L,
+            isEnabled = false,
+            sourceResourceId = 1L,
+            operationType = ScheduledOpType.COPY,
+            targetResourceId = 2L,
+            timeFilter = TimeFilter.ALL,
+            startTimeHour = 2,
+            startTimeMinute = 0,
+            intervalHours = 1,
+            intervalMinutes = 0,
+        )
+        gateway.journals[20L] = listOf(
+            ScheduledRunRecord(
+                startedAt = 2_000L,
+                finishedAt = 2_500L,
+                outcome = ScheduledRunOutcome.ERROR,
+                filesProcessed = 0,
+                message = "Missing /secret/path/photos",
+                reason = ScheduledRunReason.SOURCE_MISSING,
+            ),
+            ScheduledRunRecord(
+                startedAt = 1_500L,
+                finishedAt = 1_900L,
+                outcome = ScheduledRunOutcome.ERROR,
+                filesProcessed = 0,
+                message = "PIN refused",
+                reason = ScheduledRunReason.PIN_REFUSED,
+            ),
+            ScheduledRunRecord(
+                startedAt = 1_000L,
+                finishedAt = 1_200L,
+                outcome = ScheduledRunOutcome.OK,
+                filesProcessed = 4,
+                reason = ScheduledRunReason.SOURCE_MISSING,
+            ),
+        )
+        val histFrame = sealRequest("h-reason", """{"v":1,"verb":"history","operationId":"20","limit":10}""")
+        val histRes = openResult(
+            "h-reason",
+            requireNotNull(manager.answer(ENTRY, histFrame, { phoneSealing }, emptyFlow())),
+        )
+        val runs = histRes.getAsJsonArray("runs")
+        assertEquals("source-missing", runs[0].asJsonObject.get("reason").asString)
+        assertFalse(runs[0].toString().contains("/secret/path"))
+        assertEquals("pin-required", runs[1].asJsonObject.get("reason").asString)
+        assertFalse(runs[2].asJsonObject.has("reason"))
     }
 
     @Test

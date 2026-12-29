@@ -62,6 +62,9 @@ param(
     [string]$RepoRoot
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -74,7 +77,7 @@ $probeLib = Join-Path $scriptRepoRoot 'scripts/quality/lib/blockneedusertest-pro
 $moduleLib = Join-Path $scriptRepoRoot 'scripts/utils/gradle-modules.ps1'
 $grammarLib = Join-Path $scriptRepoRoot 'scripts/utils/ticket-id-grammar.ps1'
 foreach ($lib in @($probeLib, $moduleLib, $grammarLib)) {
-    if (-not (Test-Path -LiteralPath $lib)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $lib)) {
         Write-Error "resolve-ticket-module: cannot run - $lib is missing." -ErrorAction Continue
         exit 2
     }

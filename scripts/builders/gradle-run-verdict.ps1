@@ -21,7 +21,7 @@
 # every consumer's whole scope - a side effect none of them asked for.
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 . (Join-Path $PSScriptRoot '../utils/spawn-handle-isolation.ps1')
 
@@ -327,7 +327,7 @@ function Get-JUnitRunCount {
     foreach ($path in @($ReportPath | Where-Object { $_ })) {
         try {
             $xml = [System.Xml.XmlDocument]::new()
-            $xml.LoadXml([System.IO.File]::ReadAllText($path))
+            $xml.LoadXml((Read-FmsFileDoText ($path)))
         } catch {
             $unreadable.Add($path)
             continue

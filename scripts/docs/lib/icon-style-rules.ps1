@@ -18,7 +18,7 @@
 #>
 
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 if (-not (Get-Command Remove-FmsFileDoItem -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -64,7 +64,7 @@ function Get-DrawableStructure([string] $path) {
 
 function Get-StylePython([string] $repoRoot) {
     foreach ($p in (Join-Path $repoRoot '.venv/Scripts/python.exe'), (Join-Path $repoRoot '.venv/bin/python')) {
-        if (Test-Path -LiteralPath $p) { return $p }
+        if (Test-FmsFileDoPath -LiteralPath $p) { return $p }
     }
     return $null
 }
@@ -81,7 +81,7 @@ function Invoke-GlyphMeasure([string] $repoRoot, $jobs) {
         foreach ($j in $jobs) {
             $i++
             $svgPath = Join-Path $work ("g$i.svg")
-            [System.IO.File]::WriteAllText($svgPath, $j.svg)
+            (Write-FmsFileDoText ($svgPath) ($j.svg))
             $list.Add([ordered]@{ name = $j.name; svg = $svgPath; viewportW = $j.viewportW; viewportH = $j.viewportH })
         }
         # An empty list pipes nothing into ConvertTo-Json, so jobs.json would be empty and the measurer would refuse it.
@@ -92,7 +92,7 @@ function Invoke-GlyphMeasure([string] $repoRoot, $jobs) {
         $err = & $py (Join-Path $repoRoot 'scripts/docs/lib/measure_glyph_style.py') $jobsPath $outPath 2>&1
         if ($LASTEXITCODE -ne 0) { throw "measure_glyph_style.py exit $LASTEXITCODE`: $($err -join ' ')" }
         $map = @{}
-        foreach ($m in (Get-Content -LiteralPath $outPath -Raw | ConvertFrom-Json)) { $map[$m.name] = $m }
+        foreach ($m in (Get-FmsFileDoContent -LiteralPath $outPath -Raw | ConvertFrom-Json)) { $map[$m.name] = $m }
         return $map
     }
     finally { Remove-FmsFileDoItem -Path $work -Permanent -IgnoreErrors }
@@ -127,7 +127,7 @@ function Test-GlyphStyle($structure, $metric) {
 function Read-StyleExceptions([string] $path) {
     $map = @{}
     if (-not (Test-FmsFileDoPath -LiteralPath $path)) { return $map }
-    foreach ($line in [System.IO.File]::ReadAllLines($path)) {
+    foreach ($line in @(Read-FmsFileDoLines ($path))) {
         $t = $line.Trim()
         if (-not $t -or $t.StartsWith('#')) { continue }
         $parts = $t.Split('|', 3) | ForEach-Object { $_.Trim() }

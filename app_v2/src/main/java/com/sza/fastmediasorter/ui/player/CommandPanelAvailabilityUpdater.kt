@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.core.cast.CastController
 import com.sza.fastmediasorter.core.compat.MultiWindowCapabilityDetector
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.model.SyntheticResourceIds
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.player.helpers.CommandPanelLayoutPlanner
 import com.sza.fastmediasorter.ui.player.helpers.PlayerBindingSafeViews
@@ -51,8 +52,16 @@ internal class CommandPanelAvailabilityUpdater(
     private val reTriggerUpdate: (PlayerViewModel.PlayerState) -> Unit,
 ) {
 
+    /** Overridden in unit tests to inject deterministic SAF permission probes. */
+    var resolvePermissionsAsync: suspend (
+        android.content.Context,
+        com.sza.fastmediasorter.domain.model.MediaResource?,
+        String,
+    ) -> PlayerFilePermissions = ::resolvePlayerFilePermissionsAsync
+
     // S3790: the SAF read probe is a binder IPC, so the synchronous pass answers from the probe-free
     // snapshot and the IO probe re-runs the update once it lands. Cached per (resource, path).
+    private var latestState: PlayerViewModel.PlayerState? = null
     private var lastProbedPermissionKey: String? = null
     private var lastProbedPermissions: PlayerFilePermissions? = null
     private var permissionProbeInFlight = false
@@ -66,7 +75,15 @@ internal class CommandPanelAvailabilityUpdater(
     /** Supplied by [CommandPanelController] so PiP keeps destination panels hidden across async updates. */
     var isInPipModeProvider: () -> Boolean = { false }
 
+    /** Supplied by [CommandPanelController] so watched exchange broadcasts show exchange cast without Wi-Fi/Cast. */
+    var isExchangeBroadcastCastAvailableProvider: (String) -> Boolean = { false }
+        set(value) {
+            field = value
+            planner.isExchangeBroadcastCastAvailableProvider = value
+        }
+
     fun update(state: PlayerViewModel.PlayerState) {
+        latestState = state
         onCachedStateChange(state)
         val currentFile = state.currentFile ?: return
         val resource = state.resource
@@ -77,11 +94,16 @@ internal class CommandPanelAvailabilityUpdater(
         if (probed == null && !permissionProbeInFlight) {
             permissionProbeInFlight = true
             coroutineScope.launch {
-                val resolved = resolvePlayerFilePermissionsAsync(binding.root.context, resource, currentFile.path)
-                permissionProbeInFlight = false
+                val resolved = try {
+                    resolvePermissionsAsync(binding.root.context, resource, currentFile.path)
+                } finally {
+                    permissionProbeInFlight = false
+                }
                 lastProbedPermissionKey = permissionKey
                 lastProbedPermissions = resolved
-                reTriggerUpdate(state)
+                // Re-trigger with the latest state rather than the captured one so a fast file
+                // switch never restores stale buttons or skips probing the new current file.
+                latestState?.let(reTriggerUpdate)
             }
         }
         val canWrite = permissions.canWrite
@@ -117,22 +139,29 @@ internal class CommandPanelAvailabilityUpdater(
         if (effectiveShowCommandPanel) {
             coroutineScope.launch {
                 val settings = settingsRepository.getSettings().first()
-                // S0631: a live video stream is not a managed file - favorite never applies, so it must
-                // not re-appear via this async pass after the layout hid it.
-                val shouldShowFavorite =
-                    (settings.enableFavorites || state.resource?.id == -100L) && !state.isLiveVideoStream
                 val activity = binding.root.context as? Activity
-                val runtimeMultiWindow = activity?.let { MultiWindowCapabilityDetector.isMultiWindowActiveNow(it) } ?: false
+                val runtimeMultiWindow =
+                    activity?.let { MultiWindowCapabilityDetector.isMultiWindowActiveNow(it) } ?: false
                 val shouldAllowSeparateWindow = settings.allowSeparateWindow || runtimeMultiWindow
                 withContext(Dispatchers.Main) {
+                    val currentState = latestState ?: return@withContext
+                    // S0631: a live video stream is not a managed file - favorite never applies, so it must
+                    // not re-appear via this async pass after the layout hid it.
+                    val shouldShowFavorite =
+                        (settings.enableFavorites || currentState.resource?.id == SyntheticResourceIds.FAVORITES) &&
+                            !currentState.isLiveVideoStream
                     val favoriteChanged = getLastKnownFavoriteVisible() != shouldShowFavorite
                     val separateChanged = getLastKnownAllowSeparateWindow() != shouldAllowSeparateWindow
                     setLastKnownFavoriteVisible(shouldShowFavorite)
                     setLastKnownAllowSeparateWindow(shouldAllowSeparateWindow)
                     if (favoriteChanged || separateChanged) {
-                        reTriggerUpdate(state)
-                    } else if (isLandscapeMode) {
-                        binding.btnFavorite.isVisible = shouldShowFavorite
+                        reTriggerUpdate(currentState)
+                    } else if (getIsLandscapeMode()) {
+                        val currentEffectiveShow =
+                            currentState.showCommandPanel || currentState.currentFile?.type == MediaType.AUDIO
+                        if (currentEffectiveShow) {
+                            binding.btnFavorite.isVisible = shouldShowFavorite
+                        }
                     }
                 }
             }
@@ -173,6 +202,7 @@ internal class CommandPanelAvailabilityUpdater(
         binding.btnPlayPauseCmd.isEnabled = true
         binding.btnSlideshowCmd.isEnabled = true
         updateSlideshowButtonColor(state.isSlideShowActive)
+        updateCastButtonLabel(currentFile.path)
 
         val hasCopyButtons = safeViews.copyToButtonsGrid.childCount > 0
         val hasMoveButtons = safeViews.moveToButtonsGrid.childCount > 0
@@ -215,6 +245,17 @@ internal class CommandPanelAvailabilityUpdater(
     private fun applyFileActionState(button: View, enabled: Boolean, permissionsSettled: Boolean) {
         button.isEnabled = enabled
         button.alpha = if (enabled || !permissionsSettled) ENABLED_ALPHA else DISABLED_ALPHA
+    }
+
+    private fun updateCastButtonLabel(path: String) {
+        val labelRes = if (isExchangeBroadcastCastAvailableProvider(path)) {
+            R.string.exchange_cast_send
+        } else {
+            R.string.cast_to_chromecast
+        }
+        val label = binding.root.context.getString(labelRes)
+        safeViews.btnCastCmd.contentDescription = label
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(safeViews.btnCastCmd, label)
     }
 
     private fun resolveActiveCommands(
@@ -339,10 +380,12 @@ internal class CommandPanelAvailabilityUpdater(
         safeViews.btnEditCmd.isVisible = true
         safeViews.btnEditCmd.contentDescription = binding.root.context.getString(R.string.control)
         safeViews.btnRotationToggleCmd.isVisible = state.showRotationToggle
-        safeViews.btnCastCmd.isVisible =
+        val exchangeCast = state.currentFile?.path?.let(isExchangeBroadcastCastAvailableProvider) == true
+        safeViews.btnCastCmd.isVisible = exchangeCast || (
             mediaCapabilities.supportsCast &&
-            (getCastMediaManager()?.isCastAvailable == true) &&
-            isWifiConnected(binding.root.context)
+                (getCastMediaManager()?.isCastAvailable == true) &&
+                isWifiConnected(binding.root.context)
+            )
         val streamOverflowCmds = planner.buildActiveCommands(
             state,
             canWrite,

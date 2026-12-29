@@ -24,12 +24,15 @@ param(
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) }; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $script = Join-Path $RepoRoot 'scripts/docs/carry-program-name.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Error "missing: $script" -ErrorAction Continue
     exit 2
 }
@@ -42,7 +45,7 @@ function Assert-That([bool] $Condition, [string] $Name) {
 }
 
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ("carry-program-name-" + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $scratch | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $scratch | Out-Null
 $utf8 = [System.Text.UTF8Encoding]::new($false)
 
 try {
@@ -51,7 +54,7 @@ try {
         "See [FastMediaSorter](https://serzhyale.github.io/FastMediaSorter_mob_v2/) and ``FastMediaSorter`` here.`r`n" +
         "Style Widget.FastMediaSorter.Button, class FastMediaSorterApp, file FastMediaSorter_standard.apk.`r`n" +
         "Der FastMediaSorter-Katalog and the FastMediaSorter Watch.`r`n"
-    [System.IO.File]::WriteAllBytes($md, [byte[]](0xEF, 0xBB, 0xBF) + $utf8.GetBytes($mdText))
+    (Write-FmsFileDoBytes ($md) ([byte[]](0xEF, 0xBB, 0xBF) + $utf8.GetBytes($mdText)))
 
     & pwsh -NoProfile -File $script -Paths $md -Check | Out-Null
     Assert-That ($LASTEXITCODE -eq 1) 'check exits 1 on a rewritable file'
@@ -71,39 +74,39 @@ try {
     Assert-That ($out.Contains('Widget.FastMediaSorter.Button') -and $out.Contains('FastMediaSorterApp') -and
         $out.Contains('FastMediaSorter_standard.apk')) 'identifiers untouched'
     Assert-That ($out.Contains('FastMediaSorter-Katalog') -and $out.Contains('FastMediaSorter Watch')) 'ambiguous untouched'
-    $reportText = [System.IO.File]::ReadAllText($report)
+    $reportText = (Read-FmsFileDoText ($report))
     Assert-That ($reportText.Contains('page.md:6:') -and ([regex]::Matches($reportText, 'page.md:')).Count -eq 2) 'two ambiguous hits reported'
 
     & pwsh -NoProfile -File $script -Paths $md -Check | Out-Null
     Assert-That ($LASTEXITCODE -eq 0) 'check exits 0 once clean'
 
     $xml = Join-Path $scratch 'strings.xml'
-    [System.IO.File]::WriteAllText($xml, "<resources>`n    <string name=`"open_in_fms`">Open in FastMediaSorter</string>`n    <string name=`"wear_watchface_hint`">Una esfera de FastMediaSorter</string>`n</resources>`n", $utf8)
+    (Write-FmsFileDoText ($xml) ("<resources>`n    <string name=`"open_in_fms`">Open in FastMediaSorter</string>`n    <string name=`"wear_watchface_hint`">Una esfera de FastMediaSorter</string>`n</resources>`n") ($utf8))
     & pwsh -NoProfile -File $script -Paths $scratch | Out-Null
-    Assert-That ([System.IO.File]::ReadAllText($xml).Contains('Open in Fast Media Sorter &amp; Organizer</string>')) 'xml writes &amp;'
-    Assert-That ([System.IO.File]::ReadAllText($xml).Contains('Una esfera de FastMediaSorter</string>')) 'watch face string kept'
+    Assert-That ((Read-FmsFileDoText ($xml)).Contains('Open in Fast Media Sorter &amp; Organizer</string>')) 'xml writes &amp;'
+    Assert-That ((Read-FmsFileDoText ($xml)).Contains('Una esfera de FastMediaSorter</string>')) 'watch face string kept'
 
     $html = Join-Path $scratch 'page.html'
-    [System.IO.File]::WriteAllText($html, '<a href="x/FastMediaSorter" title="FastMediaSorter v2 Home"><img alt="FastMediaSorter"></a><p>In FastMediaSorter.</p>', $utf8)
+    (Write-FmsFileDoText ($html) ('<a href="x/FastMediaSorter" title="FastMediaSorter v2 Home"><img alt="FastMediaSorter"></a><p>In FastMediaSorter.</p>') ($utf8))
     & pwsh -NoProfile -File $script -Paths $html | Out-Null
-    $h = [System.IO.File]::ReadAllText($html)
+    $h = (Read-FmsFileDoText ($html))
     Assert-That ($h.Contains('href="x/FastMediaSorter"')) 'href untouched'
     Assert-That ($h.Contains('title="Fast Media Sorter &amp; Organizer Home"') -and $h.Contains('alt="Fast Media Sorter &amp; Organizer"')) 'visible attributes rewritten'
     Assert-That ($h.Contains('<p>In Fast Media Sorter &amp; Organizer.</p>')) 'html text rewritten'
 
     $json = Join-Path $scratch 'help.json'
-    [System.IO.File]::WriteAllText($json, '{ "FastMediaSorter": "a tool of FastMediaSorter" }', $utf8)
+    (Write-FmsFileDoText ($json) ('{ "FastMediaSorter": "a tool of FastMediaSorter" }') ($utf8))
     & pwsh -NoProfile -File $script -Paths $json | Out-Null
-    Assert-That ([System.IO.File]::ReadAllText($json) -eq '{ "FastMediaSorter": "a tool of Fast Media Sorter & Organizer" }') 'json key kept, value rewritten'
+    Assert-That ((Read-FmsFileDoText ($json)) -eq '{ "FastMediaSorter": "a tool of Fast Media Sorter & Organizer" }') 'json key kept, value rewritten'
 
     $face = Join-Path $scratch 'face.md'
     $faceText = "Search for FastMediaSorter or open [it](https://play.google.com/store/apps/details?id=com.sza.fastmediasorter.watchface).`nЦиферблат FastMediaSorter на часах, страница циферблата FastMediaSorter.`n"
-    [System.IO.File]::WriteAllText($face, $faceText, $utf8)
+    (Write-FmsFileDoText ($face) ($faceText) ($utf8))
     & pwsh -NoProfile -File $script -Paths $face -Check | Out-Null
     Assert-That ($LASTEXITCODE -eq 0) 'watch face name kept'
 
     $web = Join-Path $scratch 'web.md'
-    [System.IO.File]::WriteAllText($web, "Try [FastMediaSorter for Web](https://example.org/) in a browser.`n", $utf8)
+    (Write-FmsFileDoText ($web) ("Try [FastMediaSorter for Web](https://example.org/) in a browser.`n") ($utf8))
     & pwsh -NoProfile -File $script -Paths $web -Check | Out-Null
     Assert-That ($LASTEXITCODE -eq 0) 'mapped Web name kept'
 

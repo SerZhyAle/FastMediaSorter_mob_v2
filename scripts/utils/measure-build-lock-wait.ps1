@@ -72,7 +72,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $ErrorActionPreference = 'Stop'
 
@@ -101,7 +101,7 @@ foreach ($file in Get-FmsFileDoChildItem -LiteralPath $LogDir -Filter 'check_fas
     $requested = [datetime]::ParseExact($Matches['stamp'], 'yyyyMMdd_HHmmss', $null)
     if ($requested -lt $Since -or $requested -gt $Until) { continue }
 
-    $head = Get-Content -LiteralPath $file.FullName -TotalCount 12
+    $head = Get-FmsFileDoContent -LiteralPath $file.FullName -TotalCount 12
     $domainLine = $head | Where-Object { $_.StartsWith('Build Domains: ') } | Select-Object -First 1
     $domains = if ($domainLine) { $domainLine.Substring(15).Trim() } else { 'unknown' }
     if ($Domain -and @($domains -split '\s*,\s*') -notcontains $Domain) { continue }

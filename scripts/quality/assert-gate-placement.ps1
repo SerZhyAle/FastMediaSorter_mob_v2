@@ -324,7 +324,7 @@ $classMapWorkflows = [System.Collections.Generic.List[string]]::new()
 if (Test-FmsFileDoPath -LiteralPath $classMapPath) {
     $mapRows = @{}
     $lineNo = 0
-    foreach ($raw in (Get-Content -LiteralPath $classMapPath)) {
+    foreach ($raw in (Get-FmsFileDoContent -LiteralPath $classMapPath)) {
         $lineNo++
         if (-not $raw.Trim()) { continue }
         try { $row = $raw | ConvertFrom-Json -ErrorAction Stop }
@@ -356,7 +356,7 @@ if (Test-FmsFileDoPath -LiteralPath $classMapPath) {
         if ($row.workflow) {
             $wfPath = Join-Path $RepoRoot "$($row.workflow)"
             $classMapWorkflows.Add($wfPath)
-            if (-not (Test-Path -LiteralPath $wfPath)) {
+            if (-not (Test-FmsFileDoPath -LiteralPath $wfPath)) {
                 $findings.Add("gate-placement-classes.jsonl: '$class' names workflow $($row.workflow), which is not on disk.")
                 continue
             }

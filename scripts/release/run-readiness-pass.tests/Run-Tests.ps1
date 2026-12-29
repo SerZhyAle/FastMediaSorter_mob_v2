@@ -16,6 +16,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -42,16 +45,16 @@ function Assert-Case([string]$Name, [scriptblock]$Body) {
 }
 
 function New-Fixture([bool]$FreezeHeld) {
-    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
     $utils = Join-Path $fixture 'scripts/utils'
-    New-Item -ItemType Directory -Path $utils -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $utils -Force | Out-Null
     $held = if ($FreezeHeld) { '$true' } else { '$false' }
     @"
 param([string]`$Verb, [string]`$Scope, [switch]`$Json)
 Add-Content -LiteralPath (Join-Path `$PSScriptRoot 'calls.log') -Value "freeze:`$Scope"
 [ordered]@{ held = $held; scope = `$Scope; ownerName = 'fixture-sweep' } | ConvertTo-Json -Compress
 exit 0
-"@ | Set-Content -LiteralPath (Join-Path $utils 'release-freeze.ps1') -Encoding utf8NoBOM
+"@ | Set-FmsFileDoContent -LiteralPath (Join-Path $utils 'release-freeze.ps1') -Encoding utf8NoBOM
 }
 
 function Invoke-Pass([string[]]$Extra = @()) {
@@ -65,8 +68,8 @@ try {
         $r = Invoke-Pass
         if ($r.Code -ne 3) { return "expected exit 3, got $($r.Code): $($r.Text)" }
         $last = Join-Path $fixture 'temp/readiness/last.json'
-        if (-not (Test-Path -LiteralPath $last)) { return 'no last.json written' }
-        $report = Get-Content -LiteralPath $last -Raw | ConvertFrom-Json
+        if (-not (Test-FmsFileDoPath -LiteralPath $last)) { return 'no last.json written' }
+        $report = Get-FmsFileDoContent -LiteralPath $last -Raw | ConvertFrom-Json
         if ($report.status -ne 'skipped') { return "expected status skipped, got $($report.status)" }
         if (@($report.steps).Count -ne 0) { return "expected no step run, got $(@($report.steps).Count)" }
         return $null
@@ -79,15 +82,15 @@ try {
         foreach ($step in @('compile', 'settings', 'content', 'translate', 'scope', 'suites')) {
             if ($r.Text -notmatch "(?m)^\s+$step\s") { return "plan line for '$step' missing - got: $($r.Text)" }
         }
-        if (Test-Path -LiteralPath (Join-Path $fixture 'scripts/utils/calls.log')) { return 'a dry run called a script' }
-        if (Test-Path -LiteralPath (Join-Path $fixture 'temp/readiness')) { return 'a dry run wrote a report directory' }
+        if (Test-FmsFileDoPath -LiteralPath (Join-Path $fixture 'scripts/utils/calls.log')) { return 'a dry run called a script' }
+        if (Test-FmsFileDoPath -LiteralPath (Join-Path $fixture 'temp/readiness')) { return 'a dry run wrote a report directory' }
         return $null
     }
 
     Assert-Case 'another live pass skips this one with exit 3' {
         New-Fixture -FreezeHeld $false
         $dir = Join-Path $fixture 'temp/readiness'
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
         $holder = [System.IO.File]::Open((Join-Path $dir 'pass.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
         try { $r = Invoke-Pass } finally { $holder.Dispose() }
         if ($r.Code -ne 3) { return "expected exit 3, got $($r.Code): $($r.Text)" }
@@ -96,7 +99,7 @@ try {
     }
 }
 finally {
-    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors }
+    if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors }
 }
 
 if ($script:failures -gt 0) {

@@ -6,6 +6,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
 import androidx.media3.common.Player
@@ -32,6 +33,7 @@ import com.sza.fastmediasorter.wear.domain.playback.WEAR_PLAYBACK_STALL_TIMEOUT_
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundPlaybackPolicy
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSession
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSessionState
+import com.sza.fastmediasorter.wear.domain.playback.WearElapsedCarry
 import com.sza.fastmediasorter.wear.domain.playback.WearPlaybackStallPolicy
 import com.sza.fastmediasorter.wear.domain.playback.WearPlaybackStallWatchdog
 import com.sza.fastmediasorter.wear.domain.playback.WearStationInfo
@@ -135,8 +137,11 @@ class AudioPlayerViewModel @Inject constructor(
 
     private val fileId: Long = savedStateHandle.get<Long>("fileId") ?: -1L
 
+    /** FMSAND-6099: listening time of a live source heard before this player item; null for a seekable one. */
+    private var elapsedCarry: WearElapsedCarry? = null
+
     private val progressTicker = PlaybackProgressTicker(viewModelScope, exoPlayer) { position ->
-        _uiState.update { it.copy(currentPositionMs = position) }
+        _uiState.update { it.copy(currentPositionMs = elapsedCarry?.elapsedAt(position) ?: position) }
     }
 
     private val volumeController = PlayerVolumeController(
@@ -490,7 +495,10 @@ class AudioPlayerViewModel @Inject constructor(
             } else {
                 fileId
             }
-            restoreHandedBackMetadata(background, targetFileId)
+            val carried = background.elapsedCarry
+            elapsedCarry = carried?.let { WearElapsedCarry(it.elapsedAt(background.positionMs)) }
+            val shownPositionMs = elapsedCarry?.carriedMs ?: background.positionMs
+            restoreHandedBackMetadata(background.copy(positionMs = shownPositionMs), targetFileId)
             // S4902: the service may have walked to another endpoint; the screen follows it, not its own stale one.
             background.broadcastRoute?.let {
                 networkSelection = networkSelection?.copy(streamUri = background.mediaUri, broadcastRoute = it)
@@ -510,7 +518,8 @@ class AudioPlayerViewModel @Inject constructor(
             val metadata = _uiState.value.mediaFile?.toPlayerMetadata()
             exoPlayer.setMediaItem(Uri.parse(background.mediaUri).toPlayerItem(metadata, copy))
             exoPlayer.prepare()
-            exoPlayer.seekTo(background.positionMs)
+            // A live source joins at its own edge; only a seekable item is sent back to where it was.
+            if (carried == null) exoPlayer.seekTo(background.positionMs)
             exoPlayer.playWhenReady = background.isPlaying
             if (background.isPlaying) {
                 progressTicker.start()
@@ -590,6 +599,7 @@ class AudioPlayerViewModel @Inject constructor(
         streamPlaybackSession.clear()
         exoPlayer.stop()
         exoPlayer.clearMediaItems()
+        elapsedCarry = null
         _uiState.update {
             it.withMediaFile(file).copy(currentPositionMs = 0, durationMs = 0, error = null, streamFailure = null)
         }
@@ -859,16 +869,23 @@ class AudioPlayerViewModel @Inject constructor(
         // the hand-back then re-pointed the playback set onto the stream nobody was listening to.
         val playingFileId = _uiState.value.mediaFile?.id ?: fileId
         val networkSourceId = networkSelection?.takeIf { it.isNetworkSource && !it.isDirectStream }?.sourceId
+        // FMSAND-6099: a stream with no length cannot be sought, so its clock travels as a carry instead.
+        val isLive = networkSelection?.isDirectStream == true &&
+            (exoPlayer.isCurrentMediaItemLive || exoPlayer.duration == C.TIME_UNSET)
         val intent = WearPlaybackService.startIntent(
             context = context,
             fileId = playingFileId,
             mediaUri = uri,
-            positionMs = exoPlayer.currentPosition,
+            positionMs = if (isLive) 0L else exoPlayer.currentPosition,
             streamMediaKind = streamMediaKind,
             networkSourceId = networkSourceId
         )
         networkSelection?.streamChannelUrl?.let {
             intent.putExtra(WearPlaybackService.EXTRA_STREAM_CHANNEL_URL, it)
+        }
+        if (isLive) {
+            val heard = elapsedCarry ?: WearElapsedCarry()
+            intent.putExtra(WearPlaybackService.EXTRA_ELAPSED_CARRY_MS, heard.elapsedAt(exoPlayer.currentPosition))
         }
         // S4902: the route cannot ride the intent, so it waits in the session state for the service to take it.
         backgroundSessionState.handOffBroadcast(uri, networkSelection?.broadcastRoute, playedBroadcastId)

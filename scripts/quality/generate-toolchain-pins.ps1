@@ -41,7 +41,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -123,8 +123,8 @@ switch ($PSCmdlet.ParameterSetName) {
     'Check' {
         $drift = 0
         foreach ($t in $targets) {
-            if (-not (Test-Path $t)) { Write-Host "MISSING doc: $t"; $drift++; continue }
-            $docText = Get-Content -LiteralPath $t -Raw
+            if (-not (Test-FmsFileDoPath $t)) { Write-Host "MISSING doc: $t"; $drift++; continue }
+            $docText = Get-FmsFileDoContent -LiteralPath $t -Raw
             $existing = Get-ExistingBlock $docText
             $rel = (Split-Path $t -Leaf)
             if ($null -eq $existing) { Write-Host "MISSING managed block in $rel"; $drift++; continue }
@@ -145,8 +145,8 @@ switch ($PSCmdlet.ParameterSetName) {
         try {
             $codeScope = Enter-CodeLockOrExit -Path $targets -Reason 'generate-toolchain-pins.ps1 -Write (managed pin blocks)'
             foreach ($t in $targets) {
-                if (-not (Test-Path $t)) { Write-Error "Target not found: $t" -ErrorAction Continue; exit 2 }
-                $docText = Get-Content -LiteralPath $t -Raw
+                if (-not (Test-FmsFileDoPath $t)) { Write-Error "Target not found: $t" -ErrorAction Continue; exit 2 }
+                $docText = Get-FmsFileDoContent -LiteralPath $t -Raw
                 if (-not [regex]::IsMatch($docText, $rx, [System.Text.RegularExpressions.RegexOptions]::Singleline)) {
                     Write-Error "Managed block markers missing in $(Split-Path $t -Leaf). Add the marker pair first, then re-run -Write." -ErrorAction Continue
                     exit 2
@@ -157,7 +157,7 @@ switch ($PSCmdlet.ParameterSetName) {
                 $evaluator = [System.Text.RegularExpressions.MatchEvaluator] { param($m) $blockEol }
                 $re = [regex]::new($rx, [System.Text.RegularExpressions.RegexOptions]::Singleline)
                 $updated = $re.Replace($docText, $evaluator)
-                [System.IO.File]::WriteAllText($t, $updated)
+                (Write-FmsFileDoText ($t) ($updated))
                 Write-Host "Wrote managed block -> $(Split-Path $t -Leaf)"
             }
         }

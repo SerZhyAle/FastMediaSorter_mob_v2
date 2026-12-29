@@ -57,7 +57,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command; Set-Alias -Name Save-FmsFileDoUrl -Value Invoke-WebRequest }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -92,19 +92,19 @@ function Test-Digest {
 function Resolve-Java {
     $candidates = @()
     if ($env:JAVA_HOME) { $candidates += Join-Path $env:JAVA_HOME 'bin/java.exe' }
-    $onPath = Get-Command java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    $onPath = Find-FmsFileDoProgram java -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($onPath) { $candidates += $onPath.Source }
     if ($env:ProgramFiles) {
         $candidates += Get-FmsFileDoChildItem -Path (Join-Path $env:ProgramFiles 'Java') -Directory -ErrorAction SilentlyContinue |
             Sort-Object Name -Descending |
             ForEach-Object { Join-Path $_.FullName 'bin/java.exe' }
     }
-    return $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    return $candidates | Where-Object { $_ -and (Test-FmsFileDoPath -LiteralPath $_) } | Select-Object -First 1
 }
 
 try {
     foreach ($required in @($XmlPath, $ManifestPath, $PinFile)) {
-        if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { Stop-Unverified "file not found: $required" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $required -PathType Leaf)) { Stop-Unverified "file not found: $required" }
     }
     $xmlFull = (Resolve-Path -LiteralPath $XmlPath).Path
 
@@ -137,7 +137,7 @@ try {
                     Copy-FmsFileDoItem -Source $url -Destination $part -Replace -Permanent
                 }
                 else {
-                    Invoke-WebRequest -Uri $url -OutFile $part -TimeoutSec $TimeoutSec -MaximumRedirection 8
+                    Save-FmsFileDoUrl -Uri $url -OutFile $part -TimeoutSec $TimeoutSec -MaximumRedirection 8
                 }
             }
             catch {

@@ -234,7 +234,7 @@ function Get-EffectiveTestSourceRoots {
     $roots = [System.Collections.Generic.List[string]]::new()
     foreach ($set in $candidates) {
         $relative = "$($Map.Module)/src/$set"
-        if (-not (Test-Path -LiteralPath (Join-Path $Map.RepoRoot $relative))) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $Map.RepoRoot $relative))) { continue }
         if (-not $roots.Contains($relative)) { $roots.Add($relative) }
     }
     return $roots.ToArray()

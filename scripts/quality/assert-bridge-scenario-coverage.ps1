@@ -107,7 +107,7 @@ function Test-InScope {
 }
 
 foreach ($catalog in @([pscustomobject]@{ Path = $catalogA; Side = 'phone' }, [pscustomobject]@{ Path = $catalogB; Side = 'watch' })) {
-    if (-not (Test-Path -LiteralPath $catalog.Path)) { Stop-Unverifiable "$($catalog.Side) catalog not found: $($catalog.Path)" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $catalog.Path)) { Stop-Unverifiable "$($catalog.Side) catalog not found: $($catalog.Path)" }
 }
 if (-not (Test-FmsFileDoPath -LiteralPath $registryPath)) { Stop-Unverifiable "registry not found: $registryPath" }
 

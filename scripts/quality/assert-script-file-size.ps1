@@ -60,7 +60,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $ErrorActionPreference = 'Stop'
 
@@ -74,7 +74,7 @@ if (-not (Test-FmsFileDoPath -LiteralPath $RepoRoot)) {
 
 $discoveryRoots = @('scripts', '.claude') |
     ForEach-Object { Join-Path $RepoRoot $_ } |
-    Where-Object { Test-Path -LiteralPath $_ }
+    Where-Object { Test-FmsFileDoPath -LiteralPath $_ }
 
 $candidates = [System.Collections.Generic.List[string]]::new()
 
@@ -85,7 +85,7 @@ if ($ChangedFiles) {
         # A path outside the discovery roots is not this gate's subject, and neither is a deleted one.
         if ($relative -notmatch '^(scripts/|\.claude/|[^/]+\.ps1$)') { continue }
         $full = Join-Path $RepoRoot $relative
-        if (Test-Path -LiteralPath $full) { $candidates.Add((Resolve-Path -LiteralPath $full).Path) }
+        if (Test-FmsFileDoPath -LiteralPath $full) { $candidates.Add((Resolve-Path -LiteralPath $full).Path) }
     }
 }
 else {
@@ -104,7 +104,7 @@ else {
 
 $findings = [System.Collections.Generic.List[object]]::new()
 foreach ($candidate in ($candidates | Sort-Object -Unique)) {
-    $lineCount = (Get-Content -LiteralPath $candidate).Count
+    $lineCount = (Get-FmsFileDoContent -LiteralPath $candidate).Count
     if ($lineCount -le $MaxLines) { continue }
     $relative = $candidate.Substring($RepoRoot.Length).TrimStart('\', '/') -replace '\\', '/'
     $findings.Add([pscustomobject]@{ Path = $relative; Lines = $lineCount })

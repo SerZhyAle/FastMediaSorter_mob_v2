@@ -17,6 +17,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -50,7 +53,7 @@ $echoScript = Join-Path ([System.IO.Path]::GetTempPath()) ("gate-pool-probe-{0}.
 param([string]$Tag, [int]$Code = 0)
 Write-Host "probe:$Tag"
 exit $Code
-'@ | Set-Content -LiteralPath $echoScript -Encoding UTF8
+'@ | Set-FmsFileDoContent -LiteralPath $echoScript -Encoding UTF8
 
 try {
     Test-Case 'a pooled gate returns the child output and exit code' {
@@ -104,8 +107,8 @@ param([string]$Marker, [int]$Code = 0)
 Add-Content -LiteralPath $Marker -Value 'ran'
 Write-Host "count:$Code"
 exit $Code
-'@ | Set-Content -LiteralPath $countingScript -Encoding UTF8
-    function Get-RunCount { if (Test-Path -LiteralPath $marker) { @(Get-Content -LiteralPath $marker).Count } else { 0 } }
+'@ | Set-FmsFileDoContent -LiteralPath $countingScript -Encoding UTF8
+    function Get-RunCount { if (Test-FmsFileDoPath -LiteralPath $marker) { @(Get-FmsFileDoContent -LiteralPath $marker).Count } else { 0 } }
     function Reset-ReplayProbe {
         Remove-FmsFileDoItem -Path $ledger, $marker -Permanent -IgnoreErrors
         $env:FMS_GATE_REPLAY_LEDGER = $ledger
@@ -159,7 +162,7 @@ exit $Code
         Invoke-GateChild @argv 6>&1 | Out-Null
         Invoke-GateChild @argv 6>&1 | Out-Null
         Assert-Equal 2 (Get-RunCount) 'child runs with no ledger'
-        if (Test-Path -LiteralPath $ledger) { throw 'a ledger file was written with no ledger configured' }
+        if (Test-FmsFileDoPath -LiteralPath $ledger) { throw 'a ledger file was written with no ledger configured' }
     }
     Remove-Item Env:FMS_GATE_REPLAY_LEDGER, Env:FMS_GATE_REPLAY_CHUNK -ErrorAction SilentlyContinue
     Remove-FmsFileDoItem -Path $ledger, $marker, $countingScript -Permanent -IgnoreErrors

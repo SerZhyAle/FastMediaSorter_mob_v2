@@ -466,10 +466,17 @@ class DeliverableInventoryImpl @Inject constructor(
 
     private fun DownloadProgress.toExtensionStatus(): ExtensionStatus = when (this) {
         DownloadProgress.Queued -> ExtensionStatus.Downloading(0)
+        DownloadProgress.WaitingForNetwork -> ExtensionStatus.Downloading(0, waitingForNetwork = true)
         is DownloadProgress.Running -> ExtensionStatus.Downloading(percent)
         DownloadProgress.Verifying -> ExtensionStatus.Downloading(99)
         DownloadProgress.Installed -> ExtensionStatus.Installed
-        is DownloadProgress.Failed -> ExtensionStatus.Failed(reason)
+        is DownloadProgress.Failed -> ExtensionStatus.Failed(
+            if (reason == DownloadProgress.Failed.REASON_NO_SPACE) {
+                appContext.getString(R.string.delivery_state_no_space)
+            } else {
+                reason
+            }
+        )
     }
 
     // S2652: `minSize` is the truncation guard, not a size. For a pinned payload the two coincide -

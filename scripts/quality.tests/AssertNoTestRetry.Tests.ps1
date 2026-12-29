@@ -21,6 +21,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -47,23 +50,23 @@ function Assert-Equal($Expected, $Actual, [string]$What) {
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gate = Join-Path $repoRoot 'scripts/quality/assert-no-test-retry.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("no-test-retry-fixture-{0}" -f $PID)
 $testRelative = 'app_v2/src/test/java/com/sza/fastmediasorter/sample'
 $testDir = Join-Path $fixtureRoot $testRelative
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
-    New-Item -ItemType Directory -Path $testDir -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $testDir -Force | Out-Null
 }
 
 function Set-TestSource([string]$FileName, [string[]]$Body) {
-    Set-Content -LiteralPath (Join-Path $testDir $FileName) -Value $Body -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $testDir $FileName) -Value $Body -Encoding UTF8
 }
 
 function Set-BuildScript([string[]]$Body) {
-    Set-Content -LiteralPath (Join-Path $fixtureRoot 'app_v2/build.gradle.kts') -Value $Body -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixtureRoot 'app_v2/build.gradle.kts') -Value $Body -Encoding UTF8
 }
 
 function Invoke-NoRetry {

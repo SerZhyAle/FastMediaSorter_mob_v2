@@ -40,6 +40,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -54,7 +57,7 @@ $rawGreen = Join-Path $fixtures 'raw-green.json'
 $rawDisabled = Join-Path $fixtures 'raw-service-disabled.json'
 
 foreach ($required in @($pyScript, $readerPs1, $venvPython, $rawGreen, $rawDisabled)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Host "watch-play-vitals.tests: CANNOT RUN - not found: $required"
         exit 2
     }
@@ -84,7 +87,7 @@ m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 "@
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ("s2917-py-{0}.py" -f [guid]::NewGuid().ToString('N'))
-    Set-Content -LiteralPath $tmp -Value ($prelude + "`n" + $body) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $tmp -Value ($prelude + "`n" + $body) -Encoding utf8NoBOM
     try {
         $out = & $venvPython $tmp 2>&1
         $code = $LASTEXITCODE
@@ -193,7 +196,7 @@ Assert-That 'R-STACK2 one reports.search per named issue, filtered by its cluste
     "calls=$($calls | ConvertTo-Json -Compress -Depth 4) keys=$(@($stackCheck.keys) -join ',')"
 
 Assert-That 'R-RETRY every API call retries a transient 5xx instead of losing the read (FMSAND-3073)' `
-    ($calls[0].numRetries -ge 1 -and (Get-Content -LiteralPath $pyScript -Raw) -notmatch '\.execute\(\)') `
+    ($calls[0].numRetries -ge 1 -and (Get-FmsFileDoContent -LiteralPath $pyScript -Raw) -notmatch '\.execute\(\)') `
     "numRetries=$($calls[0].numRetries)"
 
 # --- R5..R6: refusal classification through the shipped describe_http_error() ---
@@ -368,7 +371,7 @@ function New-DocRoot([string] $Name) {
     $root = Join-Path $sandboxRoot $Name
     foreach ($rel in @($stateRel, $thresholdRel)) {
         $target = Join-Path $root $rel
-        $null = New-Item -ItemType Directory -Force -Path (Split-Path $target)
+        $null = New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path $target)
         Copy-FmsFileDoItem -Source (Join-Path $repoRoot $rel) -Destination $target -Replace -Permanent
     }
     return $root
@@ -390,14 +393,14 @@ function Invoke-Watch([string[]] $WatchArgs) {
 }
 
 $greenSnap = Join-Path $sandboxRoot 'snapshot-green.json'
-$null = New-Item -ItemType Directory -Force -Path $sandboxRoot
-Set-Content -LiteralPath $greenSnap -Value $baseJson -Encoding utf8NoBOM
+$null = New-FmsFileDoItem -ItemType Directory -Force -Path $sandboxRoot
+Set-FmsFileDoContent -LiteralPath $greenSnap -Value $baseJson -Encoding utf8NoBOM
 try {
     $root = New-DocRoot 'w1'
-    $before = @{}; foreach ($rel in @($stateRel, $thresholdRel)) { $before[$rel] = Get-Content -LiteralPath (Join-Path $root $rel) -Raw }
+    $before = @{}; foreach ($rel in @($stateRel, $thresholdRel)) { $before[$rel] = Get-FmsFileDoContent -LiteralPath (Join-Path $root $rel) -Raw }
     $code = Invoke-Watch @('-DocRoot', $root, '-SnapshotPath', $greenSnap, '-NoFile')
-    $stateAfter = Get-Content -LiteralPath (Join-Path $root $stateRel) -Raw
-    $thresholdAfter = Get-Content -LiteralPath (Join-Path $root $thresholdRel) -Raw
+    $stateAfter = Get-FmsFileDoContent -LiteralPath (Join-Path $root $stateRel) -Raw
+    $thresholdAfter = Get-FmsFileDoContent -LiteralPath (Join-Path $root $thresholdRel) -Raw
     Assert-That 'W1 a green snapshot fills both blocks and moves no byte outside the markers' `
         ($code -eq 0 -and
          (Get-Outside $stateAfter $stateMarkers) -eq (Get-Outside $before[$stateRel] $stateMarkers) -and
@@ -420,10 +423,10 @@ try {
     $stacked = $baseJson | ConvertFrom-Json
     $stacked.errorIssues[0].stack = @('Exception java.lang.IllegalStateException: boom', 'at a.B.f (B.java:1)')
     $stackedSnap = Join-Path $sandboxRoot 'snapshot-stacked.json'
-    Set-Content -LiteralPath $stackedSnap -Value ($stacked | ConvertTo-Json -Depth 20) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $stackedSnap -Value ($stacked | ConvertTo-Json -Depth 20) -Encoding utf8NoBOM
     $stackRoot = New-DocRoot 'w-stack'
     $code = Invoke-Watch @('-DocRoot', $stackRoot, '-SnapshotPath', $stackedSnap, '-NoFile')
-    $stackInside = Get-Inside (Get-Content -LiteralPath (Join-Path $stackRoot $stateRel) -Raw) $stateMarkers
+    $stackInside = Get-Inside (Get-FmsFileDoContent -LiteralPath (Join-Path $stackRoot $stateRel) -Raw) $stateMarkers
     Assert-That 'W-STACK each stack line renders as a nested code bullet under its issue (S4207)' `
         ($code -eq 0 -and $stackInside.Contains("[console](") -and
          $stackInside.Contains("`n  - ``at a.B.f (B.java:1)``")) "exit=$code"
@@ -431,7 +434,7 @@ try {
     $changed = $baseJson | ConvertFrom-Json
     Set-FreshMetric $changed 'crashRate' 'overall' 'userPerceivedCrashRate28dUserWeighted' 0.006
     $changedSnap = Join-Path $sandboxRoot 'snapshot-changed.json'
-    Set-Content -LiteralPath $changedSnap -Value ($changed | ConvertTo-Json -Depth 20) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $changedSnap -Value ($changed | ConvertTo-Json -Depth 20) -Encoding utf8NoBOM
     $hashBefore = (Get-FmsFileDoHash -Path (Join-Path $root $stateRel) -Upper)
     $code = Invoke-Watch @('-DocRoot', $root, '-SnapshotPath', $changedSnap, '-Check')
     Assert-That 'W4 a changed snapshot under -Check exits 1 and writes nothing' `
@@ -446,17 +449,17 @@ try {
 
     $root = New-DocRoot 'w6'
     $crlfPath = Join-Path $root $thresholdRel
-    $lf = (Get-Content -LiteralPath $crlfPath -Raw) -replace "`r`n", "`n"
-    [IO.File]::WriteAllText($crlfPath, ($lf -replace "`n", "`r`n"), [Text.UTF8Encoding]::new($false))
+    $lf = (Get-FmsFileDoContent -LiteralPath $crlfPath -Raw) -replace "`r`n", "`n"
+    (Write-FmsFileDoText ($crlfPath) (($lf -replace "`n", "`r`n")) ([Text.UTF8Encoding]::new($false)))
     $code = Invoke-Watch @('-DocRoot', $root, '-SnapshotPath', $greenSnap, '-NoFile')
-    $crlfText = [IO.File]::ReadAllText($crlfPath)
+    $crlfText = (Read-FmsFileDoText ($crlfPath))
     Assert-That 'W6 a CRLF document keeps CRLF throughout' `
         ($code -eq 0 -and ($crlfText -replace "`r`n", '') -notmatch "`n" -and $crlfText -like '*App verdict*') "exit=$code"
 
     $root = New-DocRoot 'w7'
     $statePath = Join-Path $root $stateRel
-    $broken = (Get-Content -LiteralPath $statePath -Raw).Replace($stateMarkers[1], '')
-    [IO.File]::WriteAllText($statePath, $broken, [Text.UTF8Encoding]::new($false))
+    $broken = (Get-FmsFileDoContent -LiteralPath $statePath -Raw).Replace($stateMarkers[1], '')
+    (Write-FmsFileDoText ($statePath) ($broken) ([Text.UTF8Encoding]::new($false)))
     $thresholdHash = (Get-FmsFileDoHash -Path (Join-Path $root $thresholdRel) -Upper)
     $code = Invoke-Watch @('-DocRoot', $root, '-SnapshotPath', $greenSnap, '-NoFile')
     Assert-That 'W7 a document missing its end marker exits 2 and the other document is not written either' `
@@ -465,7 +468,7 @@ try {
     $root = New-DocRoot 'w8'
     $logDir = Join-Path $sandboxRoot 'logs'
     $code = Invoke-Watch @('-DocRoot', $root, '-SnapshotPath', $greenSnap, '-NoFile', '-LogDir', $logDir)
-    $marker = if (Test-Path -LiteralPath (Join-Path $logDir 'last-exit.json')) { Get-Content -LiteralPath (Join-Path $logDir 'last-exit.json') -Raw | ConvertFrom-Json } else { $null }
+    $marker = if (Test-FmsFileDoPath -LiteralPath (Join-Path $logDir 'last-exit.json')) { Get-FmsFileDoContent -LiteralPath (Join-Path $logDir 'last-exit.json') -Raw | ConvertFrom-Json } else { $null }
     Assert-That 'W8 -LogDir leaves a transcript and last-exit.json with the exit code and verdict' `
         ($code -eq 0 -and $null -ne $marker -and $marker.exitCode -eq 0 -and $marker.verdict -eq 'green' -and
          @(Get-FmsFileDoChildItem -LiteralPath $logDir -Filter 'run-*.log' -File).Count -eq 1) "exit=$code marker=$($marker | ConvertTo-Json -Compress)"
@@ -477,7 +480,7 @@ Write-Host 'watch-play-vitals.tests - filing'
 
 . (Join-Path $repoRoot 'scripts/release/lib/play-vitals-filing.ps1')
 $realCatalog = Join-Path $repoRoot 'PLAN/spec-catalog.jsonl'
-$realCatalogLines = @(Get-Content -LiteralPath $realCatalog).Count
+$realCatalogLines = @(Get-FmsFileDoContent -LiteralPath $realCatalog).Count
 
 function New-RedFinding([string] $Key) {
     return [pscustomobject] @{ Key = $Key; Color = 'red'; Metric = 'm'; Scope = 's'; Value = 0.02; Threshold = 0.0109
@@ -513,7 +516,7 @@ $sb = Join-Path $repoRoot ("temp/scratch/watch-play-vitals-tests/catalog-{0}" -f
 $skipReason = $null
 try {
     foreach ($dir in @('scripts/spec_catalog', 'scripts/utils', 'PLAN', '.claude/templates', 'docs', 'dev')) {
-        $null = New-Item -ItemType Directory -Force -Path (Join-Path $sb $dir)
+        $null = New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $sb $dir)
     }
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.sza-profile.json') -Destination $sb -Replace -Permanent
     foreach ($cli in @('next-id', 'insert', 'select', 'search')) {
@@ -523,10 +526,10 @@ try {
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot '.claude/templates/strategic-spec.md') -Destination (Join-Path $sb '.claude/templates') -Replace -Permanent
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot $stateRel) -Destination (Join-Path $sb 'docs') -Replace -Permanent
     Copy-FmsFileDoItem -Source (Join-Path $repoRoot $thresholdRel) -Destination (Join-Path $sb 'dev') -Replace -Permanent
-    Set-Content -LiteralPath (Join-Path $sb 'PLAN/spec-catalog.jsonl') -Value $null -NoNewline
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sb 'PLAN/spec-catalog.jsonl') -Value $null -NoNewline
     foreach ($plan in @('RELEASE_QUEUE.md')) {
-        $header = @(Get-Content -LiteralPath (Join-Path $repoRoot "PLAN/$plan") -TotalCount 8)
-        Set-Content -LiteralPath (Join-Path $sb "PLAN/$plan") -Value $header -Encoding utf8NoBOM
+        $header = @(Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot "PLAN/$plan") -TotalCount 8)
+        Set-FmsFileDoContent -LiteralPath (Join-Path $sb "PLAN/$plan") -Value $header -Encoding utf8NoBOM
     }
     . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
     $probe = & $pwshExe -NoProfile -File (Join-Path $sb 'scripts/spec_catalog/next-id.ps1') 2>&1
@@ -549,12 +552,12 @@ try {
         $day1 = $baseJson | ConvertFrom-Json -DateKind String
         $day1.measuredUtc = '2026-09-11T08:00:00Z'
         $day1Path = Join-Path $sb 'snapshot-day1.json'
-        Set-Content -LiteralPath $day1Path -Value ($day1 | ConvertTo-Json -Depth 20) -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $day1Path -Value ($day1 | ConvertTo-Json -Depth 20) -Encoding utf8NoBOM
         $null = & $watchPs1 -DocRoot $sb -CatalogRoot $sb -SnapshotPath $day1Path -BandsOverride $redBands 6>&1 2>&1
         $code = $LASTEXITCODE
-        $rows = @(Get-Content -LiteralPath $sbCatalog | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
+        $rows = @(Get-FmsFileDoContent -LiteralPath $sbCatalog | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
         $specPath = if ($rows.Count -eq 1) { Join-Path $sb $rows[0].file } else { '' }
-        $spec = if ($specPath -and (Test-Path -LiteralPath $specPath)) { Get-Content -LiteralPath $specPath -Raw } else { '' }
+        $spec = if ($specPath -and (Test-FmsFileDoPath -LiteralPath $specPath)) { Get-FmsFileDoContent -LiteralPath $specPath -Raw } else { '' }
         Assert-That 'F7 one red run files exactly one Draft carrying the key and the evidence' `
             ($code -eq 0 -and $rows.Count -eq 1 -and $rows[0].status -eq 'Draft' -and $rows[0].name -eq $crashName -and
              $spec.Contains('**Finding key:** `play-vitals:userPerceivedCrashRate:overall`') -and
@@ -565,25 +568,25 @@ try {
         $day2 = $baseJson | ConvertFrom-Json -DateKind String
         $day2.measuredUtc = '2026-09-12T08:00:00Z'
         $day2Path = Join-Path $sb 'snapshot-day2.json'
-        Set-Content -LiteralPath $day2Path -Value ($day2 | ConvertTo-Json -Depth 20) -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $day2Path -Value ($day2 | ConvertTo-Json -Depth 20) -Encoding utf8NoBOM
         $null = & $watchPs1 -DocRoot $sb -CatalogRoot $sb -SnapshotPath $day2Path -BandsOverride $redBands 6>&1 2>&1
         $code = $LASTEXITCODE
-        $rows = @(Get-Content -LiteralPath $sbCatalog | Where-Object { $_.Trim() })
-        $spec2 = if ($specPath) { Get-Content -LiteralPath $specPath -Raw } else { '' }
+        $rows = @(Get-FmsFileDoContent -LiteralPath $sbCatalog | Where-Object { $_.Trim() })
+        $spec2 = if ($specPath) { Get-FmsFileDoContent -LiteralPath $specPath -Raw } else { '' }
         Assert-That "F8 the next day's run files nothing and appends one evidence line" `
             ($code -eq 0 -and $rows.Count -eq 1 -and ([regex]::Matches($spec2, '(?m)^- 2026-09-1[12] - value ')).Count -eq 2) `
             "exit=$code rows=$($rows.Count)"
 
         $null = & $watchPs1 -DocRoot $sb -CatalogRoot $sb -SnapshotPath $day2Path -BandsOverride $redBands 6>&1 2>&1
         $code = $LASTEXITCODE
-        $spec3 = if ($specPath) { Get-Content -LiteralPath $specPath -Raw } else { '' }
+        $spec3 = if ($specPath) { Get-FmsFileDoContent -LiteralPath $specPath -Raw } else { '' }
         Assert-That 'F9 a second run on the same day appends nothing' `
-            ($code -eq 0 -and $spec3 -eq $spec2 -and @(Get-Content -LiteralPath $sbCatalog | Where-Object { $_.Trim() }).Count -eq 1) "exit=$code"
+            ($code -eq 0 -and $spec3 -eq $spec2 -and @(Get-FmsFileDoContent -LiteralPath $sbCatalog | Where-Object { $_.Trim() }).Count -eq 1) "exit=$code"
     }
 } finally {
     Remove-FmsFileDoItem -Path $sb -Permanent -IgnoreErrors
 }
-Assert-That 'F10 the real catalog was not written by the suite' (@(Get-Content -LiteralPath $realCatalog).Count -eq $realCatalogLines) "before=$realCatalogLines"
+Assert-That 'F10 the real catalog was not written by the suite' (@(Get-FmsFileDoContent -LiteralPath $realCatalog).Count -eq $realCatalogLines) "before=$realCatalogLines"
 
 Write-Host 'watch-play-vitals.tests - cluster registry'
 
@@ -591,15 +594,15 @@ Write-Host 'watch-play-vitals.tests - cluster registry'
 # real docs/play-vitals-cluster-registry.jsonl is never opened for writing by the suite.
 . (Join-Path $repoRoot 'scripts/release/lib/play-vitals-cluster-registry.ps1')
 $realRegistry = Join-Path $repoRoot 'docs/play-vitals-cluster-registry.jsonl'
-$realRegistryHash = if (Test-Path -LiteralPath $realRegistry) { (Get-FmsFileDoHash -Path $realRegistry -Upper) } else { '' }
+$realRegistryHash = if (Test-FmsFileDoPath -LiteralPath $realRegistry) { (Get-FmsFileDoHash -Path $realRegistry -Upper) } else { '' }
 $registryRoot = Join-Path $repoRoot ("temp/scratch/watch-play-vitals-tests/registry-{0}" -f [guid]::NewGuid().ToString('N'))
-$null = New-Item -ItemType Directory -Force -Path (Join-Path $registryRoot 'docs')
+$null = New-FmsFileDoItem -ItemType Directory -Force -Path (Join-Path $registryRoot 'docs')
 try {
     # The sandbox registry starts at the real file's HEADER only: the cases below count rows, and the real
     # file grows a row every time a vitals run files a ticket.
     $regPath = Get-ClusterRegistryPath -ProjectRoot $registryRoot
-    $header = @(Get-Content -LiteralPath $realRegistry | Where-Object { $_ -like '*_comment*' })
-    Set-Content -LiteralPath $regPath -Value $header -Encoding utf8NoBOM
+    $header = @(Get-FmsFileDoContent -LiteralPath $realRegistry | Where-Object { $_ -like '*_comment*' })
+    Set-FmsFileDoContent -LiteralPath $regPath -Value $header -Encoding utf8NoBOM
 
     Assert-That 'CR1 a registry holding only the comment line reads as empty' `
         (@(Read-ClusterRegistry -Path $regPath).Count -eq 0) "count=$(@(Read-ClusterRegistry -Path $regPath).Count)"
@@ -632,7 +635,7 @@ try {
     Assert-That 'CR5 a second cluster appends without touching the first, and the header line survives' `
         ($rows.Count -eq 2 -and $rows[0].ticketId -eq 'S9071' -and $rows[0].state -eq 'fixed-unpublished' -and
          $rows[1].ticketId -eq 'S9072' -and $rows[1].state -eq 'fixed-published' -and
-         (Get-Content -LiteralPath $regPath -TotalCount 1) -like '*_comment*') `
+         (Get-FmsFileDoContent -LiteralPath $regPath -TotalCount 1) -like '*_comment*') `
         "rows=$($rows.Count)"
 
     # --- FD1..FD3: the filing plan with the cluster key in play ---
@@ -666,7 +669,7 @@ try {
 } finally {
     Remove-FmsFileDoItem -Path $registryRoot -Permanent -IgnoreErrors
 }
-$realRegistryAfter = if (Test-Path -LiteralPath $realRegistry) { (Get-FmsFileDoHash -Path $realRegistry -Upper) } else { '' }
+$realRegistryAfter = if (Test-FmsFileDoPath -LiteralPath $realRegistry) { (Get-FmsFileDoHash -Path $realRegistry -Upper) } else { '' }
 Assert-That 'CR6 the real cluster registry was not written by the suite' ($realRegistryAfter -eq $realRegistryHash) "before=$realRegistryHash after=$realRegistryAfter"
 
 Write-Host 'watch-play-vitals.tests - scheduler'

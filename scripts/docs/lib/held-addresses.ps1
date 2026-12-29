@@ -12,7 +12,7 @@
     sites retain their full address.
 #>
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -44,7 +44,7 @@ function Resolve-HolderFiles {
             if ($segments[$i]) { $prefix.Add($segments[$i]) }
         }
         $startDir = if ($prefix.Count -gt 0) { Join-Path $root ($prefix -join '/') } else { $root }
-        if (-not (Test-Path -LiteralPath $startDir -PathType Container)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $startDir -PathType Container)) { continue }
         $regex = [regex]::new((ConvertTo-GlobRegex -Glob $normalized))
         $deep = $normalized.Contains('**') -or ($segments.Count - 1 - $prefix.Count) -gt 0
         foreach ($path in (Get-FmsFileDoFilePath -Path $startDir -TopOnly:(-not $deep))) {
@@ -76,7 +76,7 @@ function Get-HeldAddressLiterals {
     $site = @{}
     $sibling = @{}
     foreach ($rel in $Files) {
-        $text = [IO.File]::ReadAllText((Join-Path $root $rel))
+        $text = (Read-FmsFileDoText ((Join-Path $root $rel)))
         if (-not ($text.Contains($script:HeldGitHubOrigin) -or $text.Contains($script:SiteBaseUrl))) { continue }
         $consts = @{}
         foreach ($m in [regex]::Matches($text, ('(?m)\bval\s+(\w+)\s*=\s*"(' + $script:HeldUrlPattern + ')"'))) {

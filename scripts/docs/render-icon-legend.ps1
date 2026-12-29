@@ -39,7 +39,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -84,7 +84,7 @@ function Read-StringTable([string] $valuesDir) {
     $map = @{}
     if (-not (Test-FmsFileDoPath $valuesDir)) { return $map }
     Get-FmsFileDoChildItem -Path $valuesDir -Filter '*.xml' -File | Sort-Object Name | ForEach-Object {
-        $txt = [System.IO.File]::ReadAllText($_.FullName)
+        $txt = (Read-FmsFileDoText ($_.FullName))
         # Drop XML comments so a commented-out <string> cannot pollute the table.
         $txt = [regex]::Replace($txt, '<!--.*?-->', '', 'Singleline')
         foreach ($m in $stringRx.Matches($txt)) {
@@ -224,7 +224,7 @@ try {
     foreach ($t in $targets) {
         $content = Render-Legend $t.locale $t.permalink
         $path = Join-Path $OutDir $t.file
-        [System.IO.File]::WriteAllText($path, $content, $utf8NoBom)
+        (Write-FmsFileDoText ($path) ($content) ($utf8NoBom))
         $rowCount = ($content -split "`n" | Where-Object { $_ -match '^\| ' -and $_ -notmatch '^\| ---' -and $_ -notmatch "^\| $([regex]::Escape($colIcon[$t.locale])) " }).Count
         Write-Host "rendered -> $path  ($rowCount data rows)"
     }
@@ -248,7 +248,7 @@ Write-Host "Vector rows: $($vectorRows.Count)   Framework rows: $($frameworkRows
 # Broken-image check: every vector drawable must have an exported SVG.
 $missingSvg = @()
 foreach ($r in $vectorRows) {
-    if (-not (Test-Path (Join-Path $svgDir "$($r.drawable).svg"))) { $missingSvg += $r.drawable }
+    if (-not (Test-FmsFileDoPath (Join-Path $svgDir "$($r.drawable).svg"))) { $missingSvg += $r.drawable }
 }
 $missingSvg = @($missingSvg | Sort-Object -Unique)
 if ($missingSvg.Count) {

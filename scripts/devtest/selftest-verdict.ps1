@@ -38,6 +38,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
@@ -53,10 +56,10 @@ $verdict = [ordered]@{
 # exception markers; the trace's first line carries the Assume message.
 function Get-SkipReasons([string]$Path) {
     $reasons = @{}
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $reasons }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) { return $reasons }
     $pending = $null
     $afterBegin = $false
-    foreach ($line in Get-Content -LiteralPath $Path) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $Path) {
         $text = $line -replace '^[A-Z]/TestRunner\(\s*\d+\):\s?', ''
         if ($text -match '^assumption failed: (.+)\(([^()]+)\)\s*$') {
             $pending = "$($Matches[2])#$($Matches[1])"
@@ -75,7 +78,7 @@ function Get-SkipReasons([string]$Path) {
 
 foreach ($dir in $ResultsDir) {
     $label = Split-Path -Leaf $dir
-    if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) {
         $verdict.problems += "results directory missing: $dir"
         continue
     }
@@ -87,7 +90,7 @@ foreach ($dir in $ResultsDir) {
     $pass = [ordered]@{ name = $label; tests = 0; failed = 0; skipped = 0 }
     $skipReasons = Get-SkipReasons (Join-Path $dir 'testrunner.log')
     foreach ($file in $files) {
-        [xml]$doc = Get-Content -LiteralPath $file.FullName -Raw
+        [xml]$doc = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         $systemErr = "$($doc.SelectSingleNode('//system-err')?.InnerText)"
         if ($systemErr -match 'Test run failed to complete') {
             $verdict.problems += "$label pass did not complete: $(($systemErr -split "`r?`n" | Select-Object -First 1).Trim())"
@@ -129,8 +132,8 @@ $verdict.verdict = switch ($code) { 0 { 'PASS' } 1 { 'FAIL' } default { 'COULD N
 $jsonText = $verdict | ConvertTo-Json -Depth 6
 if ($OutFile) {
     $parent = Split-Path -Parent $OutFile
-    if ($parent -and -not (Test-Path $parent)) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
-    [System.IO.File]::WriteAllText($OutFile, $jsonText, [System.Text.UTF8Encoding]::new($false))
+    if ($parent -and -not (Test-FmsFileDoPath $parent)) { New-FmsFileDoItem -ItemType Directory -Force -Path $parent | Out-Null }
+    (Write-FmsFileDoText ($OutFile) ($jsonText) ([System.Text.UTF8Encoding]::new($false)))
 }
 if ($Json) {
     $jsonText

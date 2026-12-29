@@ -24,6 +24,9 @@
       Files  [string[]] - lowercased, forward-slashed paths of files carrying new findings.
       Reason [string]   - why Ok is $false; empty when Ok.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 function Get-DetektFindingFiles {
     [CmdletBinding()]
     param(
@@ -109,12 +112,12 @@ function Get-DetektFindingsFromReports {
 
     foreach ($m in @($Reports.Keys)) {
         $reportPath = $Reports[$m]
-        if (-not (Test-Path $reportPath)) {
+        if (-not (Test-FmsFileDoPath $reportPath)) {
             $problems.Add("$m - no report at $reportPath")
             continue
         }
         try {
-            [xml]$xml = Get-Content -LiteralPath $reportPath -Raw
+            [xml]$xml = Get-FmsFileDoContent -LiteralPath $reportPath -Raw
         }
         catch {
             $problems.Add("$m - report unparseable ($($_.Exception.Message))")

@@ -1974,6 +1974,7 @@
     <string name="ext_status_installed">Installed</string>
     <string name="ext_status_available">Available</string>
     <string name="ext_status_downloading">Downloading</string>
+    <string name="ext_status_waiting_for_network">Waiting for network…</string>
     <string name="ext_status_failed">Failed</string>
     <string name="ext_downloading_progress">Downloading: %d%%</string>
     <string name="ext_ocr_engines_title">OCR Engines</string>
@@ -2027,13 +2028,13 @@
     <string name="s0413_audio_track_skipped">Skipped \"%1$s\" - this file cannot be played.</string>
     <string name="s0413_audio_queue_unplayable">Nothing here could be played.</string>
     <string name="settings_remote_sources_title">Remote resources</string>
-    <string name="settings_remote_source_smb_title">Local network (SMB)</string>
+    <string name="settings_remote_source_smb_title">Local network</string>
     <string name="settings_remote_source_smb_subtitle">Shared folders on your home network or NAS</string>
-    <string name="settings_remote_source_smb_help_title">SMB sources</string>
+    <string name="settings_remote_source_smb_help_title">Local network sources</string>
     <string name="settings_remote_source_smb_help_message">Open shared folders over your local network - for example a home NAS, a Windows PC with file sharing turned on, a router with a USB drive, or any other device that exposes SMB shares.</string>
-    <string name="settings_remote_source_ftp_title">Computer on the internet (S)FTP</string>
-    <string name="settings_remote_source_ftp_subtitle">Server folders over FTP and SFTP</string>
-    <string name="settings_remote_source_ftp_help_title">(S)FTP sources</string>
+    <string name="settings_remote_source_ftp_title">Computer on the internet</string>
+    <string name="settings_remote_source_ftp_subtitle">Folders on a remote computer or NAS</string>
+    <string name="settings_remote_source_ftp_help_title">Remote computer sources</string>
     <string name="settings_remote_source_ftp_help_message">Open folders on a server over FTP or SFTP - for example a home server, a NAS, web hosting, or a router that supports (S)FTP.</string>
     <string name="settings_remote_source_cloud_title">Cloud storage</string>
     <string name="settings_remote_source_cloud_subtitle">Google Drive, OneDrive, Dropbox</string>
@@ -4669,7 +4670,7 @@
     <string name="streams_resume">Resume</string>
     <string name="streams_paused">Paused</string>
     <string name="streams_unavailable_refused_message">\"%1$s\" was refused by its server.</string>
-    <string name="streams_unavailable_certificate_message">\"%1$s\" could not pass this device\'s security check.</string>
+    <string name="streams_unavailable_certificate_message">\"%1$s\" could not pass this device\'s security check. Check the date and time on this device first, then check the stream link.</string>
     <string name="companion_import_no_access_path_error">This file has no address the app can connect to directly. Ask the sender to share it again with a local or forwarded address.</string>
     <string name="companion_share_unpinned_error">Connect to this server once before sharing - the app needs its verified key.</string>
     <string name="perm_rationale_access_coarse_location">Approximate location is used to write coordinates into the photos you take in the app. The coordinates travel with a photo when you share it. The app itself sends them nowhere.</string>
@@ -5715,4 +5716,13 @@
     <string name="wear_stream_pins_push_own_sync">Not sent: the watch syncs its stream marks over its own server.</string>
     <string name="wear_stream_pins_description_own_sync">The watch lists these channels first. A watch syncing over its own server gets changes from the phone only while phone sync with the same server is on (Settings &gt; Streams, \"Pinned and favourite channels\").</string>
     <string name="notes_sync_status_synced_generic">Synced</string>
+    <string name="exchange_standard_settings_no_groups">Select at least one settings group.</string>
+    <string name="exchange_standard_settings_save_confirm_title">Save as standard?</string>
+    <string name="exchange_standard_settings_save_confirm_message">This will replace the previous standard on the exchange server with these groups:\n\n%1$s</string>
+    <string name="exchange_standard_settings_read_confirm_title">Load standard?</string>
+    <string name="exchange_standard_settings_read_confirm_message">This will replace your current settings on this device for these groups:\n\n%1$s</string>
+    <string name="broadcast_failed_camera">This device has no usable camera. Use audio-only broadcast instead.</string>
+    <string name="webview_unavailable">Web view is unavailable. Enable or update Android System WebView.</string>
+    <string name="delivery_state_no_space">Not enough free space. Free up some storage and try again.</string>
+    <string name="broadcast_permission_microphone_background_required">Live Broadcast needs microphone access to keep the camera on in the background</string>
 </resources>

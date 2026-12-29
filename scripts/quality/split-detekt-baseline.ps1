@@ -72,7 +72,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -95,7 +95,7 @@ function Read-BaselineIds {
     $idLineRegex = [regex]'<ID>(?<id>.*?)</ID>'
     $ids = [System.Collections.Generic.List[string]]::new()
     $rawOpenTags = 0
-    foreach ($line in Get-Content -LiteralPath $Path) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $Path) {
         $rawOpenTags += ([regex]::Matches($line, '<ID>')).Count
         foreach ($m in $idLineRegex.Matches($line)) {
             $ids.Add($m.Groups['id'].Value)
@@ -121,7 +121,7 @@ function Get-RuleName {
 function Read-CategoryTable {
     param([string]$Path)
     $table = @{}
-    foreach ($line in Get-Content -LiteralPath $Path) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $Path) {
         $trimmed = $line.Trim()
         if ($trimmed.Length -eq 0 -or $trimmed.StartsWith('#')) { continue }
         $parts = $line -split "`t"
@@ -146,7 +146,7 @@ function Write-ViewFile {
     }
     $lines.Add('  </CurrentIssues>')
     $lines.Add('</SmellBaseline>')
-    Set-Content -LiteralPath $Path -Value $lines -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $Path -Value $lines -Encoding utf8NoBOM
 }
 
 if ($Update -and -not $Reason) {
@@ -177,7 +177,7 @@ foreach ($m in $modules) {
     $formatPath = Resolve-RepoPath "config/detekt/baseline-$m-format.xml"
     $signalPath = Resolve-RepoPath "config/detekt/baseline-$m-signal.xml"
 
-    if (-not (Test-Path -LiteralPath $baselinePath)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $baselinePath)) {
         Write-Error "split-detekt-baseline: COULD NOT VERIFY - baseline not found: $baselinePath" -ErrorAction Continue
         $cannotVerify = $true
         continue
@@ -223,8 +223,8 @@ foreach ($m in $modules) {
         continue
     }
 
-    $formatOk = Test-Path -LiteralPath $formatPath
-    $signalOk = Test-Path -LiteralPath $signalPath
+    $formatOk = Test-FmsFileDoPath -LiteralPath $formatPath
+    $signalOk = Test-FmsFileDoPath -LiteralPath $signalPath
     if (-not $formatOk -or -not $signalOk) {
         Write-Error ("split-detekt-baseline: COULD NOT VERIFY [$m] - view file(s) missing. Seed with " +
             "-Module $m -Update -Reason '<why>'.") -ErrorAction Continue

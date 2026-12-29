@@ -85,9 +85,9 @@ function Get-HelpStringsTable {
     if ($Locale -and $Locale -ne 'en') { $folders += "values-$Locale" }
     foreach ($folder in $folders) {
         $dir = Join-Path $ResRoot $folder
-        if (-not (Test-Path -LiteralPath $dir -PathType Container)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) { continue }
         foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'strings*.xml' -File | Sort-Object Name)) {
-            $raw = [System.IO.File]::ReadAllText($file.FullName)
+            $raw = (Read-FmsFileDoText ($file.FullName))
             foreach ($m in [regex]::Matches($raw, '<string\s+name="([^"]+)"[^>]*>([^<]*)</string>')) {
                 $table[$m.Groups[1].Value] = [System.Net.WebUtility]::HtmlDecode($m.Groups[2].Value)
             }
@@ -110,10 +110,10 @@ function Get-HelpCaptureInputsHash {
     if ([string]::IsNullOrWhiteSpace($GlyphRoot)) { $GlyphRoot = Join-Path $RepoRoot 'app_v2/src/main/assets/help/img/glyphs' }
 
     $sourcePath = Join-Path $SourceRoot "$HelpId.json"
-    if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $sourcePath -PathType Leaf)) {
         throw "help source not found: $sourcePath"
     }
-    $sourceRaw = [System.IO.File]::ReadAllText($sourcePath)
+    $sourceRaw = (Read-FmsFileDoText ($sourcePath))
     $sourceObj = $sourceRaw | ConvertFrom-Json -AsHashtable
 
     $parts = [System.Collections.Generic.List[string]]::new()
@@ -137,7 +137,7 @@ function Get-HelpCaptureInputsHash {
         }
     }
 
-    if ($labelKeys.Count -gt 0 -and (Test-Path -LiteralPath $ResRoot -PathType Container)) {
+    if ($labelKeys.Count -gt 0 -and (Test-FmsFileDoPath -LiteralPath $ResRoot -PathType Container)) {
         $strings = Get-HelpStringsTable -ResRoot $ResRoot -Locale $Locale
         $sortedKeys = @($labelKeys)
         [Array]::Sort($sortedKeys, [StringComparer]::Ordinal)
@@ -147,7 +147,7 @@ function Get-HelpCaptureInputsHash {
         }
     }
 
-    if ($viewIds.Count -gt 0 -and (Test-Path -LiteralPath $ResRoot -PathType Container)) {
+    if ($viewIds.Count -gt 0 -and (Test-FmsFileDoPath -LiteralPath $ResRoot -PathType Container)) {
         $escaped = @($viewIds | ForEach-Object { [regex]::Escape($_) })
         [Array]::Sort($escaped, [StringComparer]::Ordinal)
         $idPattern = 'android:id="@\+?id/(?:' + ($escaped -join '|') + ')"'
@@ -155,7 +155,7 @@ function Get-HelpCaptureInputsHash {
         $matchedLayouts = [System.Collections.Generic.List[string]]::new()
         foreach ($dir in $layoutDirs) {
             foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $dir.FullName -Filter '*.xml' -File | Sort-Object Name)) {
-                $xml = [System.IO.File]::ReadAllText($file.FullName)
+                $xml = (Read-FmsFileDoText ($file.FullName))
                 if ([regex]::IsMatch($xml, $idPattern)) {
                     $rel = "$($dir.Name)/$($file.Name)"
                     $matchedLayouts.Add("layout:$rel=" + (Get-HelpNormalizedSha256 -Text $xml))
@@ -166,13 +166,13 @@ function Get-HelpCaptureInputsHash {
         foreach ($line in $matchedLayouts) { $parts.Add($line) }
     }
 
-    if ($glyphs.Count -gt 0 -and (Test-Path -LiteralPath $GlyphRoot -PathType Container)) {
+    if ($glyphs.Count -gt 0 -and (Test-FmsFileDoPath -LiteralPath $GlyphRoot -PathType Container)) {
         $sortedGlyphs = @($glyphs)
         [Array]::Sort($sortedGlyphs, [StringComparer]::Ordinal)
         foreach ($g in $sortedGlyphs) {
             $svgPath = Join-Path $GlyphRoot "$g.svg"
-            if (Test-Path -LiteralPath $svgPath -PathType Leaf) {
-                $parts.Add("glyph:$g=" + (Get-HelpNormalizedSha256 -Text ([System.IO.File]::ReadAllText($svgPath))))
+            if (Test-FmsFileDoPath -LiteralPath $svgPath -PathType Leaf) {
+                $parts.Add("glyph:$g=" + (Get-HelpNormalizedSha256 -Text ((Read-FmsFileDoText ($svgPath)))))
             }
         }
     }
@@ -327,7 +327,7 @@ function Get-HelpPageCapture {
     foreach ($name in $ImageNames) {
         if (-not $Records.ContainsKey($name)) { return }
         $path = Join-Path $ImageRoot $name
-        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return }
+        if (-not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) { return }
         if ((Get-FmsFileDoSha256 -Path $path -Upper) -ne $Records[$name].sha256.ToUpperInvariant()) { return }
         $entries.Add($Records[$name])
     }

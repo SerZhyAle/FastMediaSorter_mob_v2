@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.floor
@@ -51,13 +52,27 @@ class DecideRemoteCommandUseCase internal constructor(
 
     // Rule 12: a withdrawal needing no consent prompt is not held behind another request's prompt.
     private suspend fun passesTurn(request: RemoteCommandRequest): Boolean {
-        val handler = handlers.firstOrNull { it.spec.name == request.verb && it.spec.outOfBand } ?: return false
-        val grant = currentGrant(request.controllerKey)
-        return grant != null && grant.levelFor(handler.spec, allSpecs) == RemoteAccessLevel.ALWAYS
+        val handler = if (!isLocalOnlyVerb(request.verb)) {
+            handlers.firstOrNull { it.spec.name == request.verb && it.spec.outOfBand }
+        } else {
+            null
+        }
+        val grant = handler?.let { currentGrant(request) }
+        return handler != null && grant != null && grant.levelFor(handler.spec, allSpecs) == RemoteAccessLevel.ALWAYS
     }
 
     private suspend fun decide(request: RemoteCommandRequest, directory: RemoteControllerDirectory): RemoteDecision {
-        val grant = currentGrant(request.controllerKey)
+        // P11: local-only mode, circle, offered-folder, and secret-read attempts are always refused and logged.
+        if (isLocalOnlyVerb(request.verb)) {
+            val refused = RemoteDecision(
+                answer = RemoteCommandAnswer.unknownVerb(),
+                logReason = RemoteCommandLogEntry.REASON_LOCAL_ONLY_REFUSED,
+            )
+            repository.recordAnswered(request.fromDeviceId, request.requestId, refused.answer, keepUntil(request))
+            repository.appendLog(logEntry(request, grant = null, handler = null, refused.answer, refused.logReason))
+            return refused
+        }
+        val grant = currentGrant(request)
         // Rule 20: a verb whose platform permission has not been given is as absent as one never hosted.
         val handler = handlers.firstOrNull { it.spec.name == request.verb && it.available() }
         val refusal = refusal(request, grant, handler, directory)
@@ -76,9 +91,29 @@ class DecideRemoteCommandUseCase internal constructor(
         return decision
     }
 
-    /** Null while the switch is off, so an off target refuses every controller alike (rule 8). */
-    private suspend fun currentGrant(key: RemoteControllerKey): RemoteControllerGrant? =
-        if (repository.listening.first()) repository.grants.first().firstOrNull { it.key == key } else null
+    /**
+     * In `personal` mode, verified current-epoch circle members bypass rules 8-10 via an ephemeral grant
+     * (leaving `grants_v3` untouched); rejected circle peers always fail closed; non-circle peers keep
+     * strict rules 8-10 without bypassing.
+     */
+    private suspend fun currentGrant(request: RemoteCommandRequest): RemoteControllerGrant? = when {
+        request.personalMode && request.circleRejected -> null
+        request.personalMode && request.circleVerified -> personalMemberGrant(request)
+        else -> if (repository.listening.first()) {
+            repository.grants.first().firstOrNull { it.key == request.controllerKey }
+        } else {
+            null
+        }
+    }
+
+    private fun personalMemberGrant(request: RemoteCommandRequest): RemoteControllerGrant = RemoteControllerGrant(
+        deviceId = request.fromDeviceId,
+        deviceName = request.senderProduct?.takeIf(String::isNotBlank) ?: request.fromDeviceId,
+        classes = emptyMap(),
+        verbs = emptyMap(),
+        transport = request.transport,
+        personalCircleMember = true,
+    )
 
     private suspend fun refusal(
         request: RemoteCommandRequest,
@@ -87,17 +122,21 @@ class DecideRemoteCommandUseCase internal constructor(
         directory: RemoteControllerDirectory,
     ): RemoteCommandAnswer? = when {
         grant == null -> RemoteCommandAnswer.notPermitted()
-        else -> membershipRefusal(grant, directory) ?: verbRefusal(request, grant, handler)
+        else -> membershipRefusal(request, grant, directory) ?: verbRefusal(request, grant, handler)
     }
 
     /** A controller revoked from the account loses its grants here, without the person touching the target (R10). */
     private suspend fun membershipRefusal(
+        request: RemoteCommandRequest,
         grant: RemoteControllerGrant,
         directory: RemoteControllerDirectory,
     ): RemoteCommandAnswer? = when (directory.membership(grant.deviceId)) {
         RemoteControllerMembership.PRESENT -> null
         RemoteControllerMembership.ABSENT -> {
-            repository.revoke(grant.deviceId, grant.transport)
+            // Preserve strict grants_v3 untouched while in personal mode (REMOTE-CONTROL 0.29 rule 35).
+            if (!request.personalMode) {
+                repository.revoke(grant.deviceId, grant.transport)
+            }
             RemoteCommandAnswer.notPermitted()
         }
         RemoteControllerMembership.UNKNOWN -> RemoteCommandAnswer.busy()
@@ -125,8 +164,11 @@ class DecideRemoteCommandUseCase internal constructor(
         handler: RemoteVerbHandler,
         directory: RemoteControllerDirectory,
     ): RemoteDecision {
-        val asks = grant.levelFor(handler.spec, allSpecs) != RemoteAccessLevel.ALWAYS ||
-            handler.spec.confirm == RemoteConfirm.DEVICE
+        // P9: verified personal-mode circle members run confirm: device verbs without target prompts.
+        val asks = !grant.personalCircleMember && (
+            grant.levelFor(handler.spec, allSpecs) != RemoteAccessLevel.ALWAYS ||
+                handler.spec.confirm == RemoteConfirm.DEVICE
+            )
         return when {
             !argumentsValid(handler.spec.args, request.args) -> RemoteDecision(RemoteCommandAnswer.badArgument())
             !asks -> execute(handler, request, grant, directory)
@@ -185,7 +227,7 @@ class DecideRemoteCommandUseCase internal constructor(
         handler: RemoteVerbHandler,
         directory: RemoteControllerDirectory,
     ): Boolean {
-        val grant = currentGrant(request.controllerKey)
+        val grant = currentGrant(request)
         return grant != null && grant.levelFor(handler.spec, allSpecs) != RemoteAccessLevel.NO_ACCESS &&
             directory.membership(grant.deviceId) == RemoteControllerMembership.PRESENT
     }
@@ -243,6 +285,36 @@ class DecideRemoteCommandUseCase internal constructor(
         const val CLOCK_SKEW_MS = 300_000L
         private const val MILLIS_PER_SECOND = 1_000L
         private const val MAX_LOGGED_VERB_LENGTH = 64
+        private val WHITESPACE = Regex("\\s+")
+        private val LOCAL_ONLY_PREFIXES = listOf(
+            "exchange mode",
+            "exchange link",
+            "exchange device-remove",
+            "exchange devices",
+            "setup ",
+            "access-mode",
+            "circle ",
+            "circle-",
+            "offered ",
+            "offered-",
+        )
+        private val LOCAL_ONLY_EXACT = setOf("setup", "offered", "access-mode", "circle")
+        private val SECRET_TOKENS = listOf(
+            "circlesecret",
+            "circle-secret",
+            "circle_secret",
+            "linksecret",
+            "link-secret",
+        )
+
+        /** Defense-in-depth guard for P11 local-only boundaries (REMOTE-CONTROL 0.29 rules 32 and 36). */
+        internal fun isLocalOnlyVerb(verb: String): Boolean {
+            val normalized = verb.trim().lowercase(Locale.ROOT).replace(WHITESPACE, " ")
+            if (normalized.isEmpty()) return false
+            return normalized in LOCAL_ONLY_EXACT ||
+                LOCAL_ONLY_PREFIXES.any(normalized::startsWith) ||
+                SECRET_TOKENS.any(normalized::contains)
+        }
 
         /** Unknown members, a wrong kind, an enum value outside its list and a missing required member all fail. */
         internal fun argumentsValid(declared: List<RemoteVerbArg>, args: JsonObject): Boolean {

@@ -131,7 +131,7 @@ function Get-AcceptanceCriteria {
     #>
     param([string] $FilePath)
 
-    $lines = Get-Content -LiteralPath $FilePath -ErrorAction Stop
+    $lines = Get-FmsFileDoContent -LiteralPath $FilePath -ErrorAction Stop
     $inSection = $false
     $criteria = @()
     for ($i = 0; $i -lt $lines.Count; $i++) {

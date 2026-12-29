@@ -54,7 +54,7 @@ if (-not (Test-FmsFileDoPath -LiteralPath $catalogPath)) {
 
 try {
     foreach ($path in @($catalogPath, $helperPath) + $sourceRoots) {
-        if (-not (Test-Path -LiteralPath $path)) { throw "Required acceptance-probe input is missing: $path" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $path)) { throw "Required acceptance-probe input is missing: $path" }
     }
     . $helperPath
     $results = @(Test-TicketAcceptanceProbeContracts -CatalogPath $catalogPath -SourceRoots $sourceRoots)

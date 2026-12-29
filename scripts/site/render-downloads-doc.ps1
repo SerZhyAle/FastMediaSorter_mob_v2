@@ -33,7 +33,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -122,10 +122,10 @@ $updated = 0
 
 foreach ($target in $targets) {
     $fullPath = Join-Path $Root $target.Path
-    if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $fullPath -PathType Leaf)) {
         Exit-WithError 2 "render-downloads-doc: missing target $($target.Path)"
     }
-    $raw = [System.IO.File]::ReadAllText($fullPath, $utf8)
+    $raw = (Read-FmsFileDoText ($fullPath) ($utf8))
     $newline = if ($raw.Contains("`r`n")) { "`r`n" } else { "`n" }
     $match = [regex]::Match($raw, $pattern)
     if (-not $match.Success) {
@@ -141,7 +141,7 @@ foreach ($target in $targets) {
         if ($Check) {
             $stale.Add($target.Path)
         } else {
-            [System.IO.File]::WriteAllText($fullPath, $next, $utf8)
+            (Write-FmsFileDoText ($fullPath) ($next) ($utf8))
             $updated++
         }
     }

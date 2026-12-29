@@ -19,6 +19,9 @@ interface RemoteControlRepository {
 
     suspend fun setListening(on: Boolean)
 
+    /** True when any held exchange account entry operates in `personal` access mode (REMOTE-CONTROL 0.29). */
+    suspend fun isPersonalMode(): Boolean = false
+
     suspend fun setLastView(view: String) = Unit
 
     suspend fun setLastPickedTargetId(deviceId: String?) = Unit

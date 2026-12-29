@@ -138,12 +138,12 @@ foreach ($db in $databases) {
     # walks every hop by constant name (MIGRATION_36_37 .. MIGRATION_57_58 - seven of them frozen in
     # the baseline), so counting its mentions would dissolve that frozen debt in silence.
     $testBodies = @()
-    if (Test-Path $db.AndroidTestDir) {
+    if (Test-FmsFileDoPath $db.AndroidTestDir) {
         $chainBase = if ($db.ChainTestFile) { [System.IO.Path]::GetFileNameWithoutExtension($db.ChainTestFile) } else { $null }
         $testBodies = @(
             Get-FmsFileDoChildItem -Path $db.AndroidTestDir -Filter '*.kt' -File |
                 Where-Object { -not $chainBase -or $_.BaseName -ne $chainBase } |
-                ForEach-Object { [pscustomobject]@{ Name = $_.BaseName; Text = (Get-Content -LiteralPath $_.FullName -Raw) } }
+                ForEach-Object { [pscustomobject]@{ Name = $_.BaseName; Text = (Get-FmsFileDoContent -LiteralPath $_.FullName -Raw) } }
         )
     }
 

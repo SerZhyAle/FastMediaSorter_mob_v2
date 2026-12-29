@@ -454,6 +454,8 @@ object BackupSettingsKeys {
         "device_exchange_e2e_key_",
         "device_exchange_e2e_trusted_",
         "device_exchange_e2e_grant_senders_",
+        "device_exchange_circle_",
+        "offered_storage_",
         "broadcast_password_",
         "delivery_installed_",
         "delivery_stamp_",

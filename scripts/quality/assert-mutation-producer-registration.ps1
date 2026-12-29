@@ -93,7 +93,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -163,7 +163,7 @@ function Get-SourceIndex {
     $byClass = @{}
     foreach ($file in Get-FmsFileDoChildItem -LiteralPath $TreeFull -Recurse -Filter '*.kt' -File) {
         $relative = $file.FullName.Substring($TreeFull.Length).TrimStart('\', '/').Replace('\', '/')
-        $raw = Get-Content -LiteralPath $file.FullName -Raw
+        $raw = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         if (-not $raw) { $raw = '' }
         $texts[$relative] = Remove-KotlinComment -Text $raw
         $byClass[[System.IO.Path]::GetFileNameWithoutExtension($file.Name)] = $relative
@@ -240,7 +240,7 @@ function Read-RegistryRow {
     if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $rows }
 
     $lineNumber = 0
-    foreach ($line in Get-Content -LiteralPath $Path) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $Path) {
         $lineNumber++
         $trimmed = $line.Trim()
         if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }

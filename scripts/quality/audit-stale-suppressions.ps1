@@ -48,7 +48,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -108,7 +108,7 @@ function Read-SourceFile([string]$path) {
 }
 
 function Write-SourceFile([string]$path, [string]$text, [bool]$bom) {
-    [System.IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding($bom)))
+    (Write-FmsFileDoText ($path) ($text) ((New-Object System.Text.UTF8Encoding($bom))))
 }
 
 function Get-Sha([string]$path) {
@@ -206,9 +206,9 @@ function Invoke-Mask {
     $candidates = [System.Collections.Generic.List[string]]::new()
     foreach ($root in $rootList) {
         $rootPath = Join-Path $RepoRoot $root
-        if (-not (Test-Path -LiteralPath $rootPath)) { Exit-CouldNotVerify "root not found: $root" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $rootPath)) { Exit-CouldNotVerify "root not found: $root" }
         foreach ($file in Get-FmsFileDoChildItem -LiteralPath $rootPath -Recurse -File -Filter '*.kt') {
-            $raw = [System.IO.File]::ReadAllText($file.FullName)
+            $raw = (Read-FmsFileDoText ($file.FullName))
             if ($raw.Contains($script:Marker)) {
                 Exit-CouldNotVerify "marker already present in $($file.FullName) - run -Verb Restore first"
             }
@@ -252,7 +252,7 @@ function Invoke-Mask {
         }
 
         $backupPath = Join-Path (Join-Path $OutDir 'backup') $relative
-        New-Item -ItemType Directory -Force -Path (Split-Path $backupPath) | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Force -Path (Split-Path $backupPath) | Out-Null
         Copy-FmsFileDoItem -Source $path -Destination $backupPath -Replace -Permanent
         Write-SourceFile $path $masked $source.Bom
         $fileRecords.Add([ordered]@{ file = $relative; hash = (Get-Sha $path) })
@@ -283,7 +283,7 @@ function Invoke-Analyze {
     $warnings = @{}
     foreach ($log in $logList) {
         $logPath = if ([System.IO.Path]::IsPathRooted($log)) { $log } else { Join-Path $RepoRoot $log }
-        if (-not (Test-Path -LiteralPath $logPath)) { Exit-CouldNotVerify "log not found: $log" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $logPath)) { Exit-CouldNotVerify "log not found: $log" }
         $seen = 0
         foreach ($line in [System.IO.File]::ReadLines($logPath)) {
             $match = $script:WarningRegex.Match($line)
@@ -313,7 +313,7 @@ function Invoke-Analyze {
     $changed = @{}
     foreach ($record in $manifest.files) {
         $path = Join-Path $RepoRoot $record.file
-        if (-not (Test-Path -LiteralPath $path) -or (Get-Sha $path) -ne $record.hash) { $changed[$record.file] = $true }
+        if (-not (Test-FmsFileDoPath -LiteralPath $path) -or (Get-Sha $path) -ne $record.hash) { $changed[$record.file] = $true }
     }
 
     $kept = @{}
@@ -392,7 +392,7 @@ function Invoke-Unmask([bool]$dropStale) {
     $leftovers = [System.Collections.Generic.List[string]]::new()
     foreach ($record in $manifest.files) {
         $path = Join-Path $RepoRoot $record.file
-        if (-not (Test-Path -LiteralPath $path)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
             Write-Warning "masked file no longer exists: $($record.file)"
             continue
         }

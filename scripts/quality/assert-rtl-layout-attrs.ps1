@@ -76,7 +76,7 @@ if ($scoped.Count -gt 0) {
     $targets = @()
     foreach ($rel in $scoped) {
         $full = if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $root $rel }
-        if (-not (Test-Path -LiteralPath $full)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
             Write-Error "assert-rtl-layout-attrs: changed file not found - $rel" -ErrorAction Continue
             Write-Host 'assert-rtl-layout-attrs: COULD NOT VERIFY (see the error above)'
             exit 2

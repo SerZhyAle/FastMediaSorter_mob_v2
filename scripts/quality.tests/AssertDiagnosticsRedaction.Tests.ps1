@@ -17,6 +17,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -43,7 +46,7 @@ function Assert-Equal($Expected, $Actual, [string]$What) {
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gate = Join-Path $repoRoot 'scripts/quality/assert-diagnostics-redaction.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("diagnostics-redaction-fixture-{0}" -f $PID)
 $modelDir = Join-Path $fixtureRoot 'app_v2/src/main/java/com/sza/fastmediasorter/domain/model'
@@ -59,12 +62,12 @@ function Initialize-FixtureRepo {
 }
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
-    New-Item -ItemType Directory -Path $modelDir -Force | Out-Null
-    New-Item -ItemType Directory -Path $loggingDir -Force | Out-Null
-    New-Item -ItemType Directory -Path $otherDir -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $modelDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $loggingDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $otherDir -Force | Out-Null
     Initialize-FixtureRepo
-    Set-Content -LiteralPath $baseline -Value '0' -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $baseline -Value '0' -Encoding UTF8
 }
 
 function Invoke-Gate {
@@ -88,7 +91,7 @@ function Invoke-Scoped([string]$Changed) {
 try {
     Test-Case 'an unmasked path field in a declared payload is a finding' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
             'data class WearLogReportPayload(',
             '    val requestId: String,',
             '    val sourcePath: String',
@@ -100,7 +103,7 @@ try {
 
     Test-Case 'the same field named as masked passes' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
             'data class WearLogReportPayload(',
             '    val requestId: String,',
             '    val maskedSourcePath: String',
@@ -112,7 +115,7 @@ try {
 
     Test-Case 'a readable diagnostic field is never path-shaped' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
             'data class WearLogReportPayload(',
             '    val deviceModel: String,',
             '    val appVersionName: String,',
@@ -125,7 +128,7 @@ try {
 
     Test-Case 'the whole logging tree is in scope whatever the file is called' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $loggingDir 'WearCrashUploader.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $loggingDir 'WearCrashUploader.kt') -Encoding UTF8 -Value @(
             'data class CrashEnvelope(',
             '    val userEmail: String',
             ')'
@@ -136,7 +139,7 @@ try {
 
     Test-Case 'an undeclared look-alike outside the trees is not judged' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $otherDir 'FileMoveReport.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $otherDir 'FileMoveReport.kt') -Encoding UTF8 -Value @(
             'data class FileMoveReport(',
             '    val sourcePath: String',
             ')'
@@ -147,7 +150,7 @@ try {
 
     Test-Case 'the run reports how many surfaces it scanned' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
             'data class WearLogReportPayload(val deviceModel: String)'
         )
         $r = Invoke-Report
@@ -156,8 +159,8 @@ try {
 
     Test-Case 'a baseline at the current count suppresses the existing finding' {
         Reset-Fixture
-        Set-Content -LiteralPath $baseline -Value '1' -Encoding UTF8
-        Set-Content -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath $baseline -Value '1' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
             'data class WearLogReportPayload(val sourcePath: String)'
         )
         $r = Invoke-Gate
@@ -166,8 +169,8 @@ try {
 
     Test-Case 'one more finding than the baseline still fails' {
         Reset-Fixture
-        Set-Content -LiteralPath $baseline -Value '1' -Encoding UTF8
-        Set-Content -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath $baseline -Value '1' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
             'data class WearLogReportPayload(',
             '    val sourcePath: String,',
             '    val accountEmail: String',
@@ -179,7 +182,7 @@ try {
 
     Test-Case 'the changed-set path counts a new occurrence' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
             'data class WearLogReportPayload(val sourcePath: String)'
         )
         $r = Invoke-Scoped 'app_v2/src/main/java/com/sza/fastmediasorter/domain/model/WearLogReportPayload.kt'
@@ -188,7 +191,7 @@ try {
 
     Test-Case 'the changed-set path survives a changed file with no finding' {
         Reset-Fixture
-        Set-Content -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $modelDir 'WearLogReportPayload.kt') -Encoding UTF8 -Value @(
             'data class WearLogReportPayload(val deviceModel: String)'
         )
         $r = Invoke-Scoped 'app_v2/src/main/java/com/sza/fastmediasorter/domain/model/WearLogReportPayload.kt'

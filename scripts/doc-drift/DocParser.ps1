@@ -112,7 +112,7 @@ function Get-DocMentions {
             $mentions = @()
             if ($null -ne $matcher) {
                 $absPath = Join-Path $RepoRoot $docKey
-                if (-not (Test-Path -LiteralPath $absPath) -and $docKey -match '^(dev/|CLAUDE\.md$|AGENTS\.md$|GEMINI\.md$)') {
+                if (-not (Test-FmsFileDoPath -LiteralPath $absPath) -and $docKey -match '^(dev/|CLAUDE\.md$|AGENTS\.md$|GEMINI\.md$)') {
                     $required = $false
                 }
                 else {

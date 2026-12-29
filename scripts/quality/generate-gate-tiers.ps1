@@ -173,7 +173,7 @@ $gateTable = ConvertTo-TierTable $samples['post-change']
 # journal cannot yet judge by its own 'set' rows, and only when the pin itself is at or under the fast line.
 $pinsFile = Join-Path $PSScriptRoot 'gate-tier-pins.json'
 if (Test-FmsFileDoPath -LiteralPath $pinsFile) {
-    foreach ($pin in @((Get-Content -LiteralPath $pinsFile -Raw | ConvertFrom-Json).pins)) {
+    foreach ($pin in @((Get-FmsFileDoContent -LiteralPath $pinsFile -Raw | ConvertFrom-Json).pins)) {
         $scopedRuns = if ($scopedSamples.ContainsKey($pin.gate)) { $scopedSamples[$pin.gate].Count } else { 0 }
         if ($scopedRuns -ge $MinRuns -or [double]$pin.measuredSec -gt $FastSeconds) { continue }
         $pinnedRuns = if ($gateTable.Contains($pin.gate)) { $gateTable[$pin.gate].runs } else { 0 }

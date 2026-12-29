@@ -75,7 +75,7 @@
 #>
 
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -304,15 +304,15 @@ function Get-RoomMigrationSource {
                     Token      = "$([int]$Matches[1])To$([int]$Matches[2])"
                     SourceFile = $file.Name
                     Origin     = 'file'
-                    Text       = & $joinConcatenation (Get-Content $file.FullName -Raw)
+                    Text       = & $joinConcatenation (Get-FmsFileDoContent $file.FullName -Raw)
                 })
         }
     }
 
     foreach ($aggregateName in @($Database.MigrationAggregateFiles)) {
         $aggregatePath = Join-Path $Database.MigrationDir $aggregateName
-        if (-not (Test-Path $aggregatePath)) { continue }
-        $aggregateText = Get-Content $aggregatePath -Raw
+        if (-not (Test-FmsFileDoPath $aggregatePath)) { continue }
+        $aggregateText = Get-FmsFileDoContent $aggregatePath -Raw
         foreach ($m in [regex]::Matches($aggregateText, 'Migration\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)')) {
             $from = [int]$m.Groups[1].Value
             $to = [int]$m.Groups[2].Value
@@ -353,7 +353,7 @@ function Get-RoomUnclaimedMigrationDeclaration {
 
     $rows = @(Get-RoomDatabaseRegistry -RepoRoot $RepoRoot)
     foreach ($dir in @($rows | Group-Object MigrationDir)) {
-        if (-not (Test-Path $dir.Name)) { continue }
+        if (-not (Test-FmsFileDoPath $dir.Name)) { continue }
         $claimedNames = @($dir.Group | ForEach-Object { $_.MigrationAggregateFiles })
         $patterns = @($dir.Group | ForEach-Object { Get-RoomMigrationFileNamePattern -Prefix $_.MigrationFilePrefix })
 
@@ -365,7 +365,7 @@ function Get-RoomUnclaimedMigrationDeclaration {
             }
             if ($claimedByName) { continue }
 
-            $text = Get-Content $file.FullName -Raw
+            $text = Get-FmsFileDoContent $file.FullName -Raw
             foreach ($m in [regex]::Matches($text, 'Migration\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)')) {
                 $from = [int]$m.Groups[1].Value
                 $to = [int]$m.Groups[2].Value
@@ -411,7 +411,7 @@ function Test-RoomDatabaseRegistry {
             @{ Name = 'RegistrationFile'; Path = $row.RegistrationFile; Relative = $row.RelativePaths.RegistrationFile }
         )
         foreach ($check in $checks) {
-            if (-not (Test-Path $check.Path)) {
+            if (-not (Test-FmsFileDoPath $check.Path)) {
                 [pscustomobject]@{
                     Module  = $row.Module
                     Key     = $row.Key

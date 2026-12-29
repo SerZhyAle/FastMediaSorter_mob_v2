@@ -85,7 +85,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -165,7 +165,7 @@ foreach ($set in $SourceSet) {
     $script:currentSet = $set
     $resDir = Join-Path $repoRoot "$Module/src/$set/res"
     $valuesDir = Join-Path $resDir 'values'
-    if (-not (Test-Path -LiteralPath $valuesDir)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $valuesDir)) {
         Write-Host "locale-bulk-export: source set '$set' has no res/values - skipped ($valuesDir)"
         continue
     }
@@ -173,7 +173,7 @@ foreach ($set in $SourceSet) {
     $sourceFiles = @()
     if ($SourceFile) {
         $one = Join-Path $valuesDir $SourceFile
-        if (-not (Test-Path -LiteralPath $one)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $one)) {
             Write-Host "locale-bulk-export: source set '$set' has no $SourceFile - skipped"
             continue
         }
@@ -187,14 +187,14 @@ foreach ($set in $SourceSet) {
         $translated = @{}
         if (-not $All) {
             $refPath = Join-Path (Join-Path $resDir $refDir) $file.Name
-            if (Test-Path -LiteralPath $refPath) {
-                foreach ($have in $elementRx.Matches((Get-Content -LiteralPath $refPath -Raw -Encoding UTF8))) {
+            if (Test-FmsFileDoPath -LiteralPath $refPath) {
+                foreach ($have in $elementRx.Matches((Get-FmsFileDoContent -LiteralPath $refPath -Raw -Encoding UTF8))) {
                     $translated[$have.Groups[2].Value] = $true
                 }
             }
         }
 
-        foreach ($element in $elementRx.Matches((Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8))) {
+        foreach ($element in $elementRx.Matches((Get-FmsFileDoContent -LiteralPath $file.FullName -Raw -Encoding UTF8))) {
             $kind = $element.Groups[1].Value
             $key = $element.Groups[2].Value
             if ($element.Groups[3].Value -match 'translatable\s*=\s*"false"') { continue }

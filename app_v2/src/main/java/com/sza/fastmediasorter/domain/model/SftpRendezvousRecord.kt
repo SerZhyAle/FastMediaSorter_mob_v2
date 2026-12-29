@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.domain.model
 
+import com.sza.core.exchange.directory.DeviceExchangeCircleRecord
+
 /**
  * One record of the Drive channel of contract DEVICE-EXCHANGE section 8, as read from or written to one
  * `fmsx-*.json` file. [writtenAtMs] and [ttlSeconds] come from the section 8.1 wrapper and are shared by
@@ -31,6 +33,8 @@ data class SftpRendezvousDevice(
     val e2eKem: String? = null,
     /** Server-authored `lastSeen` timestamp from `directory`/`changed` frames; null on Drive records. */
     val lastSeenMs: Long? = null,
+    /** DEVICE-EXCHANGE 1.43 section 67: optional `circle-v1` membership proof. */
+    val circle: DeviceExchangeCircleRecord? = null,
 ) : SftpRendezvousRecord {
 
     val isOnline: Boolean get() = presence == PRESENCE_ONLINE
@@ -41,6 +45,10 @@ data class SftpRendezvousDevice(
     /** Declares `schedule-v1` and holds a usable E2E key (DEVICE-EXCHANGE 1.15 item FQ). */
     val supportsRemoteSchedule: Boolean
         get() = CAPABILITY_SCHEDULE_V1 in capabilities && canReceiveSealed
+
+    /** Declares `circle-v1` alongside `e2e-v1` and a valid E2E key (DEVICE-EXCHANGE 1.43 section 67.1). */
+    val supportsCircleV1: Boolean
+        get() = CAPABILITY_CIRCLE_V1 in capabilities && canReceiveSealed
 
     /** Android paused this device's sharing; the consumer shows `share-paused` (26 item DD) instead of offline. */
     val isSharePaused: Boolean get() = !isOnline && offlineReason == OFFLINE_REASON_TIME_LIMIT
@@ -53,6 +61,9 @@ data class SftpRendezvousDevice(
 
         /** DEVICE-EXCHANGE 1.15 item FQ: this device answers remote-schedule requests. */
         const val CAPABILITY_SCHEDULE_V1 = "schedule-v1"
+
+        /** DEVICE-EXCHANGE 1.43 section 67.1: this device participates in `circle-v1` personal mode. */
+        const val CAPABILITY_CIRCLE_V1 = "circle-v1"
         const val OFFLINE_REASON_TIME_LIMIT = "time-limit"
         const val PRODUCT_FMS_ANDROID = "fms-android"
         const val PLATFORM_ANDROID = "android"
@@ -119,6 +130,17 @@ data class SftpRendezvousResource(
     val sealIssue: ExchangeSealIssue? = null,
     /** Set when [sealIssue] is [ExchangeSealIssue.SEALED_FAILED] because the box does not address this device yet. */
     val sealNotAddressed: Boolean = false,
+    /**
+     * Consumer-only flag (DEVICE-EXCHANGE 1.43 items IT/IY): true iff opened in `personal` mode from a
+     * verified current-epoch `circle-v1` member with valid `circle.tag` and matching pinned E2E key.
+     */
+    val circleVerified: Boolean = false,
+    /**
+     * DEVICE-EXCHANGE 1.49 section 73 item JI: true when deleting a file under this root moves it to the
+     * producing device's Recycle Bin / trash (or refuses what the bin cannot take); absent or false keeps
+     * permanent-delete wording. Not a secret; Android's embedded SFTP producer omits it.
+     */
+    val recycleBin: Boolean = false,
 ) : SftpRendezvousRecord {
 
     /**

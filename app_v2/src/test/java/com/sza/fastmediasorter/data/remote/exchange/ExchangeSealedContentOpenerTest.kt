@@ -2,7 +2,12 @@ package com.sza.fastmediasorter.data.remote.exchange
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.sza.core.exchange.circle.CircleCrypto
+import com.sza.core.exchange.circle.CircleIdentity
+import com.sza.core.exchange.circle.CircleMembershipState
+import com.sza.core.exchange.circle.CircleMode
 import com.sza.fastmediasorter.data.repository.ExchangeE2eRepository
+import com.sza.fastmediasorter.data.security.e2e.E2eBytes
 import com.sza.fastmediasorter.data.security.e2e.E2eDeviceKey
 import com.sza.fastmediasorter.data.security.e2e.E2eRecipient
 import com.sza.fastmediasorter.data.security.e2e.E2eSealedBox
@@ -10,6 +15,7 @@ import com.sza.fastmediasorter.data.security.e2e.E2eSelf
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeSealIssue
 import com.sza.fastmediasorter.domain.model.SftpRendezvousBroadcast
+import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.model.SftpRendezvousResource
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -310,6 +316,162 @@ class ExchangeSealedContentOpenerTest {
         }
     }
 
+    @Test
+    fun `personal mode opens verified circle member, preserves retained peer, and rejects rogue or stale peers`() =
+        runTest {
+            val circleId = E2eBytes.b64url(ByteArray(CircleCrypto.CIRCLE_ID_LENGTH) { (it + 1).toByte() })
+            val secretEpoch2 = ByteArray(CircleCrypto.SECRET_LENGTH) { (it + 7).toByte() }
+            val secretEpoch1 = ByteArray(CircleCrypto.SECRET_LENGTH) { (it + 3).toByte() }
+            val currentIdentity = CircleIdentity(circleId, secretEpoch2, EPOCH_TWO)
+            val staleIdentity = CircleIdentity(circleId, secretEpoch1, EPOCH_ONE)
+
+            val verifiedPeer = E2eSelf("peer-verified", E2eDeviceKey.generate())
+            val stalePeer = E2eSelf("peer-stale", E2eDeviceKey.generate())
+            val revokedPeer = E2eSelf("peer-revoked", E2eDeviceKey.generate())
+            val keyChangedOriginal = E2eDeviceKey.generate()
+            val keyChangedPeer = E2eSelf("peer-key-changed", E2eDeviceKey.generate())
+            val serverInjectedPeer = E2eSelf("peer-injected", E2eDeviceKey.generate())
+            val retainedPeer = E2eSelf("peer-retained", E2eDeviceKey.generate())
+
+            val entry = DeviceExchangeAccountEntry("h", PORT, "bob", CONSUMER, null)
+            val scope = CircleCrypto.serverScope("h:$PORT", "bob")
+            val circleState = CircleMembershipState.restore(
+                mode = CircleMode.PERSONAL,
+                identity = currentIdentity,
+                trusted = mapOf(
+                    verifiedPeer.deviceId to verifiedPeer.key.kem,
+                    stalePeer.deviceId to stalePeer.key.kem,
+                    keyChangedPeer.deviceId to keyChangedOriginal.kem,
+                ),
+                removedDeviceIds = setOf(revokedPeer.deviceId),
+                epochRemovals = setOf(revokedPeer.deviceId),
+                rejectedBoxIds = emptyList(),
+            )
+            val circleStore = object : DeviceExchangeCircleStore {
+                override suspend fun existing(deviceId: String): CircleMembershipState? = circleState
+                override suspend fun save(deviceId: String, state: CircleMembershipState): Boolean = true
+                override suspend fun forget(deviceId: String) = Unit
+                override suspend fun retainedPeers(deviceId: String): Map<String, String> =
+                    mapOf(retainedPeer.deviceId to retainedPeer.key.kem)
+            }
+            val membership = CircleMembershipManager(
+                circleStore = circleStore,
+                e2eKeyStore = mockk(relaxed = true),
+                transport = mockk(relaxed = true),
+            )
+            val trustedMap = mapOf(
+                verifiedPeer.deviceId to verifiedPeer.key.kem,
+                stalePeer.deviceId to stalePeer.key.kem,
+                revokedPeer.deviceId to revokedPeer.key.kem,
+                keyChangedPeer.deviceId to keyChangedOriginal.kem,
+                serverInjectedPeer.deviceId to serverInjectedPeer.key.kem,
+                retainedPeer.deviceId to retainedPeer.key.kem,
+            )
+            val e2e = mockk<ExchangeE2eRepository>(relaxed = true)
+            coEvery { e2e.sealing(any(), any()) } returns ExchangeSealing(tablet, emptyList(), emptyMap(), trustedMap)
+            coEvery { e2e.grantSenders(any()) } returns emptyMap()
+
+            val circleCaps = listOf(SftpRendezvousDevice.CAPABILITY_E2E_V1, SftpRendezvousDevice.CAPABILITY_CIRCLE_V1)
+            val devices = listOf(
+                circlePeer(verifiedPeer, currentIdentity, scope, circleCaps),
+                circlePeer(stalePeer, staleIdentity, scope, circleCaps),
+                circlePeer(revokedPeer, currentIdentity, scope, circleCaps),
+                circlePeer(keyChangedPeer, currentIdentity, scope, circleCaps),
+                plainPeer(serverInjectedPeer),
+                plainPeer(retainedPeer),
+            )
+            val directory = DeviceExchangeDirectory(
+                revision = 2L,
+                devices = devices,
+                resources = buildPersonalModeResources(
+                    verifiedPeer,
+                    stalePeer,
+                    revokedPeer,
+                    keyChangedPeer,
+                    serverInjectedPeer,
+                    retainedPeer,
+                ),
+                broadcasts = emptyList(),
+            )
+
+            val opened = ExchangeSealedContentOpener(e2e, circleStore, membership).open(entry, directory)
+
+            assertEquals(listOf("r-verified", "r-retained", "r-grant"), opened.resources.map { it.resourceId })
+            val verifiedOpened = opened.resources.first { it.resourceId == "r-verified" }
+            assertEquals(CODE, verifiedOpened.descriptor)
+            assertTrue(verifiedOpened.circleVerified)
+
+            val retainedOpened = opened.resources.first { it.resourceId == "r-retained" }
+            assertEquals(CODE, retainedOpened.descriptor)
+            assertFalse(retainedOpened.circleVerified)
+
+            val grantOpened = opened.resources.first { it.resourceId == "r-grant" }
+            assertEquals(CODE, grantOpened.descriptor)
+            assertFalse(grantOpened.circleVerified)
+        }
+
+    private fun buildPersonalModeResources(
+        verifiedPeer: E2eSelf,
+        stalePeer: E2eSelf,
+        revokedPeer: E2eSelf,
+        keyChangedPeer: E2eSelf,
+        serverInjectedPeer: E2eSelf,
+        retainedPeer: E2eSelf,
+    ) = listOf(
+        peerResource("r-verified", verifiedPeer.deviceId, verifiedPeer),
+        peerResource("r-stale", stalePeer.deviceId, stalePeer),
+        peerResource("r-revoked", revokedPeer.deviceId, revokedPeer),
+        peerResource("r-key-changed", keyChangedPeer.deviceId, keyChangedPeer),
+        peerResource("r-injected", serverInjectedPeer.deviceId, serverInjectedPeer),
+        peerResource("r-spliced", serverInjectedPeer.deviceId, verifiedPeer),
+        peerResource("r-retained", retainedPeer.deviceId, retainedPeer),
+        grantRecord(grantBox(phone)).copy(resourceId = "r-grant"),
+    )
+
+    private fun circlePeer(
+        peer: E2eSelf,
+        identity: CircleIdentity,
+        scope: ByteArray,
+        caps: List<String>,
+    ) = peerDevice(
+        peer.deviceId,
+        peer.key.kem,
+        caps,
+        CircleCrypto.record(identity, scope, peer.deviceId, peer.key.publicKey),
+    )
+
+    private fun plainPeer(peer: E2eSelf) = peerDevice(
+        peer.deviceId,
+        peer.key.kem,
+        listOf(SftpRendezvousDevice.CAPABILITY_E2E_V1),
+        null,
+    )
+
+    private fun peerDevice(
+        deviceId: String,
+        kem: String,
+        capabilities: List<String>,
+        circle: com.sza.core.exchange.directory.DeviceExchangeCircleRecord?,
+    ) = SftpRendezvousDevice(
+        deviceId = deviceId,
+        deviceName = deviceId,
+        product = SftpRendezvousDevice.PRODUCT_FMS_ANDROID,
+        productVersion = null,
+        platform = SftpRendezvousDevice.PLATFORM_ANDROID,
+        roles = listOf(SftpRendezvousDevice.ROLE_RESOURCE_PRODUCER),
+        presence = SftpRendezvousDevice.PRESENCE_ONLINE,
+        updatedAtMs = 1_000L,
+        writtenAtMs = 1_000L,
+        ttlSeconds = 300L,
+        capabilities = capabilities,
+        e2eKem = kem,
+        circle = circle,
+    )
+
+    private fun peerResource(resourceId: String, deviceId: String, boxSender: E2eSelf) = record(
+        sealedAccess = box(context = E2eSealedBox.accessContext(resourceId), sender = boxSender),
+    ).copy(resourceId = resourceId, deviceId = deviceId)
+
     private companion object {
         const val PRODUCER = "phone-1"
         const val CONSUMER = "tablet-1"
@@ -317,6 +479,8 @@ class ExchangeSealedContentOpenerTest {
         const val GRANT = "g-1"
         const val BROADCAST = "b-1"
         const val PORT = 7443
+        const val EPOCH_ONE = 1L
+        const val EPOCH_TWO = 2L
         const val KEY_HASH = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
         const val FINGERPRINT = "SHA256:" + KEY_HASH
         const val CODE = "FMSSFTP1:h=192.168.1.20&p=2222&u=fms&pw=secret&fp=SHA256%3A" + KEY_HASH

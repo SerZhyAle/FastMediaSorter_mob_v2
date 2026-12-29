@@ -17,6 +17,9 @@
     ticket scratch root; what leaves it is a per-run aggregate of counts, verdicts and distributions.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 . (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
 
 function Get-DaSecretPatterns {
@@ -119,7 +122,7 @@ function Get-DaRunRecords {
         The stand's runs directory.
     #>
     param([Parameter(Mandatory)][string]$RunsRoot)
-    if (-not (Test-Path -LiteralPath $RunsRoot)) { return @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $RunsRoot)) { return @() }
     $out = foreach ($d in (Get-FmsFileDoChildItem -LiteralPath $RunsRoot -Directory | Sort-Object Name -Descending)) {
         $scene = Read-DaJson -Path (Join-Path $d.FullName 'scene.json')
         if (-not $scene -or [string]$scene.kind -ne 'scene') { continue }
@@ -393,7 +396,7 @@ function Export-DaAggregate {
     foreach ($id in $Update.Aggregates.Keys) {
         $a = $Update.Aggregates[$id]
         $full = Join-Path $RepoRoot $a.uri
-        [void][System.IO.Directory]::CreateDirectory((Split-Path -Parent $full))
+        [void](New-FmsFileDoItem -ItemType Directory -Force -Path ((Split-Path -Parent $full)))
         Write-DaJson -Path $full -InputObject (ConvertTo-DaRedacted -Value $a.body)
         $evidence.Add([ordered]@{ id = $id; uri = $a.uri; sha256 = Get-DaFileSha256 -Path $full })
         $written.Add($a.uri)
@@ -539,9 +542,9 @@ function Invoke-DaReport {
     $auditRoot = Join-Path $RepoRoot $auditRel
     $matrixPath = Join-Path $auditRoot 'matrix.json'
     $budgetsPath = Join-Path $auditRoot 'budgets.json'
-    if (-not (Test-Path -LiteralPath $matrixPath) -or -not (Test-Path -LiteralPath $budgetsPath)) { return [pscustomobject]@{ Code = $codes.Refused; Reason = "audit data missing under $auditRel (run -Verb BuildInventory)"; Path = $null } }
-    $matrix = Get-Content -LiteralPath $matrixPath -Raw | ConvertFrom-Json -AsHashtable -Depth 64
-    $budgets = Get-Content -LiteralPath $budgetsPath -Raw | ConvertFrom-Json -AsHashtable
+    if (-not (Test-FmsFileDoPath -LiteralPath $matrixPath) -or -not (Test-FmsFileDoPath -LiteralPath $budgetsPath)) { return [pscustomobject]@{ Code = $codes.Refused; Reason = "audit data missing under $auditRel (run -Verb BuildInventory)"; Path = $null } }
+    $matrix = Get-FmsFileDoContent -LiteralPath $matrixPath -Raw | ConvertFrom-Json -AsHashtable -Depth 64
+    $budgets = Get-FmsFileDoContent -LiteralPath $budgetsPath -Raw | ConvertFrom-Json -AsHashtable
     if ([int]$matrix['schemaVersion'] -ne 1) { return [pscustomobject]@{ Code = $codes.Refused; Reason = "matrix.json schemaVersion $($matrix['schemaVersion']) is not 1"; Path = $null } }
     $records = Get-DaRunRecords -RunsRoot $RunsRoot
     $upd = Update-DaMatrix -Matrix $matrix -Records $records -BudgetVersion ([string]$budgets['version']) -EvidenceRel "$auditRel/evidence"
@@ -559,9 +562,9 @@ function Invoke-DaReport {
     }
     $counts = Get-DaCoverageCounts -Matrix $matrix
     $reportPath = Join-Path (Join-Path $RepoRoot $daPaths.ReportsRel) 'first-pass-report.md'
-    [void][System.IO.Directory]::CreateDirectory((Split-Path -Parent $reportPath))
+    [void](New-FmsFileDoItem -ItemType Directory -Force -Path ((Split-Path -Parent $reportPath)))
     $md = Format-DaReport -Update $upd -Counts $counts -ValidatorLines $lines.ToArray()
-    [System.IO.File]::WriteAllText($reportPath, $md + "`n", [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($reportPath) ($md + "`n") ([System.Text.UTF8Encoding]::new($false)))
     $code = if ($SkipValidator) { $codes.Ok } else { [int]$vCode }
     return [pscustomobject]@{ Code = $code; Reason = "$($upd.Runs.Count) run(s) used, $($upd.Applied) scene cell(s) measured, $($upd.Cards.Count) finding card(s), $($exp.EvidenceCount) evidence file(s), $($upd.Unmatched.Count) unmatched; validator: $($lines -join ' / '); report $reportPath"; Path = $reportPath }
 }

@@ -146,13 +146,13 @@ $scannedFiles = 0
 
 foreach ($module in @('app_v2', 'wear')) {
     $root = Join-Path $repoRoot "$module/src/main/java"
-    if (-not (Test-Path -LiteralPath $root)) { continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $root)) { continue }
     foreach ($file in (Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' -ErrorAction SilentlyContinue)) {
         $rel = ($file.FullName.Substring($repoRoot.Length).TrimStart('\', '/') -replace '\\', '/')
         $leaf = $rel.Split('/')[-1]
         if (-not (($declaredSurfaces -contains $leaf) -or $rxDiagnosticTree.IsMatch("/$rel"))) { continue }
         $scannedFiles++
-        $text = Get-Content -LiteralPath $file.FullName -Raw
+        $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         foreach ($finding in (Get-DiagnosticsRedactionFindings -Text $text -Relative $rel)) {
             $current++
             $hits.Add(("{0}:{1} {2}" -f $rel, $finding.Line, $finding.Property))

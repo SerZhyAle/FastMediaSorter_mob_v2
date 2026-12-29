@@ -43,6 +43,9 @@ param(
     [string]$OutDir = 'temp/S1920/selftest'
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -58,15 +61,15 @@ function Resolve-Python {
     # Same reasoning as camera-wysiwyg-sweep.ps1: `python3` under PowerShell is the Windows Store stub.
     $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
     $venv = Join-Path $repoRoot '.venv/Scripts/python.exe'
-    if (Test-Path $venv) { return $venv }
+    if (Test-FmsFileDoPath $venv) { return $venv }
     foreach ($name in 'python', 'py') {
-        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        $cmd = Find-FmsFileDoProgram $name -ErrorAction SilentlyContinue
         if ($cmd -and $cmd.Source -notmatch 'WindowsApps') { return $cmd.Source }
     }
     return $null
 }
 
-if (-not (Test-Path $comparator)) {
+if (-not (Test-FmsFileDoPath $comparator)) {
     Write-Host "camera-wysiwyg-selftest: comparator missing at $comparator"
     exit 2
 }
@@ -79,11 +82,11 @@ if (($Screenshot -and -not $Photo) -or ($Photo -and -not $Screenshot)) {
     Write-Host 'camera-wysiwyg-selftest: -Screenshot and -Photo go together - give both or neither.'
     exit 2
 }
-New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $OutDir | Out-Null
 
 if ($Screenshot) {
     foreach ($p in @($Screenshot, $Photo)) {
-        if (-not (Test-Path $p)) {
+        if (-not (Test-FmsFileDoPath $p)) {
             Write-Host "camera-wysiwyg-selftest: named pair member '$p' does not exist."
             exit 2
         }

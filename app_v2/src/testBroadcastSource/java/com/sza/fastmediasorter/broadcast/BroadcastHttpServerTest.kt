@@ -379,6 +379,40 @@ class BroadcastHttpServerTest {
         assertEquals(expected, srv.listenerCount.value)
     }
 
+    @Test
+    fun `HEAD request returns ICY headers and empty body without registering listener`() {
+        val port = findFreePort()
+        val config = BroadcastSessionConfig(
+            streamTitle = "Head Broadcast",
+            bitRateBps = 128_000,
+            port = port,
+            sampleRateHz = 44_100,
+            channelCount = 1,
+            sourceDeviceId = "device-head",
+        )
+        val srv = createServer(config)
+        server = srv
+        assertEquals(port, srv.start())
+
+        val url = URL(requireNotNull(srv.getBroadcastUrl()))
+        val connection = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "HEAD"
+            connectTimeout = 2000
+            readTimeout = 2000
+        }
+        try {
+            assertEquals(200, connection.responseCode)
+            assertEquals("audio/aac", connection.getHeaderField("Content-Type"))
+            assertEquals("Head Broadcast", connection.getHeaderField("icy-name"))
+            assertEquals("128", connection.getHeaderField("icy-br"))
+            assertEquals("none", connection.getHeaderField("Accept-Ranges"))
+            assertEquals(0, connection.inputStream.use { it.readBytes() }.size)
+            assertEquals(0, srv.listenerCount.value)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     companion object {
         private const val TEST_SERVER_ADDRESS = "127.0.0.1"
         private const val CHUNKED_END = "0\r\n\r\n"

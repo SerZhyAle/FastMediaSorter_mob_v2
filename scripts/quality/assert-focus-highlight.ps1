@@ -222,7 +222,7 @@ if ($named.Count -gt 0) {
 
     foreach ($rel in $subject) {
         $full = if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $repoRoot $rel }
-        if (-not (Test-Path -LiteralPath $full)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) {
             Write-Error "assert-focus-highlight: changed file not found - $rel" -ErrorAction Continue
             Write-Host 'assert-focus-highlight: COULD NOT VERIFY (a named changed file was not found)'
             exit 2
@@ -235,7 +235,7 @@ if ($named.Count -gt 0) {
     $cardHits = [System.Collections.Generic.List[string]]::new()
     foreach ($rel in $subject) {
         $full = if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $repoRoot $rel }
-        $text = Get-Content -LiteralPath $full -Raw
+        $text = Get-FmsFileDoContent -LiteralPath $full -Raw
         if ($null -eq $text) { continue }
         foreach ($line in @(Get-MaterialCardForegroundLines $text)) {
             $cardHits.Add(("{0}:{1}" -f (ConvertTo-RepoRelativePath (Resolve-Path -LiteralPath $full).Path), $line))
@@ -272,7 +272,7 @@ if ($named.Count -gt 0) {
     if ($List) {
         foreach ($rel in $layouts) {
             $full = if ([System.IO.Path]::IsPathRooted($rel)) { $rel } else { Join-Path $repoRoot $rel }
-            $text = Get-Content -LiteralPath $full -Raw
+            $text = Get-FmsFileDoContent -LiteralPath $full -Raw
             if ($null -eq $text) { continue }
             foreach ($gap in @(Get-FocusGapsInText $text)) {
                 Write-Host ("  {0}:{1}  <{2}>" -f $rel, $gap.Line, $gap.Tag)
@@ -310,7 +310,7 @@ $hits = [System.Collections.Generic.List[string]]::new()
 $materialCardForegroundHits = [System.Collections.Generic.List[string]]::new()
 $allResourceXml = Get-FmsFileDoChildItem -LiteralPath (Join-Path $repoRoot 'app_v2/src') -Recurse -File -Filter '*.xml'
 foreach ($resourceXml in $allResourceXml) {
-    $resourceText = Get-Content -LiteralPath $resourceXml.FullName -Raw
+    $resourceText = Get-FmsFileDoContent -LiteralPath $resourceXml.FullName -Raw
     if ($null -eq $resourceText) { continue }
     foreach ($line in @(Get-MaterialCardForegroundLines $resourceText)) {
         $materialCardForegroundHits.Add(("{0}:{1}" -f (ConvertTo-RepoRelativePath $resourceXml.FullName), $line))
@@ -319,7 +319,7 @@ foreach ($resourceXml in $allResourceXml) {
 foreach ($dir in $layoutDirs) {
     $files = Get-FmsFileDoChildItem -LiteralPath $dir -Recurse -File -Filter '*.xml' -ErrorAction SilentlyContinue
     foreach ($file in $files) {
-        $text = Get-Content -LiteralPath $file.FullName -Raw
+        $text = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
         if ($null -eq $text) { continue }
         foreach ($gap in @(Get-FocusGapsInText $text)) {
             $current++

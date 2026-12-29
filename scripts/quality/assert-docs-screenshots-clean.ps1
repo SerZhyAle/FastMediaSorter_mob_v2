@@ -66,7 +66,7 @@ param (
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -97,7 +97,7 @@ if (-not (Test-FmsFileDoPath -LiteralPath $detector -PathType Leaf)) {
     exit 2
 }
 
-$pythonCmd = Get-Command python -ErrorAction SilentlyContinue
+$pythonCmd = Find-FmsFileDoProgram python -ErrorAction SilentlyContinue
 if (-not $pythonCmd) {
     Write-Error 'assert-docs-screenshots-clean: COULD NOT VERIFY - python not found on PATH' -ErrorAction Continue
     exit 2
@@ -115,7 +115,7 @@ if ($hasFilesArg) {
             } else {
                 Join-Path $RepoRoot $trimmed
             }
-            if (-not (Test-Path -LiteralPath $resolvedCandidate -PathType Leaf)) { continue }
+            if (-not (Test-FmsFileDoPath -LiteralPath $resolvedCandidate -PathType Leaf)) { continue }
             if ($resolvedCandidate -notmatch '\.png$') { continue }
             $norm = (Resolve-Path -LiteralPath $resolvedCandidate).Path
             $rel = [System.IO.Path]::GetRelativePath($RepoRoot, $norm) -replace '\\', '/'
@@ -150,7 +150,7 @@ if (-not $IgnoreBaseline) {
         Write-Error "assert-docs-screenshots-clean: COULD NOT VERIFY - baseline missing: $BaselinePath" -ErrorAction Continue
         exit 2
     }
-    foreach ($line in (Get-Content -LiteralPath $BaselinePath -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $BaselinePath -Encoding UTF8)) {
         $t = $line.Trim()
         if (-not $t -or $t.StartsWith('#')) { continue }
         $entry = $t -replace '\\', '/'

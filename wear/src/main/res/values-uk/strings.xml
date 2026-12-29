@@ -1328,4 +1328,18 @@
     <string name="wear_marks_channels_added">Каналів додано на цей пристрій: %1$d.</string>
     <string name="wear_marks_awaits_others">Списки надійдуть, коли під’єднається інший ваш пристрій.</string>
     <string name="wear_marks_not_published">Зміни з цього пристрою не надіслано. %1$s</string>
+    <string name="wear_exchange_access_mode">Режим доступу</string>
+    <string name="wear_exchange_access_mode_personal">Особистий</string>
+    <string name="wear_exchange_access_mode_strict">Суворий</string>
+    <string name="wear_exchange_access_mode_line">%1$s: %2$s</string>
+    <string name="wear_exchange_circle_server_update">Серверу потрібне оновлення для особистого режиму. Програма продовжує працювати як раніше.</string>
+    <string name="wear_exchange_program_fms_android">Fast Media Sorter &amp; Organizer for Android</string>
+    <string name="wear_exchange_program_fms_wear">Fast Media Sorter &amp; Organizer для годинника</string>
+    <string name="wear_exchange_program_fms_windows">Fast Media Sorter &amp; Sharing for Windows</string>
+    <string name="wear_exchange_program_fms_web">FastMediaSorter for Web</string>
+    <string name="wear_exchange_program_streamsplayer_android">StreamsPlayer for Android</string>
+    <string name="wear_exchange_program_streamsplayer_wear">StreamsPlayer для годинника</string>
+    <string name="wear_exchange_program_streamsplayer_windows">StreamsPlayer for Windows</string>
+    <string name="wear_exchange_program_cyrflip_windows">CyrFlip for Windows</string>
+    <string name="wear_exchange_program_filedo_windows">FileDO Commander</string>
 </resources>

@@ -41,7 +41,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -85,7 +85,7 @@ if ($targets.Count -eq 0) {
 
 # gh is installed but is not on PATH in either shell here, so resolve it explicitly
 # rather than failing with a misleading "not installed".
-$ghExe = (Get-Command gh -ErrorAction SilentlyContinue).Source
+$ghExe = (Find-FmsFileDoProgram gh -ErrorAction SilentlyContinue).Source
 if (-not $ghExe) {
     $fallback = Join-Path $env:ProgramFiles 'GitHub CLI\gh.exe'
     if (Test-FmsFileDoPath -LiteralPath $fallback) { $ghExe = $fallback }
@@ -97,7 +97,7 @@ if (-not $ghExe) {
 
 # Every target is checked before the first upload, so a missing second AAR does not
 # leave the release half-updated behind an already-published first one.
-$missing = @($targets | Where-Object { -not (Test-Path -LiteralPath (Resolve-FromRoot $_)) })
+$missing = @($targets | Where-Object { -not (Test-FmsFileDoPath -LiteralPath (Resolve-FromRoot $_)) })
 if ($missing.Count -gt 0) {
     Write-Error ("AAR not found: {0}. Build it first - see the build script named beside its dependency in app_v2/build.gradle.kts." -f ($missing -join ', ')) -ErrorAction Continue
     exit 2

@@ -98,7 +98,7 @@ param (
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -121,7 +121,7 @@ if ($List) {
     Write-Host "=== Registered Documentation Screenshot Scenarios ===" -ForegroundColor Cyan
     Write-Host "Total registered scenarios: $($shots.Count)`n"
     foreach ($s in $shots) {
-        $mark = if (Test-Path (Join-Path $repoRoot $s.expected_path)) { 'captured' } else { 'pending' }
+        $mark = if (Test-FmsFileDoPath (Join-Path $repoRoot $s.expected_path)) { 'captured' } else { 'pending' }
         Write-Host "[$($s.ticket)] $($s.shot_id) ($mark)" -ForegroundColor Yellow
         Write-Host "  Profile:  $($s.device_profile)"
         Write-Host "  Path:     $($s.expected_path)"
@@ -131,12 +131,12 @@ if ($List) {
 }
 
 function Resolve-Adb {
-    $cmd = Get-Command adb -ErrorAction SilentlyContinue
+    $cmd = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     foreach ($root in @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, (Join-Path $env:LOCALAPPDATA 'Android/Sdk'))) {
         if ([string]::IsNullOrWhiteSpace($root)) { continue }
         $candidate = Join-Path $root 'platform-tools/adb.exe'
-        if (Test-Path $candidate) { return $candidate }
+        if (Test-FmsFileDoPath $candidate) { return $candidate }
     }
     return $null
 }
@@ -170,7 +170,7 @@ if ([string]::IsNullOrWhiteSpace($ShotId) -or $DryRun) {
         ($Profile -eq 'all' -or $_.device_profile -eq $Profile) -and
         ([string]::IsNullOrWhiteSpace($ShotId) -or $_.shot_id -eq $ShotId)
     }
-    $pending = @($targetShots | Where-Object { -not (Test-Path (Join-Path $OutRoot $_.expected_path)) })
+    $pending = @($targetShots | Where-Object { -not (Test-FmsFileDoPath (Join-Path $OutRoot $_.expected_path)) })
     Write-Host "=== Documentation Screenshot Capture Harness ===" -ForegroundColor Cyan
     Write-Host "Profile: $Profile | matching: $(@($targetShots).Count) | pending under ${OutRoot}: $($pending.Count)"
     foreach ($s in $pending) {
@@ -193,7 +193,7 @@ if ((Test-FmsFileDoPath $target) -and -not $Force) {
 }
 
 function Resolve-Ffmpeg {
-    $cmd = Get-Command ffmpeg -ErrorAction SilentlyContinue
+    $cmd = Find-FmsFileDoProgram ffmpeg -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     # A winget install adds its Links directory to PATH only for shells started after it, so an agent
     # process that outlived the install does not see ffmpeg at all.
@@ -276,6 +276,6 @@ if (Test-FmsFileDoPath -LiteralPath $cleanGate -PathType Leaf) {
 
 Move-FmsFileDoItem -Source $stagedTarget -Destination $target -Replace -Permanent
 
-$kb = [int]((Get-Item $target).Length / 1KB)
+$kb = [int]((Get-FmsFileDoItemFact $target).Length / 1KB)
 Write-Host "capture-docs-screenshots: CAPTURED $ShotId -> $($record.expected_path) ($kb KB, width $(if ($Width -gt 0) { $Width } else { 'native' }))" -ForegroundColor Green
 exit 0

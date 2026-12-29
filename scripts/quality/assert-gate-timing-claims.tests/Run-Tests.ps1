@@ -23,13 +23,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else { 'pwsh' }
@@ -63,7 +66,7 @@ function Invoke-Gate([string[]]$Arguments) {
 # the row and by the journal beside it - the two inputs the gate actually compares.
 function New-FixtureDoc([string]$Dir, [string]$Seconds, [string]$Verdict) {
     $path = Join-Path $Dir 'FIXTURE.md'
-    Set-Content -LiteralPath $path -Encoding utf8NoBOM -Value @(
+    Set-FmsFileDoContent -LiteralPath $path -Encoding utf8NoBOM -Value @(
         '| Target | Wall clock | Verdict |',
         '| --- | ---: | --- |',
         ('| `a.ps1 fg` (fixture) | {0} s | {1} |' -f $Seconds, $Verdict)
@@ -85,7 +88,7 @@ function New-FixtureClaims([string]$Dir) {
             }
         )
     }
-    Set-Content -LiteralPath $path -Encoding utf8NoBOM -Value ($claims | ConvertTo-Json -Depth 5)
+    Set-FmsFileDoContent -LiteralPath $path -Encoding utf8NoBOM -Value ($claims | ConvertTo-Json -Depth 5)
     return $path
 }
 
@@ -101,7 +104,7 @@ function New-SentenceClaims([string]$Dir, [string]$Name, [bool]$WithVerdict) {
         gate    = '(batch)'
     }
     if ($WithVerdict) { $claim['verdict'] = 'foreground' }
-    Set-Content -LiteralPath $path -Encoding utf8NoBOM -Value (([ordered]@{ claims = @($claim) }) | ConvertTo-Json -Depth 5)
+    Set-FmsFileDoContent -LiteralPath $path -Encoding utf8NoBOM -Value (([ordered]@{ claims = @($claim) }) | ConvertTo-Json -Depth 5)
     return $path
 }
 
@@ -117,7 +120,7 @@ function New-FixtureJournal([string]$Dir, [string]$Name, [int[]]$ElapsedMs, [int
             elapsedMs    = $ms
         } | ConvertTo-Json -Compress
     }
-    Set-Content -LiteralPath $path -Encoding utf8NoBOM -Value $lines
+    Set-FmsFileDoContent -LiteralPath $path -Encoding utf8NoBOM -Value $lines
     return $path
 }
 
@@ -126,7 +129,7 @@ Write-Host 'assert-gate-timing-claims regression suite' -ForegroundColor Cyan
 $sandbox = Join-Path $repoRoot ('temp/scratch/assert-gate-timing-claims-sandbox-{0}' -f $PID)
 $prepared = $false
 try {
-    New-Item -ItemType Directory -Force -Path $sandbox | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Force -Path $sandbox | Out-Null
     $claimsPath = New-FixtureClaims -Dir $sandbox
     # Six runs a little above and below 20 000 ms: median 20 000 ms against the claims below.
     $journalOnTime = New-FixtureJournal -Dir $sandbox -Name 'ontime.jsonl' -ElapsedMs @(18000, 19000, 20000, 20000, 21000, 22000) -AgeDays 1
@@ -183,7 +186,7 @@ try {
     ) "exit $($g.Code): $($g.Text)"
 
     # H. the row was reworded - the anchor is gone, so the gate did not look.
-    Set-Content -LiteralPath (Join-Path $sandbox 'FIXTURE.md') -Encoding utf8NoBOM -Value @(
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'FIXTURE.md') -Encoding utf8NoBOM -Value @(
         '| Target | Wall clock | Verdict |',
         '| `a.ps1 fg` (fixture) | quick enough | foreground |'
     )
@@ -191,7 +194,7 @@ try {
     Assert-That 'H. a broken anchor exits 2, not 0 or 1' ($h.Code -eq 2) "exit $($h.Code): $($h.Text)"
 
     # H2. two rows matching one anchor is equally unverifiable - the gate must not pick one.
-    Set-Content -LiteralPath (Join-Path $sandbox 'FIXTURE.md') -Encoding utf8NoBOM -Value @(
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'FIXTURE.md') -Encoding utf8NoBOM -Value @(
         '| `a.ps1 fg` (fixture) | 20 s | foreground |',
         '| `a.ps1 fg` (fixture) | 90 s | foreground |'
     )
@@ -207,13 +210,13 @@ try {
 
     # J. an unreadable claims map is "could not look", never green.
     $brokenClaims = Join-Path $sandbox 'broken.json'
-    Set-Content -LiteralPath $brokenClaims -Encoding utf8NoBOM -Value '{ not json'
+    Set-FmsFileDoContent -LiteralPath $brokenClaims -Encoding utf8NoBOM -Value '{ not json'
     $j = Invoke-Gate @('-Gate', '-Claims', $brokenClaims, '-DocRoot', $sandbox, '-TelemetryPath', $journalOnTime)
     Assert-That 'J. an unreadable claims map exits 2' ($j.Code -eq 2) "exit $($j.Code): $($j.Text)"
 
     # L. a sentence whose verdict is declared on the claim, judged past 120 s -> fatal. The seconds
     # still come out of the prose; only the binary is declared.
-    Set-Content -LiteralPath (Join-Path $sandbox 'SENTENCE.md') -Encoding utf8NoBOM -Value @(
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sandbox 'SENTENCE.md') -Encoding utf8NoBOM -Value @(
         'Below the threshold, do not background: `a.ps1 fg` measures 90 s on a warm daemon.'
     )
     $sentenceClaims = New-SentenceClaims -Dir $sandbox -Name 'sentence.json' -WithVerdict $true
@@ -235,7 +238,7 @@ catch {
     Write-Host "  fixture error: $($_.Exception.Message)" -ForegroundColor Yellow
 }
 finally {
-    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent -IgnoreErrors }
 }
 
 if (-not $prepared) {

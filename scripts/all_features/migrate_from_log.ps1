@@ -21,7 +21,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $ErrorActionPreference = "Stop"
 trap { Write-Error $_; exit 1 }
@@ -99,7 +99,7 @@ $lineRe = '^\[(?<ts>[^\]]+)\]\s*\[(?<id>[^\]]+)\]\s*\[(?<op>[^\]]+)\]\s*(?<desc>
 $deleted = @{}
 $records = [ordered]@{}
 
-foreach ($raw in (Get-Content -LiteralPath $logFile -Encoding UTF8)) {
+foreach ($raw in (Get-FmsFileDoContent -LiteralPath $logFile -Encoding UTF8)) {
     if ($raw.TrimStart().StartsWith("#")) { continue }
     if ([string]::IsNullOrWhiteSpace($raw)) { continue }
     $m = [regex]::Match($raw, $lineRe)

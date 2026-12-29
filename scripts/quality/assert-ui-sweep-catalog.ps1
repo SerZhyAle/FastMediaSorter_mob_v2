@@ -119,7 +119,7 @@ if ($ChangedFiles) {
 }
 
 foreach ($required in @($ScreenList, $ActivityCatalog, $SettingsManifest)) {
-    if (-not (Test-Path $required)) {
+    if (-not (Test-FmsFileDoPath $required)) {
         Write-Host "assert-ui-sweep-catalog: COULD NOT VERIFY - missing input: $required"
         exit 2
     }
@@ -137,7 +137,7 @@ $problems = [System.Collections.Generic.List[string]]::new()
 
 # --- strings: name -> value, over every values/*.xml in the module ---
 $stringXml = Get-FmsFileDoChildItem (Join-Path $ResRoot 'values') -Filter '*.xml' -ErrorAction SilentlyContinue -File
-$stringBlob = ($stringXml | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
+$stringBlob = ($stringXml | ForEach-Object { Get-FmsFileDoContent $_.FullName -Raw }) -join "`n"
 $strings = @{}
 foreach ($m in [regex]::Matches($stringBlob, '<string\s+name="([A-Za-z0-9_]+)"[^>]*>(.*?)</string>', 'Singleline')) {
     $strings[$m.Groups[1].Value] = ($m.Groups[2].Value -replace '\s+', ' ').Trim()
@@ -151,7 +151,7 @@ foreach ($m in [regex]::Matches($stringBlob, '<string\s+name="([A-Za-z0-9_]+)"[^
 $valuesDir = Join-Path $ResRoot 'values'
 $renderFiles = Get-FmsFileDoChildItem $SourceRoot -Recurse -Include '*.xml', '*.kt', '*.java' -ErrorAction SilentlyContinue -File |
     Where-Object { $_.Name -ne 'AndroidManifest.xml' -and $_.DirectoryName -notlike "$valuesDir*" }
-$renderBlob = ($renderFiles | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
+$renderBlob = ($renderFiles | ForEach-Object { Get-FmsFileDoContent $_.FullName -Raw }) -join "`n"
 $rendered = [System.Collections.Generic.HashSet[string]]::new()
 foreach ($m in [regex]::Matches($renderBlob, '(?:@string/|R\.string\.)([A-Za-z0-9_]+)')) {
     [void]$rendered.Add($m.Groups[1].Value)

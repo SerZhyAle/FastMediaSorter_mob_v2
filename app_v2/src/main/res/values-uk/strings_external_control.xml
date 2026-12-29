@@ -272,4 +272,6 @@
         <item quantity="many">%1$d команд</item>
         <item quantity="other">%1$d команди</item>
     </plurals>
+    <string name="external_control_program_filedo_windows">FileDO Commander</string>
+    <string name="external_control_program_streamsplayer_wear">StreamsPlayer для годинника</string>
 </resources>

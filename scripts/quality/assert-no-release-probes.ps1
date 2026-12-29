@@ -52,7 +52,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -104,7 +104,7 @@ $files = $scanRoots | ForEach-Object { Get-FmsFileDoChildItem -LiteralPath $_.Fu
     Where-Object { $_.FullName -notmatch '[\\/](build|\.gradle|\.kotlin)[\\/]' }
 
 foreach ($file in $files) {
-    $content = Get-Content -LiteralPath $file.FullName -Raw
+    $content = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw
     if ([string]::IsNullOrEmpty($content)) { continue }
 
     foreach ($m in $openerRx.Matches($content)) {

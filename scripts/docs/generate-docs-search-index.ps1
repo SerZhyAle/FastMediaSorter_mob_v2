@@ -43,7 +43,7 @@ if (Test-FmsFileDoPath $docRoot) {
     $htmlFiles = Get-FmsFileDoChildItem -Path $docRoot -Recurse -File -Filter *.html | Where-Object { $_.FullName -notmatch '[\\/](temp|design-system)[\\/]' -and $_.Name -notmatch '^sample-' }
     
     foreach ($file in $htmlFiles) {
-        $content = Get-Content $file.FullName -Raw
+        $content = Get-FmsFileDoContent $file.FullName -Raw
         # A forwarder page answers an old address and must never be offered as a search result.
         if ($content -match '<meta\s+name="fms-forwarder"') { continue }
         $relPath =(Resolve-Path $file.FullName -Relative).Replace('\', '/').TrimStart('./')
@@ -188,10 +188,10 @@ if ($Check) {
     $names = @($chunkManifest | ForEach-Object { $_.file })
     foreach ($name in $names) {
         $shardPath = Join-Path $targetDir $name
-        if (-not (Test-Path -LiteralPath $shardPath -PathType Leaf)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $shardPath -PathType Leaf)) {
             $drift.Add("Missing shard: $name")
         } else {
-            $actualShard = [IO.File]::ReadAllText($shardPath, [Text.UTF8Encoding]::new($false))
+            $actualShard = (Read-FmsFileDoText ($shardPath) ([Text.UTF8Encoding]::new($false)))
             if ($actualShard.Replace("`r`n", "`n") -ne $expectedFiles[$name].Replace("`r`n", "`n")) {
                 $drift.Add("Drifted shard: $name")
             }
@@ -212,7 +212,7 @@ if ($Check) {
 }
 
 foreach ($name in $expectedFiles.Keys) {
-    [IO.File]::WriteAllText((Join-Path $targetDir $name), $expectedFiles[$name], [Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ((Join-Path $targetDir $name)) ($expectedFiles[$name]) ([Text.UTF8Encoding]::new($false)))
 }
 # Remove only stale files owned by this generator, not arbitrary assets.
 $names = @($chunkManifest | ForEach-Object { $_.file })

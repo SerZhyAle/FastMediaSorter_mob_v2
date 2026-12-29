@@ -81,13 +81,13 @@ function Get-DeviceBuildBuildFiles {
     $candidates = @()
     foreach ($dir in @('', 'app_v2', 'gradle')) {
         $full = if ($dir) { Join-Path $ProjectRoot $dir } else { $ProjectRoot }
-        if (Test-Path -LiteralPath $full) {
+        if (Test-FmsFileDoPath -LiteralPath $full) {
             $candidates += @(Get-FmsFileDoChildItem -LiteralPath $full -File -Filter '*.gradle.kts')
         }
     }
     foreach ($rel in @('gradle.properties', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties')) {
         $full = Join-Path $ProjectRoot $rel
-        if (Test-Path -LiteralPath $full) { $candidates += Get-Item -LiteralPath $full }
+        if (Test-FmsFileDoPath -LiteralPath $full) { $candidates += Get-Item -LiteralPath $full }
     }
     return $candidates
 }
@@ -135,7 +135,7 @@ function Get-DeviceBuildSourceSnapshot {
                 $signature = if ($old -and $old['length'] -eq $length -and $old['ticks'] -eq $ticks) {
                     [string]$old['signature']
                 } else {
-                    Get-DeviceBuildHiltSignature -Lines (Get-Content -LiteralPath $file.FullName)
+                    Get-DeviceBuildHiltSignature -Lines (Get-FmsFileDoContent -LiteralPath $file.FullName)
                 }
                 $sources[$rel] = [ordered]@{ length = $length; ticks = $ticks; signature = $signature }
             }

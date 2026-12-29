@@ -39,8 +39,8 @@ function Get-NonEmptyLineCount {
     $count = 0
     foreach ($relativePath in $Paths) {
         $fullPath = Join-Path $RepoRoot ($relativePath -replace '/', [IO.Path]::DirectorySeparatorChar)
-        if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) { continue }
-        foreach ($line in [IO.File]::ReadAllLines($fullPath)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $fullPath -PathType Leaf)) { continue }
+        foreach ($line in @(Read-FmsFileDoLines ($fullPath))) {
             if (-not [string]::IsNullOrWhiteSpace($line)) { $count++ }
         }
     }
@@ -52,7 +52,7 @@ function Get-UniqueDependencyCount {
     $catalogPath = Join-Path $RepoRoot 'gradle/libs.versions.toml'
     if (Test-FmsFileDoPath -LiteralPath $catalogPath) {
         $inLibraries = $false
-        foreach ($line in [IO.File]::ReadAllLines($catalogPath)) {
+        foreach ($line in @(Read-FmsFileDoLines ($catalogPath))) {
             if ($line -match '^\s*\[([^]]+)\]') {
                 $inLibraries = $Matches[1] -eq 'libraries'
                 continue
@@ -69,7 +69,7 @@ function Get-UniqueDependencyCount {
     }
 
     foreach ($buildFile in Get-FmsFileDoChildItem -LiteralPath $RepoRoot -Filter '*.gradle.kts' -Recurse -File) {
-        foreach ($match in [regex]::Matches([IO.File]::ReadAllText($buildFile.FullName),
+        foreach ($match in [regex]::Matches((Read-FmsFileDoText ($buildFile.FullName)),
                 '(?m)\b(?:implementation|api|compileOnly|runtimeOnly|kapt|ksp|testImplementation|androidTestImplementation|debugImplementation|releaseImplementation)\s*\(\s*"([^":]+:[^":]+):[^"]+"')) {
             [void]$coordinates.Add($match.Groups[1].Value)
         }
@@ -139,7 +139,7 @@ try {
     $tracked = @(& git -C $RepoRoot ls-files --cached --others --exclude-standard)
     if ($LASTEXITCODE -ne 0 -or $tracked.Count -eq 0) { throw 'git ls-files returned no project files.' }
     $projectFiles = @($tracked | Where-Object {
-        Test-Path -LiteralPath (Join-Path $RepoRoot ($_ -replace '/', [IO.Path]::DirectorySeparatorChar)) -PathType Leaf
+        Test-FmsFileDoPath -LiteralPath (Join-Path $RepoRoot ($_ -replace '/', [IO.Path]::DirectorySeparatorChar)) -PathType Leaf
     })
 
     $sourcePaths = @($projectFiles | Where-Object { $_ -match '^(app_v2|wear)/src/.+\.(kt|java)$' })
@@ -157,7 +157,7 @@ try {
     $todoFixmeMarkers = 0
     foreach ($sourcePath in $sourcePaths) {
         $fullPath = Join-Path $RepoRoot ($sourcePath -replace '/', [IO.Path]::DirectorySeparatorChar)
-        $todoFixmeMarkers += [regex]::Matches([IO.File]::ReadAllText($fullPath), '(?i)\b(?:TODO|FIXME)\b').Count
+        $todoFixmeMarkers += [regex]::Matches((Read-FmsFileDoText ($fullPath)), '(?i)\b(?:TODO|FIXME)\b').Count
     }
 
     $settingsText = (Read-FmsFileDoText ((Join-Path $RepoRoot 'settings.gradle.kts')))

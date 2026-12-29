@@ -62,6 +62,9 @@ param(
     [string]$NextAction = 'not stated'
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -91,7 +94,7 @@ $status = [string]$catalogRecord.status
 # --- Identity: the existing lease-handoff file, never a new one. --------------------------
 $leaseHandoffDir = Join-Path $repoRoot 'temp/LEASE-HANDOFF'
 $leaseCandidates = @()
-if (Test-Path -LiteralPath $leaseHandoffDir) {
+if (Test-FmsFileDoPath -LiteralPath $leaseHandoffDir) {
     $leaseCandidates = @(Get-FmsFileDoChildItem -Path $leaseHandoffDir -Filter "LEASE-HANDOFF-$Id-*.json" -File -ErrorAction SilentlyContinue)
 }
 $leaseRelative = 'none (MONO or -NoLease run)'
@@ -104,7 +107,7 @@ $agentId = if ($env:FMS_AGENT_ID) { $env:FMS_AGENT_ID } else { '(unset)' }
 
 # --- Render the template --------------------------------------------------------------------
 $templatePath = Join-Path $repoRoot '.claude/templates/codex-handoff.md'
-$content = Get-Content -LiteralPath $templatePath -Raw
+$content = Get-FmsFileDoContent -LiteralPath $templatePath -Raw
 # Strip the leading authoring-guidance HTML comment before substituting: it is documentation
 # for a human editing the template, not a field, and a blind -replace below would otherwise
 # also rewrite its own placeholder tokens (e.g. "Substitute: <FMSAND-####>" -> "Substitute: S3141"),
@@ -132,9 +135,9 @@ $content = $content -replace '<next action>', $NextAction
 
 # --- Write -------------------------------------------------------------------------------
 $handoffDir = Join-Path $repoRoot "temp/$Id/handoff"
-New-Item -ItemType Directory -Path $handoffDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $handoffDir -Force | Out-Null
 $outFile = Join-Path $handoffDir "$(Get-Date -Format 'yyyyMMdd-HHmmss').md"
-Set-Content -LiteralPath $outFile -Value $content -NoNewline
+Set-FmsFileDoContent -LiteralPath $outFile -Value $content -NoNewline
 
 $outRelative = $outFile.Substring($repoRoot.Length).TrimStart('\', '/').Replace('\', '/')
 Write-Host "write-codex-handoff: wrote $outRelative"

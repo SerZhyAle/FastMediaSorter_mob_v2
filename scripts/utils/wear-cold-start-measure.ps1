@@ -28,7 +28,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
@@ -136,8 +136,8 @@ for ($i = 1; $i -le $Runs; $i++) {
 
     # Full capture for the archive, tail for the marker extraction.
     $capturePath = Join-Path $OutDir "wear-cold-start-$stamp-run$i.log"
-    (Invoke-AdbVerb 'shell' @('-Cmd', 'logcat -d -v threadtime')) | Set-Content -Path $capturePath -Encoding UTF8
-    $lines = (Get-Content $capturePath)
+    (Invoke-AdbVerb 'shell' @('-Cmd', 'logcat -d -v threadtime')) | Set-FmsFileDoContent -Path $capturePath -Encoding UTF8
+    $lines = (Get-FmsFileDoContent $capturePath)
 
     $displayedMs = $null
     if ($displayedLine -match $displayedRegex) {

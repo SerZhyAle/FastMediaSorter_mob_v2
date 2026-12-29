@@ -340,14 +340,14 @@ function Resolve-NativeSymbolsDir {
     param([Parameter(Mandatory)] [string] $Variant)
 
     $variantRoot = Join-Path $projectRoot "app_v2\build\intermediates\native_debug_metadata\$Variant"
-    if (-not (Test-Path -LiteralPath $variantRoot)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $variantRoot)) { return $null }
 
     # The task-name segment (extract<Variant>NativeDebugMetadata) is resolved by
     # wildcard rather than reconstructed, so a change in AGP's naming does not
     # silently strip the symbols out of the archive.
     $out = Get-FmsFileDoChildItem -LiteralPath $variantRoot -Directory -ErrorAction SilentlyContinue |
         ForEach-Object { Join-Path $_.FullName 'out' } |
-        Where-Object { Test-Path -LiteralPath $_ } |
+        Where-Object { Test-FmsFileDoPath -LiteralPath $_ } |
         Select-Object -First 1
 
     return $out
@@ -369,7 +369,7 @@ if (Test-FmsFileDoPath -LiteralPath $retainScript) {
         if ($flavor -notin $selected) { continue }
 
         $mappingPath = Join-Path $projectRoot $mappingRoots[$flavor]
-        if (-not (Test-Path -LiteralPath $mappingPath)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $mappingPath)) {
             Write-Host "  $flavor : no mapping at $mappingPath - not retained" -ForegroundColor Yellow
             continue
         }

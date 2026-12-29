@@ -50,7 +50,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -123,7 +123,7 @@ function Test-Variants {
     foreach ($page in $sectionPages) {
         foreach ($lang in $languages) {
             $name = if ($lang -eq 'en') { "$page.md" } else { "$page-$lang.md" }
-            if (-not (Test-Path -LiteralPath (Join-Path $portalDir $name))) {
+            if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $portalDir $name))) {
                 $findings.Add("variants: section '$page' lacks its $lang variant $($manifest.portal)/$name; the three variants are added and retired together (item F).")
             }
         }
@@ -147,14 +147,14 @@ function Test-Variants {
     }
     foreach ($file in $pageFiles) {
         $key = Get-PageKey $file.Name
-        $text = [IO.File]::ReadAllText($file.FullName)
+        $text = (Read-FmsFileDoText ($file.FullName))
         foreach ($m in [regex]::Matches($text, '(?:\]\(|(?:srcset|src)\s*=\s*["''])(?:\./)?diagrams/([^)"''\s]+)\.svg')) {
             $ref = $m.Groups[1].Value
             if ($ref -notmatch '^(?<name>.+)-(?<lang>[a-z]{2})$') { $findings.Add("variants: $($file.Name) embeds diagrams/$ref.svg, which carries no language suffix."); continue }
             if ($Matches.lang -ne $key.Lang) {
                 $findings.Add("variants: $($file.Name) is the $($key.Lang) variant but embeds diagrams/$ref.svg; embed diagrams/$($Matches.name)-$($key.Lang).svg (item I).")
             }
-            elseif (-not (Test-Path -LiteralPath (Join-Path $diagramDir "$ref.svg"))) {
+            elseif (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $diagramDir "$ref.svg"))) {
                 $findings.Add("variants: $($file.Name) embeds diagrams/$ref.svg, which does not exist.")
             }
         }
@@ -184,7 +184,7 @@ function Test-Freshness {
     . (Join-Path $PSScriptRoot '../docs/lib/portal-fingerprint.ps1')
     foreach ($page in @(Get-FmsFileDoChildItem -LiteralPath $portalDir -File -Filter *.md | Where-Object { $_.BaseName -match '-[a-z]{2}$' })) {
         $original = Join-Path $portalDir ($page.Name -replace '-[a-z]{2}\.md$', '.md')
-        if (-not (Test-Path -LiteralPath $original)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $original)) { continue }
         if ((Get-PortalSourceStamp -Path $page.FullName) -eq (Get-PortalBodyFingerprint -Path $original)) { continue }
         $text = "freshness: $($page.Name) was not rebuilt from the current English page; rebuild it, then run pwsh -NoProfile -File scripts/docs/stamp-portal-translation.ps1 -Pages $($page.Name)"
         if ($Strict) { $findings.Add($text) } else { $script:freshnessAdvisories.Add($text) }

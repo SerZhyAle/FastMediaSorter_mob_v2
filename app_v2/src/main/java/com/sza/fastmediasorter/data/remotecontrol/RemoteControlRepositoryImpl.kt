@@ -1,5 +1,8 @@
 package com.sza.fastmediasorter.data.remotecontrol
 
+import com.sza.core.exchange.circle.CircleMode
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
+import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteAccessLevel
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandGrantTable
@@ -28,6 +31,8 @@ class RemoteControlRepositoryImpl @Inject constructor(
     private val log: RemoteCommandLog,
     // Provider avoids a DI cycle with verbs that inject RemoteControlRepository.
     private val handlers: Provider<Set<@JvmSuppressWildcards RemoteVerbHandler>>,
+    private val accountStore: DeviceExchangeAccountStore,
+    private val circleStore: DeviceExchangeCircleStore,
 ) : RemoteControlRepository {
     override val listening: Flow<Boolean> = decisions.listening
     override val grants: Flow<List<RemoteControllerGrant>> = decisions.grants.onStart { ensureMigratedSafely() }
@@ -42,6 +47,9 @@ class RemoteControlRepositoryImpl @Inject constructor(
     override val lastPickedTargetId: Flow<String?> = decisions.lastPickedTargetId
 
     override suspend fun setListening(on: Boolean) = decisions.setListening(on)
+
+    override suspend fun isPersonalMode(): Boolean =
+        accountStore.snapshot().any { entry -> circleStore.state(entry.deviceId).mode == CircleMode.PERSONAL }
 
     override suspend fun setLastView(view: String) = decisions.setLastView(view)
 
@@ -86,7 +94,12 @@ class RemoteControlRepositoryImpl @Inject constructor(
         changedKeyDeviceIds: Set<String>,
         complete: Boolean,
     ): List<RemoteControllerGrant> {
-        val inherited = decisions.reconcileControllers(transport, trusted, changedKeyDeviceIds, complete)
+        // Preserve grants_v3 and new-devices untouched while in personal mode (REMOTE-CONTROL 0.29 rule 35).
+        val inherited = if (isPersonalMode()) {
+            emptyList()
+        } else {
+            decisions.reconcileControllers(transport, trusted, changedKeyDeviceIds, complete)
+        }
         if (inherited.isEmpty()) return emptyList()
         val specs = handlers.get().map(RemoteVerbHandler::spec)
         val groups = RemoteCommandGrantTable.buildGroups(specs)

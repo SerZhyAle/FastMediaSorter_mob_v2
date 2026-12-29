@@ -1241,4 +1241,16 @@
     <string name="wear_marks_channels_added">Zu diesem Gerät hinzugefügte Sender: %1$d.</string>
     <string name="wear_marks_awaits_others">Die Listen kommen an, sobald ein anderes deiner Geräte verbunden ist.</string>
     <string name="wear_marks_not_published">Änderungen von diesem Gerät wurden nicht gesendet. %1$s</string>
+    <string name="wear_exchange_access_mode">Zugriffsmodus</string>
+    <string name="wear_exchange_access_mode_personal">Persönlich</string>
+    <string name="wear_exchange_access_mode_strict">Streng</string>
+    <string name="wear_exchange_circle_server_update">Dieser Server braucht ein Update für den persönlichen Modus. Das Programm funktioniert weiter wie bisher.</string>
+    <string name="wear_exchange_program_fms_android">Fast Media Sorter &amp; Organizer für Android</string>
+    <string name="wear_exchange_program_fms_wear">Fast Media Sorter &amp; Organizer für die Uhr</string>
+    <string name="wear_exchange_program_fms_windows">Fast Media Sorter &amp; Sharing für Windows</string>
+    <string name="wear_exchange_program_fms_web">FastMediaSorter für das Web</string>
+    <string name="wear_exchange_program_streamsplayer_android">StreamsPlayer für Android</string>
+    <string name="wear_exchange_program_streamsplayer_wear">StreamsPlayer für die Uhr</string>
+    <string name="wear_exchange_program_streamsplayer_windows">StreamsPlayer für Windows</string>
+    <string name="wear_exchange_program_cyrflip_windows">CyrFlip für Windows</string>
 </resources>

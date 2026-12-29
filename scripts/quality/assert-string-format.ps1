@@ -53,7 +53,7 @@ $localeDirs = @(
     @{ Locale = 'EN'; Dir = 'values' },
     @{ Locale = 'RU'; Dir = 'values-ru' },
     @{ Locale = 'UK'; Dir = 'values-uk' }
-) | Where-Object { Test-Path (Join-Path $resRoot $_.Dir) }
+) | Where-Object { Test-FmsFileDoPath (Join-Path $resRoot $_.Dir) }
 
 if (-not (Test-FmsFileDoPath $resRoot)) {
     Write-Error "Resource dir not found: $resRoot" -ErrorAction Continue
@@ -68,7 +68,7 @@ foreach ($localeDir in $localeDirs) {
     $dirPath = Join-Path $resRoot $localeDir.Dir
     $files = Get-FmsFileDoChildItem -LiteralPath $dirPath -Filter 'strings*.xml' -File -ErrorAction SilentlyContinue | Sort-Object Name
     foreach ($file in $files) {
-        [xml]$xml = Get-Content -LiteralPath $file.FullName -Encoding UTF8
+        [xml]$xml = Get-FmsFileDoContent -LiteralPath $file.FullName -Encoding UTF8
         foreach ($node in @($xml.resources.string)) {
             if ($null -eq $node -or [string]::IsNullOrWhiteSpace($node.name)) { continue }
 

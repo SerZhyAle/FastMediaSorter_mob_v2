@@ -3,6 +3,9 @@
 # Exit codes: 0 = all assertions passed; 1 = an assertion failed; 2 = fixture/harness unavailable.
 [CmdletBinding()]
 param()
+
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 $ErrorActionPreference = 'Stop'
 trap {
     $passVariable = Get-Variable -Name passed -Scope Script -ErrorAction SilentlyContinue
@@ -21,7 +24,7 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $sandbox = [IO.Path]::GetFullPath((Join-Path $repoRoot "temp/scratch/lint-rules-verdict-tests-$PID"))
 $safeRoot = [IO.Path]::GetFullPath((Join-Path $repoRoot 'temp/scratch')) + [IO.Path]::DirectorySeparatorChar
 if (-not $sandbox.StartsWith($safeRoot, [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe fixture root' }
-New-Item -ItemType Directory -Path $sandbox -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $sandbox -Force | Out-Null
 $passed = 0
 $failed = 0
 function Assert-That([string]$Name, [bool]$Condition, [string]$Detail) {
@@ -30,7 +33,7 @@ function Assert-That([string]$Name, [bool]$Condition, [string]$Detail) {
 }
 function New-Report([string]$Name, [int]$Tests, [int]$Skipped, [int]$Failures = 0, [int]$Errors = 0) {
     $path = Join-Path $sandbox "$Name.xml"
-    [IO.File]::WriteAllText($path, "<testsuite tests='$Tests' skipped='$Skipped' failures='$Failures' errors='$Errors'/>")
+    (Write-FmsFileDoText ($path) ("<testsuite tests='$Tests' skipped='$Skipped' failures='$Failures' errors='$Errors'/>"))
     return $path
 }
 try {
@@ -43,7 +46,7 @@ try {
     $negativeFailure = New-Report 'negative-failure' 3 0 -1
     $inconsistent = New-Report 'inconsistent' 3 3 1
     $bad = Join-Path $sandbox 'bad.xml'
-    [IO.File]::WriteAllText($bad, '<broken')
+    (Write-FmsFileDoText ($bad) ('<broken'))
     $missing = Join-Path $sandbox 'missing.xml'
     $cases = @(
         @{Name='pass';Paths=@($good);Code=0;Run=3;Skip=0},
@@ -89,7 +92,7 @@ try {
     foreach ($case in $wrapperCases) {
         $project = Join-Path $sandbox $case.Name
         foreach ($dir in @('scripts/builders/lib','scripts/utils','scripts/quality/lib','lint-rules/build/test-results/test')) {
-            New-Item -ItemType Directory -Path (Join-Path $project $dir) -Force | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Path (Join-Path $project $dir) -Force | Out-Null
         }
         foreach ($file in @('check-lint-rules.ps1','gradle-run-verdict.ps1','lib/lint-rules-test-outcome.ps1')) {
             if ($case.ContainsKey('MissingLibrary') -and $file -eq 'lib/lint-rules-test-outcome.ps1') { continue }
@@ -100,21 +103,21 @@ try {
         } else { "Write-Host 'fixture lock released'" }
         $lockStub = 'function Enter-BuildLockOrExit { param($Reason) }' + "`n" +
             'function Exit-AgentLock { param($Name) ' + $releaseBody + ' }'
-        [IO.File]::WriteAllText((Join-Path $project 'scripts/utils/agent-lock.ps1'), $lockStub)
+        (Write-FmsFileDoText ((Join-Path $project 'scripts/utils/agent-lock.ps1')) ($lockStub))
         Copy-FmsFileDoItem -Source (Join-Path $PSScriptRoot '../../utils/filedo-cli.ps1') -Destination (Join-Path $project 'scripts/utils/filedo-cli.ps1') -Replace -Permanent
         Copy-FmsFileDoItem -Source (Join-Path $PSScriptRoot '../../utils/spawn-handle-isolation.ps1') -Destination (Join-Path $project 'scripts/utils/spawn-handle-isolation.ps1') -Replace -Permanent
-        [IO.File]::WriteAllText((Join-Path $project 'scripts/quality/lib/check-subject.ps1'), @'
+        (Write-FmsFileDoText ((Join-Path $project 'scripts/quality/lib/check-subject.ps1')) (@'
 function Write-CheckSubject { param($Axes) Write-Host 'fixture subject' }
-'@)
+'@))
         $producer = ''
         if ($case.Tests -ge 0) {
             $xml = "<testsuite tests='$($case.Tests)' skipped='$($case.Skip)' failures='$($case.Failures)' errors='0'/>"
             $producer = "[IO.File]::WriteAllText((Join-Path `$PSScriptRoot 'lint-rules/build/test-results/test/TEST-fixture.xml'), '$($xml.Replace("'", "''"))')"
         }
         if ($case.Name -eq 'worker-death') { $producer += "`nWrite-Host 'Test process encountered an unexpected problem'" }
-        [IO.File]::WriteAllText((Join-Path $project 'write-results.ps1'), $producer)
+        (Write-FmsFileDoText ((Join-Path $project 'write-results.ps1')) ($producer))
         $batch = "@echo off`r`npwsh -NoProfile -File `"%~dp0write-results.ps1`"`r`nexit /b $($case.Gradle)`r`n"
-        [IO.File]::WriteAllText((Join-Path $project 'gradlew.bat'), $batch)
+        (Write-FmsFileDoText ((Join-Path $project 'gradlew.bat')) ($batch))
         $output = @(& pwsh -NoProfile -File (Join-Path $project 'scripts/builders/check-lint-rules.ps1') 2>&1)
         $code = $LASTEXITCODE
         $tail = [string]$output[-1]
@@ -130,7 +133,7 @@ function Write-CheckSubject { param($Axes) Write-Host 'fixture subject' }
     }
 }
 finally {
-    if (Test-Path -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 }
 Write-Host "check-lint-rules.tests: $(if ($failed) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"
 exit $(if ($failed) { 1 } else { 0 })

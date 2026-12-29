@@ -1,3 +1,6 @@
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -43,15 +46,15 @@ Describe-Test -Name 'coordinate shared by both modules at one version resolves w
 
 Describe-Test -Name 'coordinate diverging between modules throws naming both versions' -Body {
     $divergentRoot = Join-Path $PSScriptRoot 'fixtures-divergent'
-    if (Test-Path -LiteralPath $divergentRoot) {
+    if (Test-FmsFileDoPath -LiteralPath $divergentRoot) {
         Remove-FmsFileDoItem -Path $divergentRoot -Permanent
     }
     try {
         Copy-FmsFileDoItem -Source $fixtureRoot -Destination $divergentRoot -Replace -Permanent -KeepEmptyDirs
         $wearFixture = Join-Path $divergentRoot 'wear/build.gradle.kts'
-        (Get-Content -LiteralPath $wearFixture -Raw -Encoding UTF8).
+        (Get-FmsFileDoContent -LiteralPath $wearFixture -Raw -Encoding UTF8).
             Replace('com.google.dagger:hilt-android:2.59', 'com.google.dagger:hilt-android:2.48') |
-            Set-Content -LiteralPath $wearFixture -Encoding UTF8 -NoNewline
+            Set-FmsFileDoContent -LiteralPath $wearFixture -Encoding UTF8 -NoNewline
 
         $ex = Assert-Throws -ScriptBlock { Get-GradlePins -RepoRoot $divergentRoot } -Message 'diverging coordinate must throw'
         Assert-Match -Pattern 'hilt-android' -Text $ex.Message -Message 'coordinate name absent from exception'
@@ -59,7 +62,7 @@ Describe-Test -Name 'coordinate diverging between modules throws naming both ver
         Assert-Match -Pattern '2\.48' -Text $ex.Message -Message 'wear version absent from exception'
     }
     finally {
-        if (Test-Path -LiteralPath $divergentRoot) {
+        if (Test-FmsFileDoPath -LiteralPath $divergentRoot) {
             Remove-FmsFileDoItem -Path $divergentRoot -Permanent
         }
     }

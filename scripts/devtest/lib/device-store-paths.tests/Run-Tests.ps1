@@ -33,12 +33,15 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\..\utils\filedo-cli.ps1')
 
 $lib = Join-Path $PSScriptRoot '..\device-store-paths.ps1'
-if (-not (Test-Path -LiteralPath $lib)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $lib)) {
     Write-Error "declaration not found: $lib" -ErrorAction Continue
     exit 1
 }
@@ -52,8 +55,8 @@ $failures = 0
 $cases = 0
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
-    New-Item -ItemType Directory -Path $fixture -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $fixture -Force | Out-Null
 }
 
 function Assert-Case {
@@ -134,7 +137,7 @@ try {
     }
 
     Assert-Case 'E7 the temp-root inventory protects local device stores and the legacy fallback' {
-        if (-not (Test-Path -LiteralPath $inventoryLib)) { return "inventory declaration not found: $inventoryLib" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $inventoryLib)) { return "inventory declaration not found: $inventoryLib" }
         # Dot-sourced inside this scriptblock, not at suite scope: the inventory library is itself
         # dot-sourced by its consumers and S2441 is about exactly that reach into a caller's scope.
         . $inventoryLib
@@ -149,7 +152,7 @@ try {
     }
 }
 finally {
-    if (Test-Path -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors }
+    if (Test-FmsFileDoPath -LiteralPath $fixture) { Remove-FmsFileDoItem -Path $fixture -Permanent -IgnoreErrors }
 }
 
 if ($failures -gt 0) {

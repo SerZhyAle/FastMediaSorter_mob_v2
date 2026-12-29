@@ -6,6 +6,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.core.view.isVisible
+import com.sza.fastmediasorter.util.createWebViewOrNull
 import io.documentnode.epub4j.domain.Book
 import timber.log.Timber
 
@@ -45,10 +46,12 @@ internal class EpubWebViewLifecycle(
         )
     }
 
-    fun getOrCreate(): WebView {
-        webView?.let { return it }
+    /** Null when the device has no usable WebView provider. */
+    fun getOrCreate(): WebView? = webView ?: create()
+
+    private fun create(): WebView? {
         val container = safeViews.epubWebView
-        return WebView(container.context).also { wv ->
+        return container.context.createWebViewOrNull("EPUB reader")?.also { wv ->
             container.addView(
                 wv,
                 FrameLayout.LayoutParams(

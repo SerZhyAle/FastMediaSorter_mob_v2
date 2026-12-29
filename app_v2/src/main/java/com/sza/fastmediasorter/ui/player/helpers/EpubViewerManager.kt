@@ -500,7 +500,13 @@ class EpubViewerManager(
                 withContext(Dispatchers.Main) {
                     // Load into WebView (getOrCreateWebView ensures it is initialised and
                     // WebViewClient is wired up before loadDataWithBaseURL is called)
-                    getOrCreateWebView().loadDataWithBaseURL(
+                    val chapterView = getOrCreateWebView()
+                    if (chapterView == null) {
+                        setEpubLoadSpinner(false)
+                        callback.showError(root.context.getString(R.string.webview_unavailable))
+                        return@withContext
+                    }
+                    chapterView.loadDataWithBaseURL(
                         "file:///android_asset/", // Base URL for resource loading
                         processedHtml,
                         "text/html",
@@ -612,7 +618,7 @@ class EpubViewerManager(
     // ── WebView lifecycle ─────────────────────────────────────────────────────
 
     /** Create WebView on first EPUB open and add it to the container FrameLayout. Deferred creation prevents Chromium from loading into native memory at layout inflation, avoiding native OOM on emulators and low-memory devices. */
-    private fun getOrCreateWebView(): WebView = webViewLifecycle.getOrCreate()
+    private fun getOrCreateWebView(): WebView? = webViewLifecycle.getOrCreate()
 
     // ── Book lifecycle ────────────────────────────────────────────────────────
 

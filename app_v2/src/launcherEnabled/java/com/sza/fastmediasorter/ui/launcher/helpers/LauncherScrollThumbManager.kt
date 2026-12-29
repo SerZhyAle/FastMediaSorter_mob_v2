@@ -79,10 +79,11 @@ class LauncherScrollThumbManager(
 
     private fun syncThumb() {
         val content = contentView() ?: return
+        val viewportHeight = (scrollView.height - scrollView.paddingTop - scrollView.paddingBottom).coerceAtLeast(0)
         thumb.onScrollPositionChanged(
             scrollY = scrollView.scrollY,
             contentHeight = content.height,
-            viewportHeight = scrollView.height,
+            viewportHeight = viewportHeight,
         )
         thumb.isVisible = thumb.isScrollable()
     }

@@ -133,6 +133,7 @@ class LauncherTaskbarManager(
         // S3131: the layout managers are created by applyRows, so the row count has exactly one owner.
         // Qualified, because the flow parameter of this function shadows the field it is collected into.
         applyRows(this.composition.rows)
+        binding.taskbarRecents.clipToPadding = true
         binding.taskbarRecents.adapter = recentsAdapter
         binding.taskbarPinned.adapter = pinnedAdapter
         binding.taskbarRecents.addOnLayoutChangeListener(recentsLayoutListener)
@@ -397,6 +398,7 @@ class LauncherTaskbarManager(
         alongBar(binding.taskbarPinned, fill = false)
         binding.taskbarRecents.isHorizontalFadingEdgeEnabled = !vertical
         binding.taskbarRecents.isVerticalFadingEdgeEnabled = vertical
+        applyRecentsWholeColumnPadding(binding.taskbarRecents)
         binding.trayContainer.gravity = crossCenter
         alongBar(binding.trayContainer, fill = false)
         applyTrayPadding()
@@ -461,6 +463,7 @@ class LauncherTaskbarManager(
      * the tray leaves the bar and differs between the orientations - one fixed number could do neither.
      */
     private fun reportRecentsCapacity(strip: View) {
+        applyRecentsWholeColumnPadding(strip)
         // S3523: a column lays the recents out downward, so the strip's length is its height there.
         val length = if (vertical) strip.height else strip.width
         if (length <= 0 || recentsItemWidth <= 0) {
@@ -472,6 +475,37 @@ class LauncherTaskbarManager(
         }
         reportedRecentsCapacity = capacity
         callbacks.onRecentsCapacity(capacity)
+    }
+
+    private fun applyRecentsWholeColumnPadding(strip: View) {
+        val length = if (vertical) strip.height else strip.width
+        val (startPad, endPad) = recentsRemainderPadding(length, recentsItemWidth)
+        val padStart = if (vertical) 0 else startPad
+        val padTop = if (vertical) startPad else 0
+        val padEnd = if (vertical) 0 else endPad
+        val padBottom = if (vertical) endPad else 0
+        val changed = strip.paddingStart != padStart ||
+            strip.paddingTop != padTop ||
+            strip.paddingEnd != padEnd ||
+            strip.paddingBottom != padBottom
+        if (changed) {
+            strip.updatePaddingRelative(start = padStart, top = padTop, end = padEnd, bottom = padBottom)
+        }
+    }
+
+    companion object {
+        /**
+         * Clips the scrollable recents strip to whole columns along the bar axis so a leftover
+         * sliver narrower than one icon slot never exposes a clipped column beside the divider.
+         */
+        fun recentsRemainderPadding(length: Int, itemExtent: Int): Pair<Int, Int> {
+            if (length <= 0 || itemExtent <= 0) return 0 to 0
+            val wholeColumns = length / itemExtent
+            if (wholeColumns <= 0) return 0 to 0
+            val remainder = length - wholeColumns * itemExtent
+            val startPad = remainder / 2
+            return startPad to (remainder - startPad)
+        }
     }
 }
 

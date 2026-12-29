@@ -42,6 +42,9 @@ param(
     [switch]$Json
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
 
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -72,19 +75,19 @@ function Complete-Run {
     exit $Code
 }
 
-if (-not (Test-Path $ConfigPath)) { Add-Stage 'load-config' 'FAIL' "config not found: $ConfigPath"; Complete-Run 1 }
+if (-not (Test-FmsFileDoPath $ConfigPath)) { Add-Stage 'load-config' 'FAIL' "config not found: $ConfigPath"; Complete-Run 1 }
 $config = Import-PowerShellDataFile $ConfigPath
 
 # ---------- adb resolution (shared by every stage below) ----------
 # Resolve adb (not on PATH on the dev machine), mirroring device-ready.ps1.
 function Get-Adb {
     foreach ($root in @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT)) {
-        if ($root) { $c = Join-Path $root 'platform-tools\adb.exe'; if (Test-Path $c) { return $c } }
+        if ($root) { $c = Join-Path $root 'platform-tools\adb.exe'; if (Test-FmsFileDoPath $c) { return $c } }
     }
-    $onPath = Get-Command adb -ErrorAction SilentlyContinue
+    $onPath = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($onPath) { return $onPath.Source }
     $known = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
-    if (Test-Path $known) { return $known }
+    if (Test-FmsFileDoPath $known) { return $known }
     return $null
 }
 $adb = Get-Adb

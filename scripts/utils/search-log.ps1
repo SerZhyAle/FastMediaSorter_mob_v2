@@ -119,7 +119,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
@@ -166,7 +166,7 @@ function Save-OutFile {
     if ($OutFile -ne "") {
         $dir = Split-Path $OutFile -Parent
         if ($dir -and -not (Test-FmsFileDoPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
-        $outBuffer | Out-File -FilePath $OutFile -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $OutFile -Value $outBuffer.ToArray() -Encoding UTF8
         Write-Host "`nSaved to: $OutFile" -ForegroundColor Green
     }
 }
@@ -615,7 +615,7 @@ if ($Exceptions) {
         if ($OutFile -ne "") {
             $dir = Split-Path $OutFile -Parent
             if ($dir -and -not (Test-FmsFileDoPath $dir)) { New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null }
-            $payload | Out-File -FilePath $OutFile -Encoding UTF8
+            Set-FmsFileDoContent -LiteralPath $OutFile -Value $payload -Encoding UTF8
         }
         Write-Output $payload
         return

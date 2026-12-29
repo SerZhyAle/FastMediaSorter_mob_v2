@@ -90,7 +90,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -159,7 +159,7 @@ function Get-FileContentStamp {
         [Parameter(Mandatory)][string]$RelativePath
     )
     $full = if ([System.IO.Path]::IsPathRooted($RelativePath)) { $RelativePath } else { Join-Path $BaseDir $RelativePath }
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) { return $null }
     $bytes = (Get-FmsFileDoBytes $full)
     $digest = [System.Security.Cryptography.SHA256]::HashData($bytes)
     return [ordered]@{
@@ -195,13 +195,13 @@ function Get-GateScriptsFingerprint {
     )
     foreach ($rel in $staticRels) {
         $full = Join-Path $BaseDir $rel
-        if (Test-Path -LiteralPath $full -PathType Leaf) {
+        if (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf) {
             $candidates.Add($full)
         }
     }
     foreach ($dirRel in @('scripts/quality', 'config/detekt')) {
         $dirFull = Join-Path $BaseDir $dirRel
-        if (Test-Path -LiteralPath $dirFull -PathType Container) {
+        if (Test-FmsFileDoPath -LiteralPath $dirFull -PathType Container) {
             foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $dirFull -Recurse -File -ErrorAction SilentlyContinue)) {
                 $norm = ($f.FullName -replace '\\', '/')
                 if ($norm -match '(\.tests/|/tests/)') { continue }
@@ -209,7 +209,7 @@ function Get-GateScriptsFingerprint {
             }
         }
     }
-    if ($OverrideClosureScript -and (Test-Path -LiteralPath $OverrideClosureScript -PathType Leaf)) {
+    if ($OverrideClosureScript -and (Test-FmsFileDoPath -LiteralPath $OverrideClosureScript -PathType Leaf)) {
         $candidates.Add((Resolve-Path -LiteralPath $OverrideClosureScript).Path)
     }
 
@@ -254,12 +254,12 @@ function Save-ClosurePassCache {
     )
     try {
         $dir = Split-Path -Parent $Path
-        if ($dir -and -not (Test-Path -LiteralPath $dir)) {
-            New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        if ($dir -and -not (Test-FmsFileDoPath -LiteralPath $dir)) {
+            New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
         }
         $tmp = "$Path.$PID.tmp"
         $json = $Payload | ConvertTo-Json -Depth 6
-        [System.IO.File]::WriteAllText($tmp, $json, [System.Text.UTF8Encoding]::new($false))
+        (Write-FmsFileDoText ($tmp) ($json) ([System.Text.UTF8Encoding]::new($false)))
         Move-FmsFileDoItem -Source $tmp -Destination $Path -Replace -Permanent
     }
     catch {
@@ -288,7 +288,7 @@ try {
     $set = @(
         $committed + $dirty |
             ForEach-Object { ("$_".Trim() -replace '\\', '/') } |
-            Where-Object { $_ -and (Test-Path -LiteralPath (Join-Path $root $_) -PathType Leaf) } |
+            Where-Object { $_ -and (Test-FmsFileDoPath -LiteralPath (Join-Path $root $_) -PathType Leaf) } |
             Sort-Object -Unique
     )
 }

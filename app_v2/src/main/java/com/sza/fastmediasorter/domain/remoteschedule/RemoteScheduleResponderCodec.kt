@@ -201,6 +201,7 @@ private object ScheduleKeys {
     const val LAST_FAILED_COUNT = "lastFailedCount"
     const val RUNNING = "running"
     const val HALT = "halt"
+    const val HALT_REASON = "haltReason"
 
     const val STARTED_AT = "startedAt"
     const val FINISHED_AT = "finishedAt"
@@ -905,6 +906,7 @@ private object ScheduleResponseEncoder {
         addProperty(ScheduleKeys.LAST_FAILED_COUNT, state.lastFailedCount)
         addProperty(ScheduleKeys.RUNNING, state.running)
         addProperty(ScheduleKeys.HALT, state.halt.wire)
+        state.haltReason?.let { addProperty(ScheduleKeys.HALT_REASON, it.wire) }
     }
 
     private fun encodeRun(run: RemoteScheduleRun) = JsonObject().apply {
@@ -914,5 +916,6 @@ private object ScheduleResponseEncoder {
         addProperty(ScheduleKeys.OUTCOME, run.outcome.wire)
         addProperty(ScheduleKeys.FILES, run.files)
         addProperty(ScheduleKeys.FAILED, run.failed)
+        run.reason?.let { addProperty(ScheduleKeys.REASON, it.wire) }
     }
 }

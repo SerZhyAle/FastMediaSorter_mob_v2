@@ -131,7 +131,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private var forwardedBeforeContent = false
     private var knownResourceIds: Set<Long>? = null
     private var lastObservedResourceTab: ResourceTab? = null
-    private var lastObservedFilterKey: Triple<Set<ResourceType>?, Set<MediaType>?, String?>? = null
+    private var lastObservedFilterKey: Any? = null
     private lateinit var resourceAdapter: ResourceAdapter
     private lateinit var tablePane: ResourceTablePaneManager
 
@@ -591,6 +591,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 }
             }
         }
+        handleOpenLinkedDeviceFilesIntent(intent, binding.root::post, viewModel::openLinkedDeviceFiles)
         if (intent?.action == ACTION_RESUME_PLAYER) {
             // Notification body tap: reopen the player for the currently playing audio track.
             // The resource/index are stored in AudioPlaybackService companion by PlayerMediaLoaderManager.
@@ -696,6 +697,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         if (intent.action == ACTION_RESUME_PLAYER) {
             openAudioPlayerFromNotification()
         }
+        handleOpenLinkedDeviceFilesIntent(intent, binding.root::post, viewModel::openLinkedDeviceFiles)
         if (intent.action == ACTION_CAMERA_OCR_TRANSLATE) {
             lifecycleScope.launch {
                 val enabled = appSettings.first().cameraOcrTranslationEnabled
@@ -1329,7 +1331,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     override fun observeData() {
         collectOnLifecycle(viewModel.state) { state ->
             val currentIds = state.resources.mapTo(HashSet()) { it.id }
-            val filterKey = Triple(state.filterByType, state.filterByMediaType, state.filterByName)
+            val filterKey = Pair(
+                Triple(state.filterByType, state.filterByMediaType, state.filterByName),
+                state.filterByResourceIds,
+            )
             val previousIds = knownResourceIds
             val scrollToPos = if (
                 previousIds != null &&
@@ -1714,16 +1719,36 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         const val ACTION_CAMERA_OCR_TRANSLATE = "com.sza.fastmediasorter.action.CAMERA_OCR_TRANSLATE"
         const val ACTION_OPEN_FAVORITES = "com.sza.fastmediasorter.ACTION_OPEN_FAVORITES"
         const val ACTION_BROWSE_RESOURCE = "com.sza.fastmediasorter.ACTION_BROWSE_RESOURCE"
+        const val ACTION_OPEN_LINKED_DEVICE_FILES = "com.sza.fastmediasorter.ACTION_OPEN_LINKED_DEVICE_FILES"
 
         /** Sent by AudioPlaybackService notification contentIntent (tapping the notification body).
          *  Routes the user back to PlayerActivity for the currently playing audio resource. */
         const val ACTION_RESUME_PLAYER = "com.sza.fastmediasorter.ACTION_RESUME_PLAYER"
         const val EXTRA_SHORTCUT_RESOURCE_ID = "shortcut_resource_id"
+        const val EXTRA_EXCHANGE_SOURCE_KEY = "extra_exchange_source_key"
+        const val EXTRA_EXCHANGE_DEVICE_ID = "extra_exchange_device_id"
+        const val EXTRA_EXCHANGE_DEVICE_NAME = "extra_exchange_device_name"
         const val EXTRA_RETURN_TO_SETTINGS = "extra_return_to_settings"
         const val EXTRA_RETURN_TO_SETTINGS_TAB = "extra_return_to_settings_tab"
 
         /** S0289: saved-state key for the resource id last opened in PlayerActivity. */
         const val KEY_LAST_PLAYED_RESOURCE_ID = "s0289_last_played_resource_id"
+
+        /** Entry point for `my-device.<n>.open-files` (REMOTE-CONTROL WINDOW.md 0.29 section 4a). */
+        fun createOpenLinkedDeviceFilesIntent(
+            context: Context,
+            sourceKey: String,
+            deviceId: String,
+            deviceName: String? = null,
+        ): Intent = Intent(context, MainActivity::class.java).apply {
+            action = ACTION_OPEN_LINKED_DEVICE_FILES
+            addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra(EXTRA_EXCHANGE_SOURCE_KEY, sourceKey)
+            putExtra(EXTRA_EXCHANGE_DEVICE_ID, deviceId)
+            if (!deviceName.isNullOrBlank()) {
+                putExtra(EXTRA_EXCHANGE_DEVICE_NAME, deviceName)
+            }
+        }
 
         fun createReturnToSettingsIntent(context: Context, initialTab: Int? = null): Intent {
             return Intent(context, MainActivity::class.java).apply {
@@ -1736,5 +1761,23 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 }
             }
         }
+    }
+}
+
+private fun handleOpenLinkedDeviceFilesIntent(
+    intent: Intent?,
+    post: (Runnable) -> Boolean,
+    onOpen: (String, String, String?) -> Unit,
+) {
+    val active = intent?.takeIf { it.action == MainActivity.ACTION_OPEN_LINKED_DEVICE_FILES }
+    val sourceKey = active?.getStringExtra(MainActivity.EXTRA_EXCHANGE_SOURCE_KEY)?.takeIf(String::isNotBlank)
+    val deviceId = active?.getStringExtra(MainActivity.EXTRA_EXCHANGE_DEVICE_ID)?.takeIf(String::isNotBlank)
+    if (active != null && sourceKey != null && deviceId != null) {
+        val deviceName = active.getStringExtra(MainActivity.EXTRA_EXCHANGE_DEVICE_NAME)
+        active.action = null
+        active.removeExtra(MainActivity.EXTRA_EXCHANGE_SOURCE_KEY)
+        active.removeExtra(MainActivity.EXTRA_EXCHANGE_DEVICE_ID)
+        active.removeExtra(MainActivity.EXTRA_EXCHANGE_DEVICE_NAME)
+        post { onOpen(sourceKey, deviceId, deviceName) }
     }
 }

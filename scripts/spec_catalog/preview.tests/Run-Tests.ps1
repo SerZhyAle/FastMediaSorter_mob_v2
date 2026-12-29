@@ -1,4 +1,4 @@
-# Run-Tests.ps1 (S1073, extended S1482) - regression suite for scripts/spec_catalog/preview.ps1's
+﻿# Run-Tests.ps1 (S1073, extended S1482) - regression suite for scripts/spec_catalog/preview.ps1's
 # depends_on resolution and auto-skip verdict.
 #
 # What broke: the BlockByOtherTask auto-skip was conditional on the blocker having PARSED
@@ -61,13 +61,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
@@ -82,7 +85,7 @@ $archiveJournal = Join-Path $repoRoot 'PLAN/spec-catalog-archive.jsonl'
 # Sandbox: a snapshot of both journals that the CLI writes instead of production. Keyed by pid so
 # two suites running side by side never share one. Torn down in finally.
 $sandboxDir = Join-Path $repoRoot ('temp/scratch/spec-catalog-sandbox-{0}' -f $PID)
-New-Item -ItemType Directory -Force -Path $sandboxDir | Out-Null
+New-FmsFileDoItem -ItemType Directory -Force -Path $sandboxDir | Out-Null
 Copy-FmsFileDoItem -Source (Join-Path $repoRoot 'PLAN/spec-catalog.jsonl') -Destination (Join-Path $sandboxDir 'spec-catalog.jsonl') -Replace -Permanent
 Copy-FmsFileDoItem -Source $archiveJournal -Destination (Join-Path $sandboxDir 'spec-catalog-archive.jsonl') -Replace -Permanent
 $env:FMS_SPEC_CATALOG_DIR = $sandboxDir
@@ -157,7 +160,7 @@ function New-Probe {
     $id = $script:probeIdBySlug[$Slug]
     if (-not $id) { throw "No reserved probe id for slug '$Slug' - add one to `$script:probeIdBySlug." }
     $file = "PLAN/${id}_$Slug.md"
-    [System.IO.File]::WriteAllText((Join-Path $repoRoot $file), $Body.Replace('<ID>', $id))
+    (Write-FmsFileDoText ((Join-Path $repoRoot $file)) ($Body.Replace('<ID>', $id)))
     # Registered before insert.ps1, not after: the file on disk is already a leak the cleanup owns,
     # so a failed insert must not orphan it in PLAN/.
     $script:probeIds += [PSCustomObject]@{ id = $id; file = $file }
@@ -451,15 +454,15 @@ Temporary fixture written by scripts/spec_catalog/preview.tests/Run-Tests.ps1. D
             if (-not $blockerId) { return $null }
 
             $folder = Join-Path $repoRoot "PLAN/${blockerId}_$BlockerSlug"
-            New-Item -ItemType Directory -Path $folder -Force | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Path $folder -Force | Out-Null
             $script:probeFolders += $folder
             $counterLine = if ($PhaseCounter) { "**Phases:** $PhaseCounter done" } else { '**Phases counter deliberately absent.**' }
-            [System.IO.File]::WriteAllText((Join-Path $folder 'INDEX.md'), @"
+            (Write-FmsFileDoText ((Join-Path $folder 'INDEX.md')) (@"
 # $blockerId - tactical index (preview.tests fixture)
 
 **Status:** fixture
 $counterLine
-"@)
+"@))
 
             $dependentId = New-Probe -Slug $DependentSlug -Body @"
 # <ID> - preview.tests probe dependent, blocker plan '$PhaseCounter' (S2834)
@@ -521,7 +524,7 @@ finally {
     # Per record, never the whole journal (S1490) - see the header note.
     $residue = @()
     foreach ($p in $script:probeIds) {
-        & $pwshExe -NoProfile -File $deletePs1 -Id $p.id -Confirm -Reason 'preview-tests probe cleanup' *> $null
+        & $pwshExe -NoProfile -File $deletePs1 -Id $p.id -Confirm -Reason 'not needed: preview-tests probe cleanup' *> $null
         Remove-FmsFileDoItem -Path (Join-Path $repoRoot $p.file) -Permanent -IgnoreErrors
         # "Cleaned" means "no longer live", not "absent": delete.ps1 is a soft delete - it moves the
         # record to PLAN/spec-catalog-archive.jsonl with status Archived, and select.ps1 -Id reads

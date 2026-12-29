@@ -111,7 +111,7 @@ param(
 
     [string]$ConfigPath,
 
-    [string]$CacheRoot = (Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1'),
+    [string]$CacheRoot = $(if ($env:GRADLE_USER_HOME) { Join-Path $env:GRADLE_USER_HOME 'caches/modules-2/files-2.1' } else { Join-Path $env:USERPROFILE '.gradle/caches/modules-2/files-2.1' }),
 
     [string]$Json
 )
@@ -138,7 +138,7 @@ if (-not $SourceRoot) { $SourceRoot = Join-Path $RepoRoot "$Module/src" }
 if (-not $ConfigPath) { $ConfigPath = Join-Path $RepoRoot 'config/detekt/detekt.yml' }
 
 foreach ($p in @($BaselinePath, $SourceRoot, $ConfigPath)) {
-    if (-not (Test-Path -LiteralPath $p)) { Exit-CannotVerify "required input not found: $p" }
+    if (-not (Test-FmsFileDoPath -LiteralPath $p)) { Exit-CannotVerify "required input not found: $p" }
 }
 
 # --- named set ---------------------------------------------------------------
@@ -161,7 +161,7 @@ $sourceRootAbs = (Resolve-Path -LiteralPath $SourceRoot).Path
 $namedNames = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 foreach ($f in $named) {
     $p = if ([System.IO.Path]::IsPathRooted($f)) { $f } else { Join-Path $RepoRoot $f }
-    if (-not (Test-Path -LiteralPath $p)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $p)) {
         Exit-CannotVerify "file not found: $f - refusing to report a clean prune over a file it could not read."
     }
     $abs = (Resolve-Path -LiteralPath $p).Path
@@ -266,7 +266,7 @@ if ($deletedMode) {
     foreach ($f in $deletedNamed) {
         $p = if ([System.IO.Path]::IsPathRooted($f)) { $f } else { Join-Path $RepoRoot $f }
         $abs = [System.IO.Path]::GetFullPath($p)
-        if (Test-Path -LiteralPath $abs) {
+        if (Test-FmsFileDoPath -LiteralPath $abs) {
             Exit-CannotVerify "named as deleted but still on disk: $f - prune it through -Files, which analyses it."
         }
         if ([System.IO.Path]::GetExtension($abs) -ne '.kt') { Exit-CannotVerify "not a Kotlin source: $f" }
@@ -351,7 +351,7 @@ try {
         }
         $lastOutput = @(& java -cp ($jars -join ';') io.gitlab.arturbosch.detekt.cli.Main @argv 2>&1 |
                 Where-Object { $_ -notmatch '^SLF4J:' })
-        if (Test-Path -LiteralPath $freshReport) {
+        if (Test-FmsFileDoPath -LiteralPath $freshReport) {
             if ($kotlinVersion -ne $preferred) {
                 Save-DetektClasspathMemo -MemoPath $cli.MemoPath -DetektVersion $cli.DetektVersion -KotlinVersion $kotlinVersion
             }

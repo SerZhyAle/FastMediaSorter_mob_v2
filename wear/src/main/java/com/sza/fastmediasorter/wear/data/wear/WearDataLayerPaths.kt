@@ -271,6 +271,22 @@ object WearDataLayerPaths {
     const val EXCHANGE_HANDOVER_ACK = "/fms/watch/exchange_handover_ack"
 
     /**
+     * Message, phone -> watch. One-shot `circle-join:<linkId>` (`method: "watch"`) HPKE Auth box handed over
+     * from a linked phone so this watch joins the circle without passwords or prompts (DEVICE-EXCHANGE 1.43 8.2).
+     * Never a persistent DataItem. Mirrored verbatim from the phone module's copy.
+     */
+    const val EXCHANGE_CIRCLE_JOIN = "/fms/phone/exchange_circle_join"
+
+    /** Message, watch -> phone. Answers one `circle-join` handover - joined or refused with a reason. */
+    const val EXCHANGE_CIRCLE_JOIN_ACK = "/fms/watch/exchange_circle_join_ack"
+
+    /**
+     * Message, watch -> phone. Sent when the watch app opens with an enrolled `STRICT` entry so a linked phone
+     * can reply with a one-shot [EXCHANGE_CIRCLE_JOIN] box (DEVICE-EXCHANGE 1.43 8.2).
+     */
+    const val EXCHANGE_CIRCLE_AUTO_JOIN_REQUEST = "/fms/watch/exchange_circle_auto_join_request"
+
+    /**
      * Message, phone -> watch. The PIN of one protected exchange folder (S4228), keyed by the folder's identity.
      * A message and never a DataItem: a DataItem persists on both devices, and the PIN belongs only in the
      * watch's secret store.

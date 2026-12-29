@@ -39,26 +39,29 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 }
 else { 'pwsh' }
 
 $gatePs1 = Join-Path $repoRoot 'scripts/quality/assert-document-registry-coverage.ps1'
-if (-not (Test-Path -LiteralPath $gatePs1)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $gatePs1)) {
     Write-Host "cannot prepare fixtures - gate not found: $gatePs1" -ForegroundColor Yellow
     exit 2
 }
 
 $sandboxRoot = Join-Path $repoRoot 'temp/scratch/S2618-coverage-tests'
-if (Test-Path -LiteralPath $sandboxRoot) { Remove-FmsFileDoItem -Path $sandboxRoot -Permanent }
-[void](New-Item -ItemType Directory -Path $sandboxRoot -Force)
+if (Test-FmsFileDoPath -LiteralPath $sandboxRoot) { Remove-FmsFileDoItem -Path $sandboxRoot -Permanent }
+[void](New-FmsFileDoItem -ItemType Directory -Path $sandboxRoot -Force)
 
 $script:pass = 0
 $script:fail = 0
@@ -89,21 +92,21 @@ function New-Fixture {
 
     $script:caseIndex++
     $fixture = Join-Path $sandboxRoot "case$($script:caseIndex)"
-    [void](New-Item -ItemType Directory -Path (Join-Path $fixture 'docs') -Force)
+    [void](New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixture 'docs') -Force)
 
     $lines = foreach ($record in $Records) { $record | ConvertTo-Json -Compress -Depth 6 }
-    Set-Content -LiteralPath (Join-Path $fixture 'docs/DOCUMENT_REGISTRY.jsonl') -Value $lines -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'docs/DOCUMENT_REGISTRY.jsonl') -Value $lines -Encoding utf8
 
     foreach ($document in $Documents) {
         $full = Join-Path $fixture $document
-        [void](New-Item -ItemType Directory -Path (Split-Path $full -Parent) -Force)
-        Set-Content -LiteralPath $full -Value '# fixture document' -Encoding utf8
+        [void](New-FmsFileDoItem -ItemType Directory -Path (Split-Path $full -Parent) -Force)
+        Set-FmsFileDoContent -LiteralPath $full -Value '# fixture document' -Encoding utf8
     }
 
     if ($null -ne $BaselineRows) {
         $baselineDir = Join-Path $fixture 'scripts/quality'
-        [void](New-Item -ItemType Directory -Path $baselineDir -Force)
-        Set-Content -LiteralPath (Join-Path $baselineDir 'document-registry-coverage-baseline.txt') `
+        [void](New-FmsFileDoItem -ItemType Directory -Path $baselineDir -Force)
+        Set-FmsFileDoContent -LiteralPath (Join-Path $baselineDir 'document-registry-coverage-baseline.txt') `
             -Value (@('# fixture baseline') + $BaselineRows) -Encoding utf8
     }
 
@@ -255,15 +258,15 @@ Assert-That 'S4653 an unrecorded file under dev/ fails without the local registr
     (($result.Code -eq 1) -and ($result.Text -match 'dev/LOCAL_notes\.md')) $result.Text
 
 (New-Record -Id 'local' -Paths @('dev/LOCAL_*.md')) | ConvertTo-Json -Compress -Depth 6 |
-    Set-Content -LiteralPath (Join-Path $fixture 'dev/DOCUMENT_REGISTRY.jsonl') -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'dev/DOCUMENT_REGISTRY.jsonl') -Encoding utf8
 $result = Invoke-Gate $fixture
 Assert-That 'S4653 a local registry glob names its files for the covered set' ($result.Code -eq 0) $result.Text
 
 # S4924: a local glob that finds nothing is the harness validator's refusal, not this gate's.
 $fixture = New-Fixture -Records @((New-Record -Id 'guides' -Paths @('docs/GUIDE.md'))) -Documents @('docs/GUIDE.md')
-[void](New-Item -ItemType Directory -Path (Join-Path $fixture 'dev') -Force)
+[void](New-FmsFileDoItem -ItemType Directory -Path (Join-Path $fixture 'dev') -Force)
 (New-Record -Id 'local' -Paths @('dev/LOCAL_*.md')) | ConvertTo-Json -Compress -Depth 6 |
-    Set-Content -LiteralPath (Join-Path $fixture 'dev/DOCUMENT_REGISTRY.jsonl') -Encoding utf8
+    Set-FmsFileDoContent -LiteralPath (Join-Path $fixture 'dev/DOCUMENT_REGISTRY.jsonl') -Encoding utf8
 $result = Invoke-Gate $fixture
 Assert-That 'S4924 a local registry glob matching no file is not reported by this gate' `
     (($result.Code -eq 0) -and ($result.Text -notmatch 'local registry record')) $result.Text
@@ -279,8 +282,8 @@ function New-ValidatorFixture([string] $StubBody) {
     $fixture = New-Fixture -Records @((New-Record -Id 'guides' -Paths @('docs/GUIDE.md'))) `
         -Documents @('docs/GUIDE.md', 'dev/notes/DESIGN.md')
     $validatorDir = Join-Path $fixture 'scripts/document_registry'
-    [void](New-Item -ItemType Directory -Path $validatorDir -Force)
-    Set-Content -LiteralPath (Join-Path $validatorDir 'validate.ps1') -Value $StubBody -Encoding utf8
+    [void](New-FmsFileDoItem -ItemType Directory -Path $validatorDir -Force)
+    Set-FmsFileDoContent -LiteralPath (Join-Path $validatorDir 'validate.ps1') -Value $StubBody -Encoding utf8
     return $fixture
 }
 $result = Invoke-Gate (New-ValidatorFixture "Write-Host 'Document registry FAILED: 1 error(s)'; exit 1")

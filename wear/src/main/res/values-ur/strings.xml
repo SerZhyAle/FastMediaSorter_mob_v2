@@ -1250,4 +1250,16 @@
     <string name="wear_marks_channels_added">اس ڈیوائس میں شامل کیے گئے چینلز: %1$d۔</string>
     <string name="wear_marks_awaits_others">آپ کی کوئی دوسری ڈیوائس منسلک ہونے پر فہرستیں آ جائیں گی۔</string>
     <string name="wear_marks_not_published">اس ڈیوائس کی تبدیلیاں نہیں بھیجی گئیں۔ %1$s</string>
+    <string name="wear_exchange_access_mode">رسائی موڈ</string>
+    <string name="wear_exchange_access_mode_personal">ذاتی</string>
+    <string name="wear_exchange_access_mode_strict">سخت</string>
+    <string name="wear_exchange_circle_server_update">ذاتی موڈ کے لیے اس سرور کو اپ ڈیٹ درکار ہے۔ پروگرام پہلے کی طرح کام کرتا رہے گا۔</string>
+    <string name="wear_exchange_program_fms_android">Fast Media Sorter &amp; Organizer برائے Android</string>
+    <string name="wear_exchange_program_fms_wear">Fast Media Sorter &amp; Organizer برائے گھڑی</string>
+    <string name="wear_exchange_program_fms_windows">Fast Media Sorter &amp; Sharing برائے Windows</string>
+    <string name="wear_exchange_program_fms_web">FastMediaSorter برائے Web</string>
+    <string name="wear_exchange_program_streamsplayer_android">StreamsPlayer برائے Android</string>
+    <string name="wear_exchange_program_streamsplayer_wear">StreamsPlayer برائے گھڑی</string>
+    <string name="wear_exchange_program_streamsplayer_windows">StreamsPlayer برائے Windows</string>
+    <string name="wear_exchange_program_cyrflip_windows">CyrFlip برائے Windows</string>
 </resources>

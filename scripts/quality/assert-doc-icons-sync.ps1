@@ -9,7 +9,8 @@
          docs/icons/doc/<drawable>.svg + .png (run export-doc-icon-pngs.ps1).
       2. No orphan assets in docs/icons/doc/ beyond the map.
       3. Each landing page (index{,-ru,-uk}.html) has exactly map.landing many
-         `card-icon` spans, and NONE still contains an emoji (each holds an <svg>).
+         `card-icon` spans, and NONE still contains an emoji (each holds an <svg>). Span N shows the
+         drawable of map.landing[N]: apply-doc-icons.ps1 pairs them by order (FMSAND-6090).
       4. Every icons/doc/<x>.png referenced on any docs page exists and <x> is declared by the map;
          each `pageIcons` entry names a page that shows its declared icon (S3442).
       6. No docs page puts an emoji in parentheses where a control's glyph belongs (S3442).
@@ -56,7 +57,7 @@ if ($map.PSObject.Properties['pageIcons']) {
         $c = $map.pageIcons[$i]
         $pagePath = $pageIconPaths[$i]
         if (-not $pageIconExists[$i]) { Bad "pageIcons names a missing page $($c.page)" }
-        elseif ((Get-Content -LiteralPath $pagePath -Raw) -notmatch ('icons/doc/' + [regex]::Escape($c.drawable) + '\.png')) {
+        elseif ((Get-FmsFileDoContent -LiteralPath $pagePath -Raw) -notmatch ('icons/doc/' + [regex]::Escape($c.drawable) + '\.png')) {
             Bad "$($c.page) does not show its declared page icon $($c.drawable)"
         }
     }
@@ -80,6 +81,13 @@ Get-FmsFileDoChildItem -LiteralPath $docDir -File | Where-Object { -not $expecte
 # Astral-plane emoji (high surrogates) + common BMP symbol/dingbat ranges + VS16.
 $emojiRx = [regex]'[\uD800-\uDBFF]|[←-⇿⌀-➿⬀-⯿️]'
 $landingCount = @($map.landing).Count
+# The drawing alone: the generator rewrites the root <svg> attributes and joins the lines.
+function Get-SvgBody([string]$svg) { ($svg -replace '<svg[^>]*>', '' -replace '\r?\n\s*', '').Trim() }
+$landingBodies = @(foreach ($c in $map.landing) {
+        $assetSvg = Join-Path $docDir ($c.drawable + '.svg')
+        # An empty body marks a missing asset, which section 1 already reports.
+        if (Test-FmsFileDoPath -LiteralPath $assetSvg) { Get-SvgBody (Get-FmsFileDoContent -LiteralPath $assetSvg -Raw) } else { '' }
+    })
 $landingFiles = @('index.html', 'index-ru.html', 'index-uk.html')
 $landingPaths = @($landingFiles | ForEach-Object { Join-Path $repoRoot $_ })
 $landingExists = @(Test-FmsFileDoPath -LiteralPath $landingPaths)
@@ -87,9 +95,14 @@ for ($i = 0; $i -lt $landingFiles.Count; $i++) {
     $f = $landingFiles[$i]
     $p = $landingPaths[$i]
     if (-not $landingExists[$i]) { Bad "landing page missing: $f"; continue }
-    $t = Get-Content -LiteralPath $p -Raw
+    $t = Get-FmsFileDoContent -LiteralPath $p -Raw
     $spans = [regex]::Matches($t, '<span class="card-icon">(.*?)</span>')
     if ($spans.Count -ne $landingCount) { Bad "$f card-icon spans $($spans.Count) != map $landingCount" }
+    for ($k = 0; $k -lt [Math]::Min($spans.Count, $landingCount); $k++) {
+        if ($landingBodies[$k] -and (Get-SvgBody $spans[$k].Groups[1].Value) -cne $landingBodies[$k]) {
+            Bad "$f card $($k + 1) does not show $($map.landing[$k].drawable), the icon of map.landing[$k] '$($map.landing[$k].title)' (cards and map are in a different order)"
+        }
+    }
     foreach ($s in $spans) {
         $inner = $s.Groups[1].Value
         if ($inner -notmatch '<svg') { Bad "$f card-icon without <svg>: '$inner'" }
@@ -105,7 +118,7 @@ $pageIconRefs = [System.Collections.Generic.List[object]]::new()
 $uniqueRefPngs = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($pf in $pageFiles) {
     $f = [IO.Path]::GetRelativePath($repoRoot, $pf.FullName) -replace '\\', '/'
-    foreach ($m in [regex]::Matches((Get-Content -LiteralPath $pf.FullName -Raw), 'icons/doc/([a-z0-9_]+)\.png')) {
+    foreach ($m in [regex]::Matches((Get-FmsFileDoContent -LiteralPath $pf.FullName -Raw), 'icons/doc/([a-z0-9_]+)\.png')) {
         $d = $m.Groups[1].Value
         $pngPath = Join-Path $docDir ($d + '.png')
         $pageIconRefs.Add([pscustomobject]@{ File = $f; Drawable = $d; Path = $pngPath })
@@ -131,7 +144,7 @@ foreach ($pf in $pageFiles) {
     if ($pf.Extension -ne '.md') { continue }
     $f = [IO.Path]::GetRelativePath($repoRoot, $pf.FullName) -replace '\\', '/'
     $n = 0
-    foreach ($line in Get-Content -LiteralPath $pf.FullName -Encoding utf8) {
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $pf.FullName -Encoding utf8) {
         $n++
         if ($line.Contains('![')) { continue }
         $m = $emojiParenRx.Match($line)
@@ -147,7 +160,7 @@ for ($i = 0; $i -lt $landingFiles.Count; $i++) {
     $f = $landingFiles[$i]
     $p = $landingPaths[$i]
     if (-not $landingExists[$i]) { continue }   # section 3 already reports a missing landing page
-    $stripped = $keepRx.Replace((Get-Content -LiteralPath $p -Raw), '')
+    $stripped = $keepRx.Replace((Get-FmsFileDoContent -LiteralPath $p -Raw), '')
     $hits = $emojiRx.Matches($stripped)
     if ($hits.Count -gt 0) {
         $cps = ($hits | Select-Object -First 6 | ForEach-Object { 'U+{0:X4}' -f [int][char]$_.Value } | Select-Object -Unique) -join ' '

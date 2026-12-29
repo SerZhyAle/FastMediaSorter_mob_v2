@@ -235,6 +235,9 @@ param(
     [string]$RunDir
 )
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
@@ -449,7 +452,7 @@ try {
                         try {
                             $daResult = Invoke-DaAccessProbe -Serial $daSerial -Package $Package -Screen $Screen
                             $daRunDir = Join-Path (Get-DaPaths).Runs $RunId
-                            [void][System.IO.Directory]::CreateDirectory($daRunDir)
+                            [void](New-FmsFileDoItem -ItemType Directory -Force -Path ($daRunDir))
                             Write-DaJson -Path (Join-Path $daRunDir 'access.json') -InputObject $daResult
                         }
                         catch {

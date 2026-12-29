@@ -56,6 +56,10 @@ data class ExchangeListedResource(
     val awaitingReseal: Boolean
         get() = online && record.sealIssue == ExchangeSealIssue.SEALED_FAILED && record.sealNotAddressed
 
+    /** True iff opened in `personal` mode from a verified current-epoch `circle-v1` member. */
+    val circleVerified: Boolean
+        get() = record.circleVerified
+
     val access: ExchangeResourceAccess
         get() = when {
             record.proofRoot != null -> ExchangeResourceAccess.PIN_REQUIRED

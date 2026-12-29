@@ -13,7 +13,6 @@ import com.sza.fastmediasorter.data.remote.exchange.ExchangeLocalFailureClassifi
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpRendezvousCodec
 import com.sza.fastmediasorter.data.repository.DeviceExchangeAccountRepository
 import com.sza.fastmediasorter.data.repository.ExchangeE2eRepository
-import com.sza.fastmediasorter.data.repository.settings.BroadcastSettingsStore
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAddressChange
 import com.sza.fastmediasorter.domain.model.DeviceExchangeCredential
@@ -24,6 +23,7 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangePairingCode
 import com.sza.fastmediasorter.domain.model.DeviceExchangeRemoval
 import com.sza.fastmediasorter.domain.model.ExchangeCastRules
 import com.sza.fastmediasorter.domain.model.ExchangeConnectionStringCodec
+import com.sza.fastmediasorter.domain.model.ExchangeDeviceNamePolicy
 import com.sza.fastmediasorter.domain.model.ExchangeEndpoint
 import com.sza.fastmediasorter.domain.model.ExchangeSealState
 import com.sza.fastmediasorter.domain.model.ExchangeServerCall
@@ -60,6 +60,9 @@ class ManageExchangeAccountsUseCase @Inject constructor(
 
     fun isValidLogin(login: String): Boolean = DeviceExchangeAccountEntry.isValidLogin(login)
 
+    /** Computed default `<host> (FMS)` name for pre-filling sign-in forms (DEVICE-EXCHANGE 1.44 DN-1/DN-4). */
+    fun defaultDeviceName(): String = ExchangeDeviceNamePolicy.defaultPhoneDeviceName(context)
+
     /**
      * Enrolls with a password or a pairing code; [acceptedPin] is the leaf the user accepted after a
      * [DeviceExchangeEnrollResult.CertificateUntrusted] answer, null on the first attempt (amendment D).
@@ -71,13 +74,14 @@ class ManageExchangeAccountsUseCase @Inject constructor(
         pairingCode: Boolean,
         acceptedPin: String?,
         pinFromString: Boolean = false,
+        deviceName: String? = null,
     ): DeviceExchangeEnrollResult {
         val credential = if (pairingCode) {
             DeviceExchangeCredential.PairingCode(secret)
         } else {
             DeviceExchangeCredential.Password(secret)
         }
-        return accounts.enroll(endpoint, login, acceptedPin, credential, enrollment(), pinFromString)
+        return accounts.enroll(endpoint, login, acceptedPin, credential, enrollment(deviceName), pinFromString)
     }
 
     /**
@@ -88,18 +92,21 @@ class ManageExchangeAccountsUseCase @Inject constructor(
         endpoint: ExchangeEndpoint,
         login: String,
         password: String,
-        invitation: String?,
-        invitationPassword: String?,
+        invitation: DeviceExchangeInvitation,
         acceptedPin: String?,
         pinFromString: Boolean = false,
+        deviceName: String? = null,
     ): DeviceExchangeEnrollResult {
-        val credential = if (invitation != null) {
-            DeviceExchangeInvitation.OneTime(invitation)
-        } else {
-            DeviceExchangeInvitation.SharedPassword(requireNotNull(invitationPassword))
-        }
         val secret = DeviceExchangeCredential.Password(password)
-        return accounts.register(endpoint, login, acceptedPin, secret, credential, enrollment(), pinFromString)
+        return accounts.register(
+            endpoint,
+            login,
+            acceptedPin,
+            secret,
+            invitation,
+            enrollment(deviceName),
+            pinFromString,
+        )
     }
 
     suspend fun changePassword(
@@ -157,10 +164,11 @@ class ManageExchangeAccountsUseCase @Inject constructor(
         accounts.connectionString(entry)?.let(ExchangeConnectionStringCodec::encode)
 
     // A build with the streams player receives broadcasts and casts (7.8), so it declares what it plays.
-    private fun enrollment(): DeviceExchangeEnrollment {
+    private fun enrollment(explicitDeviceName: String? = null): DeviceExchangeEnrollment {
         val receiver = capabilityAvailability.isStreamsAvailable()
+        val sanitizedCustom = ExchangeDeviceNamePolicy.sanitizeUserInput(explicitDeviceName)
         return DeviceExchangeEnrollment(
-            deviceName = BroadcastSettingsStore.defaultDeviceTitle(context),
+            deviceName = sanitizedCustom ?: defaultDeviceName(),
             productVersion = BuildConfig.VERSION_NAME,
             roles = DeviceExchangeEnrollment.declaredRoles(
                 producer = capabilityAvailability.isSftpServerAvailable(mediaCapabilities),
@@ -181,6 +189,7 @@ class ManageExchangeAccountsUseCase @Inject constructor(
             } else {
                 null
             },
+            explicitDeviceName = sanitizedCustom != null,
         )
     }
 

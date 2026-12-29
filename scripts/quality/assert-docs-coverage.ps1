@@ -74,8 +74,8 @@ $features = @{}
 $removedFeatures = @{}
 $knownFeatures = @{}
 foreach ($inventoryPath in @($mainFeaturesPath, $noLegalFeaturesPath)) {
-    if (-not (Test-Path $inventoryPath)) { continue }
-    Get-Content $inventoryPath | ForEach-Object {
+    if (-not (Test-FmsFileDoPath $inventoryPath)) { continue }
+    Get-FmsFileDoContent $inventoryPath | ForEach-Object {
         if (-not [string]::IsNullOrWhiteSpace($_)) {
             $f = ConvertFrom-Json $_
             $status = if ($f.status) { $f.status } else { "active" }
@@ -113,7 +113,7 @@ function Get-PageFileFinding([object]$page) {
         $missing = [System.Collections.Generic.List[string]]::new()
         $base = $page.canonical_path -replace '\.html$', ''
         foreach ($rel in @($page.canonical_path, "$base-ru.html", "$base-uk.html")) {
-            if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $rel) -PathType Leaf)) { $missing.Add($rel) }
+            if (-not (Test-FmsFileDoPath -LiteralPath (Join-Path $repoRoot $rel) -PathType Leaf)) { $missing.Add($rel) }
         }
         if ($missing.Count -gt 0) { $finding = "page '$($page.page_id)' file missing: $($missing -join ', ')" }
     }

@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.managers.BrowseUtilityManager
 import com.sza.fastmediasorter.ui.main.ResourceAdapter
+import com.sza.fastmediasorter.ui.main.helpers.ResourceTablePaneManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,5 +66,28 @@ class ExchangeFriendlyDisplayTest {
         )
         assertTrue(!info.contains("sftp://"))
         assertTrue(!info.contains("192.168.1.110"))
+    }
+
+    @Test
+    fun `resource adapter hides raw sftp URL and SFTP protocol label when device name is missing`() {
+        val resource = exchangeResource(deviceName = null)
+        val shownPath = ResourceAdapter.displayPath(resource)
+        val label = ResourceAdapter.sourceLabel(context, resource)
+
+        assertEquals("PHOTO", shownPath)
+        assertTrue(!shownPath.contains("sftp://"))
+        assertTrue(!shownPath.contains("192.168.1.110"))
+        assertTrue(!label.equals("SFTP", ignoreCase = true))
+    }
+
+    @Test
+    fun `resource table pane fullAddress never appends raw sftp URL for exchange resources`() {
+        val named = ResourceTablePaneManager.formatFullAddress(exchangeResource("SZAMEDIA"))
+        val unnamed = ResourceTablePaneManager.formatFullAddress(exchangeResource(null))
+
+        assertEquals("SZAMEDIA / PHOTO", named)
+        assertEquals("PHOTO", unnamed)
+        assertTrue(!named.contains("sftp://"))
+        assertTrue(!unnamed.contains("sftp://"))
     }
 }

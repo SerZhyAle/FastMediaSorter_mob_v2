@@ -139,5 +139,4 @@ const version = name => { const m = catalog.match(new RegExp('^' + name + ' = "(
 assert.ok(stack.includes('BOM is declared as `' + version('compose-bom') + '`'), 'Compose BOM drift');
 assert.ok(stack.includes('libraries are declared as `' + version('androidx-wear-compose-material') + '`'), 'Wear Compose drift');
 assert.ok(stack.includes('bcprov-jdk18on:' + version('bouncycastle')), 'Crypto version drift');
-assert.ok(stack.includes('nanohttpd:' + version('nanohttpd')), 'Cast proxy version drift');
 console.log('Public technical docs: PASS - ' + files.length + ' pages, ' + links + ' links, three Gradle-verified SDK tables, modules and edition names');

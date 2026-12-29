@@ -16,27 +16,30 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'assert-fgs-types-vs-previous.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Host "assert-fgs-types-vs-previous.tests: FAIL (run=0 skipped=0) - not found: $script" -ForegroundColor Red
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $root = Join-Path ([System.IO.Path]::GetTempPath()) "fgs-types-tests-$PID"
 Remove-FmsFileDoItem -Path $root -Permanent -IgnoreErrors
-New-Item -ItemType Directory -Path $root -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $root -Force | Out-Null
 
 function New-Fixture {
     param([string] $Name, [string] $Text)
     $path = Join-Path $root $Name
-    New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
-    [System.IO.File]::WriteAllText($path, $Text)
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+    (Write-FmsFileDoText ($path) ($Text))
     return $path
 }
 
@@ -63,11 +66,11 @@ $registry = New-Fixture 'registry.jsonl' (@(
 ) -join "`n")
 
 $emptyArchive = Join-Path $root 'archive-empty'
-New-Item -ItemType Directory -Path $emptyArchive -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $emptyArchive -Force | Out-Null
 $archive = Join-Path $root 'archive'
 New-Fixture 'archive/260900100/fgs-types.json' '{"versionCode":260900100,"variant":"standard","types":["dataSync"]}' | Out-Null
 New-Fixture 'archive/261000200/fgs-types.json' '{"versionCode":261000200,"variant":"standard","types":["dataSync","mediaPlayback"]}' | Out-Null
-New-Item -ItemType Directory -Path (Join-Path $archive '261100300') -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path (Join-Path $archive '261100300') -Force | Out-Null
 # A bundle built but not carried by Play production (S4499): newer than every confirmed snapshot,
 # and carrying the type that made Play refuse it.
 New-Fixture 'archive/261050400/fgs-types.pending.json' '{"versionCode":261050400,"variant":"standard","types":["camera","dataSync","mediaPlayback"]}' | Out-Null

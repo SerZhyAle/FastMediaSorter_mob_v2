@@ -26,6 +26,9 @@
 #>
 
 # S1184: shared -ChangedFiles CSV-splitting normalizer (Expand-ChangedFiles).
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 . (Join-Path $PSScriptRoot 'changed-files.ps1')
 
 # A gate that judges N rules over the same changed files reads each file's HEAD copy and working copy
@@ -62,12 +65,12 @@ function Get-GitHeadText {
 # The working copy text of an absolute path, or '' when absent; re-read when the file changed.
 function Get-WorkingFileText {
     param([Parameter(Mandatory)][string]$AbsPath)
-    if (-not (Test-Path -LiteralPath $AbsPath)) { return '' }
+    if (-not (Test-FmsFileDoPath -LiteralPath $AbsPath)) { return '' }
     $info = [System.IO.FileInfo]::new($AbsPath)
     $stamp = '{0}|{1}' -f $info.Length, $info.LastWriteTimeUtc.Ticks
     $hit = $script:workTextCache[$AbsPath]
     if ($hit -and $hit.Stamp -eq $stamp) { return $hit.Text }
-    $text = Get-Content -LiteralPath $AbsPath -Raw
+    $text = Get-FmsFileDoContent -LiteralPath $AbsPath -Raw
     if ($null -eq $text) { $text = '' }
     $script:workTextCache[$AbsPath] = @{ Stamp = $stamp; Text = $text }
     return $text

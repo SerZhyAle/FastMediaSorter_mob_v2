@@ -36,7 +36,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $ErrorActionPreference = "Stop"
 
@@ -152,7 +152,7 @@ foreach ($report in $reports) {
     # read as a package with no report and failed a complete run as TRUNCATED. The testsuite element in
     # the first line of the report always carries the real name.
     $fqcn = $report.BaseName -replace '^TEST-', ''
-    $head = Get-Content -LiteralPath $report.FullName -TotalCount 3 -ErrorAction SilentlyContinue
+    $head = Get-FmsFileDoContent -LiteralPath $report.FullName -TotalCount 3 -ErrorAction SilentlyContinue
     $suiteName = [regex]::Match(($head -join "`n"), '<testsuite\s+name="([^"]+)"')
     if ($suiteName.Success) { $fqcn = $suiteName.Groups[1].Value }
     $lastDot = $fqcn.LastIndexOf('.')

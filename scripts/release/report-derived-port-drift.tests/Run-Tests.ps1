@@ -15,6 +15,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -26,8 +29,8 @@ $run = 0
 $failed = 0
 
 function Set-Text([string] $Path, [string] $Text) {
-    New-Item -ItemType Directory -Path (Split-Path -Parent $Path) -Force | Out-Null
-    [System.IO.File]::WriteAllText($Path, $Text)
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $Path) -Force | Out-Null
+    (Write-FmsFileDoText ($Path) ($Text))
 }
 
 function Get-Sha([string] $Path) { (Get-FmsFileDoHash -Path $Path) }

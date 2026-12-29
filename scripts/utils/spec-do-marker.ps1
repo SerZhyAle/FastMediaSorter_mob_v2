@@ -56,7 +56,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 $ErrorActionPreference = 'Stop'
 
@@ -81,7 +81,7 @@ function Get-Markers {
 }
 
 function Read-Marker([string]$Path) {
-    try { return (Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json) }
+    try { return (Get-FmsFileDoContent -LiteralPath $Path -Raw | ConvertFrom-Json) }
     catch { return $null }
 }
 

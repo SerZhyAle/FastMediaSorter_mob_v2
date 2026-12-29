@@ -1606,13 +1606,13 @@
     <string name="s0413_audio_track_skipped">تم تخطي \"%1$s\" - لا يمكن تشغيل هذا الملف.</string>
     <string name="s0413_audio_queue_unplayable">لا يمكن تشغيل أي شيء هنا.</string>
     <string name="settings_remote_sources_title">الموارد البعيدة</string>
-    <string name="settings_remote_source_smb_title">الشبكة المحلية (SMB)</string>
+    <string name="settings_remote_source_smb_title">الشبكة المحلية</string>
     <string name="settings_remote_source_smb_subtitle">المجلدات المشتركة على شبكتك المنزلية أو على NAS</string>
-    <string name="settings_remote_source_smb_help_title">مصادر SMB</string>
+    <string name="settings_remote_source_smb_help_title">مصادر الشبكة المحلية</string>
     <string name="settings_remote_source_smb_help_message">افتح المجلدات المشتركة عبر شبكتك المحلية - مثل NAS منزلي، أو حاسوب Windows مفعَّل عليه مشاركة الملفات، أو موجّه به قرص USB، أو أي جهاز آخر يوفّر مشاركات SMB.</string>
-    <string name="settings_remote_source_ftp_title">حاسوب على الإنترنت (S)FTP</string>
-    <string name="settings_remote_source_ftp_subtitle">مجلدات الخادم عبر FTP وSFTP</string>
-    <string name="settings_remote_source_ftp_help_title">مصادر (S)FTP</string>
+    <string name="settings_remote_source_ftp_title">حاسوب على الإنترنت</string>
+    <string name="settings_remote_source_ftp_subtitle">مجلدات على حاسوب بعيد أو NAS</string>
+    <string name="settings_remote_source_ftp_help_title">مصادر الحاسوب البعيد</string>
     <string name="settings_remote_source_ftp_help_message">افتح المجلدات على خادم عبر FTP أو SFTP - مثل خادم منزلي، أو NAS، أو استضافة ويب، أو موجّه يدعم (S)FTP.</string>
     <string name="settings_remote_source_cloud_title">التخزين السحابي</string>
     <string name="settings_remote_source_cloud_subtitle">Google Drive وOneDrive وDropbox</string>
@@ -5182,4 +5182,6 @@
     <string name="stream_marks_row_summary">تمت المزامنة %1$s\nالمثبتة: أُضيف %2$d وأُزيل %3$d.\nالمفضلة: أُضيف %4$d وأُزيل %5$d.</string>
     <string name="stream_marks_awaits_others">تصل القوائم عندما يتصل جهاز آخر من أجهزتك.</string>
     <string name="stream_marks_reconnect">تم توصيل هذا الخادم قبل ظهور مزامنة القنوات. أعد توصيل بيانات الدخول نفسها في أجهزتي: يبقى الجهاز ويحصل على الإذن.</string>
+    <string name="wear_stream_pins_push_own_sync">لم يتم الإرسال: تزامن الساعة علامات قنوات البث عبر خادمها الخاص.</string>
+    <string name="notes_sync_status_synced_generic">تمت المزامنة</string>
 </resources>

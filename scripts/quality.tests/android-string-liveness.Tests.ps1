@@ -16,6 +16,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -26,7 +29,7 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..')).Path
 
 # One folder per run: two runs at once deleted each other's fixture.
 $sandbox = Join-Path $repoRoot "temp/S1568/liveness-tests-$PID"
-if (Test-Path $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
+if (Test-FmsFileDoPath $sandbox) { Remove-FmsFileDoItem -Path $sandbox -Permanent }
 
 $script:pass = 0
 $script:fail = 0
@@ -46,8 +49,8 @@ function Assert-Equal {
 function New-SandboxFile {
     param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)][string]$Content)
     $dir = Split-Path -Parent $Path
-    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null }
-    Set-Content -LiteralPath $Path -Value $Content -Encoding UTF8
+    if (-not (Test-FmsFileDoPath $dir)) { New-FmsFileDoItem -ItemType Directory -Force $dir | Out-Null }
+    Set-FmsFileDoContent -LiteralPath $Path -Value $Content -Encoding UTF8
 }
 
 # --- fixture: one module with a main, a flavor and a test source set, plus a second module ---------

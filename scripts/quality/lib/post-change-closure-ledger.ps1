@@ -62,7 +62,7 @@ function Get-ClosureLedgerHead([string]$RepositoryRoot) {
 # change where a gate would see none - and reuse would miss in exactly the common case.
 function Get-ClosureFileStamp([string]$RepositoryRoot, [string]$RelativePath) {
     $full = if ([System.IO.Path]::IsPathRooted($RelativePath)) { $RelativePath } else { Join-Path $RepositoryRoot $RelativePath }
-    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $full -PathType Leaf)) { return $null }
     try {
         $bytes = (Get-FmsFileDoBytes $full)
         $sha = [System.Security.Cryptography.SHA256]::Create()
@@ -110,10 +110,10 @@ function Get-ClosureFingerprint {
 
 function Read-ClosureLedgerRecords {
     $path = Get-ClosureLedgerPath
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return @() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) { return @() }
     try {
         $records = [System.Collections.Generic.List[object]]::new()
-        foreach ($line in (Get-Content -LiteralPath $path -ErrorAction Stop)) {
+        foreach ($line in (Get-FmsFileDoContent -LiteralPath $path -ErrorAction Stop)) {
             if ([string]::IsNullOrWhiteSpace($line)) { continue }
             # One malformed line is not a reason to lose the rest of the journal.
             try { $records.Add(($line | ConvertFrom-Json -ErrorAction Stop)) } catch { }

@@ -44,9 +44,10 @@ class MyDevicesDeviceListFormattingTest {
             "fms-windows" to R.string.external_control_program_fms_windows,
             "fms-web" to R.string.external_control_program_fms_web,
             "streamsplayer-android" to R.string.external_control_program_streamsplayer_android,
-            "streamsplayer-wear" to R.string.external_control_program_streamsplayer_android,
+            "streamsplayer-wear" to R.string.external_control_program_streamsplayer_wear,
             "streamsplayer-windows" to R.string.external_control_program_streamsplayer_windows,
             "cyrflip-windows" to R.string.external_control_program_cyrflip_windows,
+            "filedo-windows" to R.string.external_control_program_filedo_windows,
             "unknown-client" to R.string.external_control_program_other,
             "" to R.string.external_control_program_other,
         )

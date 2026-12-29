@@ -144,6 +144,9 @@ param(
     [switch]$Help
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -170,7 +173,7 @@ foreach ($required in @(
         @{ Path = $venvPython; What = 'venv python' },
         @{ Path = $measurer; What = 'measurement script' },
         @{ Path = $ListingRoot; What = 'listing root' })) {
-    if (-not (Test-Path -LiteralPath $required.Path)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required.Path)) {
         Write-Host "assert-play-listing-screenshot-geometry: COULD NOT VERIFY - $($required.What) not found: $($required.Path)" -ForegroundColor Yellow
         exit 2
     }

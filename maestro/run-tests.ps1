@@ -174,6 +174,9 @@ param(
     [string]$FlowListFile
 )
 
+$fmsGuard = "$PSScriptRoot/../scripts/utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\scripts\utils\filedo-cli.ps1')
@@ -262,7 +265,7 @@ function Exit-Suite {
 # ---------- Maestro binary discovery (mirror scripts/devtest/maestro-run.ps1) ----------
 function Find-Maestro {
     foreach ($name in 'maestro', 'maestro.bat', 'maestro.cmd', 'maestro.ps1') {
-        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        $cmd = Find-FmsFileDoProgram $name -ErrorAction SilentlyContinue
         if ($cmd) { return $cmd.Source }
     }
     $roots = @()
@@ -272,7 +275,7 @@ function Find-Maestro {
     foreach ($root in $roots) {
         foreach ($leaf in 'bin\maestro.bat', 'bin\maestro.cmd', 'bin\maestro') {
             $candidate = Join-Path $root $leaf
-            if (Test-Path -Path $candidate -PathType Leaf) { return $candidate }
+            if (Test-FmsFileDoPath -Path $candidate -PathType Leaf) { return $candidate }
         }
     }
     return $null
@@ -283,18 +286,18 @@ function Find-Maestro {
 # Discover the SDK without hardcoding a user path: honour an existing env var, else the
 # standard per-user install location, else the parent of adb on PATH.
 function Set-AndroidHome {
-    if ($env:ANDROID_HOME -and (Test-Path -Path $env:ANDROID_HOME -PathType Container)) { return $env:ANDROID_HOME }
-    if ($env:ANDROID_SDK_ROOT -and (Test-Path -Path $env:ANDROID_SDK_ROOT -PathType Container)) {
+    if ($env:ANDROID_HOME -and (Test-FmsFileDoPath -Path $env:ANDROID_HOME -PathType Container)) { return $env:ANDROID_HOME }
+    if ($env:ANDROID_SDK_ROOT -and (Test-FmsFileDoPath -Path $env:ANDROID_SDK_ROOT -PathType Container)) {
         $env:ANDROID_HOME = $env:ANDROID_SDK_ROOT; return $env:ANDROID_HOME
     }
     $standard = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
-    if (Test-Path -Path $standard -PathType Container) {
+    if (Test-FmsFileDoPath -Path $standard -PathType Container) {
         $env:ANDROID_HOME = $standard; $env:ANDROID_SDK_ROOT = $standard; return $standard
     }
-    $adb = Get-Command adb -ErrorAction SilentlyContinue
+    $adb = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($adb) {
         $sdk = Split-Path -Parent (Split-Path -Parent $adb.Source)  # platform-tools\adb.exe -> SDK root
-        if ($sdk -and (Test-Path -Path $sdk -PathType Container)) {
+        if ($sdk -and (Test-FmsFileDoPath -Path $sdk -PathType Container)) {
             $env:ANDROID_HOME = $sdk; $env:ANDROID_SDK_ROOT = $sdk; return $sdk
         }
     }
@@ -304,11 +307,11 @@ function Set-AndroidHome {
 # ---------- adb discovery + deterministic device input state ----------
 function Find-Adb {
     param([string]$Sdk)
-    $cmd = Get-Command adb -ErrorAction SilentlyContinue
+    $cmd = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
     if ($Sdk) {
         $candidate = Join-Path $Sdk 'platform-tools\adb.exe'
-        if (Test-Path -Path $candidate -PathType Leaf) { return $candidate }
+        if (Test-FmsFileDoPath -Path $candidate -PathType Leaf) { return $candidate }
     }
     return $null
 }
@@ -458,7 +461,7 @@ function Clear-MaestroSessions {
     if ($env:HOME) { $roots += (Join-Path $env:HOME '.maestro') }
     foreach ($root in $roots) {
         $sessions = Join-Path $root 'sessions'
-        if (-not (Test-Path -Path $sessions -PathType Container)) { continue }
+        if (-not (Test-FmsFileDoPath -Path $sessions -PathType Container)) { continue }
         $resolvedRoot = Resolve-Path -LiteralPath $root -ErrorAction SilentlyContinue
         $resolvedSessions = Resolve-Path -LiteralPath $sessions -ErrorAction SilentlyContinue
         if ($resolvedRoot -and $resolvedSessions -and
@@ -476,7 +479,7 @@ function Reset-App {
     if (-not $adb) { return }
     $target = if ($Device) { @('-s', $Device) } else { @() }
     try { & $adb @target shell am force-stop com.sza.fastmediasorter.debug *> $null } catch { }
-    Start-Sleep -Milliseconds 800
+    Wait-FmsFileDoDuration -Milliseconds 800
 }
 
 # S4413: 15 first attempts of release 46 died at the CLI's first adb call with 'device offline', and
@@ -504,7 +507,7 @@ function Wait-DeviceTransport {
             try { $echo = ((& $adb @target shell echo ok 2>&1) -join ' ').Trim() } catch { }
             if ($echo -eq 'ok') { $ready = $true; break }
         }
-        Start-Sleep -Milliseconds 500
+        Wait-FmsFileDoDuration -Milliseconds 500
     }
     return [ordered]@{ ready = $ready; seconds = [math]::Round($clock.Elapsed.TotalSeconds, 1) }
 }
@@ -514,7 +517,7 @@ function Wait-DeviceTransport {
 function Test-DeviceOfflineAttempt {
     param($Attempt)
     foreach ($path in @($Attempt.log, $Attempt.debugLog)) {
-        if (-not $path -or -not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+        if (-not $path -or -not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) { continue }
         if (Select-String -LiteralPath $path -Pattern 'device offline' -SimpleMatch -Quiet) { return $true }
     }
     return $false
@@ -542,7 +545,7 @@ function Get-FlowSet {
     if ($Selection -match '\.ya?ml$') {
         $norm = $Selection -replace '/', '\'
         foreach ($candidate in @($norm, (Join-Path $ProjectRoot $norm), (Join-Path $MaestroDir $norm))) {
-            if (Test-Path -Path $candidate -PathType Leaf) { return @(Get-Item -Path $candidate) }
+            if (Test-FmsFileDoPath -Path $candidate -PathType Leaf) { return @(Get-Item -Path $candidate) }
         }
         # Last resort: the file NAME, searched under maestro/. Until 2026-09-02 this ran only for a
         # selector with no separator, which left the two forms the owner actually typed unresolved -
@@ -569,7 +572,7 @@ function Get-FlowSet {
     # A category (smoke|critical|features) or a subpath (features\browse).
     $norm = $Selection -replace '/', '\'
     $dir  = Join-Path $MaestroDir $norm
-    if (Test-Path -Path $dir -PathType Container) {
+    if (Test-FmsFileDoPath -Path $dir -PathType Container) {
         # S2548: a suite root may own a 'config.yaml' - Maestro's per-root configuration, which
         # declares appId and timeouts and carries no commands. Handing it to the CLI as a flow makes
         # every watch run report one permanent FAIL beside its passing flows, so a suite that did
@@ -583,18 +586,18 @@ function Get-FlowSet {
 
 function Get-FlowSetFromFile {
     param([Parameter(Mandatory)][string]$ListPath)
-    if (-not (Test-Path -LiteralPath $ListPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $ListPath -PathType Leaf)) {
         Exit-Suite -Code 1 -Pass $false -Total 0 -Failed 0 -Flows @() `
             -Reason "flow list file not found: $ListPath"
     }
     $resolved = [System.Collections.Generic.List[object]]::new()
-    foreach ($rawLine in @(Get-Content -LiteralPath $ListPath -Encoding utf8NoBOM)) {
+    foreach ($rawLine in @(Get-FmsFileDoContent -LiteralPath $ListPath -Encoding utf8NoBOM)) {
         $line = ([string]$rawLine).Trim()
         if (-not $line -or $line.StartsWith('#')) { continue }
         $norm = $line -replace '/', '\'
         $hit = $null
         foreach ($candidate in @($norm, (Join-Path $ProjectRoot $norm), (Join-Path $MaestroDir $norm))) {
-            if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            if (Test-FmsFileDoPath -LiteralPath $candidate -PathType Leaf) {
                 $hit = Get-Item -LiteralPath $candidate
                 break
             }
@@ -618,9 +621,9 @@ function Get-PreviouslyFailedFlows {
     } else {
         Join-Path $LogDir (Get-LastFailedFileName)
     }
-    if (Test-Path -LiteralPath $lastFailedPath -PathType Leaf) {
+    if (Test-FmsFileDoPath -LiteralPath $lastFailedPath -PathType Leaf) {
         try {
-            $previouslyFailed = @((Get-Content -LiteralPath $lastFailedPath -Raw | ConvertFrom-Json) | ForEach-Object { [string]$_ })
+            $previouslyFailed = @((Get-FmsFileDoContent -LiteralPath $lastFailedPath -Raw | ConvertFrom-Json) | ForEach-Object { [string]$_ })
         } catch {
             Write-Line "WARN last-failed list unreadable ($lastFailedPath) - default order used" 'Yellow'
         }
@@ -660,7 +663,7 @@ function Invoke-Flow {
     # Without --debug-output it lands in a shared ~/.maestro/tests/<stamp> folder that concurrent
     # shards can collide on within one second.
     $debugDir = Join-Path $LogDir ("debug/{0}_{1}" -f $FlowFile.BaseName, $stamp)
-    New-Item -ItemType Directory -Path $debugDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $debugDir -Force | Out-Null
 
     $argList = @()
     if ($DeviceId) { $argList += @('--device', $DeviceId) }
@@ -682,14 +685,14 @@ function Invoke-Flow {
         Sort-Object LastWriteTime -Descending | Select-Object -First 1
     $timings = [ordered]@{ preDeviceSeconds = $null; startSeconds = $null }
     if ($debugLog) {
-        $timings = Get-MaestroStartTimings -Lines @(Get-Content -LiteralPath $debugLog.FullName -ErrorAction SilentlyContinue)
+        $timings = Get-MaestroStartTimings -Lines @(Get-FmsFileDoContent -LiteralPath $debugLog.FullName -ErrorAction SilentlyContinue)
     }
 
     $status = 'pass'
     if ($maestroExit -ne 0) {
         $logText = ''
-        if (Test-Path -Path $logFile -PathType Leaf) {
-            $logText = (Get-Content -Path $logFile -Raw -ErrorAction SilentlyContinue)
+        if (Test-FmsFileDoPath -Path $logFile -PathType Leaf) {
+            $logText = (Get-FmsFileDoContent -Path $logFile -Raw -ErrorAction SilentlyContinue)
         }
         # Two tiers, because the single tier that preceded them misread the one case it existed for
         # (S2396). A transport crash - Maestro's own ADB client throwing out of a flow - is named by
@@ -716,14 +719,14 @@ function Invoke-Flow {
 }
 
 # ---------- main ----------
-if (-not (Test-Path -Path $LogDir -PathType Container)) {
-    New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
+if (-not (Test-FmsFileDoPath -Path $LogDir -PathType Container)) {
+    New-FmsFileDoItem -ItemType Directory -Path $LogDir -Force | Out-Null
 }
 # Emptied every run: an AVD that lands here would bring the 30 s avdmanager wait back (S4413).
-if (Test-Path -LiteralPath $script:EmptyAvdHome) {
+if (Test-FmsFileDoPath -LiteralPath $script:EmptyAvdHome) {
     Remove-FmsFileDoItem -Path @(Get-FmsFileDoChildItem -LiteralPath $script:EmptyAvdHome -Force | ForEach-Object FullName) -Permanent -IgnoreErrors
 } else {
-    New-Item -ItemType Directory -Path $script:EmptyAvdHome -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $script:EmptyAvdHome -Force | Out-Null
 }
 
 $effectiveSectionsPath = if ($WalkSectionsPath) { $WalkSectionsPath } else { Join-Path $MaestroDir 'walk-sections.json' }
@@ -755,7 +758,7 @@ if (-not $FlowListFile -and ($ChangedOnly -or $FullWalk -or $RecordValidPass)) {
         if ($ChangedOnly -and -not $FullWalk) {
             $flowsToSelect = @($walkPlan.flowsToRun)
         }
-    } elseif ($RecordValidPass -and (Test-Path -LiteralPath $effectiveSectionsPath -PathType Leaf)) {
+    } elseif ($RecordValidPass -and (Test-FmsFileDoPath -LiteralPath $effectiveSectionsPath -PathType Leaf)) {
         $walkCfg = Read-WalkSectionsConfig -Path $effectiveSectionsPath
         $walkPlan = Select-ChangedWalkFlows -RepoRoot $ProjectRoot -Config $walkCfg -ResolvedFlows $resolvedBaseFlows `
             -LastValidPass $null -PreviouslyFailed $previouslyFailedList -FullWalk
@@ -945,9 +948,9 @@ foreach ($flow in $flows) {
 
     # -DebugMode: surface the failing flow's trace tail for local triage without breaking the
     # off-context contract (full trace still lives in the log file; only a tail is echoed).
-    if ($DebugMode -and -not $r.pass -and -not $Json -and (Test-Path -Path $r.log -PathType Leaf)) {
+    if ($DebugMode -and -not $r.pass -and -not $Json -and (Test-FmsFileDoPath -Path $r.log -PathType Leaf)) {
         Write-Host "    --- $($r.flow) trace tail ---" -ForegroundColor DarkGray
-        Get-Content -Path $r.log -Tail 25 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
+        Get-FmsFileDoContent -Path $r.log -Tail 25 | ForEach-Object { Write-Host "    $_" -ForegroundColor DarkGray }
     }
 }
 
@@ -988,10 +991,10 @@ $lastFailedOut = if ($LastFailedPath -and $ShardCount -le 1) {
     Join-Path $lastFailedOutDir (Get-LastFailedFileName -ShardIndex $ShardIndex -ShardCount $ShardCount)
 }
 try {
-    if (-not (Test-Path -LiteralPath $lastFailedOutDir -PathType Container)) {
-        New-Item -ItemType Directory -Path $lastFailedOutDir -Force | Out-Null
+    if (-not (Test-FmsFileDoPath -LiteralPath $lastFailedOutDir -PathType Container)) {
+        New-FmsFileDoItem -ItemType Directory -Path $lastFailedOutDir -Force | Out-Null
     }
-    Set-Content -LiteralPath $lastFailedOut -Encoding utf8NoBOM -Value (ConvertTo-Json -InputObject @(Get-FailedFlowNames -Flows $flowsOut) -Compress)
+    Set-FmsFileDoContent -LiteralPath $lastFailedOut -Encoding utf8NoBOM -Value (ConvertTo-Json -InputObject @(Get-FailedFlowNames -Flows $flowsOut) -Compress)
 } catch {
     Write-Line "WARN could not write $lastFailedOut - the next run keeps the default order" 'Yellow'
 }

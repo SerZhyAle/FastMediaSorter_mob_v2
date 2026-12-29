@@ -48,7 +48,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -188,13 +188,13 @@ foreach ($move in $moves) {
         Write-Host "migrate-locale-addresses: could not rewrite the permalink of $($move.Rel)." -ForegroundColor Red
         exit 2
     }
-    [IO.File]::WriteAllText($path, $new, [Text.UTF8Encoding]::new($hasBom))
+    (Write-FmsFileDoText ($path) ($new) ([Text.UTF8Encoding]::new($hasBom)))
     $editByPath.Remove($path)
 }
 
 # 4. References.
 foreach ($edit in $editByPath.Values) {
-    [IO.File]::WriteAllText($edit.Path, $edit.Text, [Text.UTF8Encoding]::new($edit.HasBom))
+    (Write-FmsFileDoText ($edit.Path) ($edit.Text) ([Text.UTF8Encoding]::new($edit.HasBom)))
 }
 
 # 3. Redirect records.
@@ -208,7 +208,7 @@ foreach ($move in ($moves | Sort-Object From)) {
 }
 if ($lines.Count -gt 0) {
     $prefix = ''
-    if ((Test-FmsFileDoPath -LiteralPath $manifest) -and (Get-Item -LiteralPath $manifest).Length -gt 0) {
+    if ((Test-FmsFileDoPath -LiteralPath $manifest) -and (Get-FmsFileDoItemFact -LiteralPath $manifest).Length -gt 0) {
         $tail = (Read-FmsFileDoText ($manifest))
         if (-not $tail.EndsWith("`n")) { $prefix = "`n" }
     }

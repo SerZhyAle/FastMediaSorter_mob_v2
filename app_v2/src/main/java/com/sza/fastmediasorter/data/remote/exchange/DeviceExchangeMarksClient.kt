@@ -17,11 +17,12 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
 private class SealedMarksSession(
-    private val session: DeviceExchangeSession,
+    private val stream: LiveControlStream,
     private val keys: ExchangeClipboardKeys,
     private val self: E2eSelf,
     private val addressees: List<E2eRecipient>,
@@ -67,20 +68,28 @@ private class SealedMarksSession(
         return payload?.toString()?.toByteArray(Charsets.UTF_8)
     }
 
-    private fun store(envelope: DeviceExchangeEnvelope): Long =
+    private suspend fun store(envelope: DeviceExchangeEnvelope): Long =
         ExchangeMarksEnvelopes.parseStored(ask(envelope, ExchangeMarksEnvelopes.TYPE_MARKS_STORED))
             ?: throw DeviceExchangeWireException("marks_stored misses its revision")
 
-    private fun ask(envelope: DeviceExchangeEnvelope, expected: String): DeviceExchangeEnvelope {
-        session.send(envelope)
+    private suspend fun ask(envelope: DeviceExchangeEnvelope, expected: String): DeviceExchangeEnvelope {
         val answers = setOf(expected, DeviceExchangeEnvelope.TYPE_REFUSED)
-        val answer = DeviceExchangeNotesClient.awaitAnswer(session, answers)
-        val refusal = answer?.takeIf { it.type == DeviceExchangeEnvelope.TYPE_REFUSED }
+        val answer = try {
+            stream.request(envelope, answers)
+        } catch (e: DeviceExchangeWireException) {
+            unexpectedAnswer(envelope, expected, e)
+        }
+        val refusal = answer.takeIf { it.type == DeviceExchangeEnvelope.TYPE_REFUSED }
             ?.let { it.string(DeviceExchangeEnvelope.KEY_REASON) ?: DeviceExchangeAccountClient.REASON_UNKNOWN }
         if (refusal != null) throw DeviceExchangeRefusedException(refusal)
-        return answer?.takeIf { it.type == expected }
-            ?: throw DeviceExchangeWireException("${envelope.type} was not answered with $expected")
+        return answer.takeIf { it.type == expected } ?: unexpectedAnswer(envelope, expected)
     }
+
+    private fun unexpectedAnswer(
+        envelope: DeviceExchangeEnvelope,
+        expected: String,
+        cause: Throwable? = null,
+    ): Nothing = throw DeviceExchangeWireException("${envelope.type} was not answered with $expected", cause)
 
     // This device is a recipient of its own boxes, and its own key is never in the peer trust map.
     private fun trusts(from: String, fromKey: ByteArray): Boolean = if (from == self.deviceId) {
@@ -91,52 +100,78 @@ private class SealedMarksSession(
 }
 
 /**
- * The client side of the marks store, in the shape of [DeviceExchangeNotesClient]: every call opens its own
- * authenticated stream and lists the account's devices on it to know whom to seal for and whom to trust. It blocks on
- * the network and belongs on an IO dispatcher.
+ * The client side of the marks store, in the shape of [DeviceExchangeNotesClient]: reuses an existing live
+ * control stream when available and opens its own authenticated stream otherwise. It blocks on the network and
+ * belongs on an IO dispatcher.
  */
 @Singleton
-class DeviceExchangeMarksClient @Inject constructor(private val accounts: DeviceExchangeAccountClient) {
+class DeviceExchangeMarksClient internal constructor(
+    private val accounts: DeviceExchangeAccountClient,
+    private val liveControl: ExchangeLiveControlAccess = ExchangeLiveControlAccess.NONE,
+) {
+
+    @Inject
+    constructor(
+        accounts: DeviceExchangeAccountClient,
+        liveControl: ExchangeLiveControlRouter,
+    ) : this(
+        accounts = accounts,
+        liveControl = liveControl as ExchangeLiveControlAccess,
+    )
 
     /**
-     * Runs [block] on one stream of [entry]; the result is null, with no marks frame sent, when the server does not
-     * carry the marks, the account is a guest's or this device has no key on it (rules 30 and 36).
+     * Runs [block] on the live control stream of [entry] when one is active, or on a standalone stream otherwise;
+     * the result is null, with no marks frame sent, when the server does not carry the marks, the account is a
+     * guest's or this device has no key on it (rules 30 and 36).
      */
     suspend fun <T : Any> withSession(
         entry: DeviceExchangeAccountEntry,
         keySource: ExchangeClipboardKeySource,
         block: suspend (ExchangeMarksSession) -> T,
-    ): ExchangeClipboardAnswer<T?> {
-        val session = accounts.openAuthenticated(entry)
-        return session.use {
-            coroutineScope {
-                val closeOnCancel = launch(start = CoroutineStart.UNDISPATCHED) {
-                    try {
-                        awaitCancellation()
-                    } finally {
-                        session.close()
+    ): ExchangeClipboardAnswer<T?> = when (val control = liveControl.lookup(entry.identity)) {
+        is LiveControlLookup.Live -> runWithStream(control.stream, keySource, block)
+        LiveControlLookup.Connecting ->
+            throw IOException("exchange control stream is connecting; deferring marks sync")
+        LiveControlLookup.None -> {
+            val session = accounts.openAuthenticated(entry)
+            session.use {
+                coroutineScope {
+                    val closeOnCancel = launch(start = CoroutineStart.UNDISPATCHED) {
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            session.close()
+                        }
                     }
+                    val answer = runWithStream(StandaloneLiveControlStream(session), keySource, block)
+                    closeOnCancel.cancel()
+                    answer
                 }
-                val welcome = session.welcome
-                val isOffered = DeviceExchangeAccountEntry.FEATURE_STREAM_MARKS in welcome.features &&
-                    DeviceExchangeAccountEntry.FEATURE_SEALED in welcome.features &&
-                    welcome.accountKind != DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST
-                val result = if (isOffered) marksSession(session, keySource)?.let { block(it) } else null
-                closeOnCancel.cancel()
-                ExchangeClipboardAnswer(welcome, result)
             }
         }
+    }
+
+    private suspend fun <T : Any> runWithStream(
+        stream: LiveControlStream,
+        keySource: ExchangeClipboardKeySource,
+        block: suspend (ExchangeMarksSession) -> T,
+    ): ExchangeClipboardAnswer<T?> {
+        val welcome = stream.welcome
+        val isOffered = DeviceExchangeAccountEntry.FEATURE_STREAM_MARKS in welcome.features &&
+            DeviceExchangeAccountEntry.FEATURE_SEALED in welcome.features &&
+            welcome.accountKind != DeviceExchangeAccountEntry.ACCOUNT_KIND_GUEST
+        val result = if (isOffered) marksSession(stream, keySource)?.let { block(it) } else null
+        return ExchangeClipboardAnswer(welcome, result)
     }
 
     // Every listed device goes to the key source, so its trust bookkeeping sees the whole account; only the devices
     // holding the role become recipients (rule 33), with this device itself first.
     private suspend fun marksSession(
-        session: DeviceExchangeSession,
+        stream: LiveControlStream,
         source: ExchangeClipboardKeySource,
     ): ExchangeMarksSession? {
-        session.send(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST))
-        val directory = DeviceExchangeNotesClient.awaitAnswer(session, DIRECTORY_ANSWERS)
-            ?.takeIf { it.type == DeviceExchangeEnvelope.TYPE_DIRECTORY }
+        val directory = stream.request(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST), DIRECTORY_ANSWERS)
+            .takeIf { it.type == DeviceExchangeEnvelope.TYPE_DIRECTORY }
             ?.let(DeviceExchangeDirectory::from)
         val keys = directory?.let { source.keysFor(it.devices) }
         val holders = directory?.devices.orEmpty()
@@ -146,7 +181,7 @@ class DeviceExchangeMarksClient @Inject constructor(private val accounts: Device
             val peers = keys.recipients.filter { it.deviceId in holders && it.deviceId != self.deviceId }
             val addressees = listOf(E2eRecipient(self.deviceId, self.key.pair.publicKey)) +
                 peers.take(E2eSealedBox.MAX_RECIPIENTS - 1)
-            SealedMarksSession(session, keys, self, addressees)
+            SealedMarksSession(stream, keys, self, addressees)
         }
     }
 

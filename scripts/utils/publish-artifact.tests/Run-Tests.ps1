@@ -25,6 +25,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -50,9 +53,9 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 
 function New-Case([string]$slug) {
     $root = Join-Path $script:sandbox $slug
-    if (Test-Path -LiteralPath $root) { Remove-FmsFileDoItem -Path $root -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath $root) { Remove-FmsFileDoItem -Path $root -Permanent }
     $src = Join-Path $root 'src'
-    New-Item -ItemType Directory -Path $src -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $src -Force | Out-Null
     [pscustomobject]@{
         Root      = $root
         Src       = $src
@@ -64,7 +67,7 @@ function New-Case([string]$slug) {
 function New-Artifact([object]$case, [string]$name, [int]$sizeKb = 4) {
     $p = Join-Path $case.Src $name
     $bytes = [byte[]]::new($sizeKb * 1024)
-    [System.IO.File]::WriteAllBytes($p, $bytes)
+    (Write-FmsFileDoBytes ($p) ($bytes))
     return $p
 }
 
@@ -89,9 +92,9 @@ $c = New-Case 'both-sinks'
 $apk = New-Artifact $c 'App.apk'
 $r = Invoke-Publish @{ Path = $apk; Name = 'Delivered.apk'; DriveDir = $c.Drive; CommanderDir = $c.Commander }
 Assert-That 'both sinks - exit 0' ($r.Exit -eq 0) "exit $($r.Exit): $($r.Output)"
-Assert-That 'both sinks - raw file on Drive' (Test-Path (Join-Path $c.Drive 'Delivered.apk')) 'raw copy missing'
-Assert-That 'both sinks - ZIP on Drive' (Test-Path (Join-Path $c.Drive 'Delivered.zip')) 'zip missing'
-Assert-That 'both sinks - file in Commander' (Test-Path (Join-Path $c.Commander 'Delivered.apk')) 'commander copy missing'
+Assert-That 'both sinks - raw file on Drive' (Test-FmsFileDoPath (Join-Path $c.Drive 'Delivered.apk')) 'raw copy missing'
+Assert-That 'both sinks - ZIP on Drive' (Test-FmsFileDoPath (Join-Path $c.Drive 'Delivered.zip')) 'zip missing'
+Assert-That 'both sinks - file in Commander' (Test-FmsFileDoPath (Join-Path $c.Commander 'Delivered.apk')) 'commander copy missing'
 
 # The archive must carry bare member names. A relative destination used to leak its path segments
 # into the archive, so a recipient unzipping got a directory tree instead of the artifact (S2332).
@@ -104,25 +107,25 @@ $apk = New-Artifact $c 'App.apk'
 $absent = Join-Path $c.Root 'nope'
 $r = Invoke-Publish @{ Path = $apk; DriveDir = $c.Drive; CommanderDir = $absent }
 Assert-That 'absent Commander dir - exit 0' ($r.Exit -eq 0) "exit $($r.Exit): $($r.Output)"
-Assert-That 'absent Commander dir - Drive copy still landed' (Test-Path (Join-Path $c.Drive 'App.apk')) 'raw copy missing'
-Assert-That 'absent Commander dir - created on demand' (Test-Path (Join-Path $absent 'App.apk')) 'commander copy missing'
+Assert-That 'absent Commander dir - Drive copy still landed' (Test-FmsFileDoPath (Join-Path $c.Drive 'App.apk')) 'raw copy missing'
+Assert-That 'absent Commander dir - created on demand' (Test-FmsFileDoPath (Join-Path $absent 'App.apk')) 'commander copy missing'
 
 # --- Case 3: -NoCommander skips the second sink entirely ---------------------------------------
 $c = New-Case 'no-commander-switch'
 $apk = New-Artifact $c 'App.apk'
 $r = Invoke-Publish @{ Path = $apk; DriveDir = $c.Drive; CommanderDir = $c.Commander; NoCommander = $true }
 Assert-That '-NoCommander - exit 0' ($r.Exit -eq 0) "exit $($r.Exit): $($r.Output)"
-Assert-That '-NoCommander - Drive copy landed' (Test-Path (Join-Path $c.Drive 'App.apk')) 'raw copy missing'
-Assert-That '-NoCommander - nothing in Commander' (-not (Test-Path (Join-Path $c.Commander 'App.apk'))) 'commander copy was made'
+Assert-That '-NoCommander - Drive copy landed' (Test-FmsFileDoPath (Join-Path $c.Drive 'App.apk')) 'raw copy missing'
+Assert-That '-NoCommander - nothing in Commander' (-not (Test-FmsFileDoPath (Join-Path $c.Commander 'App.apk'))) 'commander copy was made'
 
 # --- Case 4: -NoZip delivers raw only ----------------------------------------------------------
 $c = New-Case 'no-zip'
 $apk = New-Artifact $c 'App.apk'
 $r = Invoke-Publish @{ Path = $apk; DriveDir = $c.Drive; CommanderDir = $c.Commander; NoZip = $true }
 Assert-That '-NoZip - exit 0' ($r.Exit -eq 0) "exit $($r.Exit): $($r.Output)"
-Assert-That '-NoZip - raw file on Drive' (Test-Path (Join-Path $c.Drive 'App.apk')) 'raw copy missing'
-Assert-That '-NoZip - no archive written' (-not (Test-Path (Join-Path $c.Drive 'App.zip'))) 'zip was created'
-Assert-That '-NoZip - Commander copy still made' (Test-Path (Join-Path $c.Commander 'App.apk')) 'commander copy missing'
+Assert-That '-NoZip - raw file on Drive' (Test-FmsFileDoPath (Join-Path $c.Drive 'App.apk')) 'raw copy missing'
+Assert-That '-NoZip - no archive written' (-not (Test-FmsFileDoPath (Join-Path $c.Drive 'App.zip'))) 'zip was created'
+Assert-That '-NoZip - Commander copy still made' (Test-FmsFileDoPath (Join-Path $c.Commander 'App.apk')) 'commander copy missing'
 
 # --- Case 5: two artifacts, one archive, APK to Commander --------------------------------------
 $c = New-Case 'aab-plus-apk'
@@ -131,19 +134,19 @@ $apk = New-Artifact $c 'Release.apk'
 $r = Invoke-Publish @{ Path = @($aab, $apk); CommanderPath = $apk; DriveDir = $c.Drive; CommanderDir = $c.Commander }
 Assert-That 'AAB+APK - exit 0' ($r.Exit -eq 0) "exit $($r.Exit): $($r.Output)"
 Assert-That 'AAB+APK - both raw files on Drive' `
-    ((Test-Path (Join-Path $c.Drive 'Release.aab')) -and (Test-Path (Join-Path $c.Drive 'Release.apk'))) 'a raw copy is missing'
+    ((Test-FmsFileDoPath (Join-Path $c.Drive 'Release.aab')) -and (Test-FmsFileDoPath (Join-Path $c.Drive 'Release.apk'))) 'a raw copy is missing'
 $members = Get-ZipMembers (Join-Path $c.Drive 'Release.zip')
 Assert-That 'AAB+APK - one archive holds both' `
     (($members -contains 'Release.aab') -and ($members -contains 'Release.apk')) "members: $($members -join ', ')"
 # The Commander folder is a sideload staging area, so the APK belongs there and the AAB does not.
-Assert-That 'AAB+APK - Commander gets the APK' (Test-Path (Join-Path $c.Commander 'Release.apk')) 'apk missing from commander'
-Assert-That 'AAB+APK - Commander does not get the AAB' (-not (Test-Path (Join-Path $c.Commander 'Release.aab'))) 'aab reached commander'
+Assert-That 'AAB+APK - Commander gets the APK' (Test-FmsFileDoPath (Join-Path $c.Commander 'Release.apk')) 'apk missing from commander'
+Assert-That 'AAB+APK - Commander does not get the AAB' (-not (Test-FmsFileDoPath (Join-Path $c.Commander 'Release.aab'))) 'aab reached commander'
 
 # --- Case 6: a missing input is a refusal, not a silent skip -----------------------------------
 $c = New-Case 'missing-input'
 $r = Invoke-Publish @{ Path = (Join-Path $c.Src 'never-built.apk'); DriveDir = $c.Drive; CommanderDir = $c.Commander }
 Assert-That 'missing input - exit 1' ($r.Exit -eq 1) "exit $($r.Exit): $($r.Output)"
-Assert-That 'missing input - nothing delivered' (-not (Test-Path (Join-Path $c.Drive 'never-built.apk'))) 'something was copied'
+Assert-That 'missing input - nothing delivered' (-not (Test-FmsFileDoPath (Join-Path $c.Drive 'never-built.apk'))) 'something was copied'
 
 # --- Case 7: a missing -CommanderPath is a refusal ---------------------------------------------
 $c = New-Case 'missing-commander-path'
@@ -154,19 +157,19 @@ Assert-That 'missing -CommanderPath - exit 1' ($r.Exit -eq 1) "exit $($r.Exit): 
 # --- Case 8: a version stamp adds a version-named copy and drops the superseded one (S5496) -----
 $c = New-Case 'version-stamp'
 $apk = New-Artifact $c 'App.apk'
-New-Item -ItemType Directory -Path $c.Drive, $c.Commander -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $c.Drive, $c.Commander -Force | Out-Null
 foreach ($sink in $c.Drive, $c.Commander) {
-    Set-Content -LiteralPath (Join-Path $sink 'App_1.0.0.1.apk') -Value 'old'
-    Set-Content -LiteralPath (Join-Path $sink 'App_extra.apk') -Value 'unrelated'
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sink 'App_1.0.0.1.apk') -Value 'old'
+    Set-FmsFileDoContent -LiteralPath (Join-Path $sink 'App_extra.apk') -Value 'unrelated'
 }
 $r = Invoke-Publish @{ Path = $apk; Name = 'App.apk'; VersionStamp = '2.61.2101.002-NoLegal-DEBUG'; DriveDir = $c.Drive; CommanderDir = $c.Commander; NoZip = $true }
 Assert-That 'version stamp - exit 0' ($r.Exit -eq 0) "exit $($r.Exit): $($r.Output)"
 foreach ($sink in $c.Drive, $c.Commander) {
     $label = Split-Path -Leaf $sink
-    Assert-That "version stamp - $label has the version-named copy" (Test-Path (Join-Path $sink 'App_2.61.2101.002.apk')) 'missing'
-    Assert-That "version stamp - $label keeps the stable name" (Test-Path (Join-Path $sink 'App.apk')) 'missing'
-    Assert-That "version stamp - $label drops the superseded copy" (-not (Test-Path (Join-Path $sink 'App_1.0.0.1.apk'))) 'still there'
-    Assert-That "version stamp - $label leaves unrelated files" (Test-Path (Join-Path $sink 'App_extra.apk')) 'removed'
+    Assert-That "version stamp - $label has the version-named copy" (Test-FmsFileDoPath (Join-Path $sink 'App_2.61.2101.002.apk')) 'missing'
+    Assert-That "version stamp - $label keeps the stable name" (Test-FmsFileDoPath (Join-Path $sink 'App.apk')) 'missing'
+    Assert-That "version stamp - $label drops the superseded copy" (-not (Test-FmsFileDoPath (Join-Path $sink 'App_1.0.0.1.apk'))) 'still there'
+    Assert-That "version stamp - $label leaves unrelated files" (Test-FmsFileDoPath (Join-Path $sink 'App_extra.apk')) 'removed'
 }
 
 # --- Case 9: an empty stamp (frozen-version build) delivers the stable name only ----------------

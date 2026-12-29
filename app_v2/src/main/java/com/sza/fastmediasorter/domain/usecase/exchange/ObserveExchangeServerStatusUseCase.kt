@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.isActive
@@ -79,8 +78,9 @@ class ObserveExchangeServerStatusUseCase @Inject constructor(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeDirectory(entry: DeviceExchangeAccountEntry): Flow<ExchangeServerCall<DeviceExchangeDirectory>> =
-        tunnel.liveDirectory
-            .map { it?.identity == entry.identity }
+        combine(tunnel.ownedIdentity, tunnel.liveDirectory) { owned, dir ->
+            owned == entry.identity || dir?.identity == entry.identity
+        }
             .distinctUntilChanged()
             .flatMapLatest { heldByTunnel ->
                 if (heldByTunnel) observeFromTunnel(entry) else observeFromWatcher(entry)
@@ -104,10 +104,25 @@ class ObserveExchangeServerStatusUseCase @Inject constructor(
 
     private fun observeFromTunnel(
         entry: DeviceExchangeAccountEntry,
-    ): Flow<ExchangeServerCall<DeviceExchangeDirectory>> = tunnel.liveDirectory
-        .mapNotNull { held -> held?.takeIf { it.identity == entry.identity }?.directory }
-        .distinctUntilChanged()
-        .map { ExchangeServerCall.Done(it) }
+    ): Flow<ExchangeServerCall<DeviceExchangeDirectory>> =
+        combine(tunnel.liveDirectory, tunnel.streamHealth) { held, health ->
+            val dir = held?.takeIf { it.identity == entry.identity }?.directory
+            when {
+                dir != null -> ExchangeServerCall.Done(dir)
+                health?.first == entry.identity -> when (val state = health.second) {
+                    is ExchangeStreamHealth.Refused -> ExchangeServerCall.Refused(state.reason)
+                    ExchangeStreamHealth.CertificateChanged ->
+                        ExchangeServerCall.Unreachable(ExchangeLocalFailure(ExchangeMessage.CERTIFICATE_CHANGED))
+                    is ExchangeStreamHealth.Unreachable -> ExchangeServerCall.Unreachable(
+                        state.failure ?: ExchangeLocalFailure(ExchangeMessage.UNREACHABLE_SERVER)
+                    )
+                    ExchangeStreamHealth.Connected, ExchangeStreamHealth.SessionReplaced -> null
+                }
+                else -> null
+            }
+        }
+            .mapNotNull { it }
+            .distinctUntilChanged()
 
     private fun observeFromWatcher(
         entry: DeviceExchangeAccountEntry,

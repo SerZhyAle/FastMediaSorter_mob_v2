@@ -64,6 +64,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -122,7 +125,7 @@ function Get-ScopeFiles {
     }
     foreach ($root in $includeRoots) {
         $dir = Join-Path $repoRoot $root
-        if (-not (Test-Path -LiteralPath $dir)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir)) { continue }
         foreach ($f in (Get-FmsFileDoChildItem -LiteralPath $dir -Recurse -File -Include '*.md', '*.html', '*.htm' -ErrorAction SilentlyContinue)) {
             $found.Add($f.FullName)
         }
@@ -156,12 +159,12 @@ $recipeSourcePattern = '^docs/content/recipes(?:-(?<lang>[a-z]{2}))?/[^/]+\.md$'
 $restampedRecipeLangs = [System.Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
 
 foreach ($path in ($candidates | Select-Object -Unique)) {
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { $skippedScope++; continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf)) { $skippedScope++; continue }
     $rel = Get-RelativePath $path
     if (-not (Test-InScope $rel)) { $skippedScope++; continue }
     try {
         $kind = Get-DocStampKind -Path $rel
-        $mtime = (Get-Item -LiteralPath $path).LastWriteTime
+        $mtime = (Get-FmsFileDoItemFact -LiteralPath $path).LastWriteTime
         $when = if ($Now) { $nowDate } else { $mtime }
         $floored = $when.Date.AddHours($when.Hour).AddMinutes($when.Minute)
         $dateText = Format-DocStampDate -When $floored
@@ -206,7 +209,7 @@ if ($Check) {
 }
 
 $pageGenerator = Join-Path $PSScriptRoot 'generate-docs-pages.ps1'
-if ($restampedRecipeLangs.Count -gt 0 -and (Test-Path -LiteralPath $pageGenerator)) {
+if ($restampedRecipeLangs.Count -gt 0 -and (Test-FmsFileDoPath -LiteralPath $pageGenerator)) {
     $pwshExe = (Get-Process -Id $PID).Path
     foreach ($lang in $restampedRecipeLangs) {
         $genOut = @(& $pwshExe -NoProfile -File $pageGenerator -StampOnly -Lang $lang 2>&1)

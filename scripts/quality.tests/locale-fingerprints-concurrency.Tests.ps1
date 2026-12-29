@@ -26,6 +26,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -50,8 +53,8 @@ function Assert-Equal {
 }
 
 $scratchDir = Join-Path $repoRoot 'temp/scratch/locale-fingerprints-concurrency'
-if (Test-Path -LiteralPath $scratchDir) { Remove-FmsFileDoItem -Path $scratchDir -Permanent }
-New-Item -ItemType Directory -Path $scratchDir -Force | Out-Null
+if (Test-FmsFileDoPath -LiteralPath $scratchDir) { Remove-FmsFileDoItem -Path $scratchDir -Permanent }
+New-FmsFileDoItem -ItemType Directory -Path $scratchDir -Force | Out-Null
 
 $storePath = Join-Path $scratchDir 'store.json'
 $writerPath = Join-Path $scratchDir 'writer.ps1'
@@ -71,7 +74,7 @@ Edit-LocaleSourceFingerprints -Path $Store -Mutate {
 } | Out-Null
 exit 0
 '@
-Set-Content -LiteralPath $writerPath -Value $writerSource -Encoding UTF8
+Set-FmsFileDoContent -LiteralPath $writerPath -Value $writerSource -Encoding UTF8
 
 function Start-Writer {
     param([string]$Identity, [string]$Hash, [int]$HoldMs)

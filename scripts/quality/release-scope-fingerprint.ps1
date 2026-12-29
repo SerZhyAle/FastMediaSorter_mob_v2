@@ -136,7 +136,7 @@ function Get-GroupHash {
     $count = 0
     foreach ($relative in $RelativePaths) {
         $full = Join-Path $RepoRoot ($relative -replace '/', '\')
-        if (-not (Test-Path -LiteralPath $full)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $full)) { continue }
         $files = Get-FmsFileDoChildItem -LiteralPath $full -Recurse -File -Force -ErrorAction SilentlyContinue
         foreach ($file in ($files | Sort-Object FullName)) {
             [void]$builder.Append($file.FullName).Append('|').Append($file.Length).Append('|').Append($file.LastWriteTimeUtc.Ticks).Append("`n")

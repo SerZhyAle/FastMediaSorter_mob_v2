@@ -36,6 +36,7 @@ class ConnectWatchToExchangeEntryUseCase @Inject constructor(
     private val dataLayer: WearableDataLayerRepository,
     private val gson: Gson,
     private val e2e: ExchangeE2eRepository,
+    private val sendWatchCircleJoin: SendWatchCircleJoinUseCase,
 ) {
 
     suspend operator fun invoke(entry: DeviceExchangeAccountEntry): WatchExchangeHandoverOutcome {
@@ -75,18 +76,22 @@ class ConnectWatchToExchangeEntryUseCase @Inject constructor(
         nodes: List<WearNode>,
     ): WatchExchangeHandoverOutcome {
         val bytes = WearExchangeHandoverCodec.serialize(payload, gson)
+        var targetNodeId: String? = null
         // onSubscription, not a collect after the send: the answer flow keeps no replay, so a watch answering
         // before the collector is registered would be dropped and this phone would wait out the whole timeout.
         val ack = withTimeoutOrNull(ACK_TIMEOUT_MS) {
             WearSyncEvents.exchangeHandoverAckFlow
-                .onSubscription { if (!sendToFirst(nodes, bytes)) emit(NOT_SENT) }
+                .onSubscription {
+                    targetNodeId = sendToFirst(nodes, bytes)
+                    if (targetNodeId == null) emit(NOT_SENT)
+                }
                 .first { answer -> answer === NOT_SENT || answer.requestId == payload.requestId }
         }
         return when {
             ack === NOT_SENT -> WatchExchangeHandoverOutcome.NoConnectedWatch
             ack == null -> WatchExchangeHandoverOutcome.WatchDidNotAnswer
             ack.enrolled -> {
-                trustWatchKey(entry, ack)
+                trustAndJoinWatch(entry, targetNodeId, ack)
                 WatchExchangeHandoverOutcome.Enrolled
             }
             else -> WatchExchangeHandoverOutcome.WatchRefused(ack.reason ?: REASON_UNKNOWN)
@@ -94,17 +99,31 @@ class ConnectWatchToExchangeEntryUseCase @Inject constructor(
     }
 
     // The key the watch answered with outranks the directory, where the server could have put another (item DG).
-    private suspend fun trustWatchKey(entry: DeviceExchangeAccountEntry, ack: WearExchangeHandoverAck) {
+    // When this phone is already linked in personal mode, also push a one-shot `circle-join:<linkId>` box.
+    private suspend fun trustAndJoinWatch(
+        entry: DeviceExchangeAccountEntry,
+        nodeId: String?,
+        ack: WearExchangeHandoverAck,
+    ) {
         val deviceId = ack.deviceId
         val kem = ack.e2eKem
-        if (deviceId != null && kem != null) e2e.trustHandedOver(entry, deviceId, kem)
+        if (deviceId != null && kem != null) {
+            e2e.trustHandedOver(entry, deviceId, kem)
+            if (nodeId != null) {
+                sendWatchCircleJoin.deliverToWatch(entry, nodeId, deviceId, kem)
+            }
+        }
     }
 
-    /** True when a node took the message; the nodes after it are never offered the code. */
-    private suspend fun sendToFirst(nodes: List<WearNode>, bytes: ByteArray): Boolean = nodes.any { node ->
-        runCatching { dataLayer.sendMessage(node.id, WearDataLayerPaths.EXCHANGE_HANDOVER, bytes) }
-            .onFailure { it.warnUnlessCancellation("Watch exchange hand-over: send to ${node.id} failed") }
-            .isSuccess
+    /** Returns the first node id that took the message, or null; later nodes are never offered the code. */
+    private suspend fun sendToFirst(nodes: List<WearNode>, bytes: ByteArray): String? {
+        for (node in nodes) {
+            val sent = runCatching { dataLayer.sendMessage(node.id, WearDataLayerPaths.EXCHANGE_HANDOVER, bytes) }
+                .onFailure { it.warnUnlessCancellation("Watch exchange hand-over: send to ${node.id} failed") }
+                .isSuccess
+            if (sent) return node.id
+        }
+        return null
     }
 
     private fun payload(entry: DeviceExchangeAccountEntry, code: DeviceExchangePairingCode) =

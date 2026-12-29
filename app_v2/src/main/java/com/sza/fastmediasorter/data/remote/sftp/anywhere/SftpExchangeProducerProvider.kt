@@ -1,10 +1,14 @@
 package com.sza.fastmediasorter.data.remote.sftp.anywhere
 
 import com.google.gson.JsonObject
+import com.sza.core.exchange.circle.CircleMode
 import com.sza.fastmediasorter.data.broadcast.exchange.BroadcastSealMaterial
 import com.sza.fastmediasorter.data.broadcast.exchange.ExchangeBroadcastGrants
 import com.sza.fastmediasorter.data.broadcast.exchange.ExchangeVideoRelayFeed
+import com.sza.fastmediasorter.data.remote.exchange.CircleMembershipManager
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
+import com.sza.fastmediasorter.data.remote.sftp.server.OfferedStorageManager
 import com.sza.fastmediasorter.data.remote.sftp.server.SftpServerIdentityStore
 import com.sza.fastmediasorter.data.repository.DeviceExchangeAccountRepository
 import com.sza.fastmediasorter.data.repository.ExchangeE2eRepository
@@ -149,7 +153,7 @@ class SealedBroadcastRecord(val record: SftpRendezvousBroadcast, val recipientsK
  */
 @Singleton
 @Suppress("LongParameterList")
-class SftpExchangeProducerProvider @Inject constructor(
+class SftpExchangeProducerProvider private constructor(
     private val settings: SftpExchangeSettingsStore,
     private val accounts: DeviceExchangeAccountStore,
     private val identityStore: SftpServerIdentityStore,
@@ -161,7 +165,72 @@ class SftpExchangeProducerProvider @Inject constructor(
     private val broadcastGrants: ExchangeBroadcastGrants,
     private val videoFeed: ExchangeVideoRelayFeed,
     private val shareNameResolver: SftpShareNameResolver,
+    private val circle: CircleCollaborators?,
 ) : SftpExchangeProducerSource {
+
+    private class CircleCollaborators(
+        val store: DeviceExchangeCircleStore,
+        val membershipManager: CircleMembershipManager,
+        val offeredStorageManager: OfferedStorageManager,
+    )
+
+    @Inject
+    constructor(
+        settings: SftpExchangeSettingsStore,
+        accounts: DeviceExchangeAccountStore,
+        identityStore: SftpServerIdentityStore,
+        ids: SftpRendezvousIdentityStore,
+        grants: ExchangeGrantRepository,
+        accountRepository: dagger.Lazy<DeviceExchangeAccountRepository>,
+        e2e: ExchangeE2eRepository,
+        seals: BroadcastSealMaterial,
+        broadcastGrants: ExchangeBroadcastGrants,
+        videoFeed: ExchangeVideoRelayFeed,
+        shareNameResolver: SftpShareNameResolver,
+        circleStore: DeviceExchangeCircleStore,
+        circleMembershipManager: CircleMembershipManager,
+        offeredStorageManager: OfferedStorageManager,
+    ) : this(
+        settings = settings,
+        accounts = accounts,
+        identityStore = identityStore,
+        ids = ids,
+        grants = grants,
+        accountRepository = accountRepository,
+        e2e = e2e,
+        seals = seals,
+        broadcastGrants = broadcastGrants,
+        videoFeed = videoFeed,
+        shareNameResolver = shareNameResolver,
+        circle = CircleCollaborators(circleStore, circleMembershipManager, offeredStorageManager),
+    )
+
+    internal constructor(
+        settings: SftpExchangeSettingsStore,
+        accounts: DeviceExchangeAccountStore,
+        identityStore: SftpServerIdentityStore,
+        ids: SftpRendezvousIdentityStore,
+        grants: ExchangeGrantRepository,
+        accountRepository: dagger.Lazy<DeviceExchangeAccountRepository>,
+        e2e: ExchangeE2eRepository,
+        seals: BroadcastSealMaterial,
+        broadcastGrants: ExchangeBroadcastGrants,
+        videoFeed: ExchangeVideoRelayFeed,
+        shareNameResolver: SftpShareNameResolver,
+    ) : this(
+        settings = settings,
+        accounts = accounts,
+        identityStore = identityStore,
+        ids = ids,
+        grants = grants,
+        accountRepository = accountRepository,
+        e2e = e2e,
+        seals = seals,
+        broadcastGrants = broadcastGrants,
+        videoFeed = videoFeed,
+        shareNameResolver = shareNameResolver,
+        circle = null,
+    )
 
     override suspend fun broadcastGrantEnvelopes(sealing: ExchangeGrantSealing): List<DeviceExchangeEnvelope> {
         val self = e2e.self(sealing.entry)?.takeIf { sealing.serverSeals } ?: return emptyList()
@@ -194,10 +263,11 @@ class SftpExchangeProducerProvider @Inject constructor(
         record: SftpRendezvousBroadcast,
         devices: List<SftpRendezvousDevice>,
     ): SealedBroadcastRecord {
-        val sealing = e2e.sealing(entry, devices)
-        val self = sealing.self
+        // Broadcasts are always started by hand, so JG retained peers remain eligible in personal mode.
+        val audience = resolveAudience(entry, devices, allowRetainedPeers = true)
+        val self = audience.self
         // A device that left takes the own group key with it: the next box and the next epoch use a new one (DL).
-        seals.relayKeys.membersChanged(record.broadcastId, sealing.recipients.map(E2eRecipients::keyOf).toSet())
+        seals.relayKeys.membersChanged(record.broadcastId, audience.recipients.map(E2eRecipients::keyOf).toSet())
         val relayKey = seals.relayKeys.ownKey(record.broadcastId)
         val tunnelPin = seals.tunnelIdentities.current(record.broadcastId)?.pin
         val own = seals.credentials.ownPair
@@ -215,14 +285,14 @@ class SftpExchangeProducerProvider @Inject constructor(
                 )
             }
         }
-        val key = E2eRecipients.keyOf(self, sealing.recipients) +
+        val key = audience.recipientsKey +
             "/" + relayKey?.let { E2eBytes.hex(E2eBytes.sha256(it)) } + "/" + tunnelPin +
             "/" + own?.let { E2eBytes.hex(E2eBytes.sha256(it.password.toByteArray(Charsets.UTF_8))) }
-        val sealed = if (self == null || sealing.recipients.isEmpty() || relayKey == null) {
+        val sealed = if (self == null || audience.recipients.isEmpty() || relayKey == null) {
             record.copy(sealed = null)
         } else {
             val context = E2eSealedBox.broadcastContext(record.broadcastId)
-            record.copy(sealed = E2eSealedBox.seal(payload, context, self, sealing.recipients).toString())
+            record.copy(sealed = E2eSealedBox.seal(payload, context, self, audience.recipients).toString())
         }
         return SealedBroadcastRecord(sealed, key)
     }
@@ -238,20 +308,25 @@ class SftpExchangeProducerProvider @Inject constructor(
         devices: List<SftpRendezvousDevice>?,
     ): SealedShareRecord {
         val withheld = record.copy(descriptor = null, root = null, sealedAccess = null)
-        val sealing = devices?.takeIf { serverSeals }?.let { e2e.sealing(entry, it) }
-        val self = sealing?.self
-        val recipients = sealing?.recipients.orEmpty()
-        val key = E2eRecipients.keyOf(self, recipients)
+        if (!serverSeals || devices == null) {
+            return SealedShareRecord(withheld, recipientsKey = "")
+        }
+        // Item JG: retained peers receive strict/pre-link shares only, never personal-base-offering entries.
+        val hasPreLinkShare = circle?.offeredStorageManager?.hasPreLinkCustomShare() == true
+        val allowRetained = settings.snapshot().enabled && hasPreLinkShare
+        val audience = resolveAudience(entry, devices, allowRetainedPeers = allowRetained)
+        val self = audience.self
+        val recipients = audience.recipients
         val descriptor = record.descriptor
         return if (self == null || recipients.isEmpty() || descriptor == null) {
-            SealedShareRecord(withheld, key)
+            SealedShareRecord(withheld, audience.recipientsKey)
         } else {
             val access = JsonObject().apply {
                 addProperty(KEY_DESCRIPTOR, descriptor)
                 record.root?.let { addProperty(KEY_ROOT, it) }
             }
             val box = E2eSealedBox.seal(access, E2eSealedBox.accessContext(record.resourceId), self, recipients)
-            SealedShareRecord(withheld.copy(sealedAccess = box.toString()), key)
+            SealedShareRecord(withheld.copy(sealedAccess = box.toString()), audience.recipientsKey)
         }
     }
 
@@ -289,11 +364,55 @@ class SftpExchangeProducerProvider @Inject constructor(
     override suspend fun producer(): SftpExchangeProducer? {
         val config = settings.snapshot()
         val entry = accounts.outgoing()?.takeIf { it.mayProduce }
-        return if (config.enabled && entry != null && SftpShareId.isValid(config.shareId)) {
-            SftpExchangeProducer(entry, config.shareId)
+        val active = entry != null && (config.enabled || isPersonalAutoPublishActive(entry))
+        return if (active && SftpShareId.isValid(config.shareId)) {
+            SftpExchangeProducer(requireNotNull(entry), config.shareId)
         } else {
             null
         }
+    }
+
+    private suspend fun isPersonalAutoPublishActive(entry: DeviceExchangeAccountEntry): Boolean {
+        val deps = circle
+        val state = deps?.store?.state(entry.deviceId)
+        val ready = deps != null && state != null && state.mode == CircleMode.PERSONAL && state.identity != null
+        if (ready) {
+            requireNotNull(deps).offeredStorageManager.seedPreLinkSharesIfNeeded()
+        }
+        return ready && !requireNotNull(deps).offeredStorageManager.isEmpty
+    }
+
+    private suspend fun resolveAudience(
+        entry: DeviceExchangeAccountEntry,
+        devices: List<SftpRendezvousDevice>,
+        allowRetainedPeers: Boolean,
+    ): CircleSealAudience {
+        val strictSealing = e2e.sealing(entry, devices)
+        val deps = circle ?: return CircleSealAudience(
+            self = strictSealing.self,
+            recipients = strictSealing.recipients,
+            recipientsKey = E2eRecipients.keyOf(strictSealing.self, strictSealing.recipients),
+            updatedRetainedPeers = null,
+        )
+        val circleState = deps.store.state(entry.deviceId)
+        val retainedPeers = if (circleState.mode == CircleMode.PERSONAL) {
+            deps.store.retainedPeers(entry.deviceId)
+        } else {
+            emptyMap()
+        }
+        val audience = CircleSealAudienceResolver.resolve(
+            entry = entry,
+            devices = devices,
+            circleState = circleState,
+            retainedPeers = retainedPeers,
+            strictSealing = strictSealing,
+            allowRetainedPeers = allowRetainedPeers,
+            scopeBytes = deps.membershipManager.serverScope(entry),
+        )
+        audience.updatedRetainedPeers?.let { updated ->
+            deps.store.saveRetainedPeers(entry.deviceId, updated)
+        }
+        return audience
     }
 
     override suspend fun shareRecord(

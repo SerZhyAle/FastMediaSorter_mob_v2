@@ -34,14 +34,23 @@ import java.nio.file.attribute.UserPrincipalNotFoundException
  */
 @RequiresApi(Build.VERSION_CODES.O)
 class SftpSafFileSystemFactory(
+    private val confinement: SftpPathConfinement? = null,
+    private val readOnlyRulesSupplier: () -> List<SftpPathConfinement.ReadOnlyRule> = { emptyList() },
     private val rootsSupplier: (user: String?) -> List<SftpServerNode>,
 ) : FileSystemFactory {
 
     // Null lets the SFTP subsystem start in the file system's own default directory, `/`.
     override fun getUserHomeDir(session: SessionContext?): Path? = null
 
-    override fun createFileSystem(session: SessionContext?): FileSystem =
-        SftpSafFileSystem(SftpSafFileSystemProvider(SafPathResolver(rootsSupplier(session?.username))))
+    override fun createFileSystem(session: SessionContext?): FileSystem = SftpSafFileSystem(
+        SftpSafFileSystemProvider(
+            SafPathResolver(
+                roots = rootsSupplier(session?.username),
+                confinement = confinement,
+                readOnlyRules = readOnlyRulesSupplier(),
+            ),
+        ),
+    )
 }
 
 @RequiresApi(Build.VERSION_CODES.O)
@@ -120,14 +129,15 @@ class SafFileAttributes private constructor(
     private val size: Long,
     private val modified: FileTime,
     private val writable: Boolean,
+    private val symbolicLink: Boolean = false,
 ) : PosixFileAttributes {
 
     override fun lastModifiedTime(): FileTime = modified
     override fun lastAccessTime(): FileTime = modified
     override fun creationTime(): FileTime = modified
-    override fun isRegularFile(): Boolean = !directory
+    override fun isRegularFile(): Boolean = !directory && !symbolicLink
     override fun isDirectory(): Boolean = directory
-    override fun isSymbolicLink(): Boolean = false
+    override fun isSymbolicLink(): Boolean = symbolicLink
     override fun isOther(): Boolean = false
     override fun size(): Long = size
     override fun fileKey(): Any? = null
@@ -172,11 +182,12 @@ class SafFileAttributes private constructor(
     companion object {
         const val ALL_ATTRIBUTES = "*"
 
-        fun of(node: SftpServerNode): SafFileAttributes = SafFileAttributes(
+        fun of(node: SftpServerNode, forceReadOnly: Boolean = false): SafFileAttributes = SafFileAttributes(
             directory = node.isDirectory,
             size = if (node.isDirectory) 0L else node.length,
             modified = FileTime.fromMillis(node.lastModified),
-            writable = node.canWrite,
+            writable = node.canWrite && !node.readOnly && !forceReadOnly,
+            symbolicLink = node.isSymbolicLink,
         )
 
         /** `/` lists the mounts and accepts no writes. */

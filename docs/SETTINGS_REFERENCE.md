@@ -147,8 +147,8 @@ _Generated from the app. Do not edit by hand._
 | Show streams panel in the resource list | Shows a horizontal panel of pinned stream channels above the resource list, with a shortcut to the Streams section. |
 | Show subfolders separately | Lists subfolders as individual items in the file browser instead of navigating into them directly. |
 | Cloud storage | Enables adding cloud storage (Google Drive, etc.) as remote resources. |
-| Computer on the internet (S)FTP | Enables adding internet-accessible FTP/SFTP servers as remote resources. |
-| Local network (SMB) | Enables adding local-network SMB shares (NAS, PC) as remote resources. |
+| Computer on the internet | Enables adding internet-accessible FTP/SFTP servers as remote resources. |
+| Local network | Enables adding local-network SMB shares (NAS, PC) as remote resources. |
 | Wi-Fi only preload | Restricts thumbnail preloading to Wi-Fi connections only, saving mobile data. |
 | File a ticket | Sends yourself a task with a voice note, screenshots and logs; it reaches your computer through your account, a shared folder, or Google Drive. |
 | Unit system | Chooses the measurement system the desktop weather and dew-point gadgets read: metric shows degrees Celsius, US shows degrees Fahrenheit. Metric by default; changing it refreshes the reading rather than converting the one already shown. |

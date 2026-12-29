@@ -52,6 +52,7 @@ $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
 if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '../utils/filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $pwshExe = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
@@ -71,7 +72,7 @@ if (-not [datetime]::TryParseExact($At, 'HH:mm', [System.Globalization.CultureIn
     exit 2
 }
 
-$existing = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+$existing = Get-FmsFileDoTask -TaskName $TaskName
 
 switch ($Action) {
     'Register' {
@@ -108,7 +109,7 @@ switch ($Action) {
             exit 1
         }
         try {
-            Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
+            Remove-FmsFileDoTask -TaskName $TaskName
         }
         catch {
             Write-Error "register-readiness-task: the scheduler refused to remove $TaskName - $($_.Exception.Message)" -ErrorAction Continue
@@ -122,10 +123,9 @@ switch ($Action) {
             Write-Host "register-readiness-task: no task named $TaskName is registered."
             exit 1
         }
-        $info = Get-ScheduledTaskInfo -TaskName $TaskName
         Write-Host "register-readiness-task: $TaskName is $($existing.State)"
         $fmt = { param($t) if ($t -and $t.Year -gt 2000) { $t.ToString('yyyy-MM-dd HH:mm', [System.Globalization.CultureInfo]::InvariantCulture) } else { 'never' } }
-        Write-Host "  next run: $(& $fmt $info.NextRunTime)   last run: $(& $fmt $info.LastRunTime)   last result: $($info.LastTaskResult)"
+        Write-Host "  next run: $(& $fmt $existing.NextRunTime)   last run: $(& $fmt $existing.LastRunTime)   last result: $($existing.LastTaskResult)"
         $last = Join-Path $reportDir 'last.json'
         if (Test-FmsFileDoPath -LiteralPath $last) {
             $report = Get-FmsFileDoContent -LiteralPath $last -Raw | ConvertFrom-Json

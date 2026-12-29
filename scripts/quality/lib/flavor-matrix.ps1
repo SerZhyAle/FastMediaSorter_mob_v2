@@ -29,7 +29,7 @@ a guess made for it here.
 # under the repository root. The prefix is S2441's: a dot-sourced assignment lands in the CALLER's
 # scope, where a plain name silently rebinds one of its variables.
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $szaFlavorMatrixLibDir = $PSScriptRoot
 
@@ -61,7 +61,7 @@ function Get-FlavorMatrixTable {
         return [pscustomobject]@{ Flags = $flags; Flavors = $columns; Path = $MatrixPath }
     }
 
-    foreach ($line in (Get-Content -LiteralPath $MatrixPath -Encoding UTF8)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $MatrixPath -Encoding UTF8)) {
         if ($line -notmatch '^\s*\|') { continue }
         $cells = @($line.Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() })
         if ($cells.Count -lt 2) { continue }

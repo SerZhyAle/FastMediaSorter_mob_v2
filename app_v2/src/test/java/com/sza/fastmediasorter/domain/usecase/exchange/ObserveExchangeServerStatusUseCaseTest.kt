@@ -38,12 +38,14 @@ class ObserveExchangeServerStatusUseCaseTest {
     private val tunnelHealth = MutableStateFlow<Pair<String, ExchangeStreamHealth>?>(null)
     private val receiverHealth = MutableStateFlow<Map<String, ExchangeStreamHealth>>(emptyMap())
     private val tunnelDir = MutableStateFlow<TunnelDirectory?>(null)
+    private val tunnelOwnedIdentity = MutableStateFlow<String?>(null)
     private val internetAvailable = MutableStateFlow(true)
     private val reconnectSignal = MutableStateFlow(0L)
 
     private val tunnel = mockk<SftpServerTunnelManager>(relaxed = true) {
         every { streamHealth } returns tunnelHealth
         every { liveDirectory } returns tunnelDir
+        every { ownedIdentity } returns tunnelOwnedIdentity
     }
     private val receivers = mockk<ExchangeReceiverControlStreams>(relaxed = true) {
         every { streamHealth } returns receiverHealth
@@ -186,6 +188,28 @@ class ObserveExchangeServerStatusUseCaseTest {
 
         job.cancel()
     }
+
+    @Test
+    fun `observeDirectory does not open watcher while tunnel owns outgoing identity before directory arrives`() =
+        runTest {
+            tunnelOwnedIdentity.value = OUTGOING_ID
+            tunnelDir.value = null
+            val emitted = mutableListOf<ExchangeServerCall<DeviceExchangeDirectory>>()
+            val job = backgroundScope.launch { useCase.observeDirectory(OUTGOING_ENTRY).collect { emitted.add(it) } }
+
+            runCurrent()
+            assertTrue(emitted.isEmpty())
+            verify(exactly = 0) { watcher.watch(any()) }
+
+            val dir = DeviceExchangeDirectory(3L, listOf(peerDevice(paused = false)), emptyList(), emptyList())
+            tunnelDir.value = TunnelDirectory(OUTGOING_ID, dir)
+            runCurrent()
+            assertEquals(1, emitted.size)
+            assertTrue((emitted.single() as ExchangeServerCall.Done).value.devices.single().isOnline)
+            verify(exactly = 0) { watcher.watch(any()) }
+
+            job.cancel()
+        }
 
     private fun peerDevice(paused: Boolean) = SftpRendezvousDevice(
         deviceId = "peer-1",

@@ -73,7 +73,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -90,7 +90,7 @@ $baselineFile = Join-Path $PSScriptRoot 'assert-unreferenced-strings-baseline.tx
 # comments are skipped, so the Phase 03 hold-back file is accepted verbatim.
 $baseline = [ordered]@{}
 if (Test-FmsFileDoPath -LiteralPath $baselineFile) {
-    foreach ($line in [System.IO.File]::ReadAllLines($baselineFile)) {
+    foreach ($line in @(Read-FmsFileDoLines ($baselineFile))) {
         $trimmed = $line.Trim()
         if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
         $parts = $trimmed -split '#', 2

@@ -35,7 +35,7 @@
 #>
 
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } }; function Add-FmsFileDoAppendedText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::AppendAllText($Path,$Content,$Encoding) } else { [IO.File]::AppendAllText($Path,$Content) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } }; function Add-FmsFileDoAppendedText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::AppendAllText($Path,$Content,$Encoding) } else { [IO.File]::AppendAllText($Path,$Content) } } }
 
 if (-not (Get-Command Get-FmsFileDoProcesses -ErrorAction SilentlyContinue)) {
     . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -74,13 +74,13 @@ function Get-GateReplayKeyHash([string[]]$Argv) {
 # would cost more than the gates it saves on a short chunk.
 function Get-GateReplayMap {
     $path = $env:FMS_GATE_REPLAY_LEDGER
-    $length = if (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf) { (Get-Item -LiteralPath $path).Length } else { -1 }
+    $length = if (Test-FmsFileDoPath -LiteralPath $path -PathType Leaf) { (Get-FmsFileDoItemFact -LiteralPath $path).Length } else { -1 }
     if ($null -ne $script:GateReplayCache -and $script:GateReplayCache.Path -eq $path -and $script:GateReplayCache.Length -eq $length) {
         return $script:GateReplayCache.Map
     }
     $map = @{}
     if ($length -gt 0) {
-        foreach ($line in [System.IO.File]::ReadAllLines($path)) {
+        foreach ($line in @(Read-FmsFileDoLines ($path))) {
             if ([string]::IsNullOrWhiteSpace($line)) { continue }
             try { $rec = $line | ConvertFrom-Json -ErrorAction Stop } catch { continue }
             if ($rec.PSObject.Properties.Name -contains 'key') { $map[[string]$rec.key] = $rec }

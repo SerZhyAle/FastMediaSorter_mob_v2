@@ -18,6 +18,9 @@
       0 - every case passed
       1 - at least one case failed
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -41,7 +44,7 @@ function Assert-Equal {
 }
 
 $fixture = Join-Path $PSScriptRoot 'fixtures/logcat_threadtime_sample.txt'
-$lines = Get-Content $fixture
+$lines = Get-FmsFileDoContent $fixture
 $basePackage = 'com.sza.fastmediasorter'
 $pkg = "$basePackage.debug"
 # The same three entries adb.ps1 passes as -TextPatterns.

@@ -6,12 +6,15 @@ param(
     [switch]$SkipPermissions
 )
 
+$fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 . (Join-Path $PSScriptRoot 'filedo-cli.ps1')
 
 $ErrorActionPreference = "Continue"
 
 function Get-AdbPath {
-    $adb = Get-Command adb -ErrorAction SilentlyContinue
+    $adb = Find-FmsFileDoProgram adb -ErrorAction SilentlyContinue
     if ($adb) { return $adb.Source }
 
     $paths = @(
@@ -19,7 +22,7 @@ function Get-AdbPath {
         "$env:ANDROID_HOME\platform-tools\adb.exe"
     )
     foreach ($p in $paths) {
-        if (Test-Path $p) { return $p }
+        if (Test-FmsFileDoPath $p) { return $p }
     }
     return $null
 }

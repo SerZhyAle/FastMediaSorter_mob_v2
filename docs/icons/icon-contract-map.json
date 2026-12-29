@@ -272,6 +272,7 @@
     { "key": "accessible-name|app_v2|app_v2/src/main/res/layout/player_epub_read_aloud_bar_content.xml|ic_pause|epub_read_aloud_pause", "why": "the label names what is paused, reading aloud; the glyph is the plain pause - FMSAND-5973" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/layout-land/player_epub_read_aloud_bar_content.xml|ic_pause|epub_read_aloud_pause", "why": "the label names what is paused, reading aloud; the glyph is the plain pause - FMSAND-5973" },
     { "key": "accessible-name|app_v2|app_v2/src/main/res/menu/overflow_menu_player.xml|ic_settings|epub_reader_settings", "why": "the entry opens the book appearance settings and is named by what they change - FMSAND-5973" },
-    { "key": "unmapped|app_v2|ic_rotate_90_ccw", "why": "anticlockwise turn; action.rotate-left is still proposed in the vocabulary, catalog proposal iconography/PROPOSAL-2026-12-17-fms-web-viewer-and-player-meanings.md - FMSAND-5973" }
+    { "key": "unmapped|app_v2|ic_rotate_90_ccw", "why": "anticlockwise turn; action.rotate-left is still proposed in the vocabulary, catalog proposal iconography/PROPOSAL-2026-12-17-fms-web-viewer-and-player-meanings.md - FMSAND-5973" },
+    { "key": "label-glyph|app_v2|app_v2/src/main/res/layout/page_welcome_networks.xml|ic_resource_smb|settings_remote_source_smb_title", "why": "SMB toggle row uses ic_resource_smb (source.network-folder) beside the shared settings_remote_source_smb_title ('Local network'); system.local-network is still proposed with no android drawable - FMSAND-6051" }
   ]
 }

@@ -29,7 +29,7 @@ param (
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -55,7 +55,7 @@ if (-not (Test-FmsFileDoPath $docRoot)) {
 
 $manifestPages = @{}
 $manifestPaths = @{}
-foreach ($line in Get-Content $pageManifestPath) {
+foreach ($line in Get-FmsFileDoContent $pageManifestPath) {
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
     $p = ConvertFrom-Json $line
     if ($p.page_id) { $manifestPages[$p.page_id] = $p }
@@ -69,7 +69,7 @@ foreach ($n in 'node_modules', 'vendor', 'Gemfile', 'Gemfile.lock') { [void]$exc
 $configPath = Join-Path $repoRoot '_config.yml'
 if (Test-FmsFileDoPath $configPath) {
     $inExclude = $false
-    foreach ($line in Get-Content $configPath) {
+    foreach ($line in Get-FmsFileDoContent $configPath) {
         if ($line -match '^exclude:\s*$') { $inExclude = $true; continue }
         if ($inExclude) {
             if ($line -match '^\s+-\s+["'']?([^"''\s#]+)') { [void]$exclude.Add($Matches[1].TrimEnd('/')) }
@@ -145,7 +145,7 @@ function Test-HtmlFragment([string]$ownAddress, [string]$href) {
     if (-not $fragment) { return }
     if (-not $fragmentCache.ContainsKey($file)) {
         $ids = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
-        $raw = [IO.File]::ReadAllText($file)
+        $raw = (Read-FmsFileDoText ($file))
         foreach ($match in [regex]::Matches($raw, '(?:id|name)\s*=\s*["'']([^"'']+)["'']', 'IgnoreCase')) {
             [void]$ids.Add([Net.WebUtility]::HtmlDecode($match.Groups[1].Value))
         }
@@ -173,7 +173,7 @@ foreach ($file in $docFiles) {
     $own = $pageAddress[$fileRelPath]
     if (-not $own) { $own = $fileRelPath }
     $base = if ($own.Contains('/')) { $own.Substring(0, $own.LastIndexOf('/') + 1) } else { '' }
-    $content = [System.IO.File]::ReadAllText($file.FullName)
+    $content = (Read-FmsFileDoText ($file.FullName))
 
     foreach ($m in [regex]::Matches($content, '(?:href|src)=["'']([^"'']+)["'']')) {
         $rawHref = $m.Groups[1].Value
@@ -225,7 +225,7 @@ foreach ($file in $docFiles) {
 # 3. Judge broken targets against the shrink-only baseline.
 $baseline = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 if (Test-FmsFileDoPath $BaselinePath) {
-    foreach ($line in Get-Content $BaselinePath) {
+    foreach ($line in Get-FmsFileDoContent $BaselinePath) {
         $entry = ($line -replace '#.*$', '').Trim()
         if ($entry) { [void]$baseline.Add($entry.TrimStart('/')) }
     }

@@ -5,7 +5,7 @@
 
 
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) } }
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -184,7 +184,7 @@ function Save-ArtworkFromUrl {
         $bytes = $resp.Content
         if ($bytes -is [string]) { $bytes = [System.Text.Encoding]::UTF8.GetBytes($bytes) }
         if (-not $bytes -or $bytes.Length -lt 256) { return $false }
-        [System.IO.File]::WriteAllBytes($cacheFile, [byte[]]$bytes)
+        (Write-FmsFileDoBytes ($cacheFile) ([byte[]]$bytes))
         return $true
     }
     catch { return $false }

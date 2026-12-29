@@ -16,6 +16,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -23,7 +26,7 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
 . (Join-Path $repoRoot 'scripts/utils/gradle-modules.ps1')
 
 # 1. Coverage: every module the build declares has a row, and every row names a real directory.
-$settings = Get-Content -LiteralPath (Join-Path $repoRoot 'settings.gradle.kts') -Raw
+$settings = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot 'settings.gradle.kts') -Raw
 $declared = @([regex]::Matches($settings, 'include\("\:([^"]+)"\)') |
         ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
 if ($declared.Count -eq 0) {
@@ -42,7 +45,7 @@ foreach ($row in Get-GradleModuleTable) {
     if ($row.PathPrefix -notmatch '/$') {
         throw "Module '$($row.Module)' has a path prefix without a trailing slash: '$($row.PathPrefix)'."
     }
-    if (-not (Test-Path (Join-Path $repoRoot $row.PathPrefix))) {
+    if (-not (Test-FmsFileDoPath (Join-Path $repoRoot $row.PathPrefix))) {
         throw "Module '$($row.Module)' names a directory that does not exist: '$($row.PathPrefix)'."
     }
 }

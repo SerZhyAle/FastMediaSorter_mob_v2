@@ -10,13 +10,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.LocaleHelper
+import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.databinding.ActivityCompanionQrScanBinding
 import com.sza.fastmediasorter.domain.model.PermissionTask
 import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintIds
 import com.sza.fastmediasorter.ui.common.helpers.OneTimeHintManager
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationaleShort
+import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import timber.log.Timber
 
@@ -100,7 +103,29 @@ class CompanionQrScanActivity : AppCompatActivity() {
     private fun denyAndFinish() {
         Timber.i("QR scan: camera permission denied")
         val message = permissionRationaleShort(Manifest.permission.CAMERA, PermissionTask.QR_PAIRING)
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+        // No rationale right after a refusal means the system will not prompt again.
+        if (shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            cancelAndFinish()
+        } else {
+            showSettingsDialog(message)
+        }
+    }
+
+    private fun showSettingsDialog(message: String) {
+        // Cancel and click listeners, not a dismiss listener: the dismiss on destroy must not finish.
+        MaterialAlertDialogBuilder(this)
+            .setMessage(message)
+            .setPositiveButton(R.string.perm_btn_open_system_settings) { _, _ ->
+                PermissionHelper.launchAppDetailsSettings(this)
+                cancelAndFinish()
+            }
+            .setNegativeButton(R.string.cancel) { _, _ -> cancelAndFinish() }
+            .setOnCancelListener { cancelAndFinish() }
+            .showBoundTo(this)
+    }
+
+    private fun cancelAndFinish() {
         setResult(RESULT_CANCELED)
         finish()
     }

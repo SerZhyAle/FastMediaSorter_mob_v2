@@ -21,6 +21,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -47,7 +50,7 @@ function Assert-Equal($Expected, $Actual, [string]$What) {
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gate = Join-Path $repoRoot 'scripts/quality/assert-log-redaction.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("log-redaction-fixture-{0}" -f $PID)
 $networkDir = Join-Path $fixtureRoot 'app_v2/src/main/java/com/sza/fastmediasorter/data/network'
@@ -62,14 +65,14 @@ function Initialize-FixtureRepo {
 }
 
 function Reset-Fixture {
-    if (Test-Path -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
-    New-Item -ItemType Directory -Path $networkDir -Force | Out-Null
-    New-Item -ItemType Directory -Path $uiDir -Force | Out-Null
+    if (Test-FmsFileDoPath -LiteralPath $fixtureRoot) { Remove-FmsFileDoItem -Path $fixtureRoot -Permanent }
+    New-FmsFileDoItem -ItemType Directory -Path $networkDir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $uiDir -Force | Out-Null
     Initialize-FixtureRepo
 }
 
 function Set-Baseline([int]$Value) {
-    Set-Content -LiteralPath $baseline -Value "$Value" -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $baseline -Value "$Value" -Encoding UTF8
 }
 
 function Invoke-Gate {
@@ -94,7 +97,7 @@ try {
     Test-Case 'an unmasked credential interpolation is a finding' {
         Reset-Fixture
         Set-Baseline 0
-        Set-Content -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
             'class SmbProbe {',
             '    fun connect(info: Info) {',
             '        Timber.d("Connecting as ${info.username}")',
@@ -108,7 +111,7 @@ try {
     Test-Case 'the same call routed through SecretMasker passes' {
         Reset-Fixture
         Set-Baseline 0
-        Set-Content -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
             'class SmbProbe {',
             '    fun connect(info: Info) {',
             '        Timber.d("Connecting as ${SecretMasker.mask(info.username)}")',
@@ -122,7 +125,7 @@ try {
     Test-Case 'a wrapped Timber call is judged whole, not by its first line' {
         Reset-Fixture
         Set-Baseline 0
-        Set-Content -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
             'class SmbProbe {',
             '    fun connect(info: Info) {',
             '        Timber.d(',
@@ -138,7 +141,7 @@ try {
     Test-Case 'a baseline at the current count suppresses the existing finding' {
         Reset-Fixture
         Set-Baseline 1
-        Set-Content -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
             'class SmbProbe {',
             '    fun connect(info: Info) {',
             '        Timber.d("Connecting as ${info.username}")',
@@ -152,7 +155,7 @@ try {
     Test-Case 'one more finding than the baseline still fails' {
         Reset-Fixture
         Set-Baseline 1
-        Set-Content -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
             'class SmbProbe {',
             '    fun connect(info: Info) {',
             '        Timber.d("Connecting as ${info.username}")',
@@ -167,7 +170,7 @@ try {
     Test-Case 'a predicate or a length is not a credential value' {
         Reset-Fixture
         Set-Baseline 0
-        Set-Content -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
             'class SmbProbe {',
             '    fun connect(info: Info) {',
             '        Timber.d("has user=${info.username.isNotBlank()} len=${info.password.length}")',
@@ -182,7 +185,7 @@ try {
     Test-Case 'the same call outside the network trees is out of scope' {
         Reset-Fixture
         Set-Baseline 0
-        Set-Content -LiteralPath (Join-Path $uiDir 'SettingsScreen.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $uiDir 'SettingsScreen.kt') -Encoding UTF8 -Value @(
             'class SettingsScreen {',
             '    fun show(info: Info) {',
             '        Timber.d("Connecting as ${info.username}")',
@@ -196,7 +199,7 @@ try {
     Test-Case 'the report names the file, the line and the expression' {
         Reset-Fixture
         Set-Baseline 0
-        Set-Content -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
             'class SmbProbe {',
             '    fun connect(info: Info) {',
             '        Timber.d("Connecting as ${info.username}")',
@@ -210,7 +213,7 @@ try {
     Test-Case 'the changed-set path counts a new occurrence' {
         Reset-Fixture
         Set-Baseline 0
-        Set-Content -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
             'class SmbProbe { fun c(i: Info) { Timber.d("as ${i.username}") } }'
         )
         $r = Invoke-Scoped 'app_v2/src/main/java/com/sza/fastmediasorter/data/network/SmbProbe.kt'
@@ -220,7 +223,7 @@ try {
     Test-Case 'the changed-set path survives a changed file with no finding' {
         Reset-Fixture
         Set-Baseline 0
-        Set-Content -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
+        Set-FmsFileDoContent -LiteralPath (Join-Path $networkDir 'SmbProbe.kt') -Encoding UTF8 -Value @(
             'class SmbProbe { fun c() { Timber.d("connecting") } }'
         )
         $r = Invoke-Scoped 'app_v2/src/main/java/com/sza/fastmediasorter/data/network/SmbProbe.kt'

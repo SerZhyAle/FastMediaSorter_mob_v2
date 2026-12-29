@@ -1,7 +1,9 @@
 package com.sza.fastmediasorter.domain.usecase.exchange
 
+import com.sza.core.exchange.circle.CircleMode
 import com.sza.fastmediasorter.broadcast.BroadcastMode
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePinStore
 import com.sza.fastmediasorter.data.repository.DeviceExchangeAccountRepository
 import com.sza.fastmediasorter.data.repository.ExchangeDirectoryRepository
@@ -43,17 +45,67 @@ import javax.inject.Inject
  * A protected resource (17 items AG-AJ) is attached only through [attachProtected]: the PIN is proven at its
  * owner first and kept only once the owner accepted it.
  */
-class AttachExchangeResourcesUseCase @Inject constructor(
-    private val directory: ExchangeDirectoryRepository,
-    private val accounts: DeviceExchangeAccountRepository,
-    private val resources: ResourceRepository,
-    private val addResource: AddResourceUseCase,
-    private val credentials: SmbOperationsUseCase,
-    private val settings: SettingsRepository,
-    private val capabilities: CapabilityAvailability,
-    private val pinStore: ExchangeResourcePinStore,
-    private val verifyPin: VerifyExchangePinUseCase,
-) {
+@Suppress("LongParameterList")
+class AttachExchangeResourcesUseCase {
+
+    private val directory: ExchangeDirectoryRepository
+    private val accounts: DeviceExchangeAccountRepository
+    private val resources: ResourceRepository
+    private val addResource: AddResourceUseCase
+    private val credentials: SmbOperationsUseCase
+    private val settings: SettingsRepository
+    private val capabilities: CapabilityAvailability
+    private val pinStore: ExchangeResourcePinStore
+    private val verifyPin: VerifyExchangePinUseCase
+    private val circleStore: DeviceExchangeCircleStore?
+
+    @Inject
+    constructor(
+        directory: ExchangeDirectoryRepository,
+        accounts: DeviceExchangeAccountRepository,
+        resources: ResourceRepository,
+        addResource: AddResourceUseCase,
+        credentials: SmbOperationsUseCase,
+        settings: SettingsRepository,
+        capabilities: CapabilityAvailability,
+        pinStore: ExchangeResourcePinStore,
+        verifyPin: VerifyExchangePinUseCase,
+        circleStore: DeviceExchangeCircleStore,
+    ) {
+        this.directory = directory
+        this.accounts = accounts
+        this.resources = resources
+        this.addResource = addResource
+        this.credentials = credentials
+        this.settings = settings
+        this.capabilities = capabilities
+        this.pinStore = pinStore
+        this.verifyPin = verifyPin
+        this.circleStore = circleStore
+    }
+
+    internal constructor(
+        directory: ExchangeDirectoryRepository,
+        accounts: DeviceExchangeAccountRepository,
+        resources: ResourceRepository,
+        addResource: AddResourceUseCase,
+        credentials: SmbOperationsUseCase,
+        settings: SettingsRepository,
+        capabilities: CapabilityAvailability,
+        pinStore: ExchangeResourcePinStore,
+        verifyPin: VerifyExchangePinUseCase,
+    ) {
+        this.directory = directory
+        this.accounts = accounts
+        this.resources = resources
+        this.addResource = addResource
+        this.credentials = credentials
+        this.settings = settings
+        this.capabilities = capabilities
+        this.pinStore = pinStore
+        this.verifyPin = verifyPin
+        this.circleStore = null
+    }
 
     /** The live directory; every listing is first applied to the attached resources by [sync]. */
     fun observe(): Flow<ExchangeDirectoryView> =
@@ -73,8 +125,12 @@ class AttachExchangeResourcesUseCase @Inject constructor(
             forgetPinWhenGone(bound, listing)
         }
         val automatic = entries.filter(DeviceExchangeAccountEntry::autoAttach).mapTo(HashSet()) { it.identity }
+        val personal = personalSourceKeys(entries)
         val unbound = listing.devices.flatMap { it.resources }.filter { item ->
-            item.sourceKey in automatic && item.access == ExchangeResourceAccess.ATTACHABLE
+            item.access == ExchangeResourceAccess.ATTACHABLE && (
+                item.sourceKey in automatic ||
+                    (item.sourceKey in personal && item.circleVerified)
+                )
         }
         if (unbound.isNotEmpty()) attach(unbound, entries)
         val refused = verifyPin.refusals.value
@@ -253,6 +309,14 @@ class AttachExchangeResourcesUseCase @Inject constructor(
             else -> AttachmentPin.NONE
         }
         return ExchangeAttachment(id, name, binding, state, pin)
+    }
+
+    private suspend fun personalSourceKeys(entries: List<DeviceExchangeAccountEntry>): Set<String> {
+        val store = circleStore ?: return emptySet()
+        return entries.filter { entry ->
+            val state = store.state(entry.deviceId)
+            state.mode == CircleMode.PERSONAL && state.identity != null
+        }.mapTo(HashSet()) { it.identity }
     }
 
     private fun endpointOf(sourceKey: String, entries: List<DeviceExchangeAccountEntry>): HostPort? =

@@ -1,9 +1,10 @@
 package com.sza.fastmediasorter.wear.ui.home
 
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
@@ -20,7 +21,8 @@ import androidx.wear.compose.material.Text
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.ui.common.RectangularButton
 
-private val ROW_GAP = 4.dp
+// The minimum touch target widens the 40 dp button by 4 dp a side, so a narrower gap lets it reach the chip.
+private val ROW_GAP = 6.dp
 private val STOP_BUTTON_SIZE = 40.dp
 
 /**
@@ -77,13 +79,14 @@ fun HomeNowPlayingRow(
             modifier = Modifier.weight(1f)
         )
 
+        // A spacer, not padding on the button: its modifier sits inside the click node.
+        Spacer(modifier = Modifier.width(ROW_GAP))
+
         RectangularButton(
             onClick = {
                 onStop()
             },
-            modifier = Modifier
-                .padding(start = ROW_GAP)
-                .size(STOP_BUTTON_SIZE)
+            modifier = Modifier.size(STOP_BUTTON_SIZE)
         ) {
             Icon(imageVector = Icons.Filled.Stop, contentDescription = stopLabel)
         }

@@ -22,9 +22,12 @@
     Dot-sourced library. Exit codes: none of its own.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 if (-not (Get-Command Get-ProtectedDeviceSerials -ErrorAction SilentlyContinue)) {
     $sharedBridgePath = Join-Path $PSScriptRoot 'shared-android-bridge.ps1'
-    if (Test-Path -LiteralPath $sharedBridgePath -PathType Leaf) {
+    if (Test-FmsFileDoPath -LiteralPath $sharedBridgePath -PathType Leaf) {
         . $sharedBridgePath
     }
 }
@@ -47,11 +50,11 @@ function Get-AllowedTestDeviceSerials {
     if (-not $FleetPath) {
         $FleetPath = Join-Path $RepoRoot 'docs/DEVICE_FLEET.md'
     }
-    if (-not (Test-Path -LiteralPath $FleetPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $FleetPath -PathType Leaf)) {
         return @()
     }
 
-    $content = Get-Content -LiteralPath $FleetPath -Raw -Encoding UTF8
+    $content = Get-FmsFileDoContent -LiteralPath $FleetPath -Raw -Encoding UTF8
     if ([string]::IsNullOrWhiteSpace($content)) {
         return @()
     }

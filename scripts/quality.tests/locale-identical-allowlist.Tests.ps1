@@ -19,6 +19,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -43,13 +46,13 @@ function Assert-Equal {
 }
 
 $scratchDir = Join-Path $repoRoot 'temp/scratch/s3309-allowlist'
-if (Test-Path -LiteralPath $scratchDir) { Remove-FmsFileDoItem -Path $scratchDir -Permanent }
-New-Item -ItemType Directory -Path $scratchDir -Force | Out-Null
+if (Test-FmsFileDoPath -LiteralPath $scratchDir) { Remove-FmsFileDoItem -Path $scratchDir -Permanent }
+New-FmsFileDoItem -ItemType Directory -Path $scratchDir -Force | Out-Null
 
 function Write-Fixture {
     param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][string]$Body)
     $path = Join-Path $scratchDir $Name
-    [System.IO.File]::WriteAllText($path, $Body, [System.Text.UTF8Encoding]::new($false))
+    (Write-FmsFileDoText ($path) ($Body) ([System.Text.UTF8Encoding]::new($false)))
     return $path
 }
 
@@ -86,7 +89,7 @@ Write-Host "`n=== Test 4: both shapes survive a save and load round trip ===" -F
 $roundTripPath = Join-Path $scratchDir 'round-trip.json'
 Save-LocaleIdenticalAllowlist -Allowlist $scoped -Path $roundTripPath
 $reloaded = Get-LocaleIdenticalAllowlist -Path $roundTripPath
-$savedText = Get-Content -LiteralPath $roundTripPath -Raw -Encoding UTF8
+$savedText = Get-FmsFileDoContent -LiteralPath $roundTripPath -Raw -Encoding UTF8
 
 Assert-Equal "Entry count survives" $scoped.Count $reloaded.Count
 Assert-Equal "Scope survives for fr" $true (Test-LocaleIdenticalAllowlisted -Key 'camera_mode_photo' -Locale 'fr' -Allowlist $reloaded)
@@ -98,7 +101,7 @@ Write-Host "`n=== Test 5: a single scoped entry is still written as an array ===
 $singlePath = Join-Path $scratchDir 'single.json'
 $single = [ordered]@{ 'lone_key' = (New-LocaleIdenticalAllowlistScope -Locales @('de')) }
 Save-LocaleIdenticalAllowlist -Allowlist $single -Path $singlePath
-$singleText = (Get-Content -LiteralPath $singlePath -Raw -Encoding UTF8).Trim()
+$singleText = (Get-FmsFileDoContent -LiteralPath $singlePath -Raw -Encoding UTF8).Trim()
 $singleReloaded = Get-LocaleIdenticalAllowlist -Path $singlePath
 
 Assert-Equal "One-entry file is a JSON array" $true ($singleText.StartsWith('['))

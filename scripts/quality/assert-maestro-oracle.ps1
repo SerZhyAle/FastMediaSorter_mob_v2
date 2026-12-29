@@ -68,6 +68,9 @@ param(
     [switch]$Quiet
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -79,7 +82,7 @@ $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $scanRoots = @(
     (Join-Path $repoRoot 'maestro'),
     (Join-Path $repoRoot 'scripts/devtest/maestro')
-) | Where-Object { Test-Path $_ }
+) | Where-Object { Test-FmsFileDoPath $_ }
 
 if ($scanRoots.Count -eq 0) {
     Write-Error 'assert-maestro-oracle: no Maestro flow directory found - nothing to verify.' -ErrorAction Continue
@@ -154,7 +157,7 @@ foreach ($root in $scanRoots) {
         if ($exemptRelativePaths -contains $rel) { continue }
 
         try {
-            $lines = Get-Content -LiteralPath $file.FullName
+            $lines = Get-FmsFileDoContent -LiteralPath $file.FullName
         } catch {
             Write-Error "assert-maestro-oracle: cannot read $rel - $($_.Exception.Message)" -ErrorAction Continue
             Write-Host 'assert-maestro-oracle: COULD NOT VERIFY (see the error above)'

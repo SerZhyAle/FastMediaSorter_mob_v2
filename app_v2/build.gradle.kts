@@ -946,6 +946,8 @@ android {
         create("photos") {
             dimension = "version"
             manifestPlaceholders["ossNoticesPayload"] = "@raw/oss_notices_photos"
+            // Dedicated Dropbox app key for .photos so db-<appKey>:// stays disjoint from standard/legacy
+            manifestPlaceholders["dropboxAppKey"] = "73scwk7a0pwqtr8"
             applicationIdSuffix = ".photos"
             versionNameSuffix = "-Photos"
             disableNativeBuild()
@@ -1885,6 +1887,7 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "/META-INF/DEPENDENCIES"
+            excludes += "/META-INF/sza-core.properties" // every core-* jar carries one under this name
             // S3041: MINA SSHD's client file-system providers; the embedded server uses none of them.
             excludes += "META-INF/services/java.nio.file.spi.FileSystemProvider"
             excludes += "/META-INF/LICENSE"
@@ -2809,6 +2812,11 @@ dependencies {
     // and SMBJ is therefore absent. Same coordinate and same version as the transitive edge, so the
     // drift assertion below still sees one version across every runtime classpath.
     implementation(libs.bouncycastle.bcprov)
+
+    // FMSAND-6053: pinned shared Android core engine exchange libraries (ANDROID-CORE-ENGINE rules 18-19).
+    implementation(libs.sza.core.model)
+    implementation(libs.sza.core.exchange)
+    implementation(libs.sza.core.exchange.android)
     
     // Network - SFTP (JSch for Android - better KEX support than SSHJ)
     implementation(libs.jsch)
@@ -2927,13 +2935,13 @@ dependencies {
         "xrImplementation"(libs.opentelemetry.api)
     }
 
-    // Google Cast SDK + MediaRouter (Chromecast output from player) + NanoHTTPD proxy.
-    // S0403: consumed only by src/castEnabled (CastMediaManagerImpl / LocalCastProxyServer). Scoped
-    // per-flavor so a flavor mounting castDisabled never packages the proprietary Google Cast SDK.
-    // S1439: vr is off all three lists - it mounts castDisabled, and none of the three has any other
-    // consumer in the tree, so leaving them would ship an SDK, a router and an HTTP server for code
-    // that is not in the APK. Keep these lists in sync with the castEnabled sourceSets mounts above.
-    // S0556: xr mounts castEnabled, so it is on all three.
+    // Google Cast SDK + MediaRouter (Chromecast output from player).
+    // S0403: consumed only by src/castEnabled (CastMediaManagerImpl). Scoped per-flavor so a
+    // flavor mounting castDisabled never packages the proprietary Google Cast SDK.
+    // S1439: vr is off both lists - it mounts castDisabled, and neither has any other consumer
+    // in the tree, so leaving them would ship an SDK and a router for code that is not in the
+    // APK. Keep these lists in sync with the castEnabled sourceSets mounts above.
+    // S0556: xr mounts castEnabled, so it is on both.
     "standardImplementation"(libs.google.gms.play.services.cast.framework)
     "noLegalImplementation"(libs.google.gms.play.services.cast.framework)
     "liteImplementation"(libs.google.gms.play.services.cast.framework)
@@ -2946,12 +2954,6 @@ dependencies {
     "photosImplementation"(libs.androidx.mediarouter)
     "legacyImplementation"(libs.androidx.mediarouter)
     "xrImplementation"(libs.androidx.mediarouter)
-    "standardImplementation"(libs.nanohttpd)
-    "noLegalImplementation"(libs.nanohttpd)
-    "liteImplementation"(libs.nanohttpd)
-    "photosImplementation"(libs.nanohttpd)
-    "legacyImplementation"(libs.nanohttpd)
-    "xrImplementation"(libs.nanohttpd)
 
     // Logging
     implementation(libs.timber)

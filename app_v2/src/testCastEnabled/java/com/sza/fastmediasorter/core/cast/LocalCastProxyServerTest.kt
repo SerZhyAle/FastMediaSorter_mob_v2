@@ -154,6 +154,38 @@ class LocalCastProxyServerTest {
         assertEquals("application/octet-stream", LocalCastProxyServer.mimeType(File("unknown.xyz")))
     }
 
+    @Test
+    fun `HEAD returns full metadata and empty body`() {
+        val srv = startServingSample()
+        val connection = open(requireNotNull(srv.castUrl())).apply {
+            requestMethod = "HEAD"
+        }
+        try {
+            assertEquals(HttpURLConnection.HTTP_OK, connection.responseCode)
+            assertEquals("bytes", connection.getHeaderField("Accept-Ranges"))
+            assertEquals(SAMPLE_SIZE.toString(), connection.getHeaderField("Content-Length"))
+            assertEquals(0, connection.inputStream.use { it.readBytes() }.size)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    @Test
+    fun `HEAD with Range returns 206 metadata and empty body`() {
+        val srv = startServingSample()
+        val connection = open(requireNotNull(srv.castUrl()), range = "bytes=10-19").apply {
+            requestMethod = "HEAD"
+        }
+        try {
+            assertEquals(HttpURLConnection.HTTP_PARTIAL, connection.responseCode)
+            assertEquals("bytes 10-19/$SAMPLE_SIZE", connection.getHeaderField("Content-Range"))
+            assertEquals("10", connection.getHeaderField("Content-Length"))
+            assertEquals(0, connection.inputStream.use { it.readBytes() }.size)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private companion object {
         const val SAMPLE_SIZE = 100
         const val TIMEOUT_MS = 5_000

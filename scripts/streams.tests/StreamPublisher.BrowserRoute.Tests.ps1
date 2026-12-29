@@ -1,3 +1,6 @@
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) } }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $modules = Join-Path $PSScriptRoot '..\streams\modules'
@@ -20,7 +23,7 @@ function Invoke-FakeGh { $global:FakeGhCalls += , ($args -join ' '); $global:LAS
 # Pester 3 scopes a mock to its Describe or Context, so every scenario that mocks differently has its own Context.
 Describe 'StreamPublisher.BrowserRoute' {
     $zip = Join-Path $TestDrive 'stream-catalog.zip'
-    [System.IO.File]::WriteAllBytes($zip, [byte[]](80, 75, 3, 4, 1, 2, 3))
+    (Write-FmsFileDoBytes ($zip) ([byte[]](80, 75, 3, 4, 1, 2, 3)))
     $zipSha = (Get-FmsFileDoHash -Path $zip)
 
     Context 'writing an existing branch' {
@@ -99,7 +102,7 @@ Describe 'StreamPublisher.BrowserRoute' {
             Mock Invoke-BrowserRouteGhApi {
                 [pscustomobject]@{ assets = @([pscustomobject]@{ name = 'stream-catalog.zip'; browser_download_url = 'https://example.test/z'; digest = 'sha256:' + ('0' * 64) }) }
             }
-            Mock Save-StreamReleaseAsset { [System.IO.File]::WriteAllBytes($Path, [byte[]](1, 2, 3)) }
+            Mock Save-StreamReleaseAsset { (Write-FmsFileDoBytes ($Path) ([byte[]](1, 2, 3))) }
             Mock Publish-StreamBrowserRoute { $global:RoutePublications++ }
             $message = ''
             try { Sync-StreamBrowserRoute } catch { $message = $_.Exception.Message }
@@ -115,8 +118,8 @@ Describe 'StreamPublisher.BrowserRoute' {
             Mock Publish-StreamBrowserRoute { $global:RoutePublications++ }
             Mock Get-StreamCollectionsSourceDir { Join-Path $TestDrive 'no-collections' }
             $work = Join-Path $TestDrive 'publish'
-            New-Item -ItemType Directory -Path $work -Force | Out-Null
-            Set-Content -LiteralPath (Join-Path $work 'streams.csv') -Value @('"name","url","favicon_index"', '"Station","https://example.test/live",""') -Encoding utf8NoBOM
+            New-FmsFileDoItem -ItemType Directory -Path $work -Force | Out-Null
+            Set-FmsFileDoContent -LiteralPath (Join-Path $work 'streams.csv') -Value @('"name","url","favicon_index"', '"Station","https://example.test/live",""') -Encoding utf8NoBOM
             Push-Location $work
             try {
                 Invoke-PublishCatalog -CsvPath 'streams.csv' -Tag 'delivery-so-v1' -AtlasFile 'absent.png' -CollectionsFile 'absent.json'

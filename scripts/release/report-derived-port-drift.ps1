@@ -55,7 +55,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -73,7 +73,7 @@ function Stop-Unverified([string] $Reason) {
 
 function Read-JsonLines([string] $Path) {
     $number = 0
-    foreach ($line in [System.IO.File]::ReadAllLines($Path)) {
+    foreach ($line in @(Read-FmsFileDoLines ($Path))) {
         $number++
         if (-not $line.Trim()) { continue }
         try { $row = $line | ConvertFrom-Json -AsHashtable }
@@ -93,7 +93,7 @@ $script:HashCache = @{}
 function Get-SourceHash([string] $Relative) {
     if (-not $script:HashCache.ContainsKey($Relative)) {
         $path = Join-Path $SourceRoot $Relative
-        $script:HashCache[$Relative] = if ([System.IO.File]::Exists($path)) {
+        $script:HashCache[$Relative] = if ((Test-FmsFileDoPath -LiteralPath ($path) -PathType Leaf)) {
             Get-FmsFileDoHash -Path $path -Algorithm SHA256
         }
         else { 'missing' }
@@ -107,7 +107,7 @@ function Import-SourceHash([string[]] $Relative) {
     foreach ($one in $Relative) {
         if (-not $one -or $script:HashCache.ContainsKey($one)) { continue }
         $path = [System.IO.Path]::GetFullPath((Join-Path $SourceRoot $one))
-        if ([System.IO.File]::Exists($path)) { $paths[$one] = $path }
+        if ((Test-FmsFileDoPath -LiteralPath ($path) -PathType Leaf)) { $paths[$one] = $path }
     }
     if ($paths.Count -lt 2) { return }
     $hashes = Get-FmsFileDoHashMap -Path @($paths.Values)
@@ -115,7 +115,7 @@ function Import-SourceHash([string[]] $Relative) {
 }
 
 function Get-RowState($Row, [string] $ProductRoot) {
-    if (-not [System.IO.File]::Exists((Join-Path $ProductRoot $Row['destination']))) { return 'NO DEST' }
+    if (-not (Test-FmsFileDoPath -LiteralPath ((Join-Path $ProductRoot $Row['destination'])) -PathType Leaf)) { return 'NO DEST' }
     $current = Get-SourceHash $Row['source']
     if ($current -eq $Row['sourceSha256']) { return 'OK' }
     # Rule 3: a decision covers exactly one source hash.
@@ -182,14 +182,14 @@ function Get-NewSources($Scope, $Ported) {
 }
 
 function Read-Product([string] $Key, [string] $Root, $Triaged) {
-    if (-not [System.IO.Directory]::Exists($Root)) { throw "product root not found: $Root" }
+    if (-not (Test-FmsFileDoPath -LiteralPath ($Root) -PathType Container)) { throw "product root not found: $Root" }
 
     $ledger = 'docs/port-ledger.jsonl'
     $scopeFile = 'docs/port-scope.json'
     $scopeDeclared = $false
     $profilePath = Join-Path $Root '.sza-profile.json'
-    if ([System.IO.File]::Exists($profilePath)) {
-        $profileDoc = [System.IO.File]::ReadAllText($profilePath) | ConvertFrom-Json -AsHashtable
+    if ((Test-FmsFileDoPath -LiteralPath ($profilePath) -PathType Leaf)) {
+        $profileDoc = (Read-FmsFileDoText ($profilePath)) | ConvertFrom-Json -AsHashtable
         if ($profileDoc.Contains('extraction') -and $profileDoc['extraction']) {
             $block = $profileDoc['extraction']
             if ($block.Contains('ledger') -and $block['ledger']) { $ledger = $block['ledger'] }
@@ -198,7 +198,7 @@ function Read-Product([string] $Key, [string] $Root, $Triaged) {
     }
 
     $ledgerPath = Join-Path $Root $ledger
-    if (-not [System.IO.File]::Exists($ledgerPath)) { throw "ledger not found: $ledgerPath" }
+    if (-not (Test-FmsFileDoPath -LiteralPath ($ledgerPath) -PathType Leaf)) { throw "ledger not found: $ledgerPath" }
     $ported = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     $counts = [ordered]@{ 'OK' = 0; 'DECIDED' = 0; 'DRIFT' = 0; 'SOURCE GONE' = 0; 'NO DEST' = 0; 'NEW SOURCE' = 0 }
     $uncarried = [System.Collections.Generic.List[object]]::new()
@@ -218,14 +218,14 @@ function Read-Product([string] $Key, [string] $Root, $Triaged) {
 
     $scopeChecked = $false
     $scopePath = Join-Path $Root $scopeFile
-    if ([System.IO.File]::Exists($scopePath)) {
-        $scope = [System.IO.File]::ReadAllText($scopePath) | ConvertFrom-Json -AsHashtable
+    if ((Test-FmsFileDoPath -LiteralPath ($scopePath) -PathType Leaf)) {
+        $scope = (Read-FmsFileDoText ($scopePath)) | ConvertFrom-Json -AsHashtable
         if (-not $scope.Contains('include')) { throw "scope has no include list: $scopePath" }
         $scopeChecked = $true
         # A product may also record a file it never ported as decided, pinned to one version (rule 3).
         $declined = @{}
         $decisionPath = Join-Path $Root 'docs/port-decisions.jsonl'
-        if ([System.IO.File]::Exists($decisionPath)) {
+        if ((Test-FmsFileDoPath -LiteralPath ($decisionPath) -PathType Leaf)) {
             foreach ($decision in (Read-JsonLines $decisionPath)) {
                 if ($decision['kind'] -eq 'file') { $declined[[string]$decision['item']] = $decision['sourceSha256'] }
             }
@@ -241,7 +241,7 @@ function Read-Product([string] $Key, [string] $Root, $Triaged) {
     $openNotices = 0
     $untriaged = @()
     $noticePath = Join-Path $Root 'docs/reverse-port-notices.jsonl'
-    if ([System.IO.File]::Exists($noticePath)) {
+    if ((Test-FmsFileDoPath -LiteralPath ($noticePath) -PathType Leaf)) {
         foreach ($notice in (Read-JsonLines $noticePath)) {
             Assert-Fields $notice @('id', 'state') $noticePath
             if ($notice['state'] -ne 'open') { continue }

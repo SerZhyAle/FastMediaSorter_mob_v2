@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.remoteschedule
 
 import com.google.gson.JsonParser
+import com.sza.fastmediasorter.ui.scheduledops.RemoteScheduleReasonText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -165,6 +166,52 @@ class RemoteScheduleCodecTest {
         assertEquals("invalid-payload", refused.reason)
         assertEquals("definition.destination", refused.member)
         assertNull(RemoteScheduleCodec.parseIsoEpochMillis("not-a-date"))
+    }
+
+    @Test
+    fun `decodes haltReason and run reason and degrades unknown tokens to null`() {
+        val listJson = JsonParser.parseString(
+            """{"v":1,"outcome":"ok","truncated":false,"operations":[
+                {"operationId":"op-1","definition":{"action":"delete","enabled":false,
+                  "source":{"deviceId":"pc-1","resourceId":"r1","path":""},
+                  "at":{"hour":1,"minute":0},"intervalMinutes":60},
+                 "state":{"lastOutcome":"refused","halt":"stopped","haltReason":"source-unreachable"}},
+                {"operationId":"op-2","definition":{"action":"delete","enabled":false,
+                  "source":{"deviceId":"pc-1","resourceId":"r1","path":""},
+                  "at":{"hour":1,"minute":0},"intervalMinutes":60},
+                 "state":{"lastOutcome":"refused","halt":"stopped","haltReason":"future-token"}},
+                {"operationId":"op-3","definition":{"action":"delete","enabled":true,
+                  "source":{"deviceId":"pc-1","resourceId":"r1","path":""},
+                  "at":{"hour":1,"minute":0},"intervalMinutes":60},
+                 "state":{"lastOutcome":"ok","halt":"none"}}
+            ]}""",
+        ).asJsonObject
+        val ops = (RemoteScheduleCodec.decodeListResponse(listJson) as RemoteScheduleOutcome.Ok).value.operations
+        assertEquals(RemoteScheduleReason.SOURCE_UNREACHABLE, ops[0].state.haltReason)
+        assertNull(ops[1].state.haltReason)
+        assertNull(ops[2].state.haltReason)
+
+        val historyJson = JsonParser.parseString(
+            """{"v":1,"outcome":"ok","truncated":false,"runs":[
+                {"startedAt":"2026-12-28T02:00:00Z","finishedAt":"2026-12-28T02:00:05Z",
+                 "trigger":"run-now","outcome":"refused","files":0,"failed":0,"reason":"source-missing"},
+                {"startedAt":"2026-12-28T01:00:00Z","finishedAt":"2026-12-28T01:00:05Z",
+                 "trigger":"schedule","outcome":"failed","files":0,"failed":1,"reason":"future-unknown"},
+                {"startedAt":"2026-12-28T00:00:00Z","finishedAt":"2026-12-28T00:00:05Z",
+                 "trigger":"schedule","outcome":"ok","files":3,"failed":0}
+            ]}""",
+        ).asJsonObject
+        val runs = (RemoteScheduleCodec.decodeHistoryResponse(historyJson) as RemoteScheduleOutcome.Ok).value.runs
+        assertEquals(RemoteScheduleReason.SOURCE_MISSING, runs[0].reason)
+        assertNull(runs[1].reason)
+        assertNull(runs[2].reason)
+
+        val mappedIds = RemoteScheduleReason.entries.map { reason ->
+            assertEquals(reason, RemoteScheduleReason.fromWire(reason.wire))
+            RemoteScheduleReasonText.of(reason)
+        }
+        assertEquals(RemoteScheduleReason.entries.size, mappedIds.toSet().size)
+        assertTrue(mappedIds.all { it != 0 })
     }
 
     private fun sampleCopyDefinition() = RemoteScheduleDefinition(

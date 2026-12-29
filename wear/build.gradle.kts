@@ -485,6 +485,11 @@ dependencies {
     // dropped or moved by an SMBJ bump, and a frozen wire format may not rest on that.
     implementation(libs.bouncycastle.bcprov)
 
+    // FMSAND-6053: pinned shared Android core engine exchange libraries (ANDROID-CORE-ENGINE rules 18-19).
+    implementation(libs.sza.core.model)
+    implementation(libs.sza.core.exchange)
+    implementation(libs.sza.core.exchange.android)
+
     // FTP client (S0111 Phase 04)
     implementation(libs.commons.net)
 

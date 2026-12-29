@@ -1,17 +1,20 @@
 package com.sza.fastmediasorter.domain.exchange
 
+import com.sza.fastmediasorter.broadcast.BroadcastMode
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.notification.ExchangeCastNotifier
 import com.sza.fastmediasorter.data.broadcast.BroadcastDescriptorDto
 import com.sza.fastmediasorter.data.broadcast.BroadcastDescriptorParser
+import com.sza.fastmediasorter.data.broadcast.BroadcastEndpointCodec
 import com.sza.fastmediasorter.data.broadcast.exchange.ExchangeBroadcastAnnouncer
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCastCodec
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeReceiverControlStreams
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeSealedContentOpener
+import com.sza.fastmediasorter.data.remote.exchange.LiveControlLookup
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpServerTunnelManager
 import com.sza.fastmediasorter.data.repository.DeviceExchangeAccountRepository
 import com.sza.fastmediasorter.data.repository.settings.RemoteScheduleConsentStore
@@ -24,6 +27,7 @@ import com.sza.fastmediasorter.domain.model.ExchangeCastRules
 import com.sza.fastmediasorter.domain.model.ExchangeCastTarget
 import com.sza.fastmediasorter.domain.model.ExchangeEndpointPair
 import com.sza.fastmediasorter.domain.player.BackgroundPlaybackActivity
+import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSession
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControlRepository
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleConsentPolicy
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -41,12 +45,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
+import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -134,14 +140,36 @@ class ExchangeCastCoordinator internal constructor(
     /** The entry each offer read on a receive-only stream came on; an offer absent here came on the tunnel. */
     private val origins = ConcurrentHashMap<String, DeviceExchangeAccountEntry>()
 
+    @Volatile
+    private var producibleEntryKeys: Set<String> = emptySet()
+
     /**
      * A broadcast can be cast only through an outgoing entry, the one it is announced on (item AC), and never a
      * `guest` one, whose `cast` the server refuses (19 item AO).
      */
     val castAvailable: Flow<Boolean> = accounts.producer.map { it != null }.distinctUntilChanged()
 
-    /** Every `cast-result` this device receives as a broadcaster (item R). */
-    val results: Flow<ExchangeCastResult> = tunnel.controlEvents.mapNotNull(DeviceExchangeCastCodec::result)
+    /** True while at least one non-guest account entry can send `cast` for a watched broadcast (item AO). */
+    val anyCastAvailable: Flow<Boolean> = accounts.entries
+        .map { entries ->
+            producibleEntryKeys = entries.filter { it.mayProduce }.mapTo(HashSet()) { it.identity }
+            producibleEntryKeys.isNotEmpty()
+        }
+        .distinctUntilChanged()
+
+    /** Synchronous snapshot for UI command visibility: true when [entryKey] (or any entry if null) may cast. */
+    fun canCastEntryNow(entryKey: String?): Boolean {
+        val keys = producibleEntryKeys
+        return if (entryKey.isNullOrBlank()) keys.isNotEmpty() else entryKey in keys
+    }
+
+    /** Every `cast-result` this device receives as a caster across outgoing and receive-only streams (item R). */
+    val results: Flow<ExchangeCastResult> = merge(
+        tunnel.controlEvents.mapNotNull(DeviceExchangeCastCodec::result),
+        receivers.events.mapNotNull { DeviceExchangeCastCodec.result(it.envelope) },
+    )
+
+    private val receiverEntries = MutableStateFlow<List<DeviceExchangeAccountEntry>>(emptyList())
 
     /** Idempotent: a second call adds no second collector. */
     fun start() {
@@ -162,17 +190,28 @@ class ExchangeCastCoordinator internal constructor(
         val holdStreams = combine(wantStreams, canHoldStreams) { want, canHold -> want && canHold }
             .distinctUntilChanged()
         scope.launch { streamsOn.collect { castsOn = it } }
+        scope.launch(ioDispatcher) { receivers.run(receiverEntries) }
         scope.launch(ioDispatcher) {
-            combine(accounts.outgoing, holdStreams) { outgoing, on -> outgoing?.identity?.takeIf { on } }
+            combine(accounts.entries, holdStreams) { entries, on -> entries to on }
                 .distinctUntilChanged()
-                .collect(tunnel::setReceiving)
-        }
-        scope.launch(ioDispatcher) {
-            receivers.run(
-                combine(accounts.entries, holdStreams) { entries, on ->
-                    if (on) entries.filterNot(DeviceExchangeAccountEntry::outgoing) else emptyList()
+                .collect { (entries, on) ->
+                    producibleEntryKeys = entries.filter { it.mayProduce }.mapTo(HashSet()) { it.identity }
+                    val outgoing = if (on) entries.firstOrNull { it.outgoing } else null
+                    val nonOutgoing = if (on) {
+                        entries
+                            .filter { entry ->
+                                !entry.outgoing && (outgoing == null || entry.deviceId != outgoing.deviceId)
+                            }
+                            .distinctBy(DeviceExchangeAccountEntry::deviceId)
+                    } else {
+                        emptyList()
+                    }
+                    if (outgoing != null) {
+                        receivers.relinquish(outgoing.identity, outgoing.deviceId)
+                    }
+                    tunnel.setReceiving(outgoing?.identity)
+                    receiverEntries.value = nonOutgoing
                 }
-            )
         }
         scope.launch(ioDispatcher) { tunnel.controlEvents.collect { onControl(null, it) } }
         scope.launch(ioDispatcher) { receivers.events.collect { onControl(it.entry, it.envelope) } }
@@ -236,6 +275,108 @@ class ExchangeCastCoordinator internal constructor(
         receiverDeviceIds.count { tunnel.sendControl(DeviceExchangeCastCodec.cast(broadcastId, it)) }
     }
 
+    /**
+     * Compatible receivers for another device's live [broadcastId] on [entryKey] (7.8, item E). Excludes this
+     * device and the broadcaster itself; null when no producing entry or directory is reachable.
+     */
+    suspend fun castTargetsForBroadcast(
+        broadcastId: String,
+        entryKey: String?,
+        descriptorJson: String? = null,
+        fallbackEndpoints: List<ExchangeEndpointPair> = emptyList(),
+        fallbackSourceDeviceId: String? = null,
+    ): List<ExchangeCastTarget>? = withContext(ioDispatcher) {
+        val entry = resolveProducerEntry(entryKey) ?: return@withContext null
+        val directory = fetchDirectory(entry) ?: return@withContext null
+        val liveRecord = directory.broadcasts.firstOrNull { it.broadcastId == broadcastId }
+        val parsedDescriptor = descriptorJson?.let(::parseDescriptorDto)
+        val liveDescriptor = liveRecord?.descriptorJson?.let(::parseDescriptorDto)
+        val endpoints = when {
+            parsedDescriptor != null -> endpointPairs(parsedDescriptor)
+            liveDescriptor != null -> endpointPairs(liveDescriptor)
+            liveRecord != null && fallbackEndpoints.isNotEmpty() ->
+                fallbackEndpoints.map { it.copy(mode = liveRecord.mode.ifBlank { it.mode }) }
+            else -> fallbackEndpoints
+        }
+        if (endpoints.isEmpty()) return@withContext emptyList()
+        val broadcasterId = liveRecord?.deviceId ?: parsedDescriptor?.sourceId ?: fallbackSourceDeviceId
+        ExchangeCastRules.castTargets(directory.devices, entry.deviceId, endpoints)
+            .filter { it.deviceId != broadcasterId }
+    }
+
+    /** Compatible receivers for the broadcast currently playing in [session]. */
+    suspend fun castTargetsForSession(session: BroadcastPlaybackSession): List<ExchangeCastTarget>? {
+        val broadcastId = session.broadcastId ?: return null
+        val fallbackMode = modeFromMediaKind(session.source.mediaKind)
+        val fallbackEndpoints = BroadcastEndpointCodec.decodeMetadata(session.source.broadcastEndpoints)
+            ?.map { ExchangeEndpointPair(it.mode ?: fallbackMode, it.transport) }
+            .orEmpty()
+        return castTargetsForBroadcast(
+            broadcastId = broadcastId,
+            entryKey = session.entryKey,
+            fallbackEndpoints = fallbackEndpoints,
+            fallbackSourceDeviceId = session.source.sourceDeviceId,
+        )
+    }
+
+    /** Sends one `cast` of a watched [broadcastId] per receiver on [entryKey]'s control stream (7.8). */
+    suspend fun castBroadcast(
+        broadcastId: String,
+        entryKey: String?,
+        receiverDeviceIds: List<String>,
+    ): Int = withContext(ioDispatcher) {
+        val entry = resolveProducerEntry(entryKey) ?: return@withContext 0
+        receiverDeviceIds.count { receiverId ->
+            sendControlFor(entry, DeviceExchangeCastCodec.cast(broadcastId, receiverId))
+        }
+    }
+
+    private suspend fun resolveProducerEntry(entryKey: String?): DeviceExchangeAccountEntry? {
+        val entries = accounts.entries.first()
+        producibleEntryKeys = entries.filter { it.mayProduce }.mapTo(HashSet()) { it.identity }
+        return if (entryKey.isNullOrBlank()) {
+            entries.firstOrNull { it.outgoing && it.mayProduce } ?: entries.firstOrNull { it.mayProduce }
+        } else {
+            entries.firstOrNull { it.identity == entryKey && it.mayProduce }
+        }
+    }
+
+    private suspend fun fetchDirectory(entry: DeviceExchangeAccountEntry): DeviceExchangeDirectory? =
+        if (isTunnelEntry(entry)) {
+            withTimeoutOrNull(LIST_TIMEOUT_MS) { listOnControl() }
+                ?: tunnel.liveDirectory.value?.takeIf { it.identity == entry.identity }?.directory
+        } else {
+            val live = (receivers.lookupControl(entry.identity) as? LiveControlLookup.Live)?.stream
+            if (live == null) {
+                null
+            } else {
+                try {
+                    withTimeoutOrNull(LIST_TIMEOUT_MS) {
+                        live.request(DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_LIST), DIRECTORY_ANSWERS)
+                            .takeIf { it.type == DeviceExchangeEnvelope.TYPE_DIRECTORY }
+                            ?.let(DeviceExchangeDirectory::from)
+                    }
+                } catch (e: IOException) {
+                    Timber.i(e, "ExchangeCastCoordinator: directory list failed on receive-only stream")
+                    null
+                }
+            }
+        }
+
+    private fun sendControlFor(entry: DeviceExchangeAccountEntry, envelope: DeviceExchangeEnvelope): Boolean =
+        if (isTunnelEntry(entry)) tunnel.sendControl(envelope) else receivers.send(entry.identity, envelope)
+
+    private fun isTunnelEntry(entry: DeviceExchangeAccountEntry): Boolean =
+        entry.outgoing || tunnel.ownsControl(entry.identity, entry.deviceId)
+
+    private fun parseDescriptorDto(descriptorJson: String): BroadcastDescriptorDto? =
+        (parser.parseDetailed(descriptorJson) as? BroadcastDescriptorParser.ParseOutcome.Valid)?.dto
+
+    private fun modeFromMediaKind(mediaKind: String): String = when (mediaKind.trim().uppercase()) {
+        MEDIA_KIND_AUDIO -> BroadcastMode.AUDIO_ONLY.name
+        else -> BroadcastMode.VIDEO_AUDIO.name
+    }
+
     private suspend fun onOffer(received: ExchangeCastOffer, origin: DeviceExchangeAccountEntry?) {
         if (origin != null) origins[received.broadcastId] = origin else origins.remove(received.broadcastId)
         // 27 item DK: the offered record's box is opened into its endpoints before anything imports it.
@@ -283,5 +424,10 @@ class ExchangeCastCoordinator internal constructor(
 
     private companion object {
         const val LIST_TIMEOUT_MS = 10_000L
+        const val MEDIA_KIND_AUDIO = "AUDIO"
+        val DIRECTORY_ANSWERS = setOf(
+            DeviceExchangeEnvelope.TYPE_DIRECTORY,
+            DeviceExchangeEnvelope.TYPE_REFUSED,
+        )
     }
 }

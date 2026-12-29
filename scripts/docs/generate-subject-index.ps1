@@ -99,7 +99,7 @@ if ($Lang -eq 'ru') {
     if (Test-FmsFileDoPath $ruRecipesFolder) {
         $ruMdFiles = Get-FmsFileDoChildItem -Path $ruRecipesFolder -Filter "*.md" -File
         foreach ($file in $ruMdFiles) {
-            $content = Get-Content $file.FullName -Raw -Encoding utf8
+            $content = Get-FmsFileDoContent $file.FullName -Raw -Encoding utf8
             if ($content -match '(?s)^---\r?\n(.*?)\r?\n---') {
                 $fm = $Matches[1]
                 $pageId = if ($fm -match '(?m)^page_id:\s*(.+)$') { $Matches[1].Trim().Trim('"').Trim("'") } else { $null }

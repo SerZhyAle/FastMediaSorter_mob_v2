@@ -77,7 +77,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) }; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Read-FmsFileDoLines { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllLines($Path,$Encoding) } else { [IO.File]::ReadAllLines($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
@@ -141,7 +141,7 @@ $colourSet = @('content', 'accent', 'category', 'state', 'brand', 'fixed')
 $records = New-Object System.Collections.Generic.List[object]
 $problems = New-Object System.Collections.Generic.List[string]
 $lineNo = 0
-foreach ($line in [System.IO.File]::ReadAllLines($vocabPath, $utf8)) {
+foreach ($line in @(Read-FmsFileDoLines ($vocabPath) ($utf8))) {
     $lineNo++
     if ([string]::IsNullOrWhiteSpace($line)) { continue }
     try { $records.Add(($line | ConvertFrom-Json -AsHashtable)) }
@@ -269,9 +269,9 @@ if ($problems.Count) { Stop-Verdict 1 'FAIL' $problems }
 # ------------------------------------------------------------------ themes of this product, for the gallery
 function Get-ThemeRoles([string] $themesFile, [string] $styleName, [hashtable] $map) {
     $roles = @{}
-    if (-not (Test-Path -LiteralPath $themesFile)) { return $roles }
+    if (-not (Test-FmsFileDoPath -LiteralPath $themesFile)) { return $roles }
     $x = New-Object System.Xml.XmlDocument
-    $x.LoadXml([System.IO.File]::ReadAllText($themesFile).TrimStart([char]0xFEFF))
+    $x.LoadXml((Read-FmsFileDoText ($themesFile)).TrimStart([char]0xFEFF))
     $style = $x.DocumentElement.SelectNodes('style') | Where-Object { $_.GetAttribute('name') -eq $styleName } | Select-Object -First 1
     if (-not $style) { return $roles }
     foreach ($it in @($style.SelectNodes('item'))) {
@@ -542,7 +542,7 @@ if ($Check) {
         $isDomainFile = $k.StartsWith('::')
         $target = if ($isDomainFile) { Join-Path $domain $k.Substring(2) } else { Join-Path $glyphDir $k }
         $shown = if ($isDomainFile) { $k.Substring(2) } else { 'glyphs/' + $k }
-        if (-not (Test-Path -LiteralPath $target -PathType Leaf)) { $differs.Add("$shown - missing, a run would create it"); continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $target -PathType Leaf)) { $differs.Add("$shown - missing, a run would create it"); continue }
         $v = $files[$k]
         $want = if ($v -is [byte[]]) { $v } else { $utf8.GetBytes($v) }
         if ((Get-ContentHash $want) -ne (Get-ContentHash ((Get-FmsFileDoBytes $target)))) {
@@ -550,7 +550,7 @@ if ($Check) {
         }
     }
     foreach ($dir in @(@($glyphDir, 'glyphs/', ''), @($looksDir, 'looks/', '::looks/'))) {
-        if (-not (Test-Path -LiteralPath $dir[0] -PathType Container)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $dir[0] -PathType Container)) { continue }
         foreach ($f in Get-FmsFileDoChildItem -LiteralPath $dir[0] -File | Sort-Object Name) {
             if (-not $files.Contains($dir[2] + $f.Name)) { $differs.Add($dir[1] + $f.Name + ' - extraneous, a run would prune it') }
         }
@@ -570,7 +570,7 @@ $written = 0
 foreach ($k in $files.Keys) {
     $target = if ($k.StartsWith('::')) { Join-Path $domain $k.Substring(2) } else { Join-Path $glyphDir $k }
     $v = $files[$k]
-    if ($v -is [byte[]]) { [System.IO.File]::WriteAllBytes($target, $v) } else { [System.IO.File]::WriteAllText($target, $v, $utf8) }
+    if ($v -is [byte[]]) { (Write-FmsFileDoBytes ($target) ($v)) } else { (Write-FmsFileDoText ($target) ($v) ($utf8)) }
     $written++
 }
 $pruned = 0

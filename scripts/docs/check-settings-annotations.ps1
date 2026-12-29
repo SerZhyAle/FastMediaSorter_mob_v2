@@ -97,7 +97,7 @@ if (($orphan.Count -or $missing.Count) -and $env:FMS_TIER -ne 'Release') {
     }
     $layoutFiles = @(Get-FmsFileDoChildItem -Path $layoutRoot -Recurse -Filter '*.xml' -File |
         Where-Object { $_.Name -like 'fragment_settings_*.xml' -or $_.Name -in $docScopeLayouts })
-    $layoutText = ($layoutFiles | ForEach-Object { Get-Content $_.FullName -Raw }) -join "`n"
+    $layoutText = ($layoutFiles | ForEach-Object { Get-FmsFileDoContent $_.FullName -Raw }) -join "`n"
     if ($orphan.Count) {
         $pending = @($orphan | Where-Object { $layoutText -match ('@\+id/' + [regex]::Escape($_) + '"') })
         $orphan = @($orphan | Where-Object { $_ -notin $pending })

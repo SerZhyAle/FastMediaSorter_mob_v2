@@ -200,9 +200,9 @@ function Get-EffectiveTargetSdk {
     #>
     param([string] $Path, [string] $Flavor)
     $result = [pscustomobject]@{ Value = $null; Origin = ''; Problem = ''; Notes = [System.Collections.Generic.List[string]]::new() }
-    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { $result.Problem = "build file not found: $Path"; return $result }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path -PathType Leaf)) { $result.Problem = "build file not found: $Path"; return $result }
     $text = $null
-    try { $text = [System.IO.File]::ReadAllText($Path) } catch { $result.Problem = "build file unreadable: $Path ($($_.Exception.Message))"; return $result }
+    try { $text = (Read-FmsFileDoText ($Path)) } catch { $result.Problem = "build file unreadable: $Path ($($_.Exception.Message))"; return $result }
     $mask = Get-KtsMask $text
 
     $blocks = [System.Collections.Generic.List[object]]::new()

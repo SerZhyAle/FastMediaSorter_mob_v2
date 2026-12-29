@@ -27,6 +27,9 @@ param(
     [switch] $WhatIf
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -41,23 +44,23 @@ if ($Archived -and -not [string]::IsNullOrWhiteSpace($Id)) {
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $grammarLib = Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1'
-if (Test-Path -LiteralPath $grammarLib) {
+if (Test-FmsFileDoPath -LiteralPath $grammarLib) {
     . $grammarLib
 }
 $hasGrammarHelper = [bool](Get-Command Test-TicketId -ErrorAction SilentlyContinue)
 # Loaded unconditionally and tolerated when absent: the remover also runs from a copy in a scratch tree that
 # carries no sibling utils, and the backup copy must still work there.
 $filedoLib = Join-Path $repoRoot 'scripts/utils/filedo-cli.ps1'
-if (Test-Path -LiteralPath $filedoLib) {
+if (Test-FmsFileDoPath -LiteralPath $filedoLib) {
     . $filedoLib
 }
 $hasFileDo = [bool](Get-Command Copy-FmsFileDoItem -ErrorAction SilentlyContinue)
 $inlineIdPatterns = @('^S\d{4}$')
 if (-not $hasGrammarHelper) {
     $profilePath = Join-Path $repoRoot '.sza-profile.json'
-    if (Test-Path -LiteralPath $profilePath -PathType Leaf) {
+    if (Test-FmsFileDoPath -LiteralPath $profilePath -PathType Leaf) {
         try {
-            $prof = Get-Content -LiteralPath $profilePath -Raw -Encoding utf8 | ConvertFrom-Json
+            $prof = Get-FmsFileDoContent -LiteralPath $profilePath -Raw -Encoding utf8 | ConvertFrom-Json
             if ($prof.PSObject.Properties['grammar'] -and $null -ne $prof.grammar) {
                 $loaded = [System.Collections.Generic.List[string]]::new()
                 if ($prof.grammar.PSObject.Properties['ticketIdPattern'] -and $prof.grammar.ticketIdPattern) {
@@ -76,8 +79,8 @@ if (-not $hasGrammarHelper) {
 $ids = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 if ($Archived) {
     $archivePath = Join-Path $repoRoot 'PLAN/spec-catalog-archive.jsonl'
-    if (-not (Test-Path -LiteralPath $archivePath)) { throw "Archive journal not found: $archivePath" }
-    foreach ($line in Get-Content -LiteralPath $archivePath -Encoding utf8) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $archivePath)) { throw "Archive journal not found: $archivePath" }
+    foreach ($line in Get-FmsFileDoContent -LiteralPath $archivePath -Encoding utf8) {
         if ([string]::IsNullOrWhiteSpace($line)) { continue }
         $record = $line | ConvertFrom-Json
         if ($record.status -eq 'Archived') { [void] $ids.Add([string] $record.id) }
@@ -105,9 +108,9 @@ if ($ids.Count -eq 0) { throw 'No ticket ids were resolved.' }
 # 2026-09-06: three tickets - S2156, S2487, S2498 - sat in BlockNeedUserTest carrying no probe.
 if (-not $Force) {
     $catalogPath = Join-Path $repoRoot 'PLAN/spec-catalog.jsonl'
-    if (Test-Path -LiteralPath $catalogPath) {
+    if (Test-FmsFileDoPath -LiteralPath $catalogPath) {
         $live = [System.Collections.Generic.List[string]]::new()
-        foreach ($line in Get-Content -LiteralPath $catalogPath -Encoding utf8) {
+        foreach ($line in Get-FmsFileDoContent -LiteralPath $catalogPath -Encoding utf8) {
             if ([string]::IsNullOrWhiteSpace($line)) { continue }
             try { $record = $line | ConvertFrom-Json } catch { continue }
             if ($record.status -eq 'BlockNeedUserTest' -and $ids.Contains([string] $record.id)) {
@@ -186,11 +189,11 @@ function Find-ProbeSpans {
 # (S2295). Scoping to `src/` also removes any chance of rewriting generated output.
 foreach ($sourceRoot in @('app_v2/src', 'wear/src')) {
     $root = Join-Path $repoRoot $sourceRoot
-    if (-not (Test-Path -LiteralPath $root)) { continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $root)) { continue }
     $sources = if ($hasFileDo) { Get-FmsFileDoChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' }
     else { Get-ChildItem -LiteralPath $root -Recurse -File -Filter '*.kt' }
     foreach ($file in $sources) {
-        $before = [System.IO.File]::ReadAllText($file.FullName)
+        $before = (Read-FmsFileDoText ($file.FullName))
         $spans = @(Find-ProbeSpans -Content $before | Sort-Object Start -Descending)
         $fileRemoved = $spans.Count
         $after = $before
@@ -232,7 +235,7 @@ foreach ($sourceRoot in @('app_v2/src', 'wear/src')) {
         $relative = $file.FullName.Substring($repoRoot.Length).TrimStart('\', '/') -replace '\\', '/'
         if (-not $WhatIf) {
             $backupRoot = Join-Path $repoRoot $BackupDirectory
-            New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
+            New-FmsFileDoItem -ItemType Directory -Path $backupRoot -Force | Out-Null
             $backupName = ($relative -replace '[\\/]', '__') + '.backup'
             $backupPath = Join-Path $backupRoot $backupName
             if ($hasFileDo) {
@@ -240,7 +243,7 @@ foreach ($sourceRoot in @('app_v2/src', 'wear/src')) {
             } else {
                 Copy-Item -LiteralPath $file.FullName -Destination $backupPath -Force
             }
-            [System.IO.File]::WriteAllText($file.FullName, $after, [System.Text.UTF8Encoding]::new($false))
+            (Write-FmsFileDoText ($file.FullName) ($after) ([System.Text.UTF8Encoding]::new($false)))
         }
         $changed.Add($relative)
         $removed += $fileRemoved

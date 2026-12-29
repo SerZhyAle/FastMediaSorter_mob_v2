@@ -1,4 +1,7 @@
-﻿. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
+﻿$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name Add-FmsFileDoContent -Value Add-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
+. (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $modulePath = Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Delivery.ps1'
 $AllowFaviconlessPublish = $false
@@ -58,8 +61,8 @@ Describe 'StreamPublisher.Delivery' {
         $csv = Join-Path $TestDrive 'streams.csv'
         $atlas = Join-Path $TestDrive 'favicon-atlas.png'
         $zip = Join-Path $TestDrive 'catalog.zip'
-        Set-Content -LiteralPath $csv -Value 'name,url' -Encoding utf8NoBOM
-        Set-Content -LiteralPath $atlas -Value 'atlas' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $csv -Value 'name,url' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $atlas -Value 'atlas' -Encoding utf8NoBOM
         Add-FmsFileDoZipEntry -Archive $zip -Source $csv
         Add-FmsFileDoZipEntry -Archive $zip -Source $atlas
         $entries = @(Assert-CatalogZipEntries -ZipPath $zip -BundledAtlas $true)
@@ -70,7 +73,7 @@ Describe 'StreamPublisher.Delivery' {
     It 'rejects a ZIP whose first entry is not streams.csv' {
         $csv = Join-Path $TestDrive 'wrong.csv'
         $zip = Join-Path $TestDrive 'wrong-order.zip'
-        Set-Content -LiteralPath $csv -Value 'name,url' -Encoding utf8NoBOM
+        Set-FmsFileDoContent -LiteralPath $csv -Value 'name,url' -Encoding utf8NoBOM
         Add-FmsFileDoZipEntry -Archive $zip -Source $csv
         $threw = $false
         try { Assert-CatalogZipEntries -ZipPath $zip -BundledAtlas $false } catch { $threw = $true }
@@ -241,14 +244,14 @@ Describe 'StreamPublisher.Delivery' {
 
     It 'preserves an existing liveness report when -SkipLiveness is set' {
         $dir = Join-Path $TestDrive 'skip-liveness'
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
         $csv = Join-Path $dir 'streams.csv'
         $report = Join-Path $dir 'liveness.csv'
-        '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"' | Set-Content -LiteralPath $csv -Encoding utf8
-        '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""' | Add-Content -LiteralPath $csv -Encoding utf8
+        '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"' | Set-FmsFileDoContent -LiteralPath $csv -Encoding utf8
+        '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""' | Add-FmsFileDoContent -LiteralPath $csv -Encoding utf8
         $expectedReport = '"status","http","bytes","note","media_kind","media_found","media_codecs","provider","category","topic","name","url","country","homepage"' + "`r`n" +
             '"alive","200","16384","media audio [mp3]","AUDIO","audio","mp3","example.test","Radio","News","Alive FM","https://alive.example.test/live","US",""'
-        Set-Content -LiteralPath $report -Value $expectedReport -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath $report -Value $expectedReport -Encoding utf8
 
         $oldExisting = $ExistingCsv
         $oldReport = $CatalogLivenessReport
@@ -262,7 +265,7 @@ Describe 'StreamPublisher.Delivery' {
             $PruneDead = $false
             $PruneFromReport = ''
             Invoke-CatalogMaintenance
-            (Get-Content -LiteralPath $report -Raw).Trim() | Should Be ($expectedReport.Trim())
+            (Get-FmsFileDoContent -LiteralPath $report -Raw).Trim() | Should Be ($expectedReport.Trim())
             @(Get-FmsFileDoChildItem -LiteralPath $dir -Filter 'liveness.*.csv' -File).Count | Should Be 0
         }
         finally {
@@ -276,10 +279,10 @@ Describe 'StreamPublisher.Delivery' {
 
     It 'refuses -SkipLiveness combined with -PruneDead' {
         $dir = Join-Path $TestDrive 'skip-prune-refuse'
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
         $csv = Join-Path $dir 'streams.csv'
-        '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"' | Set-Content -LiteralPath $csv -Encoding utf8
-        '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""' | Add-Content -LiteralPath $csv -Encoding utf8
+        '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"' | Set-FmsFileDoContent -LiteralPath $csv -Encoding utf8
+        '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""' | Add-FmsFileDoContent -LiteralPath $csv -Encoding utf8
 
         $oldExisting = $ExistingCsv
         $oldSkip = $SkipLiveness
@@ -304,15 +307,15 @@ Describe 'StreamPublisher.Delivery' {
 
     It 'refuses -PruneFromReport when the report contains blank statuses' {
         $dir = Join-Path $TestDrive 'blank-report-refuse'
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
         $csv = Join-Path $dir 'streams.csv'
         $report = Join-Path $dir 'blank.csv'
-        '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"' | Set-Content -LiteralPath $csv -Encoding utf8
-        '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""' | Add-Content -LiteralPath $csv -Encoding utf8
+        '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"' | Set-FmsFileDoContent -LiteralPath $csv -Encoding utf8
+        '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""' | Add-FmsFileDoContent -LiteralPath $csv -Encoding utf8
         @(
             '"status","http","bytes","note","media_kind","media_found","media_codecs","provider","category","topic","name","url","country","homepage"'
             ',,,,"AUDIO",,,"example.test","Radio","News","Alive FM","https://alive.example.test/live","US",""'
-        ) | Set-Content -LiteralPath $report -Encoding utf8
+        ) | Set-FmsFileDoContent -LiteralPath $report -Encoding utf8
 
         $oldExisting = $ExistingCsv
         $oldSkip = $SkipLiveness
@@ -337,11 +340,11 @@ Describe 'StreamPublisher.Delivery' {
 
     It 'prunes dead and geo rows from -PruneFromReport while keeping alive and unknown rows' {
         $dir = Join-Path $TestDrive 'prune-from-report'
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
         $csv = Join-Path $dir 's5277-test-streams.csv'
         $report = Join-Path $dir 'replay.csv'
         $liveReport = Join-Path $dir 'current-liveness.csv'
-        Set-Content -LiteralPath $liveReport -Value 'keep-me-untouched' -Encoding utf8
+        Set-FmsFileDoContent -LiteralPath $liveReport -Value 'keep-me-untouched' -Encoding utf8
         @(
             '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"'
             '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""'
@@ -349,14 +352,14 @@ Describe 'StreamPublisher.Delivery' {
             '"Radio","News","Dead FM","https://dead.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""'
             '"Live TV","News","Geo TV","https://geo.example.test/live.m3u8","VIDEO","HLS","m3u8","","true","true","english","US","","COMMUNITY","","","","",""'
             '"Live TV","News","Unmeasured TV","https://unmeasured.example.test/live.m3u8","VIDEO","HLS","m3u8","","true","true","english","US","","COMMUNITY","","","","","geo"'
-        ) | Set-Content -LiteralPath $csv -Encoding utf8
+        ) | Set-FmsFileDoContent -LiteralPath $csv -Encoding utf8
         @(
             '"status","http","bytes","note","media_kind","media_found","media_codecs","provider","category","topic","name","url","country","homepage"'
             '"alive","200","16384","media audio [mp3]","AUDIO","audio","mp3","example.test","Radio","News","Alive FM","https://alive.example.test/live","US",""'
             '"unknown","503","0","http 503","AUDIO","","","example.test","Radio","News","Unknown FM","https://unknown.example.test/live","US",""'
             '"dead","404","0","http 404","AUDIO","","","example.test","Radio","News","Dead FM","https://dead.example.test/live","US",""'
             '"geo","403","0","playlist http 403 region-locked","VIDEO","","","example.test","Live TV","News","Geo TV","https://geo.example.test/live.m3u8","US",""'
-        ) | Set-Content -LiteralPath $report -Encoding utf8
+        ) | Set-FmsFileDoContent -LiteralPath $report -Encoding utf8
 
         $oldExisting = $ExistingCsv
         $oldReport = $CatalogLivenessReport
@@ -376,7 +379,7 @@ Describe 'StreamPublisher.Delivery' {
             $kept.Count | Should Be 3
             (@($kept | ForEach-Object { $_.name }) -join ',') | Should Be 'Alive FM,Unknown FM,Unmeasured TV'
             (@($kept | ForEach-Object { $_.access }) -join ',') | Should Be ',,geo'
-            (Get-Content -LiteralPath $liveReport -Raw).Trim() | Should Be 'keep-me-untouched'
+            (Get-FmsFileDoContent -LiteralPath $liveReport -Raw).Trim() | Should Be 'keep-me-untouched'
             @(Get-FmsFileDoChildItem -Path 'temp' -Filter 's5277-test-streams.csv.*.bak' -ErrorAction SilentlyContinue -File).Count | Should Be 1
         }
         finally {
@@ -463,7 +466,7 @@ Describe 'StreamPublisher.Delivery' {
 
     It 'skips newly appended URLs during maintenance probing while preserving all surviving rows' {
         $dir = Join-Path $TestDrive 'skip-urls-maint'
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
         $csv = Join-Path $dir 's5620-skip-urls.csv'
         $liveReport = Join-Path $dir 'liveness.csv'
         @(
@@ -471,7 +474,7 @@ Describe 'StreamPublisher.Delivery' {
             '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""'
             '"Radio","News","Dead FM","https://dead.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""'
             '"Live TV","News","New TV","https://new.example.test/live.m3u8","VIDEO","HLS","m3u8","","true","true","english","US","","COMMUNITY","","","","",""'
-        ) | Set-Content -LiteralPath $csv -Encoding utf8
+        ) | Set-FmsFileDoContent -LiteralPath $csv -Encoding utf8
 
         $script:probedInTest = @()
         $origSignalProbe = ${function:Invoke-SignalProbe}
@@ -529,10 +532,10 @@ Describe 'StreamPublisher.Delivery' {
 
     It 'accepts comma-separated -Axis arguments when invoked via pwsh -File' {
         $dir = Join-Path $TestDrive 'cli-axis'
-        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
         $csv = Join-Path $dir 'streams.csv'
-        '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"' | Set-Content -LiteralPath $csv -Encoding utf8
-        '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""' | Add-Content -LiteralPath $csv -Encoding utf8
+        '"category","topic","name","url","media_kind","protocol","format","bitrate","is_live","https","language","country","homepage","source_kind","license_note","notes","confidence","favicon_index","access"' | Set-FmsFileDoContent -LiteralPath $csv -Encoding utf8
+        '"Radio","News","Alive FM","https://alive.example.test/live","AUDIO","ICECAST","mp3","128","true","true","english","US","","COMMUNITY","","","","",""' | Add-FmsFileDoContent -LiteralPath $csv -Encoding utf8
 
         $scriptPath = Join-Path $PSScriptRoot '..\streams\collect-stream-candidates.ps1'
         $null = & pwsh -NoProfile -File $scriptPath -Axis 'genres,geo' -CatalogOnly -SkipLiveness -ExistingCsv $csv

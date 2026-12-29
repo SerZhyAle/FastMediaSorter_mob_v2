@@ -1,6 +1,6 @@
 # Script to create Android Studio run configurations for all flavors
 $fmsGuard = "$PSScriptRoot/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
 
 $runConfigsDir = ".idea\runConfigurations"
 
@@ -81,7 +81,7 @@ function Create-RunConfig {
 </component>
 "@
     
-    $xmlContent | Out-File -FilePath "$runConfigsDir\$configName" -Encoding utf8 -NoNewline
+    Set-FmsFileDoContent -LiteralPath "$runConfigsDir\$configName" -Value $xmlContent -Encoding utf8 -NoNewline
     Write-Host "Created: $configName"
 }
 

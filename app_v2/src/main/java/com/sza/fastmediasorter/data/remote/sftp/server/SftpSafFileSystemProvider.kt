@@ -60,13 +60,24 @@ class SftpSafFileSystemProvider(
         vararg attrs: FileAttribute<*>,
     ): SeekableByteChannel {
         val write = StandardOpenOption.WRITE in options || StandardOpenOption.APPEND in options
+        val mutating = write ||
+            StandardOpenOption.TRUNCATE_EXISTING in options ||
+            StandardOpenOption.DELETE_ON_CLOSE in options
         val node = when (val target = resolve(path)) {
             SafPathResolver.Target.VirtualRoot -> throw FileSystemException(path.toString(), null, IS_A_DIRECTORY)
             is SafPathResolver.Target.Existing -> {
                 if (StandardOpenOption.CREATE_NEW in options) throw FileAlreadyExistsException(path.toString())
+                if (mutating && resolver.isReadOnly(target)) {
+                    throw AccessDeniedException(path.toString(), null, READ_ONLY_ENTRY)
+                }
                 target.node
             }
-            is SafPathResolver.Target.Absent -> createForWrite(path, target, write, options)
+            is SafPathResolver.Target.Absent -> {
+                if (write && resolver.isReadOnly(target)) {
+                    throw AccessDeniedException(path.toString(), null, READ_ONLY_ENTRY)
+                }
+                createForWrite(path, target, write, options)
+            }
         }
         if (node.isDirectory) throw FileSystemException(path.toString(), null, IS_A_DIRECTORY)
         return node.openChannel(channelMode(write, options))
@@ -90,14 +101,19 @@ class SftpSafFileSystemProvider(
 
     override fun createDirectory(dir: Path, vararg attrs: FileAttribute<*>) {
         when (val target = resolve(dir)) {
-            is SafPathResolver.Target.Absent -> target.parent.createDirectory(target.name)
-                ?: throw AccessDeniedException(dir.toString(), null, PROVIDER_REFUSED)
+            is SafPathResolver.Target.Absent -> {
+                if (resolver.isReadOnly(target)) {
+                    throw AccessDeniedException(dir.toString(), null, READ_ONLY_ENTRY)
+                }
+                target.parent.createDirectory(target.name)
+                    ?: throw AccessDeniedException(dir.toString(), null, PROVIDER_REFUSED)
+            }
             else -> throw FileAlreadyExistsException(dir.toString())
         }
     }
 
     override fun delete(path: Path) {
-        val node = existingContent(path)
+        val node = existingWritableContent(path)
         if (node.isDirectory && node.listChildren().isNotEmpty()) {
             // SAF deletes a directory recursively; SFTP rmdir must not.
             throw DirectoryNotEmptyException(path.toString())
@@ -114,7 +130,7 @@ class SftpSafFileSystemProvider(
     }
 
     override fun move(source: Path, target: Path, vararg options: CopyOption) {
-        val node = existingContent(source)
+        val node = existingWritableContent(source)
         replacing(target, options) { destination ->
             val sourceParent = parentPath(source)
             val sameParent = sourceParent == parentPath(target)
@@ -188,18 +204,32 @@ class SftpSafFileSystemProvider(
     private fun resolve(path: Path): SafPathResolver.Target = resolver.resolve(path.toAbsolutePath().toString())
 
     private fun attributesOf(path: Path): SafFileAttributes {
-        (path as? SftpSafPath)?.cachedNode?.let { return SafFileAttributes.of(it) }
+        (path as? SftpSafPath)?.cachedNode?.let { node ->
+            return SafFileAttributes.of(node, forceReadOnly = resolver.isNodeReadOnly(node))
+        }
         return when (val target = resolve(path)) {
             SafPathResolver.Target.VirtualRoot -> SafFileAttributes.VIRTUAL_ROOT
-            is SafPathResolver.Target.Existing -> SafFileAttributes.of(target.node)
+            is SafPathResolver.Target.Existing ->
+                SafFileAttributes.of(target.node, forceReadOnly = resolver.isNodeReadOnly(target.node))
             is SafPathResolver.Target.Absent -> throw NoSuchFileException(path.toString())
         }
     }
 
-    /** An entry the client may delete, rename or copy: anything below a mount root. */
+    /** An entry the client may read or copy from: anything below a mount root. */
     private fun existingContent(path: Path): SftpServerNode = when (val target = resolve(path)) {
         is SafPathResolver.Target.Existing -> {
             if (target.isMountRoot) throw AccessDeniedException(path.toString(), null, STRUCTURE_ENTRY)
+            target.node
+        }
+        SafPathResolver.Target.VirtualRoot -> throw AccessDeniedException(path.toString(), null, STRUCTURE_ENTRY)
+        is SafPathResolver.Target.Absent -> throw NoSuchFileException(path.toString())
+    }
+
+    /** An entry the client may delete or move: anything writable below a mount root. */
+    private fun existingWritableContent(path: Path): SftpServerNode = when (val target = resolve(path)) {
+        is SafPathResolver.Target.Existing -> {
+            if (target.isMountRoot) throw AccessDeniedException(path.toString(), null, STRUCTURE_ENTRY)
+            if (resolver.isReadOnly(target)) throw AccessDeniedException(path.toString(), null, READ_ONLY_ENTRY)
             target.node
         }
         SafPathResolver.Target.VirtualRoot -> throw AccessDeniedException(path.toString(), null, STRUCTURE_ENTRY)
@@ -217,6 +247,9 @@ class SftpSafFileSystemProvider(
         transfer: (SafPathResolver.Target.Absent) -> Unit,
     ) {
         val resolved = resolve(target)
+        if (resolver.isReadOnly(resolved)) {
+            throw AccessDeniedException(target.toString(), null, READ_ONLY_ENTRY)
+        }
         if (resolved is SafPathResolver.Target.Absent) return transfer(resolved)
         val replaced = replaceableEntry(resolved, target, options)
         val name = replaced.name
@@ -338,6 +371,7 @@ class SftpSafFileSystemProvider(
         private const val IS_A_DIRECTORY = "is a directory"
         private const val PROVIDER_REFUSED = "the storage provider refused the operation"
         private const val STRUCTURE_ENTRY = "the server root and its shared folders cannot be changed"
+        private const val READ_ONLY_ENTRY = "the offered folder or storage is read-only"
         private const val COPY_BUFFER_BYTES = 64 * 1024
         private const val REPLACE_BACKUP_SUFFIX = ".fms-replacing"
     }

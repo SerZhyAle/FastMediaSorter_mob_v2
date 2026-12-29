@@ -31,7 +31,7 @@
 #>
 
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -77,12 +77,12 @@ function Get-GateReferenceNames {
     param([Parameter(Mandatory)][string]$Path)
 
     $names = [System.Collections.Generic.HashSet[string]]::new()
-    if (-not (Test-Path -LiteralPath $Path)) { return , $names }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return , $names }
 
     if ($Path -like '*.md') {
         # A command driver is prose around shell lines; only a line that actually invokes pwsh is
         # an invocation, so a gate merely named in a sentence does not count as wired.
-        foreach ($line in (Get-Content -LiteralPath $Path)) {
+        foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path)) {
             if ($line -notmatch 'pwsh') { continue }
             foreach ($m in [regex]::Matches($line, 'assert-[A-Za-z0-9-]+\.ps1')) { [void]$names.Add($m.Value) }
         }
@@ -125,7 +125,7 @@ function Get-GateReferenceNamesWithLibs {
         [Parameter(Mandatory)][string]$RepoRoot
     )
 
-    if (-not (Test-Path -LiteralPath $Path)) { return , [System.Collections.Generic.HashSet[string]]::new() }
+    if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return , [System.Collections.Generic.HashSet[string]]::new() }
 
     $tokens = $null; $errors = $null
     $runnerAst = [System.Management.Automation.Language.Parser]::ParseFile($Path, [ref]$tokens, [ref]$errors)
@@ -141,7 +141,7 @@ function Get-GateReferenceNamesWithLibs {
         $libPath = if ($lib -match '^([A-Za-z]:|[\\/])') { $lib }
             elseif ($lib -match '^scripts[\\/]') { Join-Path $RepoRoot $lib }
             else { Join-Path $runnerDir $lib }
-        if (Test-Path -LiteralPath $libPath) {
+        if (Test-FmsFileDoPath -LiteralPath $libPath) {
             $lTokens = $null; $lErrors = $null
             $allAsts.Add([System.Management.Automation.Language.Parser]::ParseFile($libPath, [ref]$lTokens, [ref]$lErrors))
         }
@@ -332,7 +332,7 @@ function Get-GatePlacementRecords {
 
     $records = [System.Collections.Generic.List[object]]::new()
     $n = 0
-    foreach ($line in (Get-Content -LiteralPath $Path)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path)) {
         $n++
         if (-not $line.Trim()) { continue }
         try { $rec = $line | ConvertFrom-Json }
@@ -359,7 +359,7 @@ function Get-GatePlacementJournalStatuses {
     if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return $null }
 
     $map = @{}
-    foreach ($line in (Get-Content -LiteralPath $Path)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path)) {
         if (-not $line.Trim()) { continue }
         try { $rec = $line | ConvertFrom-Json } catch { return $null }
         if (-not $rec.id) { continue }
@@ -407,7 +407,7 @@ function Get-WorkflowPathFilters {
     $inOn = $false
     $currentEvent = $null
     $inPaths = $false
-    foreach ($line in (Get-Content -LiteralPath $Path)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path)) {
         if ($line -match '^on:\s*(\S.*)?$') {
             $inOn = $true
             if ($Matches[1]) {

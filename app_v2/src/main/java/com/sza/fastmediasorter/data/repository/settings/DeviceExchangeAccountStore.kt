@@ -193,6 +193,7 @@ class DeviceExchangeAccountStore @Inject constructor(
             pinnedKey = pinnedKey,
             syncNotes = json.flag(KEY_SYNC_NOTES),
             serverVersion = json.text(KEY_SERVER_VERSION),
+            deviceName = json.text(KEY_DEVICE_NAME),
         )
     }
 
@@ -214,6 +215,7 @@ class DeviceExchangeAccountStore @Inject constructor(
                     entry.accountKind?.let { addProperty(KEY_ACCOUNT_KIND, it) }
                     entry.pinnedKey?.let { addProperty(KEY_PINNED_KEY, it) }
                     entry.serverVersion?.let { addProperty(KEY_SERVER_VERSION, it) }
+                    entry.deviceName?.let { addProperty(KEY_DEVICE_NAME, it) }
                 }
             )
         }
@@ -247,5 +249,6 @@ class DeviceExchangeAccountStore @Inject constructor(
         const val KEY_ACCOUNT_KIND = "accountKind"
         const val KEY_PINNED_KEY = "pinnedKey"
         const val KEY_SERVER_VERSION = "serverVersion"
+        const val KEY_DEVICE_NAME = "deviceName"
     }
 }

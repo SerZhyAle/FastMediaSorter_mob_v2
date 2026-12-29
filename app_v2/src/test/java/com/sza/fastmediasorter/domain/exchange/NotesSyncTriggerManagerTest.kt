@@ -1,11 +1,17 @@
 package com.sza.fastmediasorter.domain.exchange
 
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeDirectory
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeControlEvent
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeNotesEnvelopes
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeReceiverControlStreams
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpServerTunnelManager
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.TunnelDirectory
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
+import com.sza.fastmediasorter.domain.model.DeviceExchangeEnrollment
+import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.model.notes.NotesSyncOutcome
 import com.sza.fastmediasorter.domain.repository.NotesSyncRemote
 import com.sza.fastmediasorter.domain.usecase.notes.SyncNotesThroughExchangeUseCase
@@ -22,6 +28,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
@@ -42,12 +49,14 @@ class NotesSyncTriggerManagerTest {
     private val notesChanged = DeviceExchangeEnvelope.of(ExchangeNotesEnvelopes.TYPE_NOTES_CHANGED)
 
     private val tunnelEvents = MutableSharedFlow<DeviceExchangeEnvelope>(extraBufferCapacity = BUFFER)
+    private val tunnelDirectory = MutableStateFlow<TunnelDirectory?>(null)
     private val receiverEvents = MutableSharedFlow<ExchangeControlEvent>(extraBufferCapacity = BUFFER)
     private val runs = AtomicInteger()
     private val synced = NotesSyncOutcome.Synced("h", 0, 0, 0, 0, 0, emptyList(), false)
 
     private val tunnel = mockk<SftpServerTunnelManager> {
         every { controlEvents } returns tunnelEvents
+        every { liveDirectory } returns tunnelDirectory
         every { liveEntry } returns notesEntry
     }
     private val receivers = mockk<ExchangeReceiverControlStreams> { every { events } returns receiverEvents }
@@ -146,6 +155,96 @@ class NotesSyncTriggerManagerTest {
         announced.await()
         assertEquals(1, runs.get())
     }
+
+    @Test
+    fun `a new notes-capable peer in tunnel liveDirectory triggers a sync`() = runBlocking {
+        val manager = managerWith(notesEntry)
+        val selfDevice = device(notesEntry.deviceId, notes = true)
+        val latePeer = device("BBBBBBBBBBBBBBBBBBBBBB", notes = true)
+
+        manager.start()
+        tunnelDirectory.value = TunnelDirectory(
+            notesEntry.identity,
+            DeviceExchangeDirectory(1L, listOf(selfDevice), emptyList(), emptyList()),
+        )
+        delay(SETTLE_MS)
+        assertEquals(0, runs.get())
+
+        tunnelDirectory.value = TunnelDirectory(
+            notesEntry.identity,
+            DeviceExchangeDirectory(2L, listOf(selfDevice, latePeer), emptyList(), emptyList()),
+        )
+        awaitRuns(1)
+        assertEquals(1, runs.get())
+    }
+
+    @Test
+    fun `a receiver changed push with a new notes peer triggers sync while non-notes device does not`() = runBlocking {
+        val manager = managerWith(notesEntry)
+
+        manager.start()
+        receiverEvents.emit(ExchangeControlEvent(notesEntry, changedDevice("CCCCCCCCCCCCCCCCCCCCCC", notes = false)))
+        delay(SETTLE_MS)
+        assertEquals(0, runs.get())
+
+        receiverEvents.emit(ExchangeControlEvent(notesEntry, changedDevice("BBBBBBBBBBBBBBBBBBBBBB", notes = true)))
+        awaitRuns(1)
+        assertEquals(1, runs.get())
+    }
+
+    private fun device(deviceId: String, notes: Boolean) = SftpRendezvousDevice(
+        deviceId = deviceId,
+        deviceName = "PC",
+        product = "cyrflip-windows",
+        productVersion = "26.12.26.331",
+        platform = "windows",
+        roles = if (notes) listOf(DeviceExchangeEnrollment.ROLE_NOTES) else emptyList(),
+        presence = SftpRendezvousDevice.PRESENCE_ONLINE,
+        updatedAtMs = 1L,
+        writtenAtMs = 1L,
+        ttlSeconds = 60L,
+        capabilities = listOf(SftpRendezvousDevice.CAPABILITY_E2E_V1),
+        e2eKem = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    )
+
+    private fun changedDevice(deviceId: String, notes: Boolean): DeviceExchangeEnvelope =
+        DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_CHANGED) {
+            addProperty("revision", 2L)
+            add(
+                "upserts",
+                JsonObject().apply {
+                    add(
+                        "devices",
+                        JsonArray().apply {
+                            add(
+                                JsonObject().apply {
+                                    addProperty("deviceId", deviceId)
+                                    addProperty("deviceName", "STAGING")
+                                    addProperty("product", "cyrflip-windows")
+                                    add(
+                                        "roles",
+                                        JsonArray().apply { if (notes) add(DeviceExchangeEnrollment.ROLE_NOTES) }
+                                    )
+                                    add(
+                                        "capabilities",
+                                        JsonArray().apply { add(SftpRendezvousDevice.CAPABILITY_E2E_V1) }
+                                    )
+                                    add(
+                                        "e2eKey",
+                                        JsonObject().apply {
+                                            addProperty("v", 1)
+                                            addProperty("kem", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+                                        },
+                                    )
+                                    addProperty("presence", SftpRendezvousDevice.PRESENCE_ONLINE)
+                                    addProperty("updatedAt", "2026-12-27T18:38:21Z")
+                                }
+                            )
+                        },
+                    )
+                },
+            )
+        }
 
     private fun managerWith(picked: DeviceExchangeAccountEntry?): NotesSyncTriggerManager {
         val remote = mockk<NotesSyncRemote>()

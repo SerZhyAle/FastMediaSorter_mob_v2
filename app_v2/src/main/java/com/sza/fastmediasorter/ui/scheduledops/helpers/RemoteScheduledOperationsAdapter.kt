@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleLocation
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleOperation
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteSchedulePlace
 import com.sza.fastmediasorter.domain.remoteschedule.RemoteScheduleRunOutcome
+import com.sza.fastmediasorter.ui.scheduledops.RemoteScheduleReasonText
 import dagger.hilt.android.EntryPointAccessors
 
 /** Lists one remote device's scheduled operations, resolving place names and state indicators. */
@@ -84,6 +85,11 @@ class RemoteScheduledOperationsAdapter(
                 op.state.running ->
                     ctx.getString(R.string.remote_schedule_status_running) to
                         com.google.android.material.R.attr.colorSecondary
+                op.state.halt != RemoteScheduleHalt.NONE && op.state.haltReason != null ->
+                    ctx.getString(
+                        R.string.remote_schedule_status_halted_with_reason,
+                        ctx.getString(RemoteScheduleReasonText.of(op.state.haltReason)),
+                    ) to androidx.appcompat.R.attr.colorError
                 op.state.halt == RemoteScheduleHalt.RESOURCE_REMOVED ->
                     ctx.getString(R.string.remote_schedule_status_halted_resource) to
                         androidx.appcompat.R.attr.colorError

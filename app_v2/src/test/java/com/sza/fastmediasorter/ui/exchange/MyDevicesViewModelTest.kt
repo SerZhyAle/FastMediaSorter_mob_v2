@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.data.remote.sftp.anywhere.TunnelDirectory
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAddressChange
 import com.sza.fastmediasorter.domain.model.DeviceExchangeEnrollResult
+import com.sza.fastmediasorter.domain.model.DeviceExchangeInvitation
 import com.sza.fastmediasorter.domain.model.DeviceExchangePairingCode
 import com.sza.fastmediasorter.domain.model.DeviceExchangeRemoval
 import com.sza.fastmediasorter.domain.model.DeviceExchangeWelcome
@@ -127,7 +128,7 @@ class MyDevicesViewModelTest {
     @Test
     fun `first contact registration string pin mismatch emits CertificateRefused`() = runTest {
         coEvery {
-            accounts.register(SERVER, LOGIN, SECRET, INVITATION, null, STRING_PIN, true)
+            accounts.register(SERVER, LOGIN, SECRET, DeviceExchangeInvitation.OneTime(INVITATION), STRING_PIN, true)
         } returns DeviceExchangeEnrollResult.CertificateNotNamed(STRING_PIN, SERVER_PIN)
         val model = createModel()
         val request = ExchangeSignInRequest(
@@ -178,7 +179,7 @@ class MyDevicesViewModelTest {
         every { remoteControl.firstSignInPrompted } returns flowOf(false)
         every { remoteControl.listening } returns flowOf(false)
         coEvery {
-            accounts.register(SERVER, LOGIN, SECRET, INVITATION, null, STRING_PIN, true)
+            accounts.register(SERVER, LOGIN, SECRET, DeviceExchangeInvitation.OneTime(INVITATION), STRING_PIN, true)
         } returns DeviceExchangeEnrollResult.Enrolled(
             DeviceExchangeWelcome(
                 LOGIN,

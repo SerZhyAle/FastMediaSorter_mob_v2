@@ -218,14 +218,14 @@ $providedBy = @{}
 $sourceSetDirs = Get-FmsFileDoChildItem -LiteralPath $srcRoot -Directory -ErrorAction SilentlyContinue
 
 # One listing for every source set; each file is handed back to its set by the root it sits under.
-$javaRoots = @(foreach ($dir in $sourceSetDirs) { $r = Join-Path $dir.FullName 'java'; if (Test-Path -LiteralPath $r) { $r } })
+$javaRoots = @(foreach ($dir in $sourceSetDirs) { $r = Join-Path $dir.FullName 'java'; if (Test-FmsFileDoPath -LiteralPath $r) { $r } })
 $sourceFiles = @(if ($javaRoots.Count -gt 0) {
         Get-FmsFileDoChildItem -LiteralPath $javaRoots -Recurse -Filter '*.kt' -File -ErrorAction SilentlyContinue
     })
 
 foreach ($dir in $sourceSetDirs) {
     $javaRoot = Join-Path $dir.FullName 'java'
-    if (-not (Test-Path -LiteralPath $javaRoot)) { continue }
+    if (-not (Test-FmsFileDoPath -LiteralPath $javaRoot)) { continue }
     $types = [System.Collections.Generic.HashSet[string]]::new()
 
     # Pre-filter to the files that carry a binding annotation at all. Reading every .kt under
@@ -235,7 +235,7 @@ foreach ($dir in $sourceSetDirs) {
         Select-String -Pattern '^\s*@(Provides|Binds)\b' -List | Select-Object -ExpandProperty Path)
 
     foreach ($filePath in $candidateFiles) {
-        $text = Get-Content -LiteralPath $filePath
+        $text = Get-FmsFileDoContent -LiteralPath $filePath
         for ($k = 0; $k -lt $text.Count; $k++) {
             if ($text[$k] -notmatch '^\s*@(Provides|Binds)\b') { continue }
 
@@ -277,7 +277,7 @@ $mainCandidates = @(Get-FmsFileDoChildItem -LiteralPath $mainJava -Recurse -Filt
     Select-String -Pattern '@Inject\b' -List | Select-Object -ExpandProperty Path)
 
 foreach ($filePath in $mainCandidates) {
-    $text = Get-Content -LiteralPath $filePath
+    $text = Get-FmsFileDoContent -LiteralPath $filePath
     for ($k = 0; $k -lt $text.Count; $k++) {
         $line = $text[$k]
         if ($line -notmatch '@Inject\b') { continue }

@@ -234,9 +234,33 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/margin_normal">
 
-                    <include
-                        android:id="@+id/layoutBroadcastSettings"
-                        layout="@layout/fragment_settings_broadcast" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <include
+                            android:id="@+id/layoutBroadcastSettings"
+                            layout="@layout/fragment_settings_broadcast" />
+
+                        <!-- Keep the technical port input behind a collapsed group so first-time users only see
+                             plain broadcast controls; BroadcastControlManager reparents rowPort here on setup. -->
+                        <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+                            android:id="@+id/headerBroadcastAdvanced"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="@dimen/margin_small"
+                            app:csh_title="@string/label_additional_options" />
+
+                        <LinearLayout
+                            android:id="@+id/containerBroadcastAdvanced"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="@dimen/margin_small"
+                            android:paddingBottom="@dimen/margin_small"
+                            android:visibility="gone" />
+                    </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
             </com.sza.fastmediasorter.ui.common.widget.SettingsValueRowGroup>

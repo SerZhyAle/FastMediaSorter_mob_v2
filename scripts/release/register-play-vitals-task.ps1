@@ -58,6 +58,7 @@ $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
 if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '../utils/filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $pwshExe = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
@@ -77,7 +78,7 @@ if (-not [datetime]::TryParseExact($At, 'HH:mm', [System.Globalization.CultureIn
     exit 2
 }
 
-$existing = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+$existing = Get-FmsFileDoTask -TaskName $TaskName
 
 switch ($Action) {
     'Register' {
@@ -111,7 +112,7 @@ switch ($Action) {
             exit 1
         }
         try {
-            Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false
+            Remove-FmsFileDoTask -TaskName $TaskName
         } catch {
             Write-Error "register-play-vitals-task: the scheduler refused to remove $TaskName - $($_.Exception.Message)" -ErrorAction Continue
             exit 2
@@ -124,10 +125,9 @@ switch ($Action) {
             Write-Host "register-play-vitals-task: no task named $TaskName is registered (the default - registration is the owner's choice)."
             exit 1
         }
-        $info = Get-ScheduledTaskInfo -TaskName $TaskName
         Write-Host "register-play-vitals-task: $TaskName is $($existing.State)"
         $stamp = { param($t) if ($t -and $t.Year -gt 2000) { $t.ToString('yyyy-MM-dd HH:mm', [System.Globalization.CultureInfo]::InvariantCulture) } else { 'never' } }
-        Write-Host "  next run: $(& $stamp $info.NextRunTime)   last run: $(& $stamp $info.LastRunTime)   last result: $($info.LastTaskResult)"
+        Write-Host "  next run: $(& $stamp $existing.NextRunTime)   last run: $(& $stamp $existing.LastRunTime)   last result: $($existing.LastTaskResult)"
         $marker = Join-Path $logDir 'last-exit.json'
         if (Test-FmsFileDoPath -LiteralPath $marker) {
             Write-Host "  last-exit.json: $((Get-FmsFileDoContent -LiteralPath $marker -Raw) -replace '\s+', ' ')"

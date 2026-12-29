@@ -157,11 +157,11 @@ $results = [System.Collections.Generic.List[object]]::new()
 
 foreach ($claim in $claimSet) {
     $docPath = Join-Path $docRoot ([string]$claim.doc)
-    if (-not (Test-Path -LiteralPath $docPath -PathType Leaf)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $docPath -PathType Leaf)) {
         Deny-Verify "claim '$($claim.id)' names a document that does not exist: $docPath"
     }
 
-    $docText = Get-Content -LiteralPath $docPath -Raw
+    $docText = Get-FmsFileDoContent -LiteralPath $docPath -Raw
     $anchorMatches = [regex]::Matches($docText, [string]$claim.pattern, [System.Text.RegularExpressions.RegexOptions]::Multiline)
     if ($anchorMatches.Count -ne 1) {
         Deny-Verify ("claim '$($claim.id)' matched $($anchorMatches.Count) line(s) in $($claim.doc), expected exactly 1. " +

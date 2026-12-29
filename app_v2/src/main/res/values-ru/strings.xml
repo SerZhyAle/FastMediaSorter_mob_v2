@@ -1915,6 +1915,7 @@
     <string name="ext_status_installed">Установлено</string>
     <string name="ext_status_available">Доступно</string>
     <string name="ext_status_downloading">Загрузка</string>
+    <string name="ext_status_waiting_for_network">Ожидание сети…</string>
     <string name="ext_status_failed">Ошибка</string>
     <string name="ext_downloading_progress">Загрузка: %d%%</string>
     <string name="ext_ocr_engines_title">Модули распознавания текста</string>
@@ -1968,13 +1969,13 @@
     <string name="s0413_audio_track_skipped">Пропущен файл «%1$s» - его не удалось воспроизвести.</string>
     <string name="s0413_audio_queue_unplayable">Не удалось воспроизвести ни один файл.</string>
     <string name="settings_remote_sources_title">Удалённые ресурсы</string>
-    <string name="settings_remote_source_smb_title">Локальная сеть (SMB)</string>
+    <string name="settings_remote_source_smb_title">Локальная сеть</string>
     <string name="settings_remote_source_smb_subtitle">Общие папки в домашней сети или на NAS</string>
-    <string name="settings_remote_source_smb_help_title">Источники SMB</string>
+    <string name="settings_remote_source_smb_help_title">Источники в локальной сети</string>
     <string name="settings_remote_source_smb_help_message">Доступ к общим папкам по локальной сети - например, домашний NAS, компьютер с Windows и включённым общим доступом, роутер с USB-накопителем или другое устройство с поддержкой SMB.</string>
-    <string name="settings_remote_source_ftp_title">Компьютер в интернете (S)FTP</string>
-    <string name="settings_remote_source_ftp_subtitle">Папки на сервере по FTP и SFTP</string>
-    <string name="settings_remote_source_ftp_help_title">Источники (S)FTP</string>
+    <string name="settings_remote_source_ftp_title">Компьютер в интернете</string>
+    <string name="settings_remote_source_ftp_subtitle">Папки на удалённом компьютере или NAS</string>
+    <string name="settings_remote_source_ftp_help_title">Источники на удалённом компьютере</string>
     <string name="settings_remote_source_ftp_help_message">Доступ к папкам на сервере по FTP или SFTP - например, домашний сервер, NAS, веб-хостинг или роутер с поддержкой (S)FTP.</string>
     <string name="settings_remote_source_cloud_title">Облачные хранилища</string>
     <string name="settings_remote_source_cloud_subtitle">Google Drive, OneDrive, Dropbox</string>
@@ -4610,7 +4611,7 @@
     <string name="streams_resume">Продолжить</string>
     <string name="streams_paused">На паузе</string>
     <string name="streams_unavailable_refused_message">«%1$s» - сервер отказал в подключении.</string>
-    <string name="streams_unavailable_certificate_message">«%1$s» не прошёл проверку безопасности на этом устройстве.</string>
+    <string name="streams_unavailable_certificate_message">«%1$s» не прошёл проверку безопасности на этом устройстве. Сначала проверьте дату и время на устройстве, затем ссылку на поток.</string>
     <string name="companion_import_no_access_path_error">В этом файле нет адреса для прямого подключения. Попросите отправителя поделиться ещё раз с локальным или проброшенным адресом.</string>
     <string name="companion_share_unpinned_error">Подключитесь к этому серверу хотя бы раз перед тем, как делиться доступом - приложению нужен его проверенный ключ.</string>
     <string name="perm_rationale_access_coarse_location">Приблизительное местоположение нужно, чтобы записать координаты в снятые в приложении фото. Когда вы делитесь фото, координаты уходят вместе с ним. Само приложение их никуда не отправляет.</string>
@@ -5658,4 +5659,13 @@
     <string name="wear_stream_pins_push_own_sync">Не отправлено: часы сами синхронизируют метки потоков через свой сервер.</string>
     <string name="wear_stream_pins_description_own_sync">Часы показывают эти каналы первыми. Часы со своей синхронизацией получают изменения с телефона, только пока синхронизация телефона с тем же сервером включена (Настройки &gt; Потоки, «Закреплённые и избранные каналы»).</string>
     <string name="notes_sync_status_synced_generic">Синхронизировано</string>
+    <string name="exchange_standard_settings_no_groups">Выберите хотя бы одну группу настроек.</string>
+    <string name="exchange_standard_settings_save_confirm_title">Сохранить как стандарт?</string>
+    <string name="exchange_standard_settings_save_confirm_message">Предыдущий стандарт на сервере обмена будет заменён следующими группами:\n\n%1$s</string>
+    <string name="exchange_standard_settings_read_confirm_title">Загрузить стандарт?</string>
+    <string name="exchange_standard_settings_read_confirm_message">Текущие настройки на этом устройстве будут заменены для следующих групп:\n\n%1$s</string>
+    <string name="broadcast_failed_camera">На этом устройстве нет доступной камеры. Включите вещание только со звуком.</string>
+    <string name="webview_unavailable">Веб-просмотр недоступен. Включите или обновите Android System WebView.</string>
+    <string name="delivery_state_no_space">Не хватает свободного места. Освободите память и повторите.</string>
+    <string name="broadcast_permission_microphone_background_required">Для вещания нужен доступ к микрофону, чтобы камера работала в фоне</string>
 </resources>

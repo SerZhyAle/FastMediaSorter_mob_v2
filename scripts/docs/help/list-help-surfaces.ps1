@@ -99,7 +99,7 @@ function Get-HelpSurfaces {
     # Texts of the files that declare a dialog class: a layout one of them names is that class's surface.
     $classTexts = [System.Collections.Generic.List[string]]::new()
     foreach ($file in Get-FmsFileDoChildItem -LiteralPath $javaRoot -Recurse -Filter '*.kt' -File) {
-        $text = [IO.File]::ReadAllText($file.FullName)
+        $text = (Read-FmsFileDoText ($file.FullName))
         $declares = $false
         foreach ($m in [regex]::Matches($text, $dialogPattern)) {
             $id = $m.Groups[1].Value
@@ -151,7 +151,7 @@ function Get-WearHelpSurfaces {
     $seen = [System.Collections.Generic.HashSet[string]]::new()
 
     Get-FmsFileDoChildItem -LiteralPath $javaRoot -Recurse -Filter '*.kt' -File | ForEach-Object {
-        $text = [IO.File]::ReadAllText($_.FullName)
+        $text = (Read-FmsFileDoText ($_.FullName))
         foreach ($m in [regex]::Matches($text, $routePattern)) {
             $id = if ($m.Groups[1].Success) { $m.Groups[1].Value } else { $m.Groups[2].Value }
             if ($seen.Add($id)) {

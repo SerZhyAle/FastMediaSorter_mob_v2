@@ -62,5 +62,9 @@
   "sheet_send_to": {
     "category": "session-scoped",
     "reason": "Action bottom sheet for sending one file; switchCleanShare toggles clean-share for the current send action, not a standing app-wide preference."
+  },
+  "item_offered_storage": {
+    "category": "entity-editor",
+    "reason": "RecyclerView item for one offered local storage entry (read-only toggle per storage), not a standing app-wide preference in AppSettings."
   }
 }

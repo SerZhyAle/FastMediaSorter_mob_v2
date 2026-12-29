@@ -256,4 +256,5 @@
         <item quantity="one">%1$d commande</item>
         <item quantity="other">%1$d commandes</item>
     </plurals>
+    <string name="external_control_program_streamsplayer_wear">StreamsPlayer pour montre</string>
 </resources>

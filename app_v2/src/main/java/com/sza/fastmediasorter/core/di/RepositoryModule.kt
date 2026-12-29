@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.data.filler.FillerSessionJournal
 import com.sza.fastmediasorter.data.filler.LocalFillerStorage
 import com.sza.fastmediasorter.data.game.GameStateRepositoryImpl
 import com.sza.fastmediasorter.data.local.ContentMediaAddressResolver
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeCircleStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeTokenStore
 import com.sza.fastmediasorter.data.remote.exchange.ExchangePinRecorder
@@ -41,6 +42,7 @@ import com.sza.fastmediasorter.data.repository.settings.DataStoreBroadcastPendin
 import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.data.repository.settings.KeystoreBroadcastLinkPasswordStore
 import com.sza.fastmediasorter.data.repository.settings.KeystoreBroadcastPasswordStore
+import com.sza.fastmediasorter.data.repository.settings.KeystoreDeviceExchangeCircleStore
 import com.sza.fastmediasorter.data.repository.settings.KeystoreDeviceExchangeE2eKeyStore
 import com.sza.fastmediasorter.data.repository.settings.KeystoreDeviceExchangeTokenStore
 import com.sza.fastmediasorter.data.repository.settings.KeystoreExchangeResourcePinStore
@@ -333,6 +335,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindDeviceExchangeE2eKeyStore(impl: KeystoreDeviceExchangeE2eKeyStore): DeviceExchangeE2eKeyStore
+
+    @Binds
+    @Singleton
+    abstract fun bindDeviceExchangeCircleStore(impl: KeystoreDeviceExchangeCircleStore): DeviceExchangeCircleStore
 
     @Binds
     @Singleton

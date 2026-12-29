@@ -24,7 +24,7 @@
 #>
 
 $fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
@@ -451,7 +451,7 @@ function Get-SuspendFunNames {
     $root = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
     $moduleRoots = @('app_v2/src', 'wear/src' | ForEach-Object { Join-Path $root $_ })
     foreach ($file in (Get-FmsFileDoFilePath -Path $moduleRoots -Filter '*.kt')) {
-        $text = [System.IO.File]::ReadAllText($file)
+        $text = (Read-FmsFileDoText ($file))
         if (-not $text.Contains('suspend')) { continue }
         foreach ($m in $script:SuspendFunDeclNameRx.Matches($text)) { [void]$set.Add($m.Groups[1].Value) }
     }
@@ -1682,7 +1682,7 @@ function Get-SourceRules {
                 
                 $storeTexts = @()
                 if (Test-FmsFileDoPath $storesDir) {
-                    $storeTexts += Get-FmsFileDoChildItem $storesDir -Filter *.kt -File | ForEach-Object { Get-Content $_.FullName -Raw }
+                    $storeTexts += Get-FmsFileDoChildItem $storesDir -Filter *.kt -File | ForEach-Object { Get-FmsFileDoContent $_.FullName -Raw }
                 }
                 if (Test-FmsFileDoPath $implFile) {
                     $storeTexts += Get-FmsFileDoContent $implFile -Raw

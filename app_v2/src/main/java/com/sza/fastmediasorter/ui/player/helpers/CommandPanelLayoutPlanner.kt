@@ -448,6 +448,9 @@ class CommandPanelLayoutPlanner(
         val showOverflowButton: Boolean
     )
 
+    /** Supplied by [CommandPanelAvailabilityUpdater] so watched exchange broadcasts show CAST without Wi-Fi. */
+    var isExchangeBroadcastCastAvailableProvider: (String) -> Boolean = { false }
+
     /**
      * S0631's owner-approved subset for a playing channel, extracted from [buildActiveCommands] so that
      * function stays inside its length budget. S4325 adds [PlayerCommand.HELP] at the bottom.
@@ -456,6 +459,8 @@ class CommandPanelLayoutPlanner(
         state: PlayerViewModel.PlayerState,
         isWifiConnected: Boolean,
     ): List<PlayerCommand> = buildList {
+        val allowExchangeBroadcastCast =
+            state.currentFile?.path?.let(isExchangeBroadcastCastAvailableProvider) == true
         add(PlayerCommand.SEND_TO)
         add(PlayerCommand.FULLSCREEN)
         add(PlayerCommand.EDIT)
@@ -464,7 +469,9 @@ class CommandPanelLayoutPlanner(
         add(PlayerCommand.INFO)
         add(PlayerCommand.STREAM_INFO)
         if (state.showRotationToggle) add(PlayerCommand.ROTATION_TOGGLE)
-        if (mediaCapabilities.supportsCast && isWifiConnected) add(PlayerCommand.CAST)
+        if (allowExchangeBroadcastCast || (mediaCapabilities.supportsCast && isWifiConnected)) {
+            add(PlayerCommand.CAST)
+        }
         add(PlayerCommand.HELP)
     }.sortedBy { it.priority }
 

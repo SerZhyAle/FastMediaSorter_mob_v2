@@ -1454,6 +1454,7 @@ function Get-FmsFileDoFilePath {
         }
         Write-FmsFileDoStepRecord -Operation 'list' -Way native -Milliseconds $clock.Elapsed.TotalMilliseconds -Reason $reason -Arguments $roots -Count $found.Count
     }
+    elseif (Test-Path -LiteralPath 'function:Add-FmsGuardReadAhead') { Add-FmsGuardReadAhead -Path $found }
     return $found
 }
 
@@ -1641,8 +1642,10 @@ function Get-FmsFileDoChildItem {
     # filedo names hidden entries without saying so; without -Force the native walk neither lists them nor enters a
     # hidden folder.
     $hiddenFolders = @{}
+    $hint = $type -eq 'file' -and (Test-Path -LiteralPath 'function:Add-FmsGuardReadAhead')
     foreach ($answer in $answers) {
         if ($answer.Paths.Count -eq 0) { continue }
+        if ($hint) { Add-FmsGuardReadAhead -Path $answer.Paths }
         # The provider call builds the objects Get-Item builds, faster on thousands of paths, but throws on the first
         # missing one; the silent Get-Item drops an entry deleted since the listing.
         $items = try { $ExecutionContext.InvokeProvider.Item.Get($answer.Paths, $true, $true) }
@@ -1882,3 +1885,5 @@ function Invoke-FmsFileDoReplaceText {
 # The second-wave steps live beside this file (size limit). A copy of the library alone goes without them.
 $fmsFileDoSteps = Join-Path $PSScriptRoot 'filedo-cli-steps.ps1'
 if ([IO.File]::Exists($fmsFileDoSteps)) { . $fmsFileDoSteps }
+$fmsFileDoRun = Join-Path $PSScriptRoot 'filedo-run.ps1'
+if ([IO.File]::Exists($fmsFileDoRun)) { . $fmsFileDoRun }

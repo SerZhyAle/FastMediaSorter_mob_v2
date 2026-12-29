@@ -2,6 +2,8 @@ package com.sza.fastmediasorter.data.remote.exchange
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
+import com.sza.core.exchange.circle.CircleFrames
+import com.sza.core.exchange.directory.DeviceExchangeCircleRecord
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateChangedException
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateUntrustedException
@@ -9,6 +11,7 @@ import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnection
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnector
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTrust
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelUnavailableException
+import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpRendezvousCodec
 import com.sza.fastmediasorter.data.security.e2e.E2eDeviceKey
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.DeviceExchangeCredential
@@ -255,9 +258,10 @@ class DeviceExchangeAccountClient @Inject constructor(
     }
 
     /**
-     * Changes the account password with the old one (19 item AT) on a stream of its own. The server answers
-     * `password-changed` with a fresh token for this device, which stays signed in; every other device of the
-     * account is signed out by the same act.
+     * Changes the account password with the old one (19 item AT, amended by 1.43 section 67.4 `keepDevices`)
+     * on a stream of its own. The server answers `password-changed` with a fresh token for this device.
+     * When [keepDevices] is null, the member is omitted (preserving the legacy default of signing out every
+     * other device); only `keepDevices = true` preserves other devices' tokens and active streams.
      *
      * @throws DeviceExchangeRefusedException when the server refused it, or with
      * [DeviceExchangeEnrollResult.REASON_TOKEN_NOT_STORED] when the fresh token could not be kept.
@@ -267,12 +271,14 @@ class DeviceExchangeAccountClient @Inject constructor(
         entry: DeviceExchangeAccountEntry,
         oldPassword: DeviceExchangeCredential.Password,
         newPassword: DeviceExchangeCredential.Password,
+        keepDevices: Boolean? = null,
     ) {
         val token = openAuthenticated(entry).use { session ->
             session.send(
                 DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_PASSWORD_CHANGE) {
                     addProperty(KEY_OLD_PASSWORD, oldPassword.value)
                     addProperty(KEY_NEW_PASSWORD, newPassword.value)
+                    keepDevices?.let { addProperty(DeviceExchangeEnvelope.KEY_KEEP_DEVICES, it) }
                 }
             )
             val answer = awaitAnswer(session, PASSWORD_ANSWERS)
@@ -281,6 +287,76 @@ class DeviceExchangeAccountClient @Inject constructor(
         }
         if (!tokens.save(entry, token)) {
             throw DeviceExchangeRefusedException(DeviceExchangeEnrollResult.REASON_TOKEN_NOT_STORED)
+        }
+    }
+
+    /**
+     * Publishes or clears this device's `circle` membership record (1.43 section 67.2).
+     * Refuses with `unsupported` when the server's `welcome.features` omits `circle` or `sealed` (P22).
+     */
+    suspend fun putCircleRecord(entry: DeviceExchangeAccountEntry, record: DeviceExchangeCircleRecord?) {
+        sendCircleExpectOk(entry, CircleFrames.recordPut(record).toAppEnvelope())
+    }
+
+    /**
+     * Sends a `circle-box-put` frame (join or rotation secret box) after verifying `circle` + `sealed`
+     * negotiation and the 96 KiB box size bound (1.43 sections 67.1-67.3).
+     */
+    suspend fun putCircleBox(
+        entry: DeviceExchangeAccountEntry,
+        boxPut: DeviceExchangeEnvelope,
+    ): DeviceExchangeEnvelope {
+        require(boxPut.type == DeviceExchangeEnvelope.TYPE_CIRCLE_BOX_PUT) { "expected circle-box-put" }
+        val box = requireNotNull(boxPut.obj(DeviceExchangeEnvelope.KEY_BOX)) { "missing box object" }
+        if (!DeviceExchangeFrameCodec.fitsCircleBoxBound(box)) {
+            throw DeviceExchangeRefusedException(DeviceExchangeEnvelope.REASON_LIMIT_REACHED)
+        }
+        return sendCircleExpectOk(entry, boxPut)
+    }
+
+    /** Sends `circle-box-list` from [since] and returns the server's `circle-box-queue` answer. */
+    suspend fun listCircleBoxes(entry: DeviceExchangeAccountEntry, since: Long = 0L): DeviceExchangeEnvelope {
+        require(since >= 0L) { "since must be non-negative" }
+        return openAuthenticated(entry).use { session ->
+            requireCircleFeatures(session)
+            session.send(CircleFrames.boxList(since).toAppEnvelope())
+            val answer = awaitAnswer(session, CIRCLE_QUEUE_ANSWERS)
+            if (answer?.type == DeviceExchangeEnvelope.TYPE_CIRCLE_BOX_QUEUE) {
+                answer
+            } else {
+                throw answerFailure(answer, DeviceExchangeEnvelope.TYPE_CIRCLE_BOX_QUEUE)
+            }
+        }
+    }
+
+    /** Acknowledges a processed `circle-box` so the server can release quota (1.43 section 67.2). */
+    suspend fun ackCircleBox(entry: DeviceExchangeAccountEntry, boxId: String) {
+        sendCircleExpectOk(entry, CircleFrames.boxAck(boxId).toAppEnvelope())
+    }
+
+    /** Relays a live `circle-join-request` or `circle-sas-*` frame over a server advertising `circle` + `sealed`. */
+    suspend fun sendCircleRelay(entry: DeviceExchangeAccountEntry, envelope: DeviceExchangeEnvelope) {
+        require(envelope.type in CIRCLE_RELAY_TYPES) { "unsupported circle relay type: ${envelope.type}" }
+        sendCircleExpectOk(entry, envelope)
+    }
+
+    private suspend fun sendCircleExpectOk(
+        entry: DeviceExchangeAccountEntry,
+        envelope: DeviceExchangeEnvelope,
+    ): DeviceExchangeEnvelope = openAuthenticated(entry).use { session ->
+        requireCircleFeatures(session)
+        session.send(envelope)
+        val answer = awaitAnswer(session, CIRCLE_OK_ANSWERS)
+        if (answer?.type == DeviceExchangeEnvelope.TYPE_CIRCLE_OK) {
+            answer
+        } else {
+            throw answerFailure(answer, DeviceExchangeEnvelope.TYPE_CIRCLE_OK)
+        }
+    }
+
+    private fun requireCircleFeatures(session: DeviceExchangeSession) {
+        if (!DeviceExchangeAccountEntry.carriesCircle(session.welcome.features)) {
+            throw DeviceExchangeRefusedException(DeviceExchangeEnvelope.REASON_UNSUPPORTED)
         }
     }
 
@@ -463,12 +539,13 @@ class DeviceExchangeAccountClient @Inject constructor(
         addProperty(KEY_PRODUCT_VERSION, enrollment.productVersion)
         addProperty(KEY_PLATFORM, SftpRendezvousDevice.PLATFORM_ANDROID)
         add(KEY_ROLES, JsonArray().apply { enrollment.roles.forEach(::add) })
-        // DEVICE-EXCHANGE 1.18 item GC & 1.15 item FQ: command-v1 and schedule-v1 only beside e2e-v1.
+        // DEVICE-EXCHANGE 1.18 item GC, 1.15 item FQ, and 1.43 section 67.1: only beside e2e-v1.
         val e2eCapabilities = key?.let {
             listOf(
                 E2eDeviceKey.CAPABILITY,
                 SftpRendezvousDevice.CAPABILITY_COMMAND_V1,
                 SftpRendezvousDevice.CAPABILITY_SCHEDULE_V1,
+                SftpRendezvousDevice.CAPABILITY_CIRCLE_V1,
             )
         }.orEmpty()
         val capabilities = enrollment.capabilities + e2eCapabilities
@@ -476,6 +553,9 @@ class DeviceExchangeAccountClient @Inject constructor(
             add(KEY_CAPABILITIES, JsonArray().apply { capabilities.distinct().forEach(::add) })
         }
         key?.let { add(E2eDeviceKey.KEY_E2E_KEY, it.toWire()) }
+        enrollment.circle?.let { circle ->
+            add(DeviceExchangeEnvelope.KEY_CIRCLE, SftpRendezvousCodec.circleBody(circle))
+        }
         enrollment.receiver?.let { add(KEY_RECEIVER, it) }
     }
 
@@ -524,6 +604,17 @@ class DeviceExchangeAccountClient @Inject constructor(
             setOf(DeviceExchangeEnvelope.TYPE_PASSWORD_CHANGED, DeviceExchangeEnvelope.TYPE_REFUSED)
         private val DELETE_ANSWERS =
             setOf(DeviceExchangeEnvelope.TYPE_ACCOUNT_DELETED, DeviceExchangeEnvelope.TYPE_REFUSED)
+        private val CIRCLE_OK_ANSWERS =
+            setOf(DeviceExchangeEnvelope.TYPE_CIRCLE_OK, DeviceExchangeEnvelope.TYPE_REFUSED)
+        private val CIRCLE_QUEUE_ANSWERS =
+            setOf(DeviceExchangeEnvelope.TYPE_CIRCLE_BOX_QUEUE, DeviceExchangeEnvelope.TYPE_REFUSED)
+        private val CIRCLE_RELAY_TYPES = setOf(
+            DeviceExchangeEnvelope.TYPE_CIRCLE_JOIN_REQUEST,
+            DeviceExchangeEnvelope.TYPE_CIRCLE_SAS_START,
+            DeviceExchangeEnvelope.TYPE_CIRCLE_SAS_ACCEPT,
+            DeviceExchangeEnvelope.TYPE_CIRCLE_SAS_REVEAL,
+            DeviceExchangeEnvelope.TYPE_CIRCLE_SAS_ABORT,
+        )
 
         /**
          * An outsider tunnel by share id (5.4, 7.5): no `hello`, TLS only since 0.17 (item V). [trust] pins the

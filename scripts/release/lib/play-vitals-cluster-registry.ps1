@@ -49,7 +49,7 @@ function Read-ClusterRegistry {
     param([Parameter(Mandatory)] [string] $Path)
     if (-not (Test-FmsFileDoPath -LiteralPath $Path)) { return @() }
     $entries = [System.Collections.Generic.List[object]]::new()
-    foreach ($line in [System.IO.File]::ReadAllLines($Path)) {
+    foreach ($line in @(Read-FmsFileDoLines ($Path))) {
         $text = "$line".Trim()
         if (-not $text) { continue }
         $entry = $null

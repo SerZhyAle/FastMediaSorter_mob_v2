@@ -421,10 +421,13 @@ class WatchWearListenerService : WearableListenerService() {
                 sosSyncBus.requestStop()
             }
 
-            // S4158: joins this tail because the dispatch above sits at detekt's complexity ceiling; launched
-            // inline, as the receiver is what a handler function would delegate to anyway.
-            WearDataLayerPaths.EXCHANGE_HANDOVER ->
-                applicationScope.launch { exchangeHandoverReceiver.get().handle(event.sourceNodeId, event.data) }
+            // S4158 + FMSAND-6069: joins this tail because the dispatch above sits at detekt's complexity ceiling;
+            // launched inline, as the receiver is what a handler function would delegate to anyway.
+            WearDataLayerPaths.EXCHANGE_HANDOVER,
+            WearDataLayerPaths.EXCHANGE_CIRCLE_JOIN ->
+                applicationScope.launch {
+                    exchangeHandoverReceiver.get().handleMessage(event.sourceNodeId, event.path, event.data)
+                }
 
             // S4228: the PIN of a protected exchange folder, launched inline for the hand-over's reason above.
             WearDataLayerPaths.RESOURCE_PASS ->

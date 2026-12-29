@@ -40,7 +40,7 @@ if (Test-FmsFileDoPath $cxxReleaseDir) {
     $tmpFiles = @(Get-FmsFileDoChildItem -Path $cxxReleaseDir -Recurse -Filter "*.tmp" -ErrorAction SilentlyContinue -File)
     foreach ($f in $tmpFiles) {
         Remove-FmsFileDoItem -Path $f.FullName -Permanent -IgnoreErrors
-        if (-not (Test-Path $f.FullName)) {
+        if (-not (Test-FmsFileDoPath $f.FullName)) {
             Write-Host "  Cleaned stale lock: $($f.Name)" -ForegroundColor DarkGray
         }
     }

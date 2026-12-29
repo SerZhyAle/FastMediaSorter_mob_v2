@@ -107,7 +107,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoLines { param([string]$Path,[string[]]$Lines,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllLines($Path,[string[]]@($Lines),$Encoding) } else { [IO.File]::WriteAllLines($Path,[string[]]@($Lines)) } } }
 
 $ErrorActionPreference = "Stop"
 
@@ -363,7 +363,7 @@ $logHeader = @(
     "Device: $(if ($targetDevice) { $targetDevice } else { 'n/a - this mode reaches no device' })",
     "========================================"
 )
-[System.IO.File]::WriteAllLines($tempLogPath, [string[]]$logHeader)
+(Write-FmsFileDoLines ($tempLogPath) ([string[]]$logHeader))
 
 # S2361: check if sibling build domain locks are currently active (e.g. Build.Phone while running wear)
 $allBuildDomains = @(Get-AgentLockDomainTable | Where-Object { $_.Type -eq 'Build' } | ForEach-Object { $_.Domain })

@@ -194,5 +194,18 @@
     <string name="remote_schedule_outcome_cancelled">বাতিল</string>
     <string name="remote_schedule_outcome_none">এখনও চালানো হয়নি</string>
     <string name="remote_schedule_history_row">%1$s - %2$s · %3$s (%4$dটি ফাইল, %5$dটি ব্যর্থ)</string>
+    <string name="remote_schedule_status_halted_with_reason">থেমে গেছে: %1$s</string>
+    <string name="remote_schedule_history_row_with_reason">%1$s - %2$s · %3$s · %4$s (%5$dটি ফাইল, %6$dটি ব্যর্থ)</string>
+    <string name="remote_schedule_reason_source_missing">ওই ডিভাইসে উৎস ফোল্ডার পাওয়া যায়নি</string>
+    <string name="remote_schedule_reason_source_unreachable">ওই ডিভাইসে উৎস ফোল্ডার পাওয়া যায়নি বা অনুপলব্ধ</string>
+    <string name="remote_schedule_reason_source_denied">ওই ডিভাইসে উৎস ফোল্ডারে অ্যাক্সেস নেই</string>
+    <string name="remote_schedule_reason_destination_missing">ওই ডিভাইসে গন্তব্য ফোল্ডার পাওয়া যায়নি</string>
+    <string name="remote_schedule_reason_destination_unreachable">ওই ডিভাইসে গন্তব্য ফোল্ডার পাওয়া যায়নি বা অনুপলব্ধ</string>
+    <string name="remote_schedule_reason_destination_denied">ওই ডিভাইসে গন্তব্য ফোল্ডারে অ্যাক্সেস নেই</string>
+    <string name="remote_schedule_reason_resource_removed">ওই ডিভাইস থেকে এই সময়সূচির একটি ফোল্ডার সরানো হয়েছে</string>
+    <string name="remote_schedule_reason_pin_required">ওই ডিভাইসে ফোল্ডারের PIN নেই বা প্রত্যাখ্যাত হয়েছে</string>
+    <string name="remote_schedule_reason_permission_required">ওই ডিভাইসে অনুমতি বা সাইন-ইন প্রয়োজন</string>
+    <string name="remote_schedule_reason_disk_full">ওই ডিভাইসে পর্যাপ্ত খালি জায়গা নেই</string>
+    <string name="remote_schedule_reason_invalid_definition">ওই ডিভাইসে সময়সূচির সেটিংস সমর্থিত নয়</string>
     <string name="scheduled_ops_repeat_every">পুনরাবৃত্তি প্রতি</string>
 </resources>

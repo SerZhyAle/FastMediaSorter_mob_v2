@@ -23,13 +23,16 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
@@ -51,7 +54,7 @@ function Assert-That([string]$name, [bool]$ok, [string]$detail) {
 
 function New-Fixture([string]$name, [string]$body) {
     $p = Join-Path $sandbox $name
-    [System.IO.File]::WriteAllText($p, $body)
+    (Write-FmsFileDoText ($p) ($body))
     return $p
 }
 
@@ -60,7 +63,7 @@ function Invoke-Gate([string]$path) {
     return $LASTEXITCODE
 }
 
-New-Item -ItemType Directory -Path $sandbox -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $sandbox -Force | Out-Null
 try {
     # --- A: the defect itself must be flagged. ---
     Write-Host 'A: a bare Write-Error before exit 2 under Stop is flagged' -ForegroundColor Yellow
@@ -205,38 +208,38 @@ exit 0
     # and delivered 1. Each fixture is scanned alone so one cannot mask another. ---
     Write-Host 'K: Stop inherited from a dot-sourced library is honoured, a computed path is not' -ForegroundColor Yellow
     $inheritDir = Join-Path $sandbox 'inherit'
-    New-Item -ItemType Directory -Path $inheritDir -Force | Out-Null
-    [System.IO.File]::WriteAllText((Join-Path $inheritDir '_lib.ps1'), @'
+    New-FmsFileDoItem -ItemType Directory -Path $inheritDir -Force | Out-Null
+    (Write-FmsFileDoText ((Join-Path $inheritDir '_lib.ps1')) (@'
 $ErrorActionPreference = 'Stop'
 function Get-Nothing { $null }
-'@)
+'@))
     $inheritBad = Join-Path $inheritDir 'bad.ps1'
-    [System.IO.File]::WriteAllText($inheritBad, @'
+    (Write-FmsFileDoText ($inheritBad) (@'
 . (Join-Path $PSScriptRoot '_lib.ps1')
 Write-Error "bad argument"
 exit 2
-'@)
+'@))
     $inheritCured = Join-Path $inheritDir 'cured.ps1'
-    [System.IO.File]::WriteAllText($inheritCured, @'
+    (Write-FmsFileDoText ($inheritCured) (@'
 . (Join-Path $PSScriptRoot '_lib.ps1')
 Write-Error "bad argument" -ErrorAction Continue
 exit 2
-'@)
+'@))
     $inheritQuoted = Join-Path $inheritDir 'quoted.ps1'
-    [System.IO.File]::WriteAllText($inheritQuoted, @'
+    (Write-FmsFileDoText ($inheritQuoted) (@'
 . "$PSScriptRoot\_lib.ps1"
 Write-Error "bad argument"
 exit 2
-'@)
+'@))
     # A path assembled at run time has no statically known value. Resolving it anyway would carry
     # the mode into files that may never run under it - an over-block the gate refuses to risk.
     $inheritVar = Join-Path $inheritDir 'viavar.ps1'
-    [System.IO.File]::WriteAllText($inheritVar, @'
+    (Write-FmsFileDoText ($inheritVar) (@'
 $lib = Join-Path $PSScriptRoot '_lib.ps1'
 . $lib
 Write-Error "bad argument"
 exit 2
-'@)
+'@))
     Assert-That 'K1 gate exits 1 when Stop comes from a Join-Path dot-source' ((Invoke-Gate $inheritBad) -eq 1) 'expected 1'
     Assert-That 'K2 gate exits 0 for the cured shape under inherited Stop' ((Invoke-Gate $inheritCured) -eq 0) 'expected 0'
     Assert-That 'K3 gate exits 1 when Stop comes from a quoted $PSScriptRoot dot-source' ((Invoke-Gate $inheritQuoted) -eq 1) 'expected 1'

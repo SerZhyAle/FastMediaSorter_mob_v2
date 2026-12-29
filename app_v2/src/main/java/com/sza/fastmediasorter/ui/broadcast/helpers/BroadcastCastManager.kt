@@ -15,9 +15,12 @@ import com.sza.fastmediasorter.broadcast.BroadcastState
 import com.sza.fastmediasorter.domain.exchange.ExchangeCastCoordinator
 import com.sza.fastmediasorter.domain.model.ExchangeCastResult
 import com.sza.fastmediasorter.domain.model.ExchangeCastTarget
+import com.sza.fastmediasorter.domain.model.ExchangeDeviceBroadcast
 import com.sza.fastmediasorter.domain.model.ExchangeMessage
+import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
 import com.sza.fastmediasorter.ui.common.support.MediaExchangePortalLinks
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeMessageText
+import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteDeviceWords
 import com.sza.fastmediasorter.util.showBoundTo
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -33,6 +36,7 @@ class BroadcastCastManager @Inject constructor(
 ) {
 
     private var available = false
+    private var watchedAvailable = false
     private var live = false
     private var listing = false
     private var names: Map<String, String> = emptyMap()
@@ -58,6 +62,61 @@ class BroadcastCastManager @Inject constructor(
         }
     }
 
+    /** Observes cast availability and `cast-result` feedback for screens watching other devices' broadcasts. */
+    fun bindWatchedBroadcasts(activity: AppCompatActivity, onAvailableChanged: (Boolean) -> Unit = {}) {
+        activity.lifecycleScope.launch {
+            activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    coordinator.anyCastAvailable.collect { canCast ->
+                        watchedAvailable = canCast
+                        onAvailableChanged(canCast)
+                    }
+                }
+                launch { coordinator.results.collect { showResult(activity, it) } }
+            }
+        }
+    }
+
+    /** True when [url] is an active exchange broadcast playback session on a producing account entry. */
+    fun canCastPlaybackUrl(url: String): Boolean {
+        val session = BroadcastPlaybackSessions.forUrl(url)
+        return session?.broadcastId != null && watchedAvailable && coordinator.canCastEntryNow(session.entryKey)
+    }
+
+    /** Opens the exchange receiver picker for another device's live [item] from the Streams list. */
+    fun openPickerForBroadcast(activity: AppCompatActivity, item: ExchangeDeviceBroadcast) {
+        if (!item.playable || listing) return
+        launchPicker(
+            activity = activity,
+            loadTargets = {
+                coordinator.castTargetsForBroadcast(
+                    broadcastId = item.broadcastId,
+                    entryKey = item.entryKey,
+                    descriptorJson = item.descriptorJson,
+                )
+            },
+            sendCast = { chosen -> coordinator.castBroadcast(item.broadcastId, item.entryKey, chosen) },
+        )
+    }
+
+    /**
+     * Opens the exchange receiver picker if [url] plays a castable exchange broadcast; returns false so the
+     * caller can fall back to Google Cast for ordinary media.
+     */
+    fun openPickerForPlaybackUrl(activity: AppCompatActivity, url: String): Boolean {
+        val session = BroadcastPlaybackSessions.forUrl(url)
+        val broadcastId = session?.broadcastId
+        val handled = session != null && broadcastId != null && coordinator.canCastEntryNow(session.entryKey)
+        if (handled && !listing) {
+            launchPicker(
+                activity = activity,
+                loadTargets = { coordinator.castTargetsForSession(session) },
+                sendCast = { chosen -> coordinator.castBroadcast(broadcastId, session.entryKey, chosen) },
+            )
+        }
+        return handled
+    }
+
     private fun render(button: MaterialButton) {
         button.visibility = if (available && live) View.VISIBLE else View.GONE
         button.isEnabled = !listing
@@ -65,30 +124,55 @@ class BroadcastCastManager @Inject constructor(
 
     private fun openPicker(activity: AppCompatActivity, button: MaterialButton) {
         if (listing) return
+        launchPicker(
+            activity = activity,
+            onListingChanged = { render(button) },
+            loadTargets = { coordinator.castTargets() },
+            sendCast = { chosen -> coordinator.cast(chosen) },
+        )
+    }
+
+    private fun launchPicker(
+        activity: AppCompatActivity,
+        onListingChanged: () -> Unit = {},
+        loadTargets: suspend () -> List<ExchangeCastTarget>?,
+        sendCast: suspend (List<String>) -> Int,
+    ) {
         listing = true
-        render(button)
+        onListingChanged()
         activity.lifecycleScope.launch {
             val targets = try {
-                coordinator.castTargets()
+                loadTargets()
             } finally {
                 listing = false
-                render(button)
+                onListingChanged()
             }
             when {
                 targets == null -> toast(activity, R.string.exchange_cast_list_failed)
                 targets.isEmpty() -> toast(activity, R.string.exchange_cast_no_receivers)
-                else -> showChoice(activity, targets)
+                else -> showChoice(activity, targets, sendCast)
             }
         }
     }
 
-    private fun showChoice(activity: AppCompatActivity, targets: List<ExchangeCastTarget>) {
+    private fun showChoice(
+        activity: AppCompatActivity,
+        targets: List<ExchangeCastTarget>,
+        sendCast: suspend (List<String>) -> Int,
+    ) {
         names = targets.associate { it.deviceId to it.name }
         val labels = targets.map { target ->
             val presence = activity.getString(
                 if (target.online) R.string.exchange_devices_device_online else R.string.exchange_devices_device_offline
             )
-            activity.getString(R.string.exchange_devices_device_details, target.name, presence)
+            val detail = target.product.takeIf(String::isNotBlank)?.let { product ->
+                activity.getString(
+                    R.string.exchange_devices_device_details,
+                    RemoteDeviceWords.program(activity, product),
+                    presence,
+                )
+            } ?: presence
+            "${target.name} - $detail"
         }.toTypedArray()
         val checked = BooleanArray(targets.size)
         MaterialAlertDialogBuilder(activity)
@@ -99,7 +183,7 @@ class BroadcastCastManager @Inject constructor(
                 if (chosen.isEmpty()) {
                     toast(activity, R.string.exchange_cast_nothing_chosen)
                 } else {
-                    activity.lifecycleScope.launch { onSent(activity, coordinator.cast(chosen), chosen.size) }
+                    activity.lifecycleScope.launch { onSent(activity, sendCast(chosen), chosen.size) }
                 }
             }
             .setNeutralButton(R.string.exchange_portal_link_broadcast) { _, _ ->

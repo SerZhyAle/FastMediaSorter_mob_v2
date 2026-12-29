@@ -112,7 +112,7 @@ $publisherPaths = @(
 if (-not (Test-FmsFileDoPath $publisherPaths[0])) { Deny "cannot run - $($publisherPaths[0]) missing." 2 }
 
 $registry = Get-FmsFileDoContent $registryPath -Raw
-$publisher = ($publisherPaths | ForEach-Object { Get-Content $_ -Raw }) -join "`n"
+$publisher = ($publisherPaths | ForEach-Object { Get-FmsFileDoContent $_ -Raw }) -join "`n"
 
 # The markers, not a heading: a renamed heading must not silently empty the pinned set.
 $blockMatch = [regex]::Match(

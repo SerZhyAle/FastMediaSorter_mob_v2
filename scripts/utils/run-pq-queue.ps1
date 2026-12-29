@@ -110,7 +110,7 @@ if ($cache -and (Test-FmsFileDoPath -LiteralPath $cache)) {
 $pqScript = $null
 foreach ($dir in $candidates) {
     $probe = Join-Path $dir 'portfolio/pq.ps1'
-    if (Test-Path -LiteralPath $probe) { $pqScript = $probe; break }
+    if (Test-FmsFileDoPath -LiteralPath $probe) { $pqScript = $probe; break }
 }
 if (-not $pqScript) {
     Write-Host 'run-pq-queue: pq.ps1 not found - install the sza plugin or set SZA_HARNESS_ROOT to its tools/harness folder.' -ForegroundColor Red

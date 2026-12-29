@@ -23,6 +23,9 @@
       0 - every case passed.
       1 - at least one case failed.
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -32,7 +35,7 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
 $verdictScript = Join-Path $repoRoot 'scripts/devtest/prerelease-verdict.ps1'
-if (-not (Test-Path -LiteralPath $verdictScript)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $verdictScript)) {
     Write-Host "FAIL | verdict script not found: $verdictScript" -ForegroundColor Red
     exit 1
 }
@@ -53,7 +56,7 @@ function Assert-Equal {
 }
 
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ('s4249-verdict-' + [guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $scratch -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $scratch -Force | Out-Null
 
 $cleanLog = @('10-14 12:00:00.000  1000  1000 I ActivityManager: no findings in this capture')
 $crashLog = @(
@@ -75,8 +78,8 @@ function Invoke-Verdict {
     $suitePath = Join-Path $scratch "$Tag.json"
     $logPath = Join-Path $scratch "$Tag.log"
     [ordered]@{ pass = $true; total = $Flows.Count; failed = 0; skipped = 0; reason = $null; launcherMode = 'off'; flows = $Flows } |
-        ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $suitePath -Encoding utf8NoBOM
-    Set-Content -LiteralPath $logPath -Value $LogLines -Encoding utf8NoBOM
+        ConvertTo-Json -Depth 6 | Set-FmsFileDoContent -LiteralPath $suitePath -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $logPath -Value $LogLines -Encoding utf8NoBOM
     $out = & pwsh -NoProfile -File $verdictScript -LogFile $logPath -MaestroResults $suitePath -Json 2>&1
     $code = $LASTEXITCODE
     $json = $null
@@ -138,7 +141,7 @@ try {
     # Case 6 - FMSAND-5703: carried flows and walkSelection metadata.
     $carriedSuitePath = Join-Path $scratch 'carried-walk.json'
     $carriedLogPath = Join-Path $scratch 'carried-walk.log'
-    Set-Content -LiteralPath $carriedLogPath -Value $cleanLog -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $carriedLogPath -Value $cleanLog -Encoding utf8NoBOM
     [ordered]@{
         pass          = $true
         total         = 2
@@ -158,7 +161,7 @@ try {
             selectedSections = @([ordered]@{ id = 'core-launch'; reason = '1 file(s) changed' })
             carriedSections  = @([ordered]@{ id = 'settings'; reason = 'unchanged since prev_01' })
         }
-    } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $carriedSuitePath -Encoding utf8NoBOM
+    } | ConvertTo-Json -Depth 6 | Set-FmsFileDoContent -LiteralPath $carriedSuitePath -Encoding utf8NoBOM
     $carriedJsonOut = & pwsh -NoProfile -File $verdictScript -LogFile $carriedLogPath -MaestroResults $carriedSuitePath -Json 2>&1
     $carriedCode = $LASTEXITCODE
     $carriedJson = ($carriedJsonOut | Where-Object { $_ -match '^\s*\{' } | Select-Object -First 1) | ConvertFrom-Json

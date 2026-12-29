@@ -67,7 +67,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -135,7 +135,7 @@ $files = @($planFiles) + @($templateFiles)
 $findings = [System.Collections.Generic.List[string]]::new()
 foreach ($file in $files) {
     $rel = $file.FullName.Substring($repoRoot.Length + 1).Replace('\', '/')
-    foreach ($f in (Get-OffendingRows -Lines @(Get-Content -LiteralPath $file.FullName) -RelPath $rel)) {
+    foreach ($f in (Get-OffendingRows -Lines @(Get-FmsFileDoContent -LiteralPath $file.FullName) -RelPath $rel)) {
         $findings.Add($f)
     }
 }

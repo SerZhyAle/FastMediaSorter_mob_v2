@@ -29,16 +29,19 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..' '..' '..')).Path
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") {
     "$env:ProgramFiles\PowerShell\7\pwsh.exe"
 } else { 'pwsh' }
 
 $gate = Join-Path $repoRoot 'scripts/quality/assert-no-ticket-logs.ps1'
-if (-not (Test-Path -LiteralPath $gate)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $gate)) {
     Write-Host "assert-no-ticket-logs.tests: CANNOT RUN - gate not found at $gate"
     exit 2
 }
@@ -118,7 +121,7 @@ else {
 }
 
 # --- Case 6: the release path is untouched ------------------------------------------------------
-$batch = Get-Content -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-fast-gates.ps1') -Raw
+$batch = Get-FmsFileDoContent -LiteralPath (Join-Path $repoRoot 'scripts/quality/assert-fast-gates.ps1') -Raw
 $awareBlock = if ($batch -match '(?s)\$changedFilesAware\s*=\s*@\((.*?)\)') { $Matches[1] } else { '' }
 Assert-That 'assert-fast-gates does not hand this gate a changed set' `
     ($awareBlock -notmatch 'assert-no-ticket-logs') `

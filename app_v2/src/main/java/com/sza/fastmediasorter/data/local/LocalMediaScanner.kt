@@ -399,11 +399,16 @@ class LocalMediaScanner @Inject constructor(
     }
 
     private fun existsOnDisk(file: MediaFile): Boolean {
-        val exists = !file.path.startsWith("/") || File(file.path).exists()
-        if (!exists) {
-            Timber.w("LocalMediaScanner: Filtered out non-existent MediaStore phantom file: ${file.path}")
+        val diskFile = File(file.path)
+        val isRegularFile = when {
+            file.path.startsWith("/") -> diskFile.isFile
+            diskFile.isAbsolute -> diskFile.isFile
+            else -> true
         }
-        return exists
+        if (!isRegularFile) {
+            Timber.w("LocalMediaScanner: Filtered out non-existent or directory MediaStore row: ${file.path}")
+        }
+        return isRegularFile
     }
 
     private fun inSizeRange(file: MediaFile, sizeFilter: SizeFilter): Boolean =

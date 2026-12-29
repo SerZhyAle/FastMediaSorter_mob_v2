@@ -74,7 +74,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } } }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -199,19 +199,19 @@ foreach ($folder in $playCodeForFolder.Keys) {
 # 2 + 3. COMPLETE and LIMIT, over the folders the publisher actually reads.
 foreach ($folder in $playCodeForFolder.Keys) {
     $dir = Join-Path $listingRoot $folder
-    if (-not (Test-Path -LiteralPath $dir)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir)) {
         Add-Failure 'COMPLETE' ("LOCALES names '$folder' but play/listing/$folder does not exist - " +
             'the publisher exits 1 for every locale, not just this one')
         continue
     }
     foreach ($file in $Limits.Keys) {
         $path = Join-Path $dir $file
-        if (-not (Test-Path -LiteralPath $path)) {
+        if (-not (Test-FmsFileDoPath -LiteralPath $path)) {
             Add-Failure 'COMPLETE' ("play/listing/$folder is missing $file - the publisher exits 1 " +
                 'for every locale, not just this one')
             continue
         }
-        $length = Measure-PlayLength ([IO.File]::ReadAllText($path))
+        $length = Measure-PlayLength ((Read-FmsFileDoText ($path)))
         if ($length -gt $Limits[$file]) {
             Add-Failure 'LIMIT' ("play/listing/$folder/$file is $length characters, over the Play " +
                 "maximum of $($Limits[$file])")

@@ -20,21 +20,24 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Read-FmsFileDoText { param([string]$Path,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::ReadAllText($Path,$Encoding) } else { [IO.File]::ReadAllText($Path) } }; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\filedo-cli.ps1')
 
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'release-freeze.ps1'
-if (-not (Test-Path -LiteralPath $script)) {
+if (-not (Test-FmsFileDoPath -LiteralPath $script)) {
     Write-Error "script not found: $script" -ErrorAction Continue
     exit 1
 }
 
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $failures = 0
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ("release-freeze-tests-" + [guid]::NewGuid().ToString('n').Substring(0, 8))
-New-Item -ItemType Directory -Path (Join-Path $root 'temp') -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path (Join-Path $root 'temp') -Force | Out-Null
 
 $markerPath = Join-Path $root 'temp\RELEASE-FREEZE.json'
 $endedPath = Join-Path $root 'temp\RELEASE-FREEZE-ENDED.json'
@@ -89,11 +92,11 @@ function New-ForeignMarker {
     $transcript = Join-Path $root 'foreign-transcript.jsonl'
 
     if ($Kind -eq 'live') {
-        Set-Content -LiteralPath $transcript -Value '{}' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $transcript -Value '{}' -Encoding UTF8
         $when = $now
     }
     elseif ($Kind -eq 'working') {
-        Set-Content -LiteralPath $transcript -Value '{}' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $transcript -Value '{}' -Encoding UTF8
         $when = $now.AddMinutes(-60)
     }
     else {
@@ -115,7 +118,7 @@ function New-ForeignMarker {
         expiresAt      = $now.AddHours(3).ToString('s')
         stoppedQueue   = $false
     }
-    Set-Content -LiteralPath $Path -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
+    Set-FmsFileDoContent -LiteralPath $Path -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
 }
 
 $wearMarkerPath = Join-Path $root 'temp\RELEASE-FREEZE-WEAR.json'
@@ -131,11 +134,11 @@ function Get-WearAnnounceLines { return @((Get-QueueText) -split "`r`n" | Where-
 
 function Set-QueueSeed {
     param([string] $Text = $queueSeed)
-    New-Item -ItemType Directory -Path (Split-Path -Parent $queuePath) -Force | Out-Null
-    [System.IO.File]::WriteAllText($queuePath, $Text, [System.Text.UTF8Encoding]::new($false))
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $queuePath) -Force | Out-Null
+    (Write-FmsFileDoText ($queuePath) ($Text) ([System.Text.UTF8Encoding]::new($false)))
 }
 
-function Get-QueueText { return [System.IO.File]::ReadAllText($queuePath) }
+function Get-QueueText { return (Read-FmsFileDoText ($queuePath)) }
 
 function Get-AnnounceLines { return @((Get-QueueText) -split "`r`n" | Where-Object { $_.StartsWith('# freeze:') }) }
 
@@ -192,7 +195,7 @@ try {
     Assert-Case 'E3 a freeze this session holds is never read as dead' {
         $state = Get-FreezeJson
         if (-not $state.held) { return 'own freeze was cleared by its own reader' }
-        if (-not (Test-Path -LiteralPath $markerPath)) { return 'own marker was deleted' }
+        if (-not (Test-FmsFileDoPath -LiteralPath $markerPath)) { return 'own marker was deleted' }
         return $null
     }
 
@@ -205,7 +208,7 @@ try {
         if ($state.reason -ne 'suite again') { return "expected the reason to be refreshed, got '$($state.reason)'" }
         if (-not $state.stoppedQueue) { return 'refresh dropped stoppedQueue=true' }
         [void](Invoke-Freeze @('-Verb', 'Release'))
-        if (Test-Path -LiteralPath $stopPath) { return 'Release did not remove the stop file after refresh' }
+        if (Test-FmsFileDoPath -LiteralPath $stopPath) { return 'Release did not remove the stop file after refresh' }
         return $null
     }
 
@@ -214,14 +217,14 @@ try {
         New-ForeignMarker -Kind live
         $code = Invoke-Freeze @('-Verb', 'Take', '-Reason', 'mine')
         if ($code -ne 4) { return "expected exit 4, got $code" }
-        if (-not (Test-Path -LiteralPath $markerPath)) { return "the refused Take deleted someone else's marker" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $markerPath)) { return "the refused Take deleted someone else's marker" }
         return $null
     }
 
     Assert-Case 'E6 Release is refused while a live foreign session holds the freeze' {
         $code = Invoke-Freeze @('-Verb', 'Release')
         if ($code -ne 4) { return "expected exit 4, got $code" }
-        if (-not (Test-Path -LiteralPath $markerPath)) { return "the refused Release deleted someone else's marker" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $markerPath)) { return "the refused Release deleted someone else's marker" }
         return $null
     }
 
@@ -231,29 +234,29 @@ try {
         $state = Get-FreezeJson
         if ($state.held) { return 'expected held=false for a dead owner' }
         if ($state.endedBy -ne 'dead-owner') { return "expected endedBy=dead-owner, got '$($state.endedBy)'" }
-        if (Test-Path -LiteralPath $markerPath) { return 'the stale marker was left on disk' }
+        if (Test-FmsFileDoPath -LiteralPath $markerPath) { return 'the stale marker was left on disk' }
         return $null
     }
 
     Assert-Case 'E8 an expired marker reads as absent and is cleared' {
         Reset-Fixture
         New-ForeignMarker -Kind live
-        $record = Get-Content -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $record.expiresAt = (Get-Date).AddHours(-1).ToString('s')
-        Set-Content -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
         $state = Get-FreezeJson
         if ($state.held) { return 'expected held=false for an expired freeze' }
         if ($state.endedBy -ne 'expiry') { return "expected endedBy=expiry, got '$($state.endedBy)'" }
-        if (Test-Path -LiteralPath $markerPath) { return 'the expired marker was left on disk' }
+        if (Test-FmsFileDoPath -LiteralPath $markerPath) { return 'the expired marker was left on disk' }
         return $null
     }
 
     Assert-Case 'E9 Take stands the queue runner down and Release restores it' {
         Reset-Fixture
         [void](Invoke-Freeze @('-Verb', 'Take', '-Reason', 'suite'))
-        if (-not (Test-Path -LiteralPath $stopPath)) { return 'Take did not write the stop file' }
+        if (-not (Test-FmsFileDoPath -LiteralPath $stopPath)) { return 'Take did not write the stop file' }
         [void](Invoke-Freeze @('-Verb', 'Release'))
-        if (Test-Path -LiteralPath $stopPath) { return 'Release did not remove the stop file it wrote' }
+        if (Test-FmsFileDoPath -LiteralPath $stopPath) { return 'Release did not remove the stop file it wrote' }
         return $null
     }
 
@@ -261,10 +264,10 @@ try {
     # restarts it on release would silently undo a decision it never made.
     Assert-Case 'E10 a stop the freeze did not request survives Release' {
         Reset-Fixture
-        Set-Content -LiteralPath $stopPath -Value 'stopped by the owner' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $stopPath -Value 'stopped by the owner' -Encoding UTF8
         [void](Invoke-Freeze @('-Verb', 'Take', '-Reason', 'suite'))
         [void](Invoke-Freeze @('-Verb', 'Release'))
-        if (-not (Test-Path -LiteralPath $stopPath)) { return "Release removed a stop file the freeze had not written" }
+        if (-not (Test-FmsFileDoPath -LiteralPath $stopPath)) { return "Release removed a stop file the freeze had not written" }
         return $null
     }
 
@@ -279,7 +282,7 @@ try {
         Reset-Fixture
         $code = Invoke-Freeze @('-Verb', 'Take', '-Reason', 'suite', '-Hours', '24')
         if ($code -ne 2) { return "expected exit 2, got $code" }
-        if (Test-Path -LiteralPath $markerPath) { return 'a refused Take wrote a marker anyway' }
+        if (Test-FmsFileDoPath -LiteralPath $markerPath) { return 'a refused Take wrote a marker anyway' }
         return $null
     }
 
@@ -289,39 +292,39 @@ try {
     Assert-Case 'E13 an expired freeze lifts the stand-down it requested' {
         Reset-Fixture
         [void](Invoke-Freeze @('-Verb', 'Take', '-Reason', 'suite'))
-        if (-not (Test-Path -LiteralPath $stopPath)) { return 'Take did not write the stop file' }
-        $record = Get-Content -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if (-not (Test-FmsFileDoPath -LiteralPath $stopPath)) { return 'Take did not write the stop file' }
+        $record = Get-FmsFileDoContent -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $record.expiresAt = (Get-Date).AddHours(-1).ToString('s')
-        Set-Content -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
         $state = Get-FreezeJson
         if ($state.held) { return 'expected held=false for an expired freeze' }
-        if (Test-Path -LiteralPath $stopPath) { return 'the expired freeze left its stop file behind' }
+        if (Test-FmsFileDoPath -LiteralPath $stopPath) { return 'the expired freeze left its stop file behind' }
         return $null
     }
 
     Assert-Case 'E14 a freeze whose owner is gone lifts the stand-down it requested' {
         Reset-Fixture
         New-ForeignMarker -Kind stale
-        $record = Get-Content -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $record.stoppedQueue = $true
-        Set-Content -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
-        Set-Content -LiteralPath $stopPath -Value 'stop requested by the freeze that died' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $stopPath -Value 'stop requested by the freeze that died' -Encoding UTF8
         $state = Get-FreezeJson
         if ($state.held) { return 'expected held=false for a dead owner' }
-        if (Test-Path -LiteralPath $stopPath) { return 'the dead freeze left its stop file behind' }
+        if (Test-FmsFileDoPath -LiteralPath $stopPath) { return 'the dead freeze left its stop file behind' }
         return $null
     }
 
     # The mirror of E10. An owner's own stop must survive every one of the three ends, not just Release.
     Assert-Case 'E15 a stop the freeze did not request survives the expiry clearing' {
         Reset-Fixture
-        Set-Content -LiteralPath $stopPath -Value 'stopped by the owner' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $stopPath -Value 'stopped by the owner' -Encoding UTF8
         [void](Invoke-Freeze @('-Verb', 'Take', '-Reason', 'suite'))
-        $record = Get-Content -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $record.expiresAt = (Get-Date).AddHours(-1).ToString('s')
-        Set-Content -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
         [void](Get-FreezeJson)
-        if (-not (Test-Path -LiteralPath $stopPath)) { return 'the expiry removed a stop file the freeze had not written' }
+        if (-not (Test-FmsFileDoPath -LiteralPath $stopPath)) { return 'the expiry removed a stop file the freeze had not written' }
         return $null
     }
 
@@ -336,7 +339,7 @@ try {
         New-ForeignMarker -Kind working
         $state = Get-FreezeJson
         if (-not $state.held) { return "a live owner's freeze was cleared - endedBy '$($state.endedBy)'" }
-        if (-not (Test-Path -LiteralPath $markerPath)) { return 'the marker was deleted under a live owner' }
+        if (-not (Test-FmsFileDoPath -LiteralPath $markerPath)) { return 'the marker was deleted under a live owner' }
         return $null
     }
 
@@ -354,12 +357,12 @@ try {
     Assert-Case 'E18 the owner reading its own freeze refreshes the heartbeat' {
         Reset-Fixture
         [void](Invoke-Freeze @('-Verb', 'Take', '-Reason', 'suite'))
-        $record = Get-Content -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $backdated = [DateTimeOffset]::new((Get-Date).AddMinutes(-60).ToUniversalTime(), [TimeSpan]::Zero).ToUnixTimeMilliseconds()
         $record.lastSeenAt = $backdated
-        Set-Content -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
         [void](Get-FreezeJson)
-        $after = Get-Content -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $after = Get-FmsFileDoContent -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
         if ([int64]$after.lastSeenAt -le [int64]$backdated) { return 'the holder read left the stale heartbeat on disk' }
         return $null
     }
@@ -370,11 +373,11 @@ try {
     Assert-Case 'E19 a freeze that ends leaves a record the next Status names' {
         Reset-Fixture
         [void](Invoke-Freeze @('-Verb', 'Take', '-Reason', 'suite'))
-        $record = Get-Content -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $record.expiresAt = (Get-Date).AddHours(-1).ToString('s')
-        Set-Content -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
         [void](Get-FreezeJson)
-        if (-not (Test-Path -LiteralPath $endedPath)) { return 'the cleared freeze left no record of its end' }
+        if (-not (Test-FmsFileDoPath -LiteralPath $endedPath)) { return 'the cleared freeze left no record of its end' }
         $state = Get-FreezeJson
         if ($state.held) { return 'expected held=false after the expiry' }
         if ($state.endedBy -ne 'expiry') { return "expected the later read to still say expiry, got '$($state.endedBy)'" }
@@ -383,9 +386,9 @@ try {
     }
 
     Assert-Case 'E20 taking a fresh freeze clears the previous end record' {
-        if (-not (Test-Path -LiteralPath $endedPath)) { return 'precondition: E19 should have left the record in place' }
+        if (-not (Test-FmsFileDoPath -LiteralPath $endedPath)) { return 'precondition: E19 should have left the record in place' }
         [void](Invoke-Freeze @('-Verb', 'Take', '-Reason', 'suite'))
-        if (Test-Path -LiteralPath $endedPath) { return 'a new freeze kept the record of the old one ending' }
+        if (Test-FmsFileDoPath -LiteralPath $endedPath) { return 'a new freeze kept the record of the old one ending' }
         $state = Get-FreezeJson
         if (-not $state.held) { return 'expected the fresh freeze to be held' }
         return $null
@@ -424,9 +427,9 @@ try {
         Reset-Fixture
         Set-QueueSeed
         [void](Invoke-Freeze @('-Verb', 'Take', '-Reason', 'suite'))
-        $record = Get-Content -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $record = Get-FmsFileDoContent -LiteralPath $markerPath -Raw -Encoding UTF8 | ConvertFrom-Json
         $record.expiresAt = (Get-Date).AddHours(-1).ToString('s')
-        Set-Content -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $markerPath -Value ($record | ConvertTo-Json -Depth 4) -Encoding UTF8
         [void](Get-FreezeJson)
         if ((Get-QueueText) -cne $queueSeed) { return 'the expired freeze left its announcement behind' }
         return $null
@@ -483,13 +486,13 @@ try {
         New-ForeignMarker -Kind live -Path $wearMarkerPath
         $code = Invoke-Freeze @('-Verb', 'Take', '-Scope', 'phone', '-Reason', 'phone sweep')
         if ($code -ne 0) { return "phone Take beside a foreign wear freeze expected exit 0, got $code" }
-        if (-not (Test-Path -LiteralPath $wearMarkerPath)) { return 'the phone Take touched the wear marker' }
+        if (-not (Test-FmsFileDoPath -LiteralPath $wearMarkerPath)) { return 'the phone Take touched the wear marker' }
         Remove-FmsFileDoItem -Path $markerPath -Permanent
         Remove-FmsFileDoItem -Path $wearMarkerPath -Permanent
         New-ForeignMarker -Kind live -Path $markerPath
         $code = Invoke-Freeze @('-Verb', 'Take', '-Scope', 'wear', '-Reason', 'watch sweep')
         if ($code -ne 0) { return "wear Take beside a foreign phone freeze expected exit 0, got $code" }
-        $wear = Get-Content -LiteralPath $wearMarkerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $wear = Get-FmsFileDoContent -LiteralPath $wearMarkerPath -Raw -Encoding UTF8 | ConvertFrom-Json
         if ($wear.scope -ne 'wear') { return "expected the wear marker to record scope=wear, got '$($wear.scope)'" }
         return $null
     }
@@ -506,12 +509,12 @@ try {
         Reset-WearFixture
         $code = Invoke-Freeze @('-Verb', 'Take', '-Scope', 'phone', '-Reason', 'phone sweep')
         if ($code -ne 0) { return "Take expected exit 0, got $code" }
-        if (-not (Test-Path -LiteralPath $stopPath)) { return 'the phone Take did not write the stop file' }
+        if (-not (Test-FmsFileDoPath -LiteralPath $stopPath)) { return 'the phone Take did not write the stop file' }
         New-ForeignMarker -Kind live -Path $wearMarkerPath
         $code = Invoke-Freeze @('-Verb', 'Release', '-Scope', 'phone')
         if ($code -ne 0) { return "Release expected exit 0, got $code" }
-        if (-not (Test-Path -LiteralPath $stopPath)) { return 'the stop file was removed under a held wear freeze' }
-        $wear = Get-Content -LiteralPath $wearMarkerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        if (-not (Test-FmsFileDoPath -LiteralPath $stopPath)) { return 'the stop file was removed under a held wear freeze' }
+        $wear = Get-FmsFileDoContent -LiteralPath $wearMarkerPath -Raw -Encoding UTF8 | ConvertFrom-Json
         if (-not $wear.stoppedQueue) { return 'the wear marker did not receive stoppedQueue=true' }
         Remove-FmsFileDoItem -Path $wearMarkerPath -Permanent
         return $null

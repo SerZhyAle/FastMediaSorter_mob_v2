@@ -1,0 +1,125 @@
+{
+  "contract": "DEVICE-EXCHANGE",
+  "version": "1.43",
+  "spec": "PERSONAL-ACCESS-CIRCLE-2026-12-26.md section 4",
+  "context": "circle-join:WSjjb8SBzUMGN-3EqzWnvg",
+  "valid": {
+    "expected": "ACCEPT",
+    "nowUnix": 1798286430,
+    "fmslink": "FMSLINK1:x=exchange.example.test%3A8443&fp=SHA256%3AjHg1qsm31BvgiqBk%2BOtCsaS2E%2BKm9rLegcw70r%2BUhl8&u=alice&c=ABCDEFGH&lid=WSjjb8SBzUMGN-3EqzWnvg&ls=mNh9OKVHL76_8aTgAhVpy80KjNeRVBq_n9q89Rxq6fw&inv=cvICdUgbsDuahhItEKwSOg&ik=ZUqmYkZgxkxzxVDokRxbfkOhRsMoEjZZi3XoE11LkR8&exp=1798287000",
+    "fields": {
+      "x": "exchange.example.test:8443",
+      "fp": "SHA256:jHg1qsm31BvgiqBk+OtCsaS2E+Km9rLegcw70r+Uhl8",
+      "u": "alice",
+      "c": "ABCDEFGH",
+      "lid": "WSjjb8SBzUMGN-3EqzWnvg",
+      "ls": "mNh9OKVHL76_8aTgAhVpy80KjNeRVBq_n9q89Rxq6fw",
+      "inv": "cvICdUgbsDuahhItEKwSOg",
+      "ik": "ZUqmYkZgxkxzxVDokRxbfkOhRsMoEjZZi3XoE11LkR8",
+      "exp": "1798287000"
+    },
+    "scopeBytesUtf8": "server/exchange.example.test:8443/alice",
+    "joinerDeviceId": "AKk0ezqEzqIl49NMi8S2bg",
+    "joinerKem": "BBy6lkYepXrgvojy5gcuiibfLVbnhNaphGTXRI0hhtI9xSYNraaFPrnG1U5EK38tMeVoLP0jq3JxoabJnPFndJo",
+    "joinProof": "Z2ORUrk97-iyWXFpuHzlroG34PT4r0MMQoRn9lc1Pco",
+    "inviterProof": "bCAXJz3PETtAtOpaS0kBFoiubx6tchNbEoGIiFZo-KI",
+    "circleJoinRequestFrame": {
+      "type": "circle-join-request",
+      "schemaVersion": 2,
+      "toDeviceId": "cvICdUgbsDuahhItEKwSOg",
+      "linkId": "WSjjb8SBzUMGN-3EqzWnvg",
+      "proof": "Z2ORUrk97-iyWXFpuHzlroG34PT4r0MMQoRn9lc1Pco"
+    },
+    "circleBoxPutFrame": {
+      "type": "circle-box-put",
+      "schemaVersion": 2,
+      "boxId": "4VWMmeXVkP6GP-9iBxn0MQ",
+      "kind": "join",
+      "contextRef": "WSjjb8SBzUMGN-3EqzWnvg",
+      "toDeviceIds": [
+        "AKk0ezqEzqIl49NMi8S2bg"
+      ],
+      "box": {
+        "v": 1,
+        "from": "cvICdUgbsDuahhItEKwSOg",
+        "fromKey": "BBtRMhTSFYyC-QkkcCYx2PI2QBoDtcfaCsDYvmc6bdV3gSAvtDd5_p1Z8XZvF6-pQsdAOmVpSqpICM2m0Cf-RmE",
+        "n": "1Xg_4JY18NhnQgav",
+        "ct": "MZoXKMik45DXkdnpIsiExoWuWlm_86_sHjpkuUC5BNG2zDg-ipG-av0V-wPlx3FJC32Dk6l6lvVynxsBysAyBRnRY628xvfUC3Rg0Ppc5sElXXmNt4yKg_i_Rs8vWCBF39PyAPw-_Bx1qlovjAzyKFl5iw5ekFNXwKFZiovNot-dWH4TUMlXPmS0kl05NyT_NardUPiAtlJdwxwHzrI6MPDJuVHlleCAtaH3YnxWU5wxx_wvBG-VQf-fECxWX5lg9Nwjd_UezrxFkfMlrxQbamOEbLKHCugoSZ67T4QzQ3yUAJEaxIpnxsMgpui45SQhcwsQOHjk24oYCzIf-giDEgZYN8kZ-mQwqgeC1w",
+        "keys": [
+          {
+            "to": "AKk0ezqEzqIl49NMi8S2bg",
+            "enc": "BNWbqBP3RqSVIQaug1cD8mAclrihndEiWQu5zjxNObIDezMVSAWquoLU3c4VN725j2XoJG3hSGfHFfaCmJfB468",
+            "wk": "EYGrys4YLjs-VvlsyH6jOvt1awKbEFa8aIcwySuMpeEi3PmrXFfqk6Bs0EXwIlZa"
+          }
+        ]
+      }
+    },
+    "expectedClearPayload": {
+      "v": 1,
+      "linkId": "WSjjb8SBzUMGN-3EqzWnvg",
+      "method": "link",
+      "circleId": "24Ns3GBEVMb94CSQCJMrog",
+      "epoch": 1,
+      "circleSecret": "HdvnhEmzYfTM4WlnkmRR0UD1y2jtZsQFPzpV9OvPv3M",
+      "proof": "bCAXJz3PETtAtOpaS0kBFoiubx6tchNbEoGIiFZo-KI",
+      "issuedAt": "2026-12-26T12:00:00Z"
+    }
+  },
+  "negative": [
+    {
+      "name": "used-link",
+      "expected": "REJECT",
+      "reason": "link-consumed",
+      "linkId": "WSjjb8SBzUMGN-3EqzWnvg",
+      "alreadyConsumed": true,
+      "circleJoinRequestFrame": {
+        "type": "circle-join-request",
+        "schemaVersion": 2,
+        "toDeviceId": "cvICdUgbsDuahhItEKwSOg",
+        "linkId": "WSjjb8SBzUMGN-3EqzWnvg",
+        "proof": "Z2ORUrk97-iyWXFpuHzlroG34PT4r0MMQoRn9lc1Pco"
+      },
+      "note": "Inviter already atomically consumed linkId on the first valid join-request."
+    },
+    {
+      "name": "expired-link",
+      "expected": "REJECT",
+      "reason": "link-expired",
+      "nowUnix": 1798287001,
+      "exp": 1798287000,
+      "fmslink": "FMSLINK1:x=exchange.example.test%3A8443&fp=SHA256%3AjHg1qsm31BvgiqBk%2BOtCsaS2E%2BKm9rLegcw70r%2BUhl8&u=alice&c=ABCDEFGH&lid=WSjjb8SBzUMGN-3EqzWnvg&ls=mNh9OKVHL76_8aTgAhVpy80KjNeRVBq_n9q89Rxq6fw&inv=cvICdUgbsDuahhItEKwSOg&ik=ZUqmYkZgxkxzxVDokRxbfkOhRsMoEjZZi3XoE11LkR8&exp=1798287000",
+      "note": "TTL of 600 s elapsed (nowUnix > exp)."
+    },
+    {
+      "name": "tampered-link-secret",
+      "expected": "REJECT",
+      "reason": "join-proof-mismatch",
+      "tamperedLinkSecret": "mdh9OKVHL76_8aTgAhVpy80KjNeRVBq_n9q89Rxq6fw",
+      "joinProof": "-5hgRyHVf3Cc-k6ZA-hO6lkhAnxPygt_WtCeINP86m0",
+      "expectedJoinProof": "Z2ORUrk97-iyWXFpuHzlroG34PT4r0MMQoRn9lc1Pco",
+      "note": "Proof computed under a 1-bit-altered linkSecret fails constant-time check (max 5 attempts before burn)."
+    },
+    {
+      "name": "wrong-from-key",
+      "expected": "UNTRUSTED_SENDER",
+      "reason": "ik-pin-mismatch",
+      "expectedIk": "ZUqmYkZgxkxzxVDokRxbfkOhRsMoEjZZi3XoE11LkR8",
+      "presentedFromKeySha256": "A8a-9J1KhYILbapqDdrqDGqX5WiEJHFqqZ_Ci9DssPA",
+      "replacedBox": {
+        "v": 1,
+        "from": "cvICdUgbsDuahhItEKwSOg",
+        "fromKey": "BHhH2wXzk95qCFjuLBy0n3uYA2r1g4ZMS2jL0bYOc_Cxg-v_6GFgqgGTQtbgHY5xpFaWkWXbAwd7HOHxNJBDCLI",
+        "n": "1Xg_4JY18NhnQgav",
+        "ct": "MZoXKMik45DXkdnpIsiExoWuWlm_86_sHjpkuUC5BNG2zDg-ipG-av0V-wPlx3FJC32Dk6l6lvVynxsBysAyBRnRY628xvfUC3Rg0Ppc5sElXXmNt4yKg_i_Rs8vWCBF39PyAPw-_Bx1qlovjAzyKFl5iw5ekFNXwKFZiovNot-dWH4TUMlXPmS0kl05NyT_NardUPiAtlJdwxwHzrI6MPDJuVHlleCAtaH3YnxWU5wxx_wvBG-VQf-fECxWX5lg9Nwjd_UezrxFkfMlrxQbamOEbLKHCugoSZ67T4QzQ3yUAJEaxIpnxsMgpui45SQhcwsQOHjk24oYCzIf-giDEgZYN8kZ-mQwqgeC1w",
+        "keys": [
+          {
+            "to": "AKk0ezqEzqIl49NMi8S2bg",
+            "enc": "BNWbqBP3RqSVIQaug1cD8mAclrihndEiWQu5zjxNObIDezMVSAWquoLU3c4VN725j2XoJG3hSGfHFfaCmJfB468",
+            "wk": "EYGrys4YLjs-VvlsyH6jOvt1awKbEFa8aIcwySuMpeEi3PmrXFfqk6Bs0EXwIlZa"
+          }
+        ]
+      },
+      "note": "box.fromKey does not match out-of-band ik pin from FMSLINK1:."
+    }
+  ]
+}

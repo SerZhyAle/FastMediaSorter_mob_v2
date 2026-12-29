@@ -1,3 +1,6 @@
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Get-FmsFileDoItemFact -Value Get-Item; function Write-FmsFileDoBytes { param([string]$Path,[byte[]]$Bytes) [IO.File]::WriteAllBytes($Path,$Bytes) } }
+
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 
 $modulePath = Join-Path $PSScriptRoot '..\streams\modules\StreamPublisher.Artwork.ps1'
@@ -20,38 +23,38 @@ Describe 'StreamPublisher.Artwork' {
 
     It 'accepts an atlas at the byte ceiling' {
         $path = Join-Path $TestDrive 'atlas-ok.bin'
-        [System.IO.File]::WriteAllBytes($path, (New-Object byte[] 1024))
+        (Write-FmsFileDoBytes ($path) ((New-Object byte[] 1024)))
         { Assert-AtlasBudget -Path $path -Tiles 16 } | Should Not Throw
     }
 
     It 'rejects and removes an over-budget atlas' {
         $path = Join-Path $TestDrive 'atlas-over.bin'
-        [System.IO.File]::WriteAllBytes($path, (New-Object byte[] 1025))
+        (Write-FmsFileDoBytes ($path) ((New-Object byte[] 1025)))
         $threw = $false
         try { Assert-AtlasBudget -Path $path -Tiles 16 } catch { $threw = $true }
         $threw | Should Be $true
-        Test-Path $path | Should Be $false
+        Test-FmsFileDoPath $path | Should Be $false
     }
 
     It 'enforces the 48 MiB preview tile pack ceiling and restores backup when over cap' {
         $packPath = Join-Path $TestDrive 'preview-pack-cap.zip'
         $backupPath = Join-Path $TestDrive 'preview-pack-cap.zip.bak'
-        [System.IO.File]::WriteAllBytes($packPath, (New-Object byte[] 1024))
+        (Write-FmsFileDoBytes ($packPath) ((New-Object byte[] 1024)))
         { Assert-PreviewTilePackBudget -Path $packPath -Tiles 10 -MaxBytes 1024 } | Should Not Throw
 
-        [System.IO.File]::WriteAllBytes($backupPath, [byte[]]@(1, 2, 3))
-        [System.IO.File]::WriteAllBytes($packPath, (New-Object byte[] 1025))
+        (Write-FmsFileDoBytes ($backupPath) ([byte[]]@(1, 2, 3)))
+        (Write-FmsFileDoBytes ($packPath) ((New-Object byte[] 1025)))
         $threw = $false
         try { Assert-PreviewTilePackBudget -Path $packPath -Tiles 10 -MaxBytes 1024 -RestoreFrom $backupPath } catch { $threw = $true }
         $threw | Should Be $true
-        (Get-Item -LiteralPath $packPath).Length | Should Be 3
+        (Get-FmsFileDoItemFact -LiteralPath $packPath).Length | Should Be 3
     }
 
     It 'builds channel-preview-tiles.zip directly from cached frames without creating a sprite sheet' {
         Add-Type -AssemblyName System.Drawing
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $frameDir = Join-Path $TestDrive 'direct-frames'
-        New-Item -ItemType Directory -Path $frameDir -Force | Out-Null
+        New-FmsFileDoItem -ItemType Directory -Path $frameDir -Force | Out-Null
 
         $oldFrameDir = $PreviewFrameDir
         $oldCacheOnly = $PreviewFromCacheOnly
@@ -92,7 +95,7 @@ Describe 'StreamPublisher.Artwork' {
             $sheetCheck = Join-Path $TestDrive 'channel-preview-atlas.webp'
             $count = Build-ChannelPreviewTilePackFromFrames -Rows $rows -OutZip $outZip -CoordsFile $coordsPath -Quality 80
             $count | Should Be 2
-            Test-Path -LiteralPath $sheetCheck | Should Be $false
+            Test-FmsFileDoPath -LiteralPath $sheetCheck | Should Be $false
 
             $zip = [System.IO.Compression.ZipFile]::OpenRead($outZip)
             try {
@@ -110,7 +113,7 @@ Describe 'StreamPublisher.Artwork' {
             }
             finally { $zip.Dispose() }
 
-            $coords = Get-Content -LiteralPath $coordsPath -Raw | ConvertFrom-Json
+            $coords = Get-FmsFileDoContent -LiteralPath $coordsPath -Raw | ConvertFrom-Json
             $coords.'https://direct.example.test/one.m3u8' | Should Be 0
             $coords.'https://direct.example.test/two.m3u8' | Should Be 1
         }
@@ -137,22 +140,22 @@ Describe 'export-artwork-vectors' {
     }
 
     It 'covers the manifest positive and negative cases' {
-        $valid = Get-Content -LiteralPath (Join-Path $vecDir 'manifest-valid.json') -Raw | ConvertFrom-Json
+        $valid = Get-FmsFileDoContent -LiteralPath (Join-Path $vecDir 'manifest-valid.json') -Raw | ConvertFrom-Json
         $valid.schemaVersion | Should Be 1
         [string]::IsNullOrWhiteSpace($valid.sets.channelPreview.stamp) | Should Be $false
         [string]::IsNullOrWhiteSpace($valid.sets.streamLogo.stamp) | Should Be $false
 
         $badJson = $false
-        try { $null = Get-Content -LiteralPath (Join-Path $vecDir 'manifest-unparseable.json') -Raw | ConvertFrom-Json } catch { $badJson = $true }
+        try { $null = Get-FmsFileDoContent -LiteralPath (Join-Path $vecDir 'manifest-unparseable.json') -Raw | ConvertFrom-Json } catch { $badJson = $true }
         $badJson | Should Be $true
 
-        $higher = Get-Content -LiteralPath (Join-Path $vecDir 'manifest-higher-schema.json') -Raw | ConvertFrom-Json
+        $higher = Get-FmsFileDoContent -LiteralPath (Join-Path $vecDir 'manifest-higher-schema.json') -Raw | ConvertFrom-Json
         $higher.schemaVersion | Should Be 2
 
-        $unknown = Get-Content -LiteralPath (Join-Path $vecDir 'manifest-unknown-set.json') -Raw | ConvertFrom-Json
+        $unknown = Get-FmsFileDoContent -LiteralPath (Join-Path $vecDir 'manifest-unknown-set.json') -Raw | ConvertFrom-Json
         [string]::IsNullOrWhiteSpace($unknown.sets.channelBanner.stamp) | Should Be $false
 
-        $over = Get-Content -LiteralPath (Join-Path $vecDir 'manifest-over-cap.json') -Raw | ConvertFrom-Json
+        $over = Get-FmsFileDoContent -LiteralPath (Join-Path $vecDir 'manifest-over-cap.json') -Raw | ConvertFrom-Json
         ([long]$over.sets.streamLogo.files[0].size -gt 67108864L) | Should Be $true
     }
 
@@ -178,7 +181,7 @@ Describe 'export-artwork-vectors' {
         catch { $truncThrew = $true }
         $truncThrew | Should Be $true
 
-        $stale = Get-Content -LiteralPath (Join-Path $vecDir 'coords-stale-index.json') -Raw | ConvertFrom-Json
+        $stale = Get-FmsFileDoContent -LiteralPath (Join-Path $vecDir 'coords-stale-index.json') -Raw | ConvertFrom-Json
         $stale.'https://vector.example/stale-past-end' | Should Be 9999
         $stale.'https://vector.example/stale-negative' | Should Be -1
     }
@@ -200,7 +203,7 @@ Describe 'export-artwork-vectors' {
         }
         finally { $zWebp.Dispose() }
 
-        $provLines = Get-Content -LiteralPath (Join-Path $vecDir 'PROVENANCE.txt') | Where-Object { $_ -match '^sha256\s+' }
+        $provLines = Get-FmsFileDoContent -LiteralPath (Join-Path $vecDir 'PROVENANCE.txt') | Where-Object { $_ -match '^sha256\s+' }
         $provLines.Count | Should Be 17
         foreach ($line in $provLines) {
             $parts = $line -split '\s+'

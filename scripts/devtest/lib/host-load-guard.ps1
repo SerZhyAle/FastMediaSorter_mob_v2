@@ -20,6 +20,9 @@
   Exit codes: none - a library defines functions and returns to its caller.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 function Get-HostLoadDir {
@@ -34,14 +37,14 @@ function Set-HostLoadMarker {
         [int]$ProcessId = $PID
     )
     $dir = Get-HostLoadDir
-    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
     $path = Join-Path $dir ('{0}.{1}.json' -f $Role, $ProcessId)
     $record = [ordered]@{
         role       = $Role
         pid        = $ProcessId
         startTicks = (Get-Process -Id $ProcessId).StartTime.ToUniversalTime().Ticks
     }
-    Set-Content -LiteralPath $path -Value (ConvertTo-Json -InputObject $record -Compress) -Encoding utf8NoBOM
+    Set-FmsFileDoContent -LiteralPath $path -Value (ConvertTo-Json -InputObject $record -Compress) -Encoding utf8NoBOM
     return $path
 }
 
@@ -58,10 +61,10 @@ function Clear-HostLoadMarker {
 function Get-LiveHostLoadMarker {
     param([Parameter(Mandatory)][ValidateSet('release-gates', 'device-walk')][string]$Role)
     $dir = Get-HostLoadDir
-    if (-not (Test-Path -LiteralPath $dir -PathType Container)) { return $null }
+    if (-not (Test-FmsFileDoPath -LiteralPath $dir -PathType Container)) { return $null }
     foreach ($file in @(Get-FmsFileDoChildItem -LiteralPath $dir -Filter "$Role.*.json" -File)) {
         try {
-            $marker = Get-Content -LiteralPath $file.FullName -Raw | ConvertFrom-Json
+            $marker = Get-FmsFileDoContent -LiteralPath $file.FullName -Raw | ConvertFrom-Json
             $process = @(Get-FmsFileDoProcesses -ProcessId ([int]$marker.pid) -Details)[0]
             # Within a second: an older FileDO answers whole seconds, and a reused id starts later than that.
             if ($process -and [Math]::Abs($process.CreationDate.ToUniversalTime().Ticks - [long]$marker.startTicks) -lt [TimeSpan]::TicksPerSecond) { return $marker }

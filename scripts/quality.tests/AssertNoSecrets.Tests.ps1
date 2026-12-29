@@ -21,6 +21,9 @@
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Set-FmsFileDoContent -Value Set-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -47,18 +50,18 @@ function Assert-Equal($Expected, $Actual, [string]$What) {
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $gate = Join-Path $repoRoot 'scripts/quality/assert-no-secrets.ps1'
-$pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
+$pwshExe = if (Test-FmsFileDoPath "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
 
 $fixtureRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("no-secrets-fixture-{0}" -f $PID)
 $sourceDir = Join-Path $fixtureRoot 'app_v2/src/main/java'
 $testDir = Join-Path $fixtureRoot 'app_v2/src/test/java'
-New-Item -ItemType Directory -Path $sourceDir -Force | Out-Null
-New-Item -ItemType Directory -Path $testDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $sourceDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $testDir -Force | Out-Null
 
 function New-Fixture([string]$Relative, [string[]]$Lines) {
     $path = Join-Path $fixtureRoot $Relative
-    New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
-    Set-Content -LiteralPath $path -Value $Lines -Encoding UTF8
+    New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+    Set-FmsFileDoContent -LiteralPath $path -Value $Lines -Encoding UTF8
     return $Relative
 }
 
@@ -147,7 +150,7 @@ try {
 
     Test-Case 'the same literal without its allowlist entry is refused' {
         $bare = Join-Path $fixtureRoot 'allowlist-bare.txt'
-        Set-Content -LiteralPath $bare -Value '# no entries' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $bare -Value '# no entries' -Encoding UTF8
         $rel = New-Fixture 'app_v2/src/main/java/Allowed.kt' @(
             'val integrity = "sha512-8xK3mQ7vRt2wZp9LcYbN4jHdFgA6sEuI1oTrXvBkWqCzMnPyJ0"'
         )
@@ -158,7 +161,7 @@ try {
 
     Test-Case 'an allowlist entry with no reason is refused' {
         $bad = Join-Path $fixtureRoot 'allowlist-bad.txt'
-        Set-Content -LiteralPath $bad -Value 'file:app_v2/src/main/java/Clean.kt' -Encoding UTF8
+        Set-FmsFileDoContent -LiteralPath $bad -Value 'file:app_v2/src/main/java/Clean.kt' -Encoding UTF8
         $rel = New-Fixture 'app_v2/src/main/java/Clean.kt' @('class Clean')
         $r = Invoke-Gate $rel $bad
         Assert-Equal 1 $r.ExitCode 'malformed allowlist verdict'

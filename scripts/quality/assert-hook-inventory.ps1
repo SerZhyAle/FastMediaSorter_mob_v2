@@ -134,7 +134,7 @@ function Get-SettingsHookGroups([string]$Path) {
     # The one walk over a settings file's hooks block. Both the registered-name set and the
     # PreToolUse matcher list come from here, so they cannot disagree about one file (S1621).
     $groups = New-Object System.Collections.Generic.List[object]
-    $json = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+    $json = Get-FmsFileDoContent -LiteralPath $Path -Raw | ConvertFrom-Json
     if (-not $json.PSObject.Properties['hooks']) { return , $groups }
     foreach ($hookEvent in $json.hooks.PSObject.Properties) {
         foreach ($group in @($hookEvent.Value)) {
@@ -204,7 +204,7 @@ function Get-McpRowsFromInventory([string]$Path) {
     $rows = New-Object System.Collections.Generic.List[object]
     $sectionSeen = $false
     $inSection = $false
-    foreach ($line in (Get-Content -LiteralPath $Path)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path)) {
         if ($line -match '^##\s') {
             $inSection = ($line -match '^##\s+MCP servers\s*$')
             if ($inSection) { $sectionSeen = $true }
@@ -235,7 +235,7 @@ function Get-InventoryRows([string]$Path) {
     # the first about the same table (S1621).
     $rows = New-Object System.Collections.Generic.List[object]
     $inTable = $false
-    foreach ($line in (Get-Content -LiteralPath $Path)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path)) {
         if ($line -match '^##\s') {
             $inTable = ($line -match '^##\s+Inventory\s*$')
             continue
@@ -314,10 +314,10 @@ function Get-PluginHookRegistration([string]$InstalledPath, [string]$Plugin, [st
 
     $judged = $false
     foreach ($e in $entries) {
-        if (-not $e.installPath -or -not (Test-Path -LiteralPath $e.installPath)) { continue }
+        if (-not $e.installPath -or -not (Test-FmsFileDoPath -LiteralPath $e.installPath)) { continue }
         $judged = $true
         $hooksFile = Join-Path $e.installPath 'hooks/hooks.json'
-        if (-not (Test-Path -LiteralPath $hooksFile)) { continue }
+        if (-not (Test-FmsFileDoPath -LiteralPath $hooksFile)) { continue }
         try {
             foreach ($n in (Get-HookNamesFromSettings $hooksFile)) { [void]$names.Add($n) }
         } catch {
@@ -339,7 +339,7 @@ function Get-HookNamesFromRuleSheet([string]$Path) {
     # formatting rule wearing a gate's clothes.
     $names = New-Object System.Collections.Generic.HashSet[string]
     $inSection = $false
-    foreach ($line in (Get-Content -LiteralPath $Path)) {
+    foreach ($line in (Get-FmsFileDoContent -LiteralPath $Path)) {
         if ($line -match '^##\s') {
             $inSection = ($line -match '^##\s+(The rules|Not portable)\s*$')
             continue

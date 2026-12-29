@@ -16,6 +16,9 @@ Exit codes (CLAUDE.md Rule 7):
 [CmdletBinding()]
 param()
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name New-FmsFileDoItem -Value New-Item; function Write-FmsFileDoText { param([string]$Path,[string]$Content,[Text.Encoding]$Encoding) if ($Encoding) { [IO.File]::WriteAllText($Path,$Content,$Encoding) } else { [IO.File]::WriteAllText($Path,$Content) } } }
+
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
@@ -62,8 +65,8 @@ function New-Tree([hashtable]$override) {
     foreach ($k in $files.Keys) {
         if ($null -eq $files[$k]) { continue }
         $full = Join-Path $dir $k
-        $null = New-Item -ItemType Directory -Path (Split-Path -Parent $full) -Force
-        [System.IO.File]::WriteAllText($full, $files[$k], [System.Text.UTF8Encoding]::new($false))
+        $null = New-FmsFileDoItem -ItemType Directory -Path (Split-Path -Parent $full) -Force
+        (Write-FmsFileDoText ($full) ($files[$k]) ([System.Text.UTF8Encoding]::new($false)))
     }
     return $dir
 }

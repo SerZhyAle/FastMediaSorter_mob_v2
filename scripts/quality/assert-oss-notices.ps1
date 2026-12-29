@@ -51,6 +51,9 @@ param(
     [string[]] $ChangedFiles
 )
 
+$fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path }
+
 $ErrorActionPreference = 'Stop'
 
 # S2828: the chargeability test, shared with the other fixed-input gates.
@@ -61,7 +64,7 @@ $parser = Join-Path $RepoRoot 'scripts/docs/OssDependencyParser.ps1'
 $manifestPath = Join-Path $RepoRoot 'scripts/docs/oss-licenses.psd1'
 
 foreach ($required in @($generator, $parser, $manifestPath)) {
-    if (-not (Test-Path -LiteralPath $required)) {
+    if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
         Write-Error "assert-oss-notices: COULD NOT VERIFY - missing $required" -ErrorAction Continue
         exit 2
     }

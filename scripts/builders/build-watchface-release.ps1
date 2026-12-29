@@ -48,7 +48,7 @@ param(
 )
 
 $fmsGuard = "$PSScriptRoot/../utils/filedo-guard.ps1"
-if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
 
 $projectRoot = (Resolve-Path "$PSScriptRoot\..\..\").Path
 
@@ -65,7 +65,7 @@ $keystoreProperties = @(
     (Join-Path $projectRoot '.secrets\keystore.properties'),
     (Join-Path $projectRoot 'keystore.properties')
 ) |
-    Where-Object { Test-Path -LiteralPath $_ } |
+    Where-Object { Test-FmsFileDoPath -LiteralPath $_ } |
     Select-Object -First 1
 if (-not $keystoreProperties) {
     Write-Host "Error: release keystore properties not found (`$HOME/.sza/secrets/FastMediaSorter_mob_v2/keystore.properties or fallback) - the face bundle would be unsigned and Play refuses it." -ForegroundColor Red
@@ -90,12 +90,12 @@ function Resolve-JdkTool {
     param([Parameter(Mandatory)][string] $Name)
     $candidates = @()
     if ($env:JAVA_HOME) { $candidates += Join-Path $env:JAVA_HOME "bin\$Name.exe" }
-    $onPath = Get-Command $Name -ErrorAction SilentlyContinue
+    $onPath = Find-FmsFileDoProgram $Name -ErrorAction SilentlyContinue
     if ($onPath) { $candidates += $onPath.Source }
     $candidates += Get-FmsFileDoChildItem -Path "$env:ProgramFiles\Java" -Directory -ErrorAction SilentlyContinue |
         Sort-Object Name -Descending |
         ForEach-Object { Join-Path $_.FullName "bin\$Name.exe" }
-    return $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    return $candidates | Where-Object { $_ -and (Test-FmsFileDoPath -LiteralPath $_) } | Select-Object -First 1
 }
 
 $jarsigner = Resolve-JdkTool -Name 'jarsigner'

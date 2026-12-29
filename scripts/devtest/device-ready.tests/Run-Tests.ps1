@@ -26,6 +26,9 @@
       1 - at least one case failed
       2 - the suite could not run (stub call the table does not answer)
 #>
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name New-FmsFileDoItem -Value New-Item }
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -60,7 +63,7 @@ function Assert-Equal {
 $runDir = Join-Path $repoRoot ("temp/scratch/device-ready-suite-{0}" -f $PID)
 Get-FmsFileDoChildItem -Path (Join-Path $repoRoot 'temp/scratch') -Filter 'device-ready-suite-*' -Directory -ErrorAction SilentlyContinue |
     ForEach-Object { Remove-FmsFileDoItem -Path $_.FullName -Permanent -IgnoreErrors }
-New-Item -ItemType Directory -Path $runDir -Force | Out-Null
+New-FmsFileDoItem -ItemType Directory -Path $runDir -Force | Out-Null
 Copy-FmsFileDoItem -Source (Join-Path $suiteDir 'stub') -Destination (Join-Path $runDir 'stub') -Replace -Permanent -KeepEmptyDirs
 $missFile = Join-Path $runDir 'stub-misses.txt'
 $chatRoot = Join-Path $runDir 'chat'
@@ -231,15 +234,15 @@ try {
     Assert-Equal 'package-not-installed' $r.json.state 'absent package still reported'
 }
 finally {
-    if (Test-Path -LiteralPath $missFile) {
+    if (Test-FmsFileDoPath -LiteralPath $missFile) {
         Write-Host ''
         Write-Host 'Stub calls the table does not answer:' -ForegroundColor Red
-        Get-Content -LiteralPath $missFile | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+        Get-FmsFileDoContent -LiteralPath $missFile | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
         Write-Host 'A miss means the probe changed how it talks to adb - extend the stub, do not ignore it.' -ForegroundColor Red
         $script:failed = -1
     }
     Remove-FmsFileDoItem -Path $runDir -Permanent -IgnoreErrors
-    if (Test-Path -LiteralPath $portfolioRoot -PathType Container) {
+    if (Test-FmsFileDoPath -LiteralPath $portfolioRoot -PathType Container) {
         $resolved = (Resolve-Path -LiteralPath $portfolioRoot).Path
         $expectedParent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
         if ((Split-Path -Parent $resolved) -eq $expectedParent -and (Split-Path -Leaf $resolved) -like 'fms-device-ready-*') {

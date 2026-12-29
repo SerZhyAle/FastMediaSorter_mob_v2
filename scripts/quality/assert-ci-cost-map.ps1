@@ -192,7 +192,7 @@ $workflowFiles = @(Get-FmsFileDoChildItem -LiteralPath $workflowDir -Filter '*.y
 if ($workflowFiles.Count -eq 0) { Fail-Unverifiable "no *.yml workflow files under $workflowDir" }
 
 foreach ($file in $workflowFiles) {
-    $lines = @(Get-Content -LiteralPath $file.FullName)
+    $lines = @(Get-FmsFileDoContent -LiteralPath $file.FullName)
     $onBlock = Get-TopLevelBlock -Lines $lines -Keys @('on')
     $jobsBlock = Get-TopLevelBlock -Lines $lines -Keys @('jobs')
 

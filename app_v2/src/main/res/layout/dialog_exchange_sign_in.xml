@@ -250,6 +250,29 @@
                 android:importantForAutofill="no"
                 android:inputType="textPassword"
                 android:nextFocusUp="@id/etExchangeSignInSecret"
+                android:nextFocusDown="@+id/etExchangeSignInDeviceName" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilExchangeSignInDeviceName"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_small"
+            android:hint="@string/exchange_devices_signin_device_name">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etExchangeSignInDeviceName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:imeOptions="actionDone|flagNoExtractUi"
+                android:importantForAutofill="no"
+                android:inputType="text|textCapSentences"
+                android:maxLength="64"
+                android:maxLines="1"
+                android:nextFocusUp="@id/etExchangeSignInSecret"
                 android:nextFocusDown="@+id/checkExchangeSignInUseCode" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -258,7 +281,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/margin_small"
-            android:nextFocusUp="@id/etExchangeSignInSecret"
+            android:nextFocusUp="@id/etExchangeSignInDeviceName"
             android:nextFocusDown="@+id/checkExchangeSignInUseInvitationPassword"
             app:fcr_title="@string/exchange_devices_signin_use_code" />
 

@@ -16,13 +16,16 @@
       7 - a device command failed.
 #>
 
+$fmsGuard = "$PSScriptRoot/../../utils/filedo-guard.ps1"
+if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-FmsFileDoPath -Value Test-Path; Set-Alias -Name Get-FmsFileDoContent -Value Get-Content; Set-Alias -Name Find-FmsFileDoProgram -Value Get-Command }
+
 . (Join-Path $PSScriptRoot '..\..\utils\filedo-cli.ps1')
 
 function New-WalkHostileCorpus {
     param([string]$OutDir, [string]$Generator, [AllowNull()][string]$Ffmpeg)
-    $python = Get-Command python -ErrorAction SilentlyContinue
+    $python = Find-FmsFileDoProgram python -ErrorAction SilentlyContinue
     if (-not $python) { Stop-Walk 2 'python not found - begin -Hostile needs Python with Pillow' }
-    if (Test-Path -LiteralPath $OutDir) { Remove-FmsFileDoItem -Path $OutDir -Permanent }
+    if (Test-FmsFileDoPath -LiteralPath $OutDir) { Remove-FmsFileDoItem -Path $OutDir -Permanent }
     $genArgs = @($Generator, '--out', $OutDir)
     if ($Ffmpeg) { $genArgs += @('--ffmpeg', $Ffmpeg) }
     $out = & $python.Source @genArgs 2>&1
@@ -31,7 +34,7 @@ function New-WalkHostileCorpus {
 
 function Read-WalkHostileManifest {
     param([string]$CorpusDir)
-    return Get-Content -LiteralPath (Join-Path $CorpusDir 'hostile.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    return Get-FmsFileDoContent -LiteralPath (Join-Path $CorpusDir 'hostile.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 }
 
 function Install-WalkHostileSet {
