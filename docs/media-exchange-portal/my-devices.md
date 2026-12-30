@@ -5,7 +5,7 @@ description: "How to add an exchange server in My devices by pasting a string, s
 category: "Media exchange"
 permalink: /docs/media-exchange-portal/my-devices.html
 ---
-<sub class="doc-stamp">26.11.26 11:06</sub>
+<sub class="doc-stamp">26.12.30 22:03</sub>
 
 # My devices: adding your exchange server
 
@@ -14,6 +14,12 @@ permalink: /docs/media-exchange-portal/my-devices.html
 **My devices** is the screen where a phone, a tablet, a TV or a VR headset keeps its exchange servers: one card per server and account, with the devices of that account under it. Every other way of exchange on these pages starts here.
 
 ![Six steps: open My devices, add the server by pasting a string, scanning a QR code or choosing a file, trust the server, sign in with a password or a pairing code, pass the server on to your other devices; the first server becomes the outgoing one by itself.](diagrams/steps-my-devices-en.svg)
+
+## Link your own device
+
+When one of your devices is already connected, the next one needs neither an address nor a password. Press **Add device** on the connected one: it shows a QR code and the button **Save link file**. On the new device scan the code or open the file, and press **Link this device**. From then on both stand in **My devices**: **Open files** opens the photos, videos and music of the other one, **Remove** takes it out of your devices after a question. The code and the file work once and for 10 minutes.
+
+The steps below are for the first device, and for a server that somebody else keeps.
 
 ## Open it
 

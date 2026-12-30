@@ -428,4 +428,5 @@ $script:UsageSchemeDiagrams = @(
     @{ name = 'steps-schedule'; style = 'slide'; build = { Build-ScenarioSteps -Prefix 'sc.schedule' -Seed 8 -Icons @('tune', 'folder', 'swap', 'log') -Accents @('control', 'tunnel', 'media', 'server') } }
     @{ name = 'steps-phone-sharing'; style = 'slide'; build = { Build-ScenarioSteps -Prefix 'sc.phone-sharing' -Seed 10 -Icons @('phone', 'folder', 'home', 'cellular') -Accents @('server', 'tunnel', 'lan', 'media') } }
     @{ name = 'steps-my-devices'; style = 'slide'; build = { Build-ScenarioSteps -Prefix 'sc.my-devices' -Seed 12 -Icons @('qr', 'shield', 'key', 'phone', 'server', 'check') -Accents @('control', 'tunnel', 'media', 'lan', 'server', 'tunnel') } }
+    @{ name = 'steps-simple-way'; style = 'slide'; build = { Build-ScenarioSteps -Prefix 'sc.simple-way' -Seed 14 -Icons @('desktop', 'phone', 'folder', 'block') -Accents @('control', 'tunnel', 'media', 'danger') } }
 )

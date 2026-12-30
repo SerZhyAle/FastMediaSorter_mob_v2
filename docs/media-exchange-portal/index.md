@@ -5,7 +5,7 @@ description: "Open the photos, videos and music of one of your devices on your o
 category: "Media exchange"
 permalink: /docs/media-exchange-portal/
 ---
-<sub class="doc-stamp">26.12.06 06:22</sub>
+<sub class="doc-stamp">26.12.30 22:03</sub>
 
 # Your files on all your devices {#media-exchange-between-your-devices}
 
@@ -19,6 +19,19 @@ The photos, videos and music kept on one of your devices open on your other devi
 <source media="(max-width: 768px)" srcset="diagrams/ecosystem-hero-phone-en.svg">
 <img src="diagrams/ecosystem-hero-en.svg" alt="A phone, a watch, a TV, a VR headset, a laptop and a Windows PC side by side: each of them opens the photos, videos and music kept on the others.">
 </picture>
+
+## How simple it is in practice {#how-simple-it-is}
+
+Once your first computer is set up, adding new computers and phones takes a couple of clicks, with no typed addresses and no passwords to remember.
+
+![Four steps: add a new computer with a link file in two actions, add a new phone by link file or QR code, open drives in FileDO Commander and media or screen broadcasts in Fast Media Sorter, and remove a device with one confirmed click without affecting the others.](diagrams/steps-simple-way-en.svg)
+
+1. **A new computer** - on a computer you already use, open **My devices**, press **Add device** and save the link file (`.fmslink`). Take it to the new computer, double-click it there and press **Link this device**. Every one of these programs installed there joins by itself: Fast Media Sorter, FileDO Commander, STREAMS Player and CyrFlip. One question then asks whether your other devices may open the drives of this computer.
+2. **A new phone** - scan the QR code from the same window, or open the link file on the phone, and press **Link this device**.
+3. **Everything is there right away** - the drives of your computers stand as buttons in **FileDO Commander**; photos, films and music of another computer open in **Fast Media Sorter** on Windows and Android with the **Open files** button in **My devices**; a broadcast of a computer's screen appears on the phone by itself under **Broadcasts of my devices**.
+4. **Removing a device** - press **Remove** next to it and confirm. A computer leaves with all its programs at once, and your other devices stay connected.
+
+A link file works once and for 10 minutes. Save a new one for the next device, and do not give it to other people: whoever opens it joins your devices.
 
 ## Choose your way {#choose-your-way}
 
@@ -45,6 +58,11 @@ Two more sections cover what needs no setup of your own:
 - **Windows PC** - [STREAMS Player](https://serzhyale.github.io/StreamsPlayer/) plays live broadcasts from a phone or a watch. [Media exchange guide for STREAMS Player](streamsplayer.html).
 - **Android phone and Wear OS watch** - [StreamsPlayer](https://serzhyale.github.io/StreamsPlayer_Android/) plays live broadcasts and goes live with the phone's microphone or camera and the watch's microphone.
 - **Browser** - [FastMediaSorter for Web](https://serzhyale.github.io/FastMediaSorter_WEB/) joins the same exchange account as another device in your browser and uses the same exchange protocol as the native programs.
+
+<a id="filedo-commander-and-fms-a"></a>
+## FileDO Commander and Fast Media Sorter {#filedo-commander-and-fast-media-sorter}
+
+[FileDO Commander](https://serzhyale.github.io/FileDO/commander/) is the two-panel file manager included with FileDO for Windows, while Fast Media Sorter & Organizer (Android) and Fast Media Sorter & Sharing (Windows) handle media browsing, folder sharing and device exchange across your devices. Together, these programs connect your devices and the files they share through your home network, your own exchange server or Google Drive (see [Windows servers](windows-servers.html) for optional FileDO virtual disks). The Android app also offers opt-in External control: a device accepts a command only when listening is enabled there and that controller and command type are allowed. See the [step-by-step guides](#step-by-step-guides-by-scenario) for the programs and connection methods.
 
 ## Step-by-step guides by scenario {#step-by-step-guides-by-scenario}
 

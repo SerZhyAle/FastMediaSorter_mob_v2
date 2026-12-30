@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.24 21:52</sub>
+<sub class="doc-stamp">26.12.30 12:15</sub>
 
 # Media exchange and broadcasting portal - illustration set
 
@@ -18,7 +18,7 @@ shows, where it came from, what it may and may not claim, and where it belongs o
 
 ## Folder layout
 
-- `diagrams/` - the generated set, 17 pictures in English, Russian and Ukrainian (`<name>-<lang>.svg`).
+- `diagrams/` - the generated set, 18 pictures in English, Russian and Ukrainian (`<name>-<lang>.svg`).
   Render targets: never edit them, change the drawing or the labels and re-render.
 - `labels/labels.<lang>.json` - every word on the generated pictures, one file per language.
 - `exchange-mark/` - vendored identity artwork of the Media Exchange Server per contract `EXCHANGE-MARK` 0.6 (`mark-24.png`, `mark-32.png`, `full-256.png`, `banner-1200x630.png`). Byte-exact copies from the catalog; never scaled or altered.
@@ -125,7 +125,7 @@ was added afterwards (picture 15).
 - Title: the benefit, "Your files on all your devices"; the hub reads "Your devices, together". No subtitle.
 - Text size: 44 for device names and the hub, 64 for the title, so every word is at least 12 pixels in the
   630-pixel column of a 1280-pixel window.
-- Use: the start page's only picture and its social preview.
+- Use: the start page's cover picture and its social preview.
 - Alt text: the `hero.desc` label of the chosen language.
 
 ### 1a. ecosystem-hero-phone - the cover in portrait
@@ -279,6 +279,9 @@ no picture claims anything beyond what a page of the same name says.
   limits (the Android 15 daily limit and mobile data). Embedded by `phone-sharing`.
 - `steps-my-devices` (six cards) - open My devices, paste or scan or choose, trust the certificate, sign in,
   pass it on, the outgoing server that is chosen by itself. Embedded by `my-devices`.
+- `steps-simple-way` (four cards) - add a new computer with a link file in two actions, add a new phone by link
+  file or QR code, open drives/media/screen broadcasts right away, remove a device with confirmation without
+  affecting the others. Embedded by `index`.
 
 The words follow the terms table of the contract (item CW): exchange server, via Google Drive, broadcast and
 broadcasting, clipboard, cast to your own device. A picture added here needs its page, its manifest section
