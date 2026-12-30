@@ -8,7 +8,6 @@ ticket: S2961
 availability_note: Усі редакції; інструменти очищення з кроку 4 є не в кожній редакції - їх перелічено на сторінці за посиланням
 recipe_number: "03"
 canonical_url: documentation/sample-program-recipe-uk.html
-noindex: true
 ingredients:
   - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition)."
   - "Для кроку 3: увімкнений **Збір статистики** - він увімкнений після встановлення."
