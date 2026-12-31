@@ -11,7 +11,54 @@ permalink: /docs/WHATS_NEW-uk.html
 
 # Що нового у Fast Media Sorter & Organizer
 
-**Поточний реліз: 2.61.2161.649** (грудень 2026)
+**Поточний реліз: 2.61.2311.613** (грудень 2026)
+
+> Зміни з версії 2.61.2161.649
+
+---
+
+## Що нового
+
+- **Особистий доступ** - зв'яжіть пристрої один раз і відкривайте їхні файли звідусіль. <!-- af: network-cloud.personal-access-mode, network-cloud.post-linking-next-step-and-peer-summary -->
+- **Android 7** - застосунок тепер встановлюється з Google Play і там. <!-- af: setup-onboarding.install-from-google-play-on-android-7 -->
+- **Файли-запрошення** - торкніться файлу .fmslink, щоб зв'язати пристрій. <!-- af: network-cloud.open-fmslink-files-directly -->
+- **Мої пристрої** - одна картка на комп'ютер, спочатку ті, що в мережі. <!-- af: network-cloud.my-devices-computer-cards-and-online-first-order, network-cloud.my-devices-decluttered-details-request-names-grouped-server -->
+- **З моїх пристроїв** - торкніться спільного диска, щоб відкрити його. <!-- af: network-cloud.from-my-devices-computer-cards-and-tap-to, network-cloud.from-my-devices-ordering-honest-drive-folder-counts -->
+- **Операції за розкладом** - створюйте й запускайте їх на інших своїх пристроях. <!-- af: network-cloud.remote-device-scheduled-operations-requester, network-cloud.remote-schedule-responder-schedule-v1 -->
+- **Запитання від пристроїв** - відповідайте просто зі сповіщення. <!-- af: network-cloud.questions-from-trusted-devices -->
+- **Синхронізація потоків** - зірки й закріплення однакові на всіх ваших пристроях. <!-- af: streams.marks-sync-accounts, streams.drive-sync-favorites-and-pins, streams.watch-phone-stream-marks -->
+- **Плейлисти** - імпорт файлу .m3u, що лежить на пристрої. <!-- af: streams.local-playlist-file-import, streams.open-playlist-file-into-streams -->
+- **Передавання трансляцій** - надішліть прямий ефір іншого пристрою на свої приймачі. <!-- af: streams.exchange-cast-for-watched-broadcasts -->
+- **Слайд-шоу** - запуск із папки, пропуск відео, керування музикою. <!-- af: slideshow.direct-slideshow-entry-player-settings-menu-and-music, slideshow.skip-videos-during-slideshow, slideshow.audio-filtered-music-source-picker -->
+- **Текстові файли** - правки зберігаються назад у мережеві та хмарні папки. <!-- af: text-editor.saving-network-text-files, text-editor.cloud-file-save-in-place -->
+- **Книги** - пауза й зупинка читання вголос на екрані. <!-- af: documents.epub-read-aloud-controls -->
+- **Камера** - вибір папки збереження просто на екрані камери. <!-- af: file-operations.choose-the-save-folder-on-the-camera-screen -->
+- **Турист** - копіюйте будь-які показники, змінюйте одиниці, видно, чому даних немає. <!-- af: programs-tools.copy-any-tourist-tile-value, programs-tools.tourist-discoverability-unit-toggle-and-programs-menu-clarity, programs-tools.tourist-location-off-warning-and-indoor-weather-location -->
+- **Лаунчер** - гортайте сторінки поверх гаджетів, пошук без повторів програм. <!-- af: launcher.horizontal-page-swipe-over-gadgets, launcher.all-apps-search-and-group-headers -->
+- **Годинник** - сам приєднується до ваших пристроїв, музика грає без пауз. <!-- af: wear-os.personal-access-watch-auto-join, wear-os.gapless-watch-audio-background-handoff -->
+- **Плитки годинника** - вибирайте станцію за логотипом і назвою. <!-- af: wear-os.wear-tile-target-picker -->
+
+## Що виправлено
+
+- Мережеві папки більше не спричиняють збій застосунку на Android 7. <!-- af: network-cloud.legacy-safe-resource-credential-matching -->
+- Значок застосунку повертає на екран, з якого ви пішли. <!-- af: launcher.app-icon-returns-to-the-open-screen -->
+- Після виходу з підпапки зберігається місце у списку. <!-- af: media-browsing.browse-subfolder-scroll-position-restore -->
+- Недоступні спільні папки залишаються видимими, з кнопкою «Повторити». <!-- af: media-browsing.unreachable-shared-folder-stays-visible -->
+- Системні папки Windows на віддалених дисках приховано. <!-- af: media-browsing.hide-windows-system-folders-on-remote-drives -->
+- У разі збою відео потоки пробують інший декодер. <!-- af: streams.software-video-decoder-retry-after-runtime-failure, streams.decoder-failure-named-and-hide-confirmed -->
+- Пошук потоків знаходить слова в будь-якому порядку. <!-- af: streams.streams-tokenized-search-and-detailed-empty-state-copy -->
+- Відео .MTS з відеокамер тепер відтворюються. <!-- af: media-player.player-error-overlays-and-mts-playback -->
+- Скасування автосортування працює в папках із системного вибору. <!-- af: file-operations.auto-sort-undo-on-picker-folders -->
+- Редактор тексту запитує, перш ніж відкинути незбережене. <!-- af: text-editor.safe-text-editing-in-the-player -->
+- Вибір папки Google Drive пояснює, які папки видно. <!-- af: network-cloud.google-drive-app-created-folders -->
+- Обрізання кліпу попереджає про втрату субтитрів. <!-- af: media-player.subtitle-loss-notice-before-clip-trim -->
+- Налаштування й обране імпортуються і після повторного експорту. <!-- af: settings-navigation.favorites-export-and-import-to-file -->
+- Калькулятор на годиннику показує всі клавіші без прокручування. <!-- af: wear-os-ui.calculator-five-column-keypad -->
+- Підписи на клавішах калькулятора більше не обрізаються. <!-- af: programs-tools.long-press-actions-on-calculator-keys -->
+
+---
+
+## Попередній реліз: 2.61.2161.649 (грудень 2026)
 
 > Зміни з версії 2.61.2111.238
 

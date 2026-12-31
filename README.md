@@ -84,13 +84,13 @@ Fast Media Sorter & Organizer is a complete shell for an Android device - home s
 
 > *Honesty notes: the calculator and archiver are basic (evaluate-from-text / ZIP extraction), not full replacements. Settings backup covers the app's own setup, not full-device backup. The VR player is VR-edition only.*
 
-## What's New in v2.61.2161.649 (December 2026)
+## What's New in v2.61.2311.613 (December 2026)
 
 **New:**
-One search across all your folders, auto-sort rules, side-by-side photo comparison, photo details with privacy cleanup and audio tags, clip trimming, Tourist saved spots with a return arrow, hike log, daylight countdown and custom tiles, a reworked External control with per-command access, a livelier My devices screen, files from your other devices, several OneDrive accounts, a starter desktop that fits the screen, one-tap broadcasts with live previews, watch music that starts while copying, voice notes to the server clipboard.
+Personal access that links your devices once and opens their files anywhere, installation from Google Play on Android 7, one card per computer in My devices, scheduled operations and questions across your devices, stars and pins that match everywhere, playlists from a file, casting of a watched broadcast, a slideshow straight from a folder, text edits saved back to network and cloud folders, reading aloud with pause and stop, a save folder chosen on the camera screen, a clearer Tourist, page swipes over launcher gadgets, a watch that joins your devices by itself and plays music without gaps.
 
 **Fixed:**
-Cloud files using another account, Dropbox accounts with one e-mail getting mixed up, Google options on devices without Play Services, endless retries on full or ended broadcasts, hidden errors in account dialogs, vague certificate and clipboard messages, failed link downloads with no way to switch account, unclear reachability in External control, a re-added watch being slow to reconnect.
+Network folders crashing the app on Android 7, the app icon opening the wrong screen, a lost place in the list after a subfolder, shared folders disappearing when unreachable, Windows system folders on remote drives, streams failing on one video decoder, stream search by words in another order, camcorder .MTS videos, Undo of auto-sort in picked folders, unsaved text dropped without a question, subtitles lost silently when trimming, repeated exports that could not be imported, cut calculator captions.
 
 [Full release notes →](docs/WHATS_NEW.md)
 
