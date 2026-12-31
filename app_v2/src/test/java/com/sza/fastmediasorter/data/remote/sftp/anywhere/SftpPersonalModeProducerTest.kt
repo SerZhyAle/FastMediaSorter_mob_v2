@@ -83,8 +83,8 @@ class SftpPersonalModeProducerTest {
         outgoing = true,
     )
     private val circleId = E2eBytes.b64url(ByteArray(CircleCrypto.CIRCLE_ID_LENGTH) { (it + 1).toByte() })
-    private val secretEpoch1 = ByteArray(CircleCrypto.SECRET_LENGTH) { (it + 11).toByte() }
-    private val secretEpoch2 = ByteArray(CircleCrypto.SECRET_LENGTH) { (it + 29).toByte() }
+    private val currentSecret = ByteArray(CircleCrypto.SECRET_LENGTH) { (it + 11).toByte() }
+    private val rotatedSecret = ByteArray(CircleCrypto.SECRET_LENGTH) { (it + 29).toByte() }
 
     @Test
     fun `auto-publishes in personal mode without flipping strict switch and respects strict and empty states`() =
@@ -109,7 +109,7 @@ class SftpPersonalModeProducerTest {
             assertNull(provider.producer())
 
             // Linking into PERSONAL mode auto-publishes without ever touching settings.setEnabled().
-            val identity = CircleIdentity(circleId, secretEpoch1, 1L)
+            val identity = CircleIdentity(circleId, currentSecret, CURRENT_EPOCH)
             circleStore.save(SELF_DEVICE_ID, CircleMembershipState.strict().link(identity, emptyMap()))
             val published = provider.producer()
             assertNotNull(published)
@@ -139,8 +139,8 @@ class SftpPersonalModeProducerTest {
             val staleEpochKey = E2eDeviceKey.generate()
             val retainedKey = E2eDeviceKey.generate()
 
-            val identity1 = CircleIdentity(circleId, secretEpoch1, 1L)
-            val identity2 = CircleIdentity(circleId, secretEpoch2, 2L)
+            val identity1 = CircleIdentity(circleId, currentSecret, CURRENT_EPOCH)
+            val identity2 = CircleIdentity(circleId, rotatedSecret, ROTATED_EPOCH)
             val scope = CircleCrypto.serverScope("127.0.0.1:8443", "owner")
             val fixture = buildAudienceFixture(identity1, scope, verifiedKey, rogueKey, staleEpochKey, retainedKey)
             coEvery { e2e.sealing(entry, any()) } returns fixture.sealing
@@ -211,7 +211,7 @@ class SftpPersonalModeProducerTest {
             kem = staleEpochKey.kem,
             caps = circleCaps,
             circle = CircleCrypto.record(
-                CircleIdentity(circleId, secretEpoch1, 0L),
+                CircleIdentity(circleId, currentSecret, STALE_EPOCH),
                 scope,
                 "dev-stale",
                 staleEpochKey.publicKey,
@@ -268,7 +268,7 @@ class SftpPersonalModeProducerTest {
             SELF_DEVICE_ID,
             CircleMembershipState.strict().link(f.identity2, mapOf("dev-verified" to f.verifiedKem)),
         )
-        val verifiedEpoch2 = f.verifiedDevice.copy(
+        val verifiedRotated = f.verifiedDevice.copy(
             circle = CircleCrypto.record(
                 f.identity2,
                 f.scope,
@@ -280,7 +280,7 @@ class SftpPersonalModeProducerTest {
             entry,
             f.resource,
             serverSeals = true,
-            devices = listOf(verifiedEpoch2, f.rogueDevice, f.retainedDevice),
+            devices = listOf(verifiedRotated, f.rogueDevice, f.retainedDevice),
         )
         assertNotEquals(preLinkSealed.recipientsKey, rotatedSealed.recipientsKey)
         assertEquals(
@@ -299,7 +299,7 @@ class SftpPersonalModeProducerTest {
             entry,
             f.resource,
             serverSeals = true,
-            devices = listOf(verifiedEpoch2, upgradedRetained),
+            devices = listOf(verifiedRotated, upgradedRetained),
         )
         assertEquals(setOf("dev-verified"), recipientIdsOf(requireNotNull(afterUpgrade.record.sealedAccess)))
         assertTrue(f.circleStore.retainedPeers(SELF_DEVICE_ID).isEmpty())
@@ -634,6 +634,9 @@ class SftpPersonalModeProducerTest {
     private companion object {
         const val SELF_DEVICE_ID = "dev-owner"
         const val SHARE_ID = "AAAAAAAAAAAAAAAAAAAAAA"
+        const val STALE_EPOCH = 1L
+        const val CURRENT_EPOCH = 2L
+        const val ROTATED_EPOCH = 3L
         const val IV_SIZE = 12
         const val XOR_MASK = 0x5A
         const val WAIT_TIMEOUT_MS = 5_000L

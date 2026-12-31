@@ -151,7 +151,7 @@
     <string name="welcome_networks_companion_note">Медиа на ПК с Windows? Fast Media Sorter &amp; Sharing for Windows откроет доступ к этим папкам в пару кликов - без настройки сервера.</string>
     <string name="welcome_networks_companion_button">Скачать для Windows</string>
     <string name="welcome_networks_example_smb">Например: общая папка на компьютере с Windows, NAS вроде Synology или QNAP, USB-диск, подключённый к роутеру.</string>
-    <string name="welcome_networks_example_ftp">Например: хостинг по FTP, собственный домашний сервер по SFTP, камера, которая выгружает снимки в папку FTP.</string>
+    <string name="welcome_networks_example_ftp">Например: хостинг сайта, собственный домашний сервер, камера, которая выгружает снимки на сервер.</string>
     <string name="welcome_networks_example_cloud">Например: войдите в OneDrive один раз и открывайте резервную копию фотографий как обычную папку.</string>
     <string name="welcome_default_player_details">«Приложение по умолчанию» означает, что файл, открытый из другого приложения - галереи, мессенджера, файлового менеджера, - откроется здесь, а не в системном плеере.</string>
     <string name="welcome_default_player_revert_note">Это не навсегда: выбор хранится в настройках самого Android, и его можно вернуть в любой момент.</string>

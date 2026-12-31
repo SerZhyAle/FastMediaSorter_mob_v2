@@ -207,4 +207,5 @@
     <string name="remote_schedule_reason_disk_full">Nicht genügend freier Speicherplatz auf diesem Gerät</string>
     <string name="remote_schedule_reason_invalid_definition">Zeitplaneinstellungen werden auf diesem Gerät nicht unterstützt</string>
     <string name="scheduled_ops_repeat_every">Wiederholen alle</string>
+    <string name="scheduled_ops_notif_by_hand_text">Android fragt nach, bevor es Dateien anderer Apps löscht, und kann nur fragen, solange die App geöffnet ist. Verschieben oder löschen Sie diese Dateien von Hand.</string>
 </resources>

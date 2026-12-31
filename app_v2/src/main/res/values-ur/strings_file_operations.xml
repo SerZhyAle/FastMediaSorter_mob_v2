@@ -74,8 +74,6 @@
     <string name="delete_failed">فائلوں کو حذف نہیں کیا جا سکا۔</string>
     <string name="delete_folder_confirm">فولڈر \"%1$s\" اور اس کے تمام مواد کو حذف کریں؟ اسے کالعدم نہیں کیا جا سکتا۔</string>
     <string name="delete_folder_trash_confirm">فولڈر \"%1$s\" اور اس کا تمام مواد حذف کریں؟ یہ مٹانے کے بجائے ٹریش میں چلا جائے گا۔</string>
-    <string name="delete_n_files_from_network_title">نیٹ ورک سے %d فائلیں حذف کریں؟</string>
-    <string name="delete_n_folders_confirm">%1$d فولڈرز اور ان کے تمام مواد کو حذف کریں؟ اسے کالعدم نہیں کیا جا سکتا۔</string>
     <string name="delete_old_files">پرانی فائلوں کو حذف کریں۔</string>
     <string name="delete_permanently">مستقل طور پر حذف کریں۔</string>
     <string name="delete_permission_denied">اس فائل کو حذف کرنے کی اجازت نہیں ہے۔</string>
@@ -84,7 +82,6 @@
     <string name="delete_trash_unavailable_fallback_to_hard_delete">کچھ فائلوں کے لیے ردی کی ٹوکری دستیاب نہیں ہے - انہیں مستقل طور پر حذف کر دیا گیا تھا۔</string>
     <string name="deleted_n_file_s">%1$d فائل (فائلیں) کو حذف کر دیا گیا</string>
     <string name="deleted_n_files">%1$d فائلیں حذف ہو گئیں۔</string>
-    <string name="deleted_n_of_m_files">%2$d فائلوں میں سے %1$d کو حذف کر دیا گیا۔</string>
     <string name="file_already_exists">فائل پہلے سے موجود ہے: %1$s</string>
     <string name="file_already_exists_in_folder">%1$s (چھوڑ دیا گیا - %2$s میں پہلے سے موجود ہے)</string>
     <string name="file_already_exists_skip">%1$s (چھوڑ دیا گیا - فائل پہلے سے موجود ہے)</string>
@@ -174,4 +171,6 @@
     <string name="import_fav_preview_new">شامل کرنے کے لیے نئے پسندیدہ: %1$d</string>
     <string name="import_fav_preview_existing">پہلے سے پسندیدہ میں: %1$d</string>
     <string name="import_fav_preview_more">اور %1$d مزید..</string>
+    <string name="delete_moved_to_system_trash">Android کے کوڑے دان میں منتقل کر دیا گیا - 30 دن کے اندر Files یا Gallery ایپ میں بحال کریں۔</string>
+    <string name="move_source_not_deleted">اصل فائل حذف نہیں ہو سکی، اس لیے فائل منتقل نہیں کی گئی۔</string>
 </resources>

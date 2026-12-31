@@ -382,7 +382,7 @@ class PlayerCommandPanelCallbackImpl(
         }
         val canTrash = state.allowDelete && state.resource?.isReadOnly != true && !state.isLiveVideoStream
         activity._videoPlayerManager?.pause()
-        activity.startActivity(
+        activity.clipTrimLauncher.launch(
             com.sza.fastmediasorter.ui.trim.ClipTrimActivity.createIntent(
                 context = activity,
                 source = com.sza.fastmediasorter.domain.model.ClipTrimSource(

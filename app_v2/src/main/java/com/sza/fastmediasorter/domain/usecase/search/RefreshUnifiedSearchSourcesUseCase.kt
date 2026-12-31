@@ -22,14 +22,14 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 
 /**
- * Explicitly refreshes reachable, enabled, non-PIN remote/cloud sources with bounded concurrency
- * and stores fresh snapshots in [CachedFileListRepository] so follow-up unified searches reflect
- * live server contents. Cancellable through standard coroutine cancellation.
+ * Explicitly refreshes enabled, non-PIN remote/cloud sources with bounded concurrency and stores
+ * fresh snapshots in [CachedFileListRepository] so follow-up unified searches reflect live server
+ * contents. A source marked unavailable is retried too and marked available once it answers.
+ * Cancellable through standard coroutine cancellation.
  */
 class RefreshUnifiedSearchSourcesUseCase @Inject constructor(
     private val resourceRepository: ResourceRepository,
@@ -55,7 +55,6 @@ class RefreshUnifiedSearchSourcesUseCase @Inject constructor(
                 resource.type.isNetworkResource &&
                 !resource.isPinProtected &&
                 remoteSourceAvailabilityGate.isEnabled(resource) &&
-                resource.isAvailable &&
                 !resource.needsSignIn
         }
         if (targets.isEmpty()) {
@@ -93,11 +92,15 @@ class RefreshUnifiedSearchSourcesUseCase @Inject constructor(
         )
     }
 
+    // A scan is a plugin boundary: the SMB library throws runtime exceptions of its own, and one dead
+    // source must not take the whole refresh down.
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun refreshSingle(
         resource: MediaResource,
         settings: AppSettings,
     ): SkippedSearchSource? {
         val allowHidden = settings.allFiles && settings.showHiddenFiles && resource.showHiddenFiles
+        val failed = SkippedSearchSource(resource.id, resource.name, SkippedSourceReason.OFFLINE)
         return try {
             val files = getMediaFilesUseCase(
                 resource = resource,
@@ -111,19 +114,21 @@ class RefreshUnifiedSearchSourcesUseCase @Inject constructor(
                 files = files,
                 lastScanTimestamp = System.currentTimeMillis(),
             )
+            markAvailable(resource)
             null
         } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: IOException) {
-            Timber.w(exception, "UnifiedSearch refresh: network error for resource %d", resource.id)
-            SkippedSearchSource(resource.id, resource.name, SkippedSourceReason.OFFLINE)
-        } catch (exception: SecurityException) {
-            Timber.w(exception, "UnifiedSearch refresh: access denied for resource %d", resource.id)
-            SkippedSearchSource(resource.id, resource.name, SkippedSourceReason.OFFLINE)
-        } catch (exception: IllegalStateException) {
-            Timber.w(exception, "UnifiedSearch refresh: state failure for resource %d", resource.id)
-            SkippedSearchSource(resource.id, resource.name, SkippedSourceReason.OFFLINE)
+        } catch (exception: Exception) {
+            Timber.w(exception, "UnifiedSearch refresh: scan failed for resource %d", resource.id)
+            failed
         }
+    }
+
+    private suspend fun markAvailable(resource: MediaResource) {
+        if (resource.isAvailable) return
+        // Read again: the scan took time, and writing the earlier copy would undo edits made meanwhile.
+        val current = resourceRepository.getResourceById(resource.id) ?: return
+        resourceRepository.updateResource(current.copy(isAvailable = true))
     }
 
     private companion object {

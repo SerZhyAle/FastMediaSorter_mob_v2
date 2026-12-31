@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="file_count_format_plural"><item quantity="one">%1$d فائل</item><item quantity="other">%1$d فائلیں۔</item></plurals>
+    <plurals name="file_count_format_plural"><item quantity="one">%1$d فائل</item><item quantity="other">%1$d فائلیں</item></plurals>
     <plurals name="copying_n_files_from_folder_plural"><item quantity="one">%2$s سے %1$d فائل کاپی ہو رہی ہے..</item><item quantity="other">%2$s سے %1$d فائلیں کاپی ہو رہی ہیں..</item></plurals>
     <plurals name="archiving_n_files_from_folder_plural"><item quantity="one">%2$s سے %1$d فائل آرکائیو ہو رہی ہے</item><item quantity="other">%2$s سے %1$d فائلیں آرکائیو ہو رہی ہیں</item></plurals>
     <plurals name="moving_n_files_from_folder_plural"><item quantity="one">%2$s سے %1$d فائل منتقل ہو رہی ہے..</item><item quantity="other">%2$s سے %1$d فائلیں منتقل ہو رہی ہیں..</item></plurals>
@@ -11,5 +11,34 @@
     <plurals name="msg_copy_success_count_plural">
         <item quantity="one">%1$d فائلیں %2$s میں کاپی ہو گئیں۔</item>
         <item quantity="other">%1$d فائلیں %2$s میں کاپی ہو گئیں۔</item>
+    </plurals>
+    <plurals name="renamed_n_files_plural">
+        <item quantity="one">%1$d فائل کا نام تبدیل ہو گیا۔</item>
+        <item quantity="other">%1$d فائلوں کے نام تبدیل ہو گئے۔</item>
+    </plurals>
+    <plurals name="deleting_n_files_plural">
+        <item quantity="one">%1$d فائل حذف ہو رہی ہے..</item>
+        <item quantity="other">%1$d فائلیں حذف ہو رہی ہیں..</item>
+    </plurals>
+    <plurals name="delete_n_folders_confirm_plural">
+        <item quantity="one">%1$d فولڈر اور اس کے تمام مواد کو حذف کریں؟ اسے کالعدم نہیں کیا جا سکتا۔</item>
+        <item quantity="other">%1$d فولڈرز اور ان کے تمام مواد کو حذف کریں؟ اسے کالعدم نہیں کیا جا سکتا۔</item>
+    </plurals>
+    <plurals name="delete_n_files_from_network_title_plural">
+        <item quantity="one">نیٹ ورک سے %1$d فائل حذف کریں؟</item>
+        <item quantity="other">نیٹ ورک سے %1$d فائلیں حذف کریں؟</item>
+    </plurals>
+    <!-- The quantity is the total (%2$d), the word it agrees with. -->
+    <plurals name="copied_n_of_m_files_plural">
+        <item quantity="one">%2$d میں سے %1$d فائل کاپی ہو گئی۔</item>
+        <item quantity="other">%2$d میں سے %1$d فائلیں کاپی ہو گئیں۔</item>
+    </plurals>
+    <plurals name="moved_n_of_m_files_plural">
+        <item quantity="one">%2$d میں سے %1$d فائل منتقل ہو گئی۔</item>
+        <item quantity="other">%2$d میں سے %1$d فائلیں منتقل ہو گئیں۔</item>
+    </plurals>
+    <plurals name="deleted_n_of_m_files_plural">
+        <item quantity="one">%2$d فائل میں سے %1$d کو حذف کر دیا گیا۔</item>
+        <item quantity="other">%2$d فائلوں میں سے %1$d کو حذف کر دیا گیا۔</item>
     </plurals>
 </resources>

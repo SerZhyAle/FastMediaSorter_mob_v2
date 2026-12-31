@@ -15,6 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import java.io.IOException
 
 /**
  * FMSAND-5674, FMSAND-5687: the scanner finds the resource or subfolder of the account it was asked
@@ -345,6 +346,29 @@ class CloudMediaScannerAccountLocationTest {
         coVerify(exactly = 0) { driveAlice.listFiles(any(), any()) }
         coVerify(exactly = 0) { driveBob.listFiles(any(), any()) }
         coVerify(exactly = 0) { defaultDriveClient.listFiles(any(), any()) }
+    }
+
+    @Test
+    fun `a failed listing throws from every read instead of answering with an empty folder`() = runTest {
+        coEvery { clientOne.listFiles("/Photos", null) } returns CloudResult.Error("Unable to resolve host")
+
+        val reads = listOf(
+            runCatching { scan("cloud://dropbox/Photos", "dbid:ONE") },
+            runCatching { listDir("cloud://dropbox/Photos", "dbid:ONE") },
+            runCatching { count("cloud://dropbox/Photos", "dbid:ONE") },
+        )
+
+        assertTrue(reads.all { it.exceptionOrNull() is IOException })
+    }
+
+    @Test
+    fun `an expired sign-in still fails with the message that raises the sign-in prompt`() = runTest {
+        coEvery { clientOne.listFiles("/Photos", null) } returns CloudResult.Error("401 Unauthorized")
+
+        val failure = runCatching { listDir("cloud://dropbox/Photos", "dbid:ONE") }.exceptionOrNull()
+
+        assertTrue(failure is IllegalStateException)
+        assertTrue(failure?.message.orEmpty().contains("Not authenticated"))
     }
 
     @Test

@@ -98,6 +98,9 @@ class GeneralSettingsProfileHelper(
                 Toast.LENGTH_LONG,
             ).show()
         }
+
+        // A rotation recreated the screen under an unanswered offer.
+        launcherViewModel.pendingRebuildType?.let(rebuildDialogManager::show)
     }
 
     /** Releases pending rebuild-preview work when the General settings view is destroyed. */

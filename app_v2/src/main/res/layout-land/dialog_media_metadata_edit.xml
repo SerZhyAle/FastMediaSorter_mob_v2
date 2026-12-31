@@ -7,74 +7,45 @@
     android:padding="@dimen/dialog_padding_large"
     android:minWidth="@dimen/dialog_file_info_min_width">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:baselineAligned="false"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:layout_marginBottom="@dimen/token_spacing_4">
-
-        <TextView
-            android:id="@+id/tvMetadataTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/metadata_edit_title"
-            android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
-
-        <TextView
-            android:id="@+id/tvMetadataSubtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/token_spacing_8"
-            android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:visibility="gone" />
-
-        <!-- The slack falls after the file count, so it stays beside the title and the help button keeps the row's end. -->
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1" />
-
-        <include layout="@layout/view_dialog_help_button" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/layoutMetadataProgress"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingVertical="@dimen/token_spacing_12"
-        android:visibility="gone">
-
-        <ProgressBar
-            android:id="@+id/progressMetadata"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="@dimen/token_spacing_12" />
-
-        <TextView
-            android:id="@+id/tvMetadataProgress"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/metadata_loading"
-            android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
-    </LinearLayout>
-
+    <!-- A sideways phone is short: the heading scrolls with the fields, only progress and actions stay. -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:maxHeight="@dimen/dialog_scroll_max_height"
         android:scrollbars="vertical">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:layout_marginBottom="@dimen/token_spacing_4">
+
+                <TextView
+                    android:id="@+id/tvMetadataTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/metadata_edit_title"
+                    android:textAppearance="@style/TextAppearance.Material3.TitleLarge" />
+
+                <include layout="@layout/view_dialog_help_button" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvMetadataSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/token_spacing_8"
+                android:textAppearance="@style/TextAppearance.Material3.BodyMedium"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/layoutMetadataNotice"
@@ -417,6 +388,30 @@
 
         </LinearLayout>
     </ScrollView>
+
+    <LinearLayout
+        android:id="@+id/layoutMetadataProgress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="@dimen/token_spacing_8"
+        android:visibility="gone">
+
+        <ProgressBar
+            android:id="@+id/progressMetadata"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/token_spacing_12" />
+
+        <TextView
+            android:id="@+id/tvMetadataProgress"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/metadata_loading"
+            android:textAppearance="@style/TextAppearance.Material3.BodyMedium" />
+    </LinearLayout>
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"

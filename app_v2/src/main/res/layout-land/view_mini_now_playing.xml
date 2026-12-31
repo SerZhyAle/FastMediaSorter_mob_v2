@@ -4,7 +4,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="wrap_content"
     android:layout_height="@dimen/mini_now_playing_landscape_height"
-    android:background="@drawable/bg_background_music_pill"
+    android:background="@drawable/bg_mini_now_playing_pill"
     android:elevation="@dimen/elevation_player_overlay"
     android:clickable="true"
     android:focusable="true"

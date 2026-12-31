@@ -19,6 +19,7 @@ import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
+import com.sza.fastmediasorter.ui.common.registerConsentGate
 import com.sza.fastmediasorter.ui.compare.helpers.CompareSyncZoomController
 import com.sza.fastmediasorter.ui.compare.helpers.PhotoCompareActionsManager
 import com.sza.fastmediasorter.ui.compare.helpers.PhotoCompareImageLoader
@@ -29,6 +30,7 @@ import dagger.hilt.android.AndroidEntryPoint
 class PhotoCompareActivity : BaseActivity<ActivityPhotoCompareBinding>() {
 
     private val viewModel: PhotoCompareViewModel by viewModels()
+    private val openConsent = registerConsentGate { viewModel.consentGate }
     private var actionsManager: PhotoCompareActionsManager? = null
 
     override fun getViewBinding(): ActivityPhotoCompareBinding =
@@ -71,6 +73,7 @@ class PhotoCompareActivity : BaseActivity<ActivityPhotoCompareBinding>() {
         collectOnLifecycle(viewModel.events) { event ->
             actionsManager?.handleEvent(event)
         }
+        collectOnLifecycle(viewModel.consentGate.requests) { openConsent(it) }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {

@@ -71,7 +71,6 @@ class SosViewModel @Inject constructor(
      */
     fun start(mode: SosMode, echoToPhone: Boolean = true) {
         syncBus.consumeStart()
-        Timber.d("FMSAND-6061: watch signal start on sos-signal library")
         runningMode.value = mode
         if (mode.engagesSound) soundGenerator.start(appContext) else soundGenerator.stop(appContext)
         if (mode.engagesLight) startCadence() else stopCadence()
@@ -102,7 +101,8 @@ class SosViewModel @Inject constructor(
 
     /**
      * The siren reaches for a device-wide resource - the alarm volume - so it must not outlive the
-     * screen that started it by any route, including the process being torn down around it.
+     * screen that started it. A process killed around the screen never gets here; the next process
+     * start gives the volume back through [SosSoundGenerator.restoreInterrupted].
      */
     override fun onCleared() {
         stop()

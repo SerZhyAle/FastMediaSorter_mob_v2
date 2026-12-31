@@ -11,6 +11,8 @@ import androidx.core.view.updatePaddingRelative
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.LauncherTaskbarBinding
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
@@ -78,12 +80,14 @@ class LauncherTaskbarManager(
     /** S3523: the row padding the style and layout give the bar, transposed for a column. */
     private val rowPadding = with(binding.root) { BarPadding(paddingStart, paddingTop, paddingEnd, paddingBottom) }
 
+    // Both listeners post: a padding set from inside the layout pass has its relayout request dropped, so
+    // the cells stay where the old padding put them while the new one clips them - a half column.
     private val recentsLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-        reportRecentsCapacity(view)
+        view.post { reportRecentsCapacity(view) }
     }
 
     private val pinnedLayoutListener = View.OnLayoutChangeListener { view, _, _, _, _, _, _, _, _ ->
-        applyPinnedWholeColumnPadding(view)
+        view.post { applyPinnedWholeColumnPadding(view) }
     }
 
     init {
@@ -280,6 +284,7 @@ class LauncherTaskbarManager(
         // S2022: the clock stays (not named in the owner's report) - only the indicator row is gated on
         // editing, one level below the container so it can hide without taking the clock with it.
         binding.trayIndicators.root.isVisible = composition.showTray && !composition.topStatusStripMode && !editing
+        callbacks.onRowsRendered(composition.rows)
     }
 
     /**
@@ -535,6 +540,19 @@ class LauncherTaskbarManager(
             strip.paddingBottom != padBottom
         if (changed) {
             strip.updatePaddingRelative(start = padStart, top = padTop, end = padEnd, bottom = padBottom)
+            alignToFirstColumn(strip)
+        }
+    }
+
+    /**
+     * A list keeps the pixel position of its anchor cell across a padding change, so a wider leading
+     * padding would leave the first column partly behind it. Re-seats that column on the new edge.
+     */
+    private fun alignToFirstColumn(strip: View) {
+        val manager = (strip as? RecyclerView)?.layoutManager as? LinearLayoutManager ?: return
+        val first = manager.findFirstVisibleItemPosition()
+        if (first != RecyclerView.NO_POSITION) {
+            manager.scrollToPositionWithOffset(first, 0)
         }
     }
 
@@ -583,7 +601,7 @@ class LauncherTaskbarManager(
 }
 
 /**
- * S2741: the taskbar's eight callbacks travel as one object, mirroring [LauncherDesktopActions].
+ * S2741: the taskbar's callbacks travel as one object, mirroring [LauncherDesktopActions].
  *
  * The defaults stay on the fields so no construction site is forced to name a callback it does not use.
  */
@@ -596,6 +614,8 @@ class LauncherTaskbarCallbacks(
     val onAddPin: () -> Unit = {},
     val onRemovePin: (position: Int) -> Unit = {},
     val onRecentsCapacity: (Int) -> Unit = {},
+    /** The row setting the bar's views now carry; the desktop is not measured before it is the stored one. */
+    val onRowsRendered: (Int) -> Unit = {},
 )
 
 /** FMSAND-5684: pixel dimensions applied to taskbar icons, buttons and bar thickness at runtime. */

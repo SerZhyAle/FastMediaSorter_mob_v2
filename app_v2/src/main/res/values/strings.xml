@@ -80,7 +80,6 @@
 
     <!-- Copy Dialog -->
     <string name="copying_files">Copying..</string>
-    <string name="copied_n_of_m_files">Copied %1$d of %2$d files.</string>
     <string name="copy_failed">Could not copy the files.</string>
     <string name="no_destinations_available">No destination resources configured</string>
 
@@ -88,11 +87,9 @@
 
     <!-- Move Dialog -->
     <string name="moving_files">Moving..</string>
-    <string name="moved_n_of_m_files">Moved %1$d of %2$d files.</string>
     <string name="move_failed">Could not move the files.</string>
 
     <!-- Rename Dialog -->
-    <string name="renamed_n_files">Renamed %1$d files.</string>
     <string name="rename_failed_generic">Could not rename that file.</string>
     <string name="rename_file_name_empty">File name cannot be empty.</string>
     <string name="error_all_operations_failed">Nothing completed.</string>
@@ -102,7 +99,6 @@
 
     <!-- Delete Dialog -->
     <string name="deleting_files">Deleting Files</string>
-    <string name="deleting_n_files">Deleting %1$d files..</string>
     <string name="title_export_logs_chooser">Export Logs via..</string>
     <string name="share_debug_logs">Share Debug Logs</string>
     <string name="save_debug_logs">Save Debug Logs</string>
@@ -1633,7 +1629,7 @@
     <string name="archive_action_btn">Archive</string>
     <string name="archive_progress_title">Creating archive..</string>
     <string name="archive_progress_message">%1$d of %2$d: %3$s</string>
-    <string name="archive_success">Archive created: %1$s (%2$d files)</string>
+    <string name="archive_success">Archive created: %1$s (%2$s)</string>
     <string name="archive_error">Archive error: %1$s</string>
     <string name="archive_destination_not_found">The destination folder is no longer available.</string>
     <string name="archive_create_failed">Couldn\'t create the archive. Try again.</string>
@@ -3526,7 +3522,7 @@
     <string name="launcher_stream_add_desktop_window">Add window to desktop</string>
     <string name="launcher_stream_desktop_window_added">Window added to desktop</string>
     <string name="launcher_stream_desktop_window_no_space">No free space on desktop</string>
-    <string name="physical_flashlight_unavailable">Camera flashlight is unavailable. Try again.</string>
+    <string name="physical_flashlight_unavailable">Flashlight is unavailable. Try again.</string>
     <string name="gesture_action_explain_open_all_apps">Opens the home screen with the All apps list.</string>
     <string name="gesture_slot_url_none">Not set - tap to enter an address</string>
     <string name="launcher_settings_group_tray">System tray</string>
@@ -5151,12 +5147,12 @@
     <string name="auto_sort_subfolder_year">Year (YYYY)</string>
     <string name="auto_sort_subfolder_year_month">Year / Month (YYYY/MM)</string>
     <string name="auto_sort_preview_title">Auto-sort preview</string>
-    <string name="auto_sort_preview_headline">%1$d files will be processed into %2$d folders</string>
+    <string name="auto_sort_preview_headline">Files to process: %1$d, folders: %2$d</string>
     <string name="auto_sort_preview_empty">0 files match these rules</string>
     <string name="auto_sort_btn_run">Run</string>
     <string name="auto_sort_conflict_renamed">Conflict - will save as %s</string>
     <string name="auto_sort_progress_status">Processing %1$d/%2$d: %3$s</string>
-    <string name="auto_sort_result_summary">Moved %1$d, copied %2$d across %3$d folders.</string>
+    <string name="auto_sort_result_summary">Moved: %1$d, copied: %2$d (folders: %3$d).</string>
     <string name="auto_sort_result_renamed_note">Renamed on conflict: %s</string>
     <string name="auto_sort_undo_done">Undid auto-sort (%d files restored).</string>
     <string name="auto_sort_error_name_required">Enter a rule name.</string>
@@ -5471,7 +5467,7 @@
     <string name="data_transfer_scope_note">Only your app setup is saved. Your photos, videos, music and documents are not included.</string>
     <string name="stopwatch_music_picker_no_access">The app has no access to audio files, so your music cannot be shown. Allow access to choose a track.</string>
     <string name="dim_overlay_exit_hint">Double tap or press and hold to exit</string>
-    <string name="physical_flashlight_turned_on">Camera flashlight is on. Tap the same item again to turn it off.</string>
+    <string name="physical_flashlight_turned_on">Flashlight is on. Tap again to turn it off.</string>
     <string name="physical_flashlight_turned_off">Camera flashlight is off.</string>
     <string name="feedback_logs_open">Tap to see what is inside</string>
     <string name="feedback_logs_preview_title">What is in the archive</string>
@@ -5736,4 +5732,6 @@
     <string name="broadcast_prepared_share_password_copy_cd">Copy password</string>
     <string name="broadcast_prepared_share_link_copied">Link copied</string>
     <string name="widget_broadcast_description">Start a live broadcast with the camera or audio from the home screen</string>
+    <string name="rename_left_temporary_name">Could not rename. The file is now named %1$s.</string>
+    <string name="browse_empty_no_access_audio_title">No access to your music and audio files</string>
 </resources>

@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import org.apache.sshd.common.keyprovider.KeyPairProvider
 import org.apache.sshd.server.SshServer
 import org.apache.sshd.server.auth.password.PasswordAuthenticator
+import org.apache.sshd.sftp.server.FileHandle
 import org.apache.sshd.sftp.server.SftpFileSystemAccessor
 import org.apache.sshd.sftp.server.SftpSubsystemFactory
 import org.apache.sshd.sftp.server.SftpSubsystemProxy
@@ -44,8 +45,11 @@ import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
+import java.nio.channels.SeekableByteChannel
 import java.nio.file.LinkOption
+import java.nio.file.OpenOption
 import java.nio.file.Path
+import java.nio.file.attribute.FileAttribute
 import java.security.KeyPairGenerator
 import java.security.spec.ECGenParameterSpec
 import kotlin.math.abs
@@ -100,7 +104,18 @@ class SftpDatePreservationTest {
             writeText("bbb")
             assertTrue(setLastModified(oneYearAgoMs()))
         }
-        val ignoringAccessor = object : SftpFileSystemAccessor by SftpSafFileSystemAccessor {
+        // Not `by` delegation: the accessor is a Java interface of default methods, which Kotlin does not forward.
+        val ignoringAccessor = object : SftpFileSystemAccessor {
+            override fun openFile(
+                subsystem: SftpSubsystemProxy?,
+                fileHandle: FileHandle?,
+                file: Path,
+                handle: String?,
+                options: Set<OpenOption>,
+                vararg attrs: FileAttribute<*>,
+            ): SeekableByteChannel =
+                SftpSafFileSystemAccessor.openFile(subsystem, fileHandle, file, handle, options, *attrs)
+
             override fun setFileAttribute(
                 subsystem: SftpSubsystemProxy?,
                 file: Path?,
@@ -180,17 +195,22 @@ class SftpDatePreservationTest {
         val destPath = File(temp.newFolder("LocalRefuse"), "doc.jpg").absolutePath
         val refusingWriter = object : LocalDestinationWriter {
             override suspend fun open(destination: LocalDestinationCategory, overwrite: Boolean): Result<LocalSink> {
+                // The atomic layer renames the temp file after commit, so the sink must leave a real one.
+                val target = File((destination as LocalDestinationCategory.NonPublic).absolutePath)
                 val out = ByteArrayOutputStream()
                 return Result.success(
                     object : LocalSink {
                         override val outputStream: OutputStream = out
-                        override suspend fun commit(): Result<String> = Result.success(destPath)
+                        override suspend fun commit(): Result<String> {
+                            target.writeBytes(out.toByteArray())
+                            return Result.success(target.absolutePath)
+                        }
                         override suspend fun commitWithTimestamp(
                             lastModifiedMs: Long?,
                             onDateNotPreserved: (() -> Unit)?,
                         ): Result<String> {
                             onDateNotPreserved?.invoke()
-                            return Result.success(destPath)
+                            return commit()
                         }
                         override suspend fun abort() = Unit
                     },
@@ -209,6 +229,7 @@ class SftpDatePreservationTest {
                 )
             }
             assertTrue(result.isSuccess)
+            assertEquals("doc-bytes", File(destPath).readText())
             assertEquals(setOf(DateNotPreservedReason.LOCAL_STORAGE_FORBADE), caveats.snapshot())
         } finally {
             server.stop(true)

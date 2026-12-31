@@ -208,4 +208,5 @@
     <string name="remote_schedule_reason_disk_full">ওই ডিভাইসে পর্যাপ্ত খালি জায়গা নেই</string>
     <string name="remote_schedule_reason_invalid_definition">ওই ডিভাইসে সময়সূচির সেটিংস সমর্থিত নয়</string>
     <string name="scheduled_ops_repeat_every">পুনরাবৃত্তি প্রতি</string>
+    <string name="scheduled_ops_notif_by_hand_text">অন্য অ্যাপের ফাইল মুছে ফেলার আগে Android জিজ্ঞাসা করে, আর তা কেবল অ্যাপটি খোলা থাকলেই জিজ্ঞাসা করতে পারে। এই ফাইলগুলো নিজে সরান বা মুছুন।</string>
 </resources>

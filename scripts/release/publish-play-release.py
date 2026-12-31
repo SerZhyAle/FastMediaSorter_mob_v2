@@ -9,6 +9,8 @@ Batch usage: --batch PATH (JSON with packageName, releases and optional listingR
 A phone track of com.sza.fastmediasorter always carries two bundles, standard (Android 8+) and legacy
 (Android 7). A track update replaces the whole release, so naming one of them alone would withdraw the
 other: such an entry lists both under "artifacts", and anything less is rejected before an edit opens.
+The one exception is a batch entry with "legacyLeftOut": "<reason>" and the standard bundle alone: it is
+staged only while the live track carries no legacy version code, so there is nothing to withdraw.
 
 Use --dry-run to print the operation list locally. Real edits require --go naming the owner's recorded go,
 --preflight with the matching operations and SZA_PLAY_SERVICE_ACCOUNT_JSON. Another application supplies its own release notes.
@@ -285,9 +287,14 @@ def valid_version_name(value, track):
 def prepare_phone_pair(entry, track, base, batch):
     """Settle everything about the two phone bundles that needs no network, and return standard first."""
     items = entry.get('artifacts')
-    if set(entry) & {'aab', 'versionCode', 'versionName'} or not isinstance(items, list) or len(items) != 2:
+    left_out = entry.get('legacyLeftOut')
+    if left_out is not None and (not isinstance(left_out, str) or not left_out.strip()):
+        raise ValueError(f"Track {track}: legacyLeftOut takes the reason the legacy bundle stays out.")
+    count = 1 if left_out else 2
+    if set(entry) & {'aab', 'versionCode', 'versionName'} or not isinstance(items, list) or len(items) != count:
         raise ValueError(
-            f"Track {track} of {PACKAGE_NAME} needs exactly two artifacts, the standard and the legacy bundle. "
+            f"Track {track} of {PACKAGE_NAME} needs exactly two artifacts, the standard and the legacy bundle, "
+            "or the standard one alone with legacyLeftOut. "
             "A release that names one of them withdraws the other from its devices.")
     artifacts = []
     for item in items:
@@ -309,6 +316,14 @@ def prepare_phone_pair(entry, track, base, batch):
             'path': path, 'minSdk': identity['minSdk'], 'versionCode': identity['versionCode'],
             'versionName': valid_version_name(identity['versionName'], track), 'aabSha256': file_sha256(path),
         })
+
+    if left_out:
+        standard = artifacts[0]
+        if standard['minSdk'] != STANDARD_MIN_SDK or len(str(standard['versionCode'])) != 9:
+            raise ValueError(
+                f"Track {track} without legacy takes the standard bundle (minSdk {STANDARD_MIN_SDK}, 9-digit code); "
+                f"the plan gives minSdk {standard['minSdk']}, code {standard['versionCode']}.")
+        return artifacts
 
     standard, legacy = artifacts
     if standard['minSdk'] != STANDARD_MIN_SDK or legacy['minSdk'] != LEGACY_MIN_SDK:
@@ -354,7 +369,8 @@ def prepare_single_artifact(entry, track, base, batch):
 
 def prepare_release(entry, package, base, batch):
     if not isinstance(entry, dict) or set(entry) - {
-        'track', 'status', 'aab', 'versionCode', 'versionName', 'artifacts', 'notesFile', 'notesVersionCode'
+        'track', 'status', 'aab', 'versionCode', 'versionName', 'artifacts', 'legacyLeftOut', 'notesFile',
+        'notesVersionCode'
     }:
         raise ValueError("Each batch entry must describe one track of the application.")
     track = entry.get('track')
@@ -367,7 +383,7 @@ def prepare_release(entry, package, base, batch):
     paired = carries_phone_pair(package, track)
     if paired:
         artifacts = prepare_phone_pair(entry, track, base, batch)
-    elif 'artifacts' in entry:
+    elif 'artifacts' in entry or 'legacyLeftOut' in entry:
         raise ValueError(f"Track {track} carries one bundle; only a phone track of {PACKAGE_NAME} lists artifacts.")
     else:
         artifacts = [prepare_single_artifact(entry, track, base, batch)]
@@ -388,6 +404,7 @@ def prepare_release(entry, package, base, batch):
     identities = [{key: artifact[key] for key in ('versionCode', 'versionName', 'aabSha256')} for artifact in artifacts]
     operation = {
         'track': track, 'status': status, **({'artifacts': identities} if paired else identities[0]),
+        **({'legacyLeftOut': entry['legacyLeftOut']} if entry.get('legacyLeftOut') else {}),
         'releaseNotesSha256': json_sha256(notes),
         'releaseNotesLanguages': [note['language'] for note in notes],
     }
@@ -480,7 +497,23 @@ def upload_bundle(service, package, edit_id, artifact):
         raise ValueError(f"Play returned a different SHA-256 for AAB {version}.")
 
 
+def refuse_legacy_withdrawal(service, package, edit_id, track):
+    """A release without the legacy bundle may only replace one that never carried it."""
+    live = service.edits().tracks().get(
+        packageName=package, editId=edit_id, track=track
+    ).execute(num_retries=API_NUM_RETRIES)
+    served = sorted(code for release in live.get('releases', []) for code in release.get('versionCodes', [])
+                    if len(str(code)) == 8)
+    if served:
+        raise ValueError(
+            f"Track {track} already serves the legacy bundle {', '.join(served)}; "
+            "a release without it would withdraw it from Android 7 devices.")
+
+
 def stage_releases(service, package, edit_id, releases):
+    for release in releases:
+        if release['operation'].get('legacyLeftOut'):
+            refuse_legacy_withdrawal(service, package, edit_id, release['operation']['track'])
     bundles = list_existing_bundles(service, package, edit_id)
     for artifact in planned_artifacts(releases):
         code = artifact['versionCode']

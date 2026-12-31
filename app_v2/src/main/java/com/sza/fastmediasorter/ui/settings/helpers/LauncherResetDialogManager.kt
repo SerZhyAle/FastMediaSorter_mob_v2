@@ -18,10 +18,13 @@ import com.sza.fastmediasorter.domain.model.DeviceProfileType
 import com.sza.fastmediasorter.domain.model.launcher.LauncherSettings
 import com.sza.fastmediasorter.domain.usecase.launcher.SeedLauncherDesktopUseCase
 import com.sza.fastmediasorter.ui.common.DeviceProfileUi
+import com.sza.fastmediasorter.ui.common.dialog.keepActionRowWhole
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
 import com.sza.fastmediasorter.ui.profile.DeviceProfilePickerDialogFragment
+import com.sza.fastmediasorter.ui.settings.LauncherResetDraft
 import com.sza.fastmediasorter.ui.settings.LauncherSettingsViewModel
 import com.sza.fastmediasorter.util.showBoundTo
+import com.sza.fastmediasorter.utils.tvOverscanInsets
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -80,6 +83,8 @@ internal fun resolveLauncherPreviewGeometry(
         bottomInsetDp = 0f
     }
 
+    // The launcher pads its own root by the TV overscan, so its grid loses that band besides the system bars.
+    val overscan = fragment.requireContext().tvOverscanInsets()
     val isLandscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
     val placement = if (isLandscape) launcher.taskbarPlacementLandscape else launcher.taskbarPlacement
     val taskbarRows = launcher.taskbarRows.coerceIn(
@@ -96,9 +101,9 @@ internal fun resolveLauncherPreviewGeometry(
             windowHeightDp = windowHeightDp,
             densityFactor = densityFactor,
             configScreenWidthDp = config.screenWidthDp.toFloat(),
-            horizontalInsetsDp = horizontalInsetsDp,
-            topChromeDp = topChromeDp,
-            bottomInsetDp = bottomInsetDp,
+            horizontalInsetsDp = horizontalInsetsDp + (overscan.left + overscan.right) / density,
+            topChromeDp = topChromeDp + overscan.top / density,
+            bottomInsetDp = bottomInsetDp + overscan.bottom / density,
             gridSidePaddingDp = gridSidePaddingDp,
             taskbarRows = taskbarRows,
             isTaskbarVertical = isVertical,
@@ -191,34 +196,71 @@ class LauncherResetDialogManager(
             showGuessedTag = currentProfile.isWeakAutomaticGuess
             selectedDensity = launcherViewModel.presetDensityFactor(selectedProfileType)
 
-            val content = DialogLauncherResetConfirmBinding.inflate(fragment.layoutInflater)
-            bindResetViews(content)
-
-            val dialog = MaterialAlertDialogBuilder(
-                fragment.requireContext(),
-                R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive,
-            )
-                .setTitle(R.string.launcher_settings_reset_title)
-                .setView(content.root)
-                .setPositiveButton(R.string.reset) { _, _ ->
-                    launcherViewModel.resetToDefaults(selectedDensity, selectedProfileType)
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .create()
-            dialog.setOnDismissListener { clearActiveDialogRefs() }
-            activeBinding = content
-            activeDialog = dialog
-            cleanupScrollHint = bindPreviewScrollHint(
-                scrollView = content.scrollResetContent,
-                previewContainer = content.containerResetPreview,
-                hintView = content.textResetScrollHint,
-            )
-            dialog.showBoundTo(fragment)
-            DialogKeyboardDelegate.applyTo(dialog, onConfirm = { dialog.dismiss() })
-
-            cachedInputs = launcherViewModel.capturePreviewInputs()
-            refreshPreview()
+            showConfirmation()
+            loadPreview()
         }
+    }
+
+    /** Raises the confirmation again, with its choices, after a recreation closed it unanswered. */
+    fun restorePending() {
+        val draft = launcherViewModel.pendingReset
+        if (draft == null || activeDialog != null) return
+        initialProfileType = draft.initialType
+        selectedProfileType = draft.selectedType
+        selectedDensity = draft.densityFactor
+        showGuessedTag = draft.isTypeGuessed
+        showConfirmation()
+        openJob?.cancel()
+        openJob = fragment.viewLifecycleOwner.lifecycleScope.launch { loadPreview() }
+    }
+
+    private fun showConfirmation() {
+        val content = DialogLauncherResetConfirmBinding.inflate(fragment.layoutInflater)
+        bindResetViews(content)
+
+        val dialog = MaterialAlertDialogBuilder(
+            fragment.requireContext(),
+            R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive,
+        )
+            .setTitle(R.string.launcher_settings_reset_title)
+            .setView(content.root)
+            .setPositiveButton(R.string.reset) { _, _ ->
+                launcherViewModel.resetToDefaults(selectedDensity, selectedProfileType)
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        val host = fragment.requireActivity()
+        dialog.setOnDismissListener {
+            // A rotation dismisses the window too; only an answer forgets the confirmation.
+            if (!host.isChangingConfigurations) launcherViewModel.pendingReset = null
+            clearActiveDialogRefs()
+        }
+        activeBinding = content
+        activeDialog = dialog
+        cleanupScrollHint = bindPreviewScrollHint(
+            scrollView = content.scrollResetContent,
+            previewContainer = content.containerResetPreview,
+            hintView = content.textResetScrollHint,
+        )
+        dialog.showBoundTo(fragment)
+        // At a large font the two actions stack, and without this the second one is cut by the window edge.
+        dialog.keepActionRowWhole()
+        DialogKeyboardDelegate.applyTo(dialog, onConfirm = { dialog.dismiss() })
+        saveDraft()
+    }
+
+    private suspend fun loadPreview() {
+        cachedInputs = launcherViewModel.capturePreviewInputs()
+        refreshPreview()
+    }
+
+    private fun saveDraft() {
+        launcherViewModel.pendingReset = LauncherResetDraft(
+            initialType = initialProfileType,
+            selectedType = selectedProfileType,
+            densityFactor = selectedDensity,
+            isTypeGuessed = showGuessedTag,
+        )
     }
 
     /** Cancels in-flight preview work and clears view references on view destruction. */
@@ -246,6 +288,7 @@ class LauncherResetDialogManager(
         content.rowResetDensity.setOnItemSelectedListener { index ->
             val safeIndex = densityIndexOrDefault(index)
             selectedDensity = AppSettings.LAUNCHER_DENSITY_OPTIONS[safeIndex]
+            saveDraft()
             refreshPreview()
         }
         content.btnResetChangeDeviceType.setOnClickListener {
@@ -268,6 +311,7 @@ class LauncherResetDialogManager(
         profileUpdateJob = fragment.viewLifecycleOwner.lifecycleScope.launch {
             selectedDensity = launcherViewModel.presetDensityFactor(picked)
             content.rowResetDensity.setSelection(densityIndexOf(selectedDensity))
+            saveDraft()
             refreshPreview()
         }
     }

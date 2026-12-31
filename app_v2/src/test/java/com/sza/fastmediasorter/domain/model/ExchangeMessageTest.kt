@@ -40,6 +40,7 @@ class ExchangeMessageTest {
             ExchangeMessage.CERTIFICATE_NOT_NAMED to "invitation",
             ExchangeMessage.EMPTY_CREDENTIAL to null,
             ExchangeMessage.SERVER_OFFLINE to "pc-asleep",
+            ExchangeMessage.SESSION_REPLACED to null,
             ExchangeMessage.RESOURCE_LOCKED to null,
             ExchangeMessage.CLIPBOARD_EMPTY to null,
             ExchangeMessage.E2E_MISSING to null,

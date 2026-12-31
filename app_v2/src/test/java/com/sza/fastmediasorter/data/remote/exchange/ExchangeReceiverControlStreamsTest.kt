@@ -358,7 +358,13 @@ class ExchangeReceiverControlStreamsTest {
         advanceUntilIdle()
         run.cancel()
 
-        assertEquals(EXPECTED_BACKOFF_OPEN_TIMES_MS, openTimes)
+        val pauses = openTimes.zipWithNext { earlier, later -> later - earlier }
+        assertEquals(EXPECTED_BACKOFF_STEPS_MS.size, pauses.size)
+        // Each pause carries a random jitter, so only its band around the schedule step is fixed.
+        pauses.zip(EXPECTED_BACKOFF_STEPS_MS).forEach { (pause, step) ->
+            val band = step * JITTER_LOW_PERCENT / PERCENT..step * JITTER_HIGH_PERCENT / PERCENT
+            assertTrue("pauses $pauses, expected steps $EXPECTED_BACKOFF_STEPS_MS", pause in band)
+        }
     }
 
     @Test
@@ -462,6 +468,11 @@ class ExchangeReceiverControlStreamsTest {
         const val OFFLINE_SETTLE_MS = 150L
         const val STABLE_SESSION_ATTEMPT = 3
         const val STABLE_RESET_CHECK_ATTEMPT = 4
-        val EXPECTED_BACKOFF_OPEN_TIMES_MS = listOf(0L, 2_000L, 6_000L, 14_000L, 16_000L)
+        const val JITTER_LOW_PERCENT = 80L
+        const val JITTER_HIGH_PERCENT = 120L
+        const val PERCENT = 100L
+
+        // DEVICE-EXCHANGE section 65: three growing steps, then the stable session starts the schedule over.
+        val EXPECTED_BACKOFF_STEPS_MS = listOf(1_000L, 2_000L, 4_000L, 1_000L)
     }
 }

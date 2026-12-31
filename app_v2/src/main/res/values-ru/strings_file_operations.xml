@@ -76,8 +76,6 @@
     <string name="delete_failed">Не получилось удалить файлы.</string>
     <string name="delete_folder_confirm">Удалить папку «%1$s» и всё её содержимое? Это нельзя отменить.</string>
     <string name="delete_folder_trash_confirm">Удалить папку «%1$s» и всё её содержимое? Она будет перемещена в корзину, а не удалена окончательно.</string>
-    <string name="delete_n_files_from_network_title">Удалить %d файлов из сети?</string>
-    <string name="delete_n_folders_confirm">Удалить %1$d папок и весь их контент? Это нельзя отменить.</string>
     <string name="delete_old_files">Удалить старые файлы</string>
     <string name="delete_permanently">Удалить безвозвратно</string>
     <string name="delete_permission_denied">Нет разрешения на удаление этого файла</string>
@@ -86,7 +84,6 @@
     <string name="delete_trash_unavailable_fallback_to_hard_delete">Корзина недоступна для части файлов - удалены без возможности восстановления.</string>
     <string name="deleted_n_file_s">Удалено %1$d файл(ов)</string>
     <string name="deleted_n_files">Удалили %1$d файлов.</string>
-    <string name="deleted_n_of_m_files">Удалили %1$d из %2$d файлов.</string>
     <string name="file_already_exists">Файл уже существует: %1$s</string>
     <string name="file_already_exists_in_folder">%1$s (пропущен - уже есть в %2$s)</string>
     <string name="file_already_exists_skip">%1$s (пропущен - файл уже существует)</string>
@@ -176,4 +173,6 @@
     <string name="import_fav_preview_new">Будет добавлено новых: %1$d</string>
     <string name="import_fav_preview_existing">Уже в избранном: %1$d</string>
     <string name="import_fav_preview_more">И ещё: %1$d</string>
+    <string name="delete_moved_to_system_trash">Перемещено в корзину Android - восстановить можно в приложении Файлы или Галерея в течение 30 дней.</string>
+    <string name="move_source_not_deleted">Не удалось удалить оригинал, поэтому файл не перемещён.</string>
 </resources>

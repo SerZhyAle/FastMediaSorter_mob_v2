@@ -10,7 +10,8 @@
         android:id="@+id/toolbar"
         style="@style/Widget.FastMediaSorter.Toolbar.Flat"
         android:layout_width="match_parent"
-        android:layout_height="?actionBarSize"
+        android:layout_height="wrap_content"
+        android:minHeight="?actionBarSize"
         app:navigationIcon="@drawable/ic_arrow_back"
         app:stbTitleIcon="@drawable/ic_sort"
         app:title="@string/auto_sort_rules_title" />
@@ -128,13 +129,19 @@
             android:layout_weight="3"
             android:orientation="vertical">
 
-            <LinearLayout
+            <!-- Scrolls: the text and the three templates are taller than a short window. -->
+            <androidx.core.widget.NestedScrollView
                 android:id="@+id/containerEmptyState"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:visibility="gone">
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="@dimen/margin_small"
-                android:visibility="gone">
+                android:padding="@dimen/margin_small">
 
                 <TextView
                     android:layout_width="match_parent"
@@ -179,6 +186,7 @@
                     android:focusable="true"
                     android:text="@string/auto_sort_template_screenshots" />
             </LinearLayout>
+            </androidx.core.widget.NestedScrollView>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvAutoSortRules"

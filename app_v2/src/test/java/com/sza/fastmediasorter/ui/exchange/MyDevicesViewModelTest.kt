@@ -34,6 +34,7 @@ import com.sza.fastmediasorter.domain.usecase.sftpserver.ManageExchangeProducerU
 import com.sza.fastmediasorter.domain.usecase.wear.ConnectWatchToExchangeEntryUseCase
 import com.sza.fastmediasorter.testing.MainDispatcherRule
 import com.sza.fastmediasorter.ui.exchange.helpers.MyDevicesDialogManager
+import io.mockk.MockKMatcherScope
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -128,7 +129,7 @@ class MyDevicesViewModelTest {
     @Test
     fun `first contact registration string pin mismatch emits CertificateRefused`() = runTest {
         coEvery {
-            accounts.register(SERVER, LOGIN, SECRET, DeviceExchangeInvitation.OneTime(INVITATION), STRING_PIN, true)
+            accounts.register(SERVER, LOGIN, SECRET, oneTimeInvitation(), STRING_PIN, true)
         } returns DeviceExchangeEnrollResult.CertificateNotNamed(STRING_PIN, SERVER_PIN)
         val model = createModel()
         val request = ExchangeSignInRequest(
@@ -179,7 +180,7 @@ class MyDevicesViewModelTest {
         every { remoteControl.firstSignInPrompted } returns flowOf(false)
         every { remoteControl.listening } returns flowOf(false)
         coEvery {
-            accounts.register(SERVER, LOGIN, SECRET, DeviceExchangeInvitation.OneTime(INVITATION), STRING_PIN, true)
+            accounts.register(SERVER, LOGIN, SECRET, oneTimeInvitation(), STRING_PIN, true)
         } returns DeviceExchangeEnrollResult.Enrolled(
             DeviceExchangeWelcome(
                 LOGIN,
@@ -706,6 +707,10 @@ class MyDevicesViewModelTest {
         assertEquals(ENTRY, model.lastFailureEntry)
         assertEquals(diagnosis, model.failures.take(1).toList().single())
     }
+
+    // OneTime carries a secret and has no value equality, so a stub has to match its content.
+    private fun MockKMatcherScope.oneTimeInvitation(): DeviceExchangeInvitation =
+        match { (it as? DeviceExchangeInvitation.OneTime)?.value == INVITATION }
 
     private fun sampleDevice(deviceId: String, product: String) = SftpRendezvousDevice(
         deviceId = deviceId,

@@ -71,7 +71,12 @@ class ImportStreamPlaylistUseCase @Inject constructor(
             Timber.i("Stream playlist import: ignored %d invalid HTTP header directive(s)", ignoredHeaders)
         }
 
-        if (entries.isEmpty()) return@withContext ImportResult.Empty
+        // The parser takes any non-comment line for an address, so a file of any other kind comes back as
+        // lines of which none can be launched. Only a list that declares itself one is merely empty.
+        if (entries.isEmpty()) {
+            val notAList = parsed.isNotEmpty() && !declaresPlaylist(body)
+            return@withContext if (notAList) ImportResult.NotPlaylist else ImportResult.Empty
+        }
 
         val now = System.currentTimeMillis()
         val sources = entries.map { entry ->
@@ -183,6 +188,11 @@ class ImportStreamPlaylistUseCase @Inject constructor(
         }
     }
 
+    private fun declaresPlaylist(body: String): Boolean =
+        body.lineSequence()
+            .map { it.trimStart(BYTE_ORDER_MARK, ' ', '\t') }
+            .any { line -> PLAYLIST_TAGS.any { line.startsWith(it, ignoreCase = true) } }
+
     private fun isJsonPlaylist(listUrl: String, body: String): Boolean {
         val path = listUrl.substringBefore('#').substringBefore('?')
         if (path.endsWith(JSON_EXTENSION, ignoreCase = true)) return true
@@ -203,6 +213,7 @@ class ImportStreamPlaylistUseCase @Inject constructor(
             val ignoredHeaders: Int = 0,
         ) : ImportResult
         data object Empty : ImportResult
+        data object NotPlaylist : ImportResult
         data object HlsManifest : ImportResult
         data object UnsupportedFormat : ImportResult
         data class Failure(val reason: String) : ImportResult
@@ -218,6 +229,7 @@ class ImportStreamPlaylistUseCase @Inject constructor(
         // the x-ms-* trio are the Windows Media redirector lists a station link can also return.
         private val PLAYLIST_TYPE_MARKERS = listOf("mpegurl", "scpls", "x-ms-asf", "x-ms-wax", "x-ms-wvx")
         private const val BYTE_ORDER_MARK = '\uFEFF'
+        private val PLAYLIST_TAGS = listOf("#EXTM3U", "#EXTINF")
 
         // STREAM-BANK 2.4 SB-A10 / USER-PLAYLIST 0.12 section 8 item 1: the reference reader's ceiling.
         // 16 MiB refused real 20 MiB IPTV lists; the cap still keeps a pasted media file off the heap.

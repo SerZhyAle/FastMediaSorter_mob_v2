@@ -22,6 +22,7 @@ import com.sza.fastmediasorter.util.ExifTimeWriter
 import com.sza.fastmediasorter.util.PngTimeChunk
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -122,7 +123,8 @@ class SaveVideoFrameManager(
                     showToast(activity.getString(R.string.save_frame_error), Toast.LENGTH_LONG)
                 }
             } finally {
-                tempFile?.delete()
+                // NonCancellable: a closed player cancels this scope, and the temp frame must still go.
+                withContext(NonCancellable + Dispatchers.IO) { tempFile?.delete() }
             }
         }
     }

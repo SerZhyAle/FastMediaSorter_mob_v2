@@ -66,7 +66,6 @@ class SosTorchManager @Inject constructor(
      */
     fun start(context: Context) {
         if (scope != null) return
-        Timber.d("FMSAND-6061: strobe start on sos-signal cadence")
         val running = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + CoroutineName("sos-strobe"))
         scope = running
         running.launch { runCadence(context) }

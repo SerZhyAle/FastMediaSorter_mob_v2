@@ -9,6 +9,10 @@ sealed class PlayerFileOperationEvent {
         val op: PlayerFileOperation,
         val processedCount: Int,
         val skippedCount: Int = 0,
+        // Where the file ended up, when the operation reports it.
+        val resultPath: String? = null,
+        // A delete that ended in Android's trash, which this app cannot undo.
+        val inSystemTrash: Boolean = false,
     ) : PlayerFileOperationEvent()
 
     data class Failed(

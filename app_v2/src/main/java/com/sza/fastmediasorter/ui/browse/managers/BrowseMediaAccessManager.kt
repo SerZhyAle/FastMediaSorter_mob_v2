@@ -1,9 +1,12 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
+import android.Manifest
 import android.app.Activity
+import androidx.annotation.StringRes
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.core.util.StoragePermissionRule
 import com.sza.fastmediasorter.domain.model.MediaResource
@@ -31,6 +34,11 @@ class BrowseMediaAccessManager(
         return missing
     }
 
+    /** Title of the empty state for the resource [isAccessMissing] last refused. */
+    @StringRes
+    fun noAccessTitleRes(): Int =
+        noAccessTitleFor(blockedPath?.let { StoragePermissionRule.mediaReadPermissions(it) } ?: emptyArray())
+
     fun requestAccess() {
         val path = blockedPath ?: return
         val permissions = StoragePermissionRule.mediaReadPermissions(path)
@@ -56,3 +64,12 @@ class BrowseMediaAccessManager(
         const val REQUEST_CODE_MEDIA_READ = 106
     }
 }
+
+/** Names music when the audio permission alone decides what the resource shows. */
+@StringRes
+internal fun noAccessTitleFor(permissions: Array<String>): Int =
+    if (permissions.singleOrNull() == Manifest.permission.READ_MEDIA_AUDIO) {
+        R.string.browse_empty_no_access_audio_title
+    } else {
+        R.string.browse_empty_no_access_title
+    }

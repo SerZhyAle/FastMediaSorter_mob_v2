@@ -149,7 +149,7 @@
     <string name="welcome_networks_companion_note">媒体存在 Windows 电脑上？Fast Media Sorter &amp; Sharing for Windows 只需几次点击就能把那些文件夹共享到这里，无需搭建服务器。</string>
     <string name="welcome_networks_companion_button">获取 Windows 版应用</string>
     <string name="welcome_networks_example_smb">例如：Windows 电脑上的共享文件夹、Synology 或 QNAP 之类的 NAS，或插在路由器上的 USB 硬盘。</string>
-    <string name="welcome_networks_example_ftp">例如：通过 FTP 访问的主机账户、通过 SFTP 访问的自建家庭服务器，或把照片上传到 FTP 目录的相机。</string>
+    <string name="welcome_networks_example_ftp">例如：网站托管账户、自建家庭服务器，或把照片上传到服务器的相机。</string>
     <string name="welcome_networks_example_cloud">例如：登录一次 OneDrive，就能像浏览普通文件夹一样浏览照片备份。</string>
     <string name="welcome_default_player_details">成为默认应用意味着：在别处打开的文件 - 图库、聊天工具、文件管理器 - 会交给本应用，而不是系统播放器。</string>
     <string name="welcome_default_player_revert_note">这并非永久设置：Android 会把该选择保存在自己的设置中，随时可以改回来。</string>

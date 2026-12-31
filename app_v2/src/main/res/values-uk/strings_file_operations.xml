@@ -76,8 +76,6 @@
     <string name="delete_failed">Не вдалося видалити файли.</string>
     <string name="delete_folder_confirm">Видалити папку «%1$s» та весь її вміст? Скасувати не можна.</string>
     <string name="delete_folder_trash_confirm">Видалити папку «%1$s» та весь її вміст? Її буде переміщено до кошика, а не видалено остаточно.</string>
-    <string name="delete_n_files_from_network_title">Видалити %d файлів з мережі?</string>
-    <string name="delete_n_folders_confirm">Видалити %1$d папок та весь їхній вміст? Скасувати не можна.</string>
     <string name="delete_old_files">Видалити старі файли</string>
     <string name="delete_permanently">Видалити безповоротно</string>
     <string name="delete_permission_denied">Немає дозволу на видалення цього файлу</string>
@@ -86,7 +84,6 @@
     <string name="delete_trash_unavailable_fallback_to_hard_delete">Кошик недоступний для частини файлів - видалені остаточно.</string>
     <string name="deleted_n_file_s">Видалено %1$d файл(ів)</string>
     <string name="deleted_n_files">Видалили %1$d файлів.</string>
-    <string name="deleted_n_of_m_files">Видалили %1$d з %2$d файлів.</string>
     <string name="file_already_exists">Файл вже існує: %1$s</string>
     <string name="file_already_exists_in_folder">%1$s (пропущено - вже є в %2$s)</string>
     <string name="file_already_exists_skip">%1$s (пропущено - файл вже існує)</string>
@@ -176,4 +173,6 @@
     <string name="import_fav_preview_new">Буде додано нових: %1$d</string>
     <string name="import_fav_preview_existing">Уже в обраному: %1$d</string>
     <string name="import_fav_preview_more">І ще: %1$d</string>
+    <string name="delete_moved_to_system_trash">Переміщено в кошик Android - відновити можна в застосунку Файли або Галерея протягом 30 днів.</string>
+    <string name="move_source_not_deleted">Не вдалося видалити оригінал, тому файл не переміщено.</string>
 </resources>

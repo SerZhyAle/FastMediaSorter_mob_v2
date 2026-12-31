@@ -84,7 +84,7 @@ class StreamLogoAtlasSlicerTest {
         // cuts. Unit tests run with the module as the working directory. S1855: the constants moved
         // here when collect-stream-candidates.ps1 was split, and that script still exists as the
         // entry point, so a stale path passes exists() and fails on a constant that is not there.
-        val packer = File("../scripts/streams/modules/StreamPublisher.Artwork.ps1")
+        val packer = File("../stream-bank/modules/StreamPublisher.Artwork.ps1")
         assertTrue("packer script not found at ${packer.absolutePath}", packer.exists())
         val text = packer.readText()
         assertEquals(

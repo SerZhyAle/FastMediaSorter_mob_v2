@@ -13,6 +13,7 @@ import android.text.Spanned
 import android.text.TextPaint
 import android.text.TextUtils
 import android.text.style.AbsoluteSizeSpan
+import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
@@ -86,12 +87,14 @@ fun WindowInsetsCompat.getStatusBarHeightSafe(resources: Resources): Int {
 /** Android's compact height class: a phone in landscape. */
 private const val SHORT_WINDOW_HEIGHT_DP = 480
 
+fun Resources.isShortWindow(): Boolean = configuration.screenHeightDp < SHORT_WINDOW_HEIGHT_DP
+
 /**
  * True while a search is typed on a window so short that the screen chrome and the keyboard together
  * leave no room for a single result, so the chrome has to give way.
  */
 fun Resources.isShortWindowSearchTyping(searchOpen: Boolean, imeBottom: Int): Boolean =
-    searchOpen && imeBottom > 0 && configuration.screenHeightDp < SHORT_WINDOW_HEIGHT_DP
+    searchOpen && imeBottom > 0 && isShortWindow()
 
 /** Lines a screen header or notice keeps while folded on a cramped window. */
 private const val FOLDED_CHROME_LINES = 2
@@ -490,7 +493,8 @@ private fun TextView.spanLongestWordToWidth(minTextSizePx: Float) {
         ?.toFloat()
         ?: textSize
     if (available <= 0 || drawnSize <= minTextSizePx) return
-    val size = longestWordFitSize(drawnSize, minTextSizePx, available)
+    // A tab with an icon has one line, where a label the breaker could split ("S/FTP") is cut instead.
+    val size = longestWordFitSize(drawnSize, minTextSizePx, available, wholeText = maxLines == 1)
     if (size < drawnSize) {
         text = SpannableString(label.toString()).apply {
             setSpan(AbsoluteSizeSpan(size.toInt()), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
@@ -499,11 +503,19 @@ private fun TextView.spanLongestWordToWidth(minTextSizePx: Float) {
 }
 
 /** The largest size from [fromPx] down to [minPx] at which the widest unbreakable run fits [available]. */
-private fun TextView.longestWordFitSize(fromPx: Float, minPx: Float, available: Int): Float {
+private fun TextView.longestWordFitSize(
+    fromPx: Float,
+    minPx: Float,
+    available: Int,
+    wholeText: Boolean = false,
+): Float {
     val probe = TextPaint(paint)
+    // A bold span draws the word wider than the view's own paint measures it.
+    (text as? Spanned)?.getSpans(0, text.length, StyleSpan::class.java)?.forEach { it.updateMeasureState(probe) }
     var size = fromPx
     probe.textSize = size
-    while (size > minPx && probe.widestUnbreakableRun(text) > available) {
+    fun widest() = if (wholeText) probe.measureText(text.toString()) else probe.widestUnbreakableRun(text)
+    while (size > minPx && widest() > available) {
         size = (size - 1f).coerceAtLeast(minPx)
         probe.textSize = size
     }

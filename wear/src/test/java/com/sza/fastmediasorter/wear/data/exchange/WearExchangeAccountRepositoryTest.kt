@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.wear.data.exchange
 
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -32,7 +33,9 @@ class WearExchangeAccountRepositoryTest {
     private val profile = WearExchangeDeviceProfile("Galaxy Watch", "2.6.0")
     private val e2e = FakeWearExchangeE2eStore()
     private val streams = mockk<WearExchangeControlStreams>(relaxed = true)
-    private val circleStore = mockk<WearExchangeCircleStore>(relaxed = true)
+    private val circleStore = mockk<WearExchangeCircleStore>(relaxed = true) {
+        coEvery { existing(any()) } returns null
+    }
     private val repository = WearExchangeAccountRepository(client, store, profile, e2e, streams, circleStore)
 
     @Test
@@ -65,7 +68,9 @@ class WearExchangeAccountRepositoryTest {
     @Test
     fun `the same identity re-enrolls with its id and keeps its mark`() = runBlocking {
         store.put(WearExchangeEntry("other.example.net", PORT, LOGIN, "BBBB", null, outgoing = true))
-        store.put(WearExchangeEntry(HOST, PORT, "OWNER", HELD_ID, null, outgoing = false))
+        val held = WearExchangeEntry(HOST, PORT, "OWNER", HELD_ID, null, outgoing = false)
+        store.put(held)
+        store.saveToken(held.identity, TOKEN)
         val sent = slot<WearExchangeEntry>()
         every { client.enroll(capture(sent), CODE, profile, any()) } returns WearExchangeEnrollResult.Enrolled(TOKEN)
 
@@ -81,17 +86,17 @@ class WearExchangeAccountRepositoryTest {
 
     @Test
     fun `re-enrollment preserves stored deviceName from previous watch entry`() = runBlocking {
-        store.put(
-            WearExchangeEntry(
-                HOST,
-                PORT,
-                LOGIN,
-                HELD_ID,
-                null,
-                outgoing = true,
-                deviceName = "Legacy Watch Name",
-            ),
+        val held = WearExchangeEntry(
+            HOST,
+            PORT,
+            LOGIN,
+            HELD_ID,
+            null,
+            outgoing = true,
+            deviceName = "Legacy Watch Name",
         )
+        store.put(held)
+        store.saveToken(held.identity, TOKEN)
         val sentProfile = slot<WearExchangeDeviceProfile>()
         every {
             client.enroll(any(), CODE, capture(sentProfile), any())

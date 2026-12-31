@@ -20,6 +20,8 @@ import com.sza.fastmediasorter.domain.model.UndoOperation
 import com.sza.fastmediasorter.domain.usecase.BuildBatchRenameNamesUseCase
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
+import com.sza.fastmediasorter.ui.common.dialog.yieldTitleToFieldsWhileTyping
+import com.sza.fastmediasorter.ui.common.executeAskingForAccess
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.common.showSoftInputImplicitly
 import com.sza.fastmediasorter.ui.dialog.RenameDialog
@@ -147,7 +149,11 @@ internal class BrowseRenameDialogManager(
             adapter.replaceFileNames(buildBatchRenameNames(pattern?.toString().orEmpty(), sources))
         }
 
+        // Material keeps 80dp above and below a dialog; with the keyboard up that leaves the list a sliver.
+        val inset = activity.resources.getDimensionPixelSize(R.dimen.margin_small)
         val dialog = MaterialAlertDialogBuilder(activity)
+            .setBackgroundInsetTop(inset)
+            .setBackgroundInsetBottom(inset)
             .setTitle(
                 activity.resources.getQuantityString(
                     R.plurals.renaming_n_files_from_folder_plural,
@@ -171,6 +177,7 @@ internal class BrowseRenameDialogManager(
                 var renamedCount = 0
                 val errors = mutableListOf<String>()
                 val undoPairs = mutableListOf<Pair<String, String>>()
+                var mayAsk = true
 
                 files.forEachIndexed { index, file ->
                     val newName = newNames.getOrNull(index)?.trim().orEmpty()
@@ -183,29 +190,25 @@ internal class BrowseRenameDialogManager(
 
                     try {
                         when (val result = callbacks.getFileOperationUseCase()
-                            .execute(FileOperation.Rename(file, newName))) {
+                            .executeAskingForAccess(activity, FileOperation.Rename(file, newName), mayAsk)) {
                             is FileOperationResult.Success -> {
                                 renamedCount++
                                 val newPath = result.copiedFilePaths.firstOrNull()
                                     ?: resolveRenamedPath(file, newName)
                                 undoPairs.add(newPath to originalName)
                                 callbacks.setIgnoringFileChanges(true)
-                                callbacks.updateFile(oldPath, mediaFiles[index].renamedTo(newPath, newName))
+                                // MediaStore may have completed the typed name with the old extension.
+                                val realName = if (newPath.startsWith("/")) File(newPath).name else newName
+                                callbacks.updateFile(oldPath, mediaFiles[index].renamedTo(newPath, realName))
                                 restoreFileObserverLater()
                             }
 
                             is FileOperationResult.Failure -> {
-                                val message = result.errorRes?.let {
-                                    activity.getString(it, *result.formatArgs.toTypedArray())
-                                } ?: if (result.error.contains("already exists", ignoreCase = true)) {
-                                    activity.getString(R.string.file_already_exists, newName)
-                                } else {
-                                    activity.getString(R.string.rename_failed_generic)
-                                }
-                                errors.add("${file.name}: $message")
+                                errors.add("${file.name}: ${failureText(result, newName)}")
                             }
 
                             else -> {
+                                mayAsk = mayAsk && result !is FileOperationResult.PermissionRequired
                                 errors.add("${file.name}: ${activity.getString(R.string.rename_failed_generic)}")
                             }
                         }
@@ -227,23 +230,15 @@ internal class BrowseRenameDialogManager(
                     )
                 }
 
-                if (renamedCount > 0) {
-                    Toast.makeText(
-                        activity,
-                        activity.getString(R.string.renamed_n_files, renamedCount),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }
-
-                if (errors.isNotEmpty()) {
-                    Toast.makeText(activity, errors.joinToString("\n"), Toast.LENGTH_LONG).show()
-                }
-
+                showBatchRenameOutcome(renamedCount, errors)
                 dialog.dismiss()
             }
         }
 
-        dialog.showBoundToHost(activity)?.let { DialogHelpEntryManager.attach(it, "dialog_rename_multiple") }
+        dialog.showBoundToHost(activity)?.let {
+            DialogHelpEntryManager.attach(it, "dialog_rename_multiple")
+            it.yieldTitleToFieldsWhileTyping(dialogBinding.root)
+        }
         com.sza.fastmediasorter.core.ui.DialogAccessibilityHelper.applyInitialFocus(dialog)
         restoreManager.attach(
             dialog = dialog,
@@ -268,6 +263,27 @@ internal class BrowseRenameDialogManager(
                 imm?.showSoftInputImplicitly(firstViewHolder.binding.etFileName)
             }
         }, FILE_OBSERVER_RESUME_DELAY_MS)
+    }
+
+    private fun failureText(result: FileOperationResult.Failure, newName: String): String {
+        val localized = result.errorRes?.let { activity.getString(it, *result.formatArgs.toTypedArray()) }
+        return when {
+            localized != null -> localized
+            result.error.contains("already exists", ignoreCase = true) ->
+                activity.getString(R.string.file_already_exists, newName)
+            else -> activity.getString(R.string.rename_failed_generic)
+        }
+    }
+
+    private fun showBatchRenameOutcome(renamedCount: Int, errors: List<String>) {
+        if (renamedCount > 0) {
+            val text = activity.resources
+                .getQuantityString(R.plurals.renamed_n_files_plural, renamedCount, renamedCount)
+            Toast.makeText(activity, text, Toast.LENGTH_SHORT).show()
+        }
+        if (errors.isNotEmpty()) {
+            Toast.makeText(activity, errors.joinToString("\n"), Toast.LENGTH_LONG).show()
+        }
     }
 
     // A rename changes the name and the address, never the bytes. Re-reading the row through java.io.File

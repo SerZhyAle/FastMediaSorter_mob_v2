@@ -72,4 +72,61 @@
         <item quantity="many">تم نسخ %1$d ملف إلى %2$s.</item>
         <item quantity="other">تم نسخ %1$d ملف إلى %2$s.</item>
     </plurals>
+    <plurals name="renamed_n_files_plural">
+        <item quantity="zero">تمت إعادة تسمية %1$d ملف.</item>
+        <item quantity="one">تمت إعادة تسمية %1$d ملف.</item>
+        <item quantity="two">تمت إعادة تسمية %1$d ملفين.</item>
+        <item quantity="few">تمت إعادة تسمية %1$d ملفات.</item>
+        <item quantity="many">تمت إعادة تسمية %1$d ملفًا.</item>
+        <item quantity="other">تمت إعادة تسمية %1$d ملف.</item>
+    </plurals>
+    <plurals name="deleting_n_files_plural">
+        <item quantity="zero">جارٍ حذف %1$d ملف..</item>
+        <item quantity="one">جارٍ حذف %1$d ملف..</item>
+        <item quantity="two">جارٍ حذف %1$d ملفين..</item>
+        <item quantity="few">جارٍ حذف %1$d ملفات..</item>
+        <item quantity="many">جارٍ حذف %1$d ملفًا..</item>
+        <item quantity="other">جارٍ حذف %1$d ملف..</item>
+    </plurals>
+    <plurals name="delete_n_folders_confirm_plural">
+        <item quantity="zero">هل تريد حذف %1$d مجلد وجميع محتوياته؟ لا يمكن التراجع عن هذا الإجراء.</item>
+        <item quantity="one">هل تريد حذف %1$d مجلد وجميع محتوياته؟ لا يمكن التراجع عن هذا الإجراء.</item>
+        <item quantity="two">هل تريد حذف %1$d مجلدين وجميع محتوياتهما؟ لا يمكن التراجع عن هذا الإجراء.</item>
+        <item quantity="few">هل تريد حذف %1$d مجلدات وجميع محتوياتها؟ لا يمكن التراجع عن هذا الإجراء.</item>
+        <item quantity="many">هل تريد حذف %1$d مجلدًا وجميع محتوياتها؟ لا يمكن التراجع عن هذا الإجراء.</item>
+        <item quantity="other">هل تريد حذف %1$d مجلد وجميع محتوياتها؟ لا يمكن التراجع عن هذا الإجراء.</item>
+    </plurals>
+    <plurals name="delete_n_files_from_network_title_plural">
+        <item quantity="zero">هل تريد حذف %1$d ملف من الشبكة؟</item>
+        <item quantity="one">هل تريد حذف %1$d ملف من الشبكة؟</item>
+        <item quantity="two">هل تريد حذف %1$d ملفين من الشبكة؟</item>
+        <item quantity="few">هل تريد حذف %1$d ملفات من الشبكة؟</item>
+        <item quantity="many">هل تريد حذف %1$d ملفًا من الشبكة؟</item>
+        <item quantity="other">هل تريد حذف %1$d ملف من الشبكة؟</item>
+    </plurals>
+    <!-- The quantity is the total (%2$d), the word it agrees with. -->
+    <plurals name="copied_n_of_m_files_plural">
+        <item quantity="zero">تم نسخ %1$d من %2$d ملف.</item>
+        <item quantity="one">تم نسخ %1$d من %2$d ملف.</item>
+        <item quantity="two">تم نسخ %1$d من %2$d ملفين.</item>
+        <item quantity="few">تم نسخ %1$d من %2$d ملفات.</item>
+        <item quantity="many">تم نسخ %1$d من %2$d ملفًا.</item>
+        <item quantity="other">تم نسخ %1$d من %2$d ملف.</item>
+    </plurals>
+    <plurals name="moved_n_of_m_files_plural">
+        <item quantity="zero">تم نقل %1$d من %2$d ملف.</item>
+        <item quantity="one">تم نقل %1$d من %2$d ملف.</item>
+        <item quantity="two">تم نقل %1$d من %2$d ملفين.</item>
+        <item quantity="few">تم نقل %1$d من %2$d ملفات.</item>
+        <item quantity="many">تم نقل %1$d من %2$d ملفًا.</item>
+        <item quantity="other">تم نقل %1$d من %2$d ملف.</item>
+    </plurals>
+    <plurals name="deleted_n_of_m_files_plural">
+        <item quantity="zero">تم حذف %1$d من أصل %2$d ملف.</item>
+        <item quantity="one">تم حذف %1$d من أصل %2$d ملف.</item>
+        <item quantity="two">تم حذف %1$d من أصل %2$d ملفين.</item>
+        <item quantity="few">تم حذف %1$d من أصل %2$d ملفات.</item>
+        <item quantity="many">تم حذف %1$d من أصل %2$d ملفًا.</item>
+        <item quantity="other">تم حذف %1$d من أصل %2$d ملف.</item>
+    </plurals>
 </resources>

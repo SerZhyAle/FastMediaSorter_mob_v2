@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.player
 
 import android.app.Dialog
 import android.content.DialogInterface
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -38,6 +39,9 @@ class SlideshowSettingsDialogFragment : DialogFragment() {
     private var shownMusicResourceId: Long? = null
     private var musicLabelResolved = false
 
+    private var inflatedOrientation = Configuration.ORIENTATION_UNDEFINED
+    private var isSourcePickerOpen = false
+
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val dialog = super.onCreateDialog(savedInstanceState)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -50,7 +54,25 @@ class SlideshowSettingsDialogFragment : DialogFragment() {
         savedInstanceState: Bundle?
     ): View {
         _binding = DialogSlideshowSettingsBinding.inflate(inflater, container, false)
+        inflatedOrientation = resources.configuration.orientation
         return binding.root
+    }
+
+    // The player absorbs rotation without a recreate, so this dialog would keep the layout variant
+    // of the old orientation and could leave its Close button off screen.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!isSourcePickerOpen) reopenIfRotated(newConfig.orientation)
+    }
+
+    private fun reopenIfRotated(orientation: Int) {
+        val isStale = _binding != null && orientation != inflatedOrientation
+        if (isStale && !parentFragmentManager.isStateSaved) {
+            val manager = parentFragmentManager
+            val shownTag = tag
+            dismiss()
+            SlideshowSettingsDialogFragment().show(manager, shownTag)
+        }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -107,10 +129,14 @@ class SlideshowSettingsDialogFragment : DialogFragment() {
             val parentDecor = dialog?.window?.decorView
             parentDecor?.isVisible = false
             picker.setOnDismissListener {
+                isSourcePickerOpen = false
                 if (isAdded) {
                     parentDecor?.isVisible = true
+                    // A rotation made under the picker is applied only now, so the picker is not orphaned.
+                    reopenIfRotated(resources.configuration.orientation)
                 }
             }
+            isSourcePickerOpen = true
             picker.show()
         }
     }

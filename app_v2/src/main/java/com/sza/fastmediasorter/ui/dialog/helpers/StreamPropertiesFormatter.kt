@@ -4,7 +4,9 @@ import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.ui.streams.helpers.StreamCategoryOptionMapper
+import com.sza.fastmediasorter.ui.streams.helpers.StreamLanguageOptionMapper
 import com.sza.fastmediasorter.ui.streams.helpers.StreamTopicRubricCatalog
+import java.util.Locale
 
 /**
  * S1474: turns a stored channel and a measured transmission into the three groups the "about this
@@ -42,7 +44,10 @@ class StreamPropertiesFormatter(private val resources: StreamInfoResources) {
             row(R.string.stream_info_label_pinned, resources.string(if (entity.pinned) R.string.yes else R.string.no)),
             facetRow(R.string.streams_filter_topic, entity.topic, StreamTopicRubricCatalog::labelRes),
             facetRow(R.string.streams_filter_category, entity.category, StreamCategoryOptionMapper::labelRes),
-            row(R.string.streams_filter_language, entity.language),
+            row(
+                R.string.streams_filter_language,
+                StreamLanguageOptionMapper.shortNames(entity.language, resources.locale),
+            ),
             row(R.string.streams_filter_country, entity.country),
             row(R.string.stream_info_label_access, resources.string(accessRes(entity.access))),
         ),
@@ -236,6 +241,9 @@ class StreamPropertiesFormatter(private val resources: StreamInfoResources) {
  * S1474: everything the formatter needs from the platform, named so a test can supply it without one.
  */
 interface StreamInfoResources {
+
+    /** The interface language, in which the catalog's English language names are shown. */
+    val locale: Locale
 
     fun string(@StringRes resId: Int): String
 

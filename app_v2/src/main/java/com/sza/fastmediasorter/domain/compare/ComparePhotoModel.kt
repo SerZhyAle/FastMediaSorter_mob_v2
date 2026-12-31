@@ -56,6 +56,23 @@ data class ComparePhotoItem(
     }
 }
 
+/** The pixel size of a picture as the viewer shows it, the EXIF turn applied. */
+data class ImagePixelSize(val width: Int, val height: Int) {
+    companion object {
+        private const val HALF_TURN_DEGREES = 180
+
+        /** Null when the header gave no size. */
+        fun displayed(storedWidth: Int, storedHeight: Int, rotationDegrees: Int): ImagePixelSize? {
+            if (storedWidth <= 0 || storedHeight <= 0) return null
+            return if (rotationDegrees % HALF_TURN_DEGREES == 0) {
+                ImagePixelSize(storedWidth, storedHeight)
+            } else {
+                ImagePixelSize(storedHeight, storedWidth)
+            }
+        }
+    }
+}
+
 data class CompareImageRequest(
     val glideModel: Any,
     val cacheKey: String,

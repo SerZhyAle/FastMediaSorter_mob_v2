@@ -83,6 +83,7 @@ class ResumeAfterStopPolicyTest {
             getResumeStateUseCase = mockk(relaxed = true),
             clearResumeStateUseCase = mockk(relaxed = true),
             streamResumeStateRepository = mockk(relaxed = true),
+            mediaAddressResolver = mockk(relaxed = true),
         )
         val restartIntent = Intent(Intent.ACTION_MAIN).apply {
             putExtra(MainResumePlaybackHelper.EXTRA_SKIP_RESUME, true)

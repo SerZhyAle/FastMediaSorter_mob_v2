@@ -203,6 +203,20 @@ class ResetLauncherToDefaultsUseCaseTest {
         }
     }
 
+    // The delete starts the launcher's re-seed, which measures the grid beside the taskbar these settings place.
+    @Test
+    fun `reset writes the launcher settings before the desktop is deleted`() = runBlocking {
+        var writtenBeforeDelete = 0
+        coEvery { desktop.clearAll() } coAnswers {
+            writtenBeforeDelete = settings.updatedSettings.size
+            emptyList()
+        }
+
+        useCase(CHOSEN_DENSITY)
+
+        assertEquals(1, writtenBeforeDelete)
+    }
+
     // FMSAND-5683: user-pinned taskbar icons survive a launcher reset.
     @Test
     fun `reset keeps existing taskbar pins and does not reseed`() = runBlocking {

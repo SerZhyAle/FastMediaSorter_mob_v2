@@ -9,7 +9,7 @@
     and archived between two reads was re-parked as a fresh ticket every time Play still reported it.
 
     The automated filer (scripts/release/lib/play-vitals-filing.ps1) reads and writes the registry on its own.
-    This CLI is for the capture step a person or an agent runs by hand (/spec-prerelease step 0.10): Lookup
+    This CLI is for the capture step a person or an agent runs by hand (/release Step 8): Lookup
     before parking a ticket, Register right after parking one.
 
 .PARAMETER Verb

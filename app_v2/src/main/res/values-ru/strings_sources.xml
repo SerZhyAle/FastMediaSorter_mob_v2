@@ -79,8 +79,8 @@
     <string name="media_exchange_portal_link">Обмен медиа между устройствами</string>
     <string name="media_exchange_portal_open">Открыть портал обмена медиа</string>
     <string name="broadcast_portal_help">Как работает трансляция между устройствами</string>
-    <string name="drive_app_folder_info">В Google Диске приложение видит только те папки и файлы, которые создало само. Создайте здесь папку, а потом скопируйте в неё свои файлы из приложения.</string>
+    <string name="drive_app_folder_info">В Google Drive приложение видит только те папки и файлы, которые создало само. Создайте здесь папку, а потом скопируйте в неё свои файлы из приложения.</string>
     <string name="drive_app_folder_create">Создать папку приложения</string>
     <string name="drive_app_folder_default_name">Медиа FastMediaSorter</string>
-    <string name="drive_app_folder_notice">Теперь приложение открывает в Google Диске только те папки, которые создало само, поэтому эта папка выглядит пустой. Ваши файлы приложение не удаляло. Чтобы и дальше пользоваться Google Диском, создайте папку приложения и скопируйте в неё файлы.</string>
+    <string name="drive_app_folder_notice">Теперь приложение открывает в Google Drive только те папки, которые создало само, поэтому эта папка выглядит пустой. Ваши файлы приложение не удаляло. Чтобы и дальше пользоваться Google Drive, создайте папку приложения и скопируйте в неё файлы.</string>
 </resources>

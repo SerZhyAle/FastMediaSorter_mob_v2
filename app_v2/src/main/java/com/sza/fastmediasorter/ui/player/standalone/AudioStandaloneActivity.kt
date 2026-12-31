@@ -442,6 +442,8 @@ class AudioStandaloneActivity :
         // Rename stays hidden until the async capability check completes.
         binding.btnRenameCmd.isVisible = false
         binding.btnRenameCmd.setOnClickListener { fileOperations.showStandaloneRenameDialog() }
+        // A narrow screen scrolls the row; the hidden commands must not show as half an icon.
+        binding.topCommandScroll.showWholeButtonsOnly()
         binding.btnOverflowMenu.isVisible = true
         binding.btnOverflowMenu.setOnClickListener { anchor ->
             val popup = PopupMenu(this, anchor)
@@ -458,7 +460,7 @@ class AudioStandaloneActivity :
                 R.id.menu_rename_standalone, R.id.menu_autorotate_standalone,
                 R.id.menu_black_screen, R.id.menu_google_lens, R.id.menu_ocr_image,
                 R.id.menu_translate_image, R.id.menu_print, R.id.menu_save_frame,
-                R.id.menu_stream_about, R.id.menu_stream_share
+                R.id.menu_stream_about
             )
                 .forEach { popup.menu.findItem(it)?.isVisible = false }
             popup.menu.findItem(R.id.menu_trim_clip)?.isVisible = mediaCapabilities.supportsAudio
@@ -473,6 +475,10 @@ class AudioStandaloneActivity :
                     R.id.menu_ab_loop -> viewerCommands.handleMenu(item.itemId)
                     R.id.menu_open_in_fms -> {
                         fileOperations.openInFms()
+                        true
+                    }
+                    R.id.menu_stream_share -> {
+                        fileOperations.shareCurrentFile()
                         true
                     }
                     R.id.menu_youtube_music -> {
@@ -628,6 +634,7 @@ class AudioStandaloneActivity :
                     lastShownPath = file.path
                     destinationButtonsManager.populateDestinationButtons()
                 }
+                showFileName(file)
                 folderPagingEnabled = state.supportsFolderPaging
                 pagingControls.applyState(state.supportsFolderPaging, state.isSlideshowActive)
                 updateRenameButtonVisibility()
@@ -655,6 +662,13 @@ class AudioStandaloneActivity :
                 streamModeManager.checkLyricsAutoRefresh(meta)
             }
         }
+    }
+
+    // A file without embedded artwork draws only the note, so this block is what says which file plays.
+    private fun showFileName(file: MediaFile) {
+        binding.tvStreamTrackTitle.text = file.name
+        binding.tvStreamTrackArtist.isVisible = false
+        binding.streamTrackInfoContainer.isVisible = true
     }
 
     private fun updateRenameButtonVisibility() {

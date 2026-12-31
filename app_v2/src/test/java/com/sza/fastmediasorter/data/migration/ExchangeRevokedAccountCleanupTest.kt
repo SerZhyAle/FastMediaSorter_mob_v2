@@ -121,7 +121,8 @@ class ExchangeRevokedAccountCleanupTest {
         val dead = entry("lab-main", "dev-dead")
         store.put(dead)
         tokens.save(dead, "old-token")
-        coEvery { client.listDirectory(dead) } throws
+        // The store hands the only producing entry the outgoing flag, so the stubs match by identity.
+        coEvery { client.listDirectory(match { it.identity == dead.identity }) } throws
             DeviceExchangeRefusedException(DeviceExchangeEnvelope.REASON_DEVICE_REVOKED)
         coEvery { resourceDao.getAllResourcesSync() } returns emptyList()
 
@@ -139,7 +140,7 @@ class ExchangeRevokedAccountCleanupTest {
         val live = entry("sza", "dev-live")
         store.put(live)
         tokens.save(live, "live-token")
-        coEvery { client.listDirectory(live) } throws IOException("offline")
+        coEvery { client.listDirectory(match { it.identity == live.identity }) } throws IOException("offline")
         coEvery { resourceDao.getAllResourcesSync() } returns emptyList()
 
         val done = createCleanup().runIfNeeded()
@@ -159,8 +160,8 @@ class ExchangeRevokedAccountCleanupTest {
         tokens.save(first, "tok-1")
         tokens.save(second, "tok-2")
         val emptyDir = DeviceExchangeDirectory(1L, emptyList(), emptyList(), emptyList())
-        coEvery { client.listDirectory(first) } returns emptyDir
-        coEvery { client.listDirectory(second) } returns emptyDir
+        coEvery { client.listDirectory(match { it.identity == first.identity }) } returns emptyDir
+        coEvery { client.listDirectory(match { it.identity == second.identity }) } returns emptyDir
         coEvery { resourceDao.getAllResourcesSync() } returns emptyList()
 
         val done = createCleanup().runIfNeeded()

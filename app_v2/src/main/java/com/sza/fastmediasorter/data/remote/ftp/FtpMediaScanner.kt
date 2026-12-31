@@ -79,8 +79,9 @@ class FtpMediaScanner @Inject constructor(
             )
 
             if (connectResult.isFailure) {
-                Timber.e("Failed to connect to FTP: ${connectResult.exceptionOrNull()?.message}")
-                return@withContext emptyList()
+                val cause = connectResult.exceptionOrNull()
+                Timber.e("Failed to connect to FTP: ${cause?.message}")
+                throw IOException("FTP connection error: ${cause?.message}", cause)
             }
 
             // List files with metadata (size, timestamp) in remote path (throttled to avoid network overload)
@@ -162,7 +163,8 @@ class FtpMediaScanner @Inject constructor(
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.e(e, "Error scanning FTP folder: $path")
-            emptyList()
+            // An unanswered server must not read as an empty folder.
+            throw e
         }
     }
 
@@ -182,7 +184,7 @@ class FtpMediaScanner @Inject constructor(
         try {
             val connectionInfo = parseFtpPath(path, credentialsId) ?: run {
                 Timber.w("Invalid FTP path format: $path")
-                return@withContext MediaFilePage(emptyList(), false)
+                throw IllegalArgumentException("Invalid FTP path format: $path")
             }
 
             val safeLimit = limit.coerceAtLeast(1)
@@ -208,8 +210,9 @@ class FtpMediaScanner @Inject constructor(
             )
 
             if (connectResult.isFailure) {
-                Timber.e("Failed to connect to FTP for paged scan: ${connectResult.exceptionOrNull()?.message}")
-                return@withContext MediaFilePage(emptyList(), false)
+                val cause = connectResult.exceptionOrNull()
+                Timber.e("Failed to connect to FTP for paged scan: ${cause?.message}")
+                throw IOException("FTP connection error: ${cause?.message}", cause)
             }
 
             val resourceKey = "ftp://${connectionInfo.host}:${connectionInfo.port}"
@@ -235,8 +238,10 @@ class FtpMediaScanner @Inject constructor(
                 }
 
                 if (batchResult.isFailure) {
-                    Timber.e("Failed to list FTP files (paged batch): ${batchResult.exceptionOrNull()?.message}")
-                    break
+                    val cause = batchResult.exceptionOrNull()
+                    Timber.e("Failed to list FTP files (paged batch): ${cause?.message}")
+                    ftpClient.disconnect()
+                    throw IOException("FTP connection error: ${cause?.message}", cause)
                 }
 
                 val rawBatch = batchResult.getOrNull().orEmpty()
@@ -279,7 +284,7 @@ class FtpMediaScanner @Inject constructor(
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.e(e, "Error scanning FTP folder (paged): $path")
-            MediaFilePage(emptyList(), false)
+            throw e
         }
     }
 
@@ -296,7 +301,7 @@ class FtpMediaScanner @Inject constructor(
 
             val connectionInfo = parseFtpPath(path, credentialsId) ?: run {
                 Timber.w("Invalid FTP path format: $path")
-                return@withContext 0
+                throw IllegalArgumentException("Invalid FTP path format: $path")
             }
 
             val connectResult = ftpClient.connect(
@@ -306,9 +311,11 @@ class FtpMediaScanner @Inject constructor(
                 password = connectionInfo.password
             )
 
+            // A failed count throws, so a caller keeps the stored number instead of writing 0.
             if (connectResult.isFailure) {
-                Timber.e("Failed to connect to FTP for file count: ${connectResult.exceptionOrNull()?.message}")
-                return@withContext 0
+                val cause = connectResult.exceptionOrNull()
+                Timber.e("Failed to connect to FTP for file count: ${cause?.message}")
+                throw IOException("FTP connection error: ${cause?.message}", cause)
             }
 
             val resourceKey = "ftp://${connectionInfo.host}:${connectionInfo.port}"
@@ -322,8 +329,9 @@ class FtpMediaScanner @Inject constructor(
             ftpClient.disconnect()
 
             if (filesResult.isFailure) {
-                Timber.e("Failed to list FTP files for count: ${filesResult.exceptionOrNull()?.message}")
-                return@withContext 0
+                val cause = filesResult.exceptionOrNull()
+                Timber.e("Failed to list FTP files for count: ${cause?.message}")
+                throw IOException("FTP connection error: ${cause?.message}", cause)
             }
 
             // Count only matching files without creating MediaFile objects
@@ -359,7 +367,7 @@ class FtpMediaScanner @Inject constructor(
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.e(e, "Error counting FTP files in: $path")
-            0
+            throw e
         }
     }
 
@@ -386,8 +394,9 @@ class FtpMediaScanner @Inject constructor(
             )
 
             if (connectResult.isFailure) {
-                Timber.e("Failed to connect to FTP")
-                return@withContext emptyList()
+                val cause = connectResult.exceptionOrNull()
+                Timber.e("Failed to connect to FTP: ${cause?.message}")
+                throw IOException("FTP connection error: ${cause?.message}", cause)
             }
 
             // List files with metadata (non-recursive)
@@ -405,8 +414,9 @@ class FtpMediaScanner @Inject constructor(
             }
 
             if (filesResult.isFailure) {
-                Timber.e("Failed to list FTP directory contents: ${filesResult.exceptionOrNull()?.message}")
-                return@withContext emptyList()
+                val cause = filesResult.exceptionOrNull()
+                Timber.e("Failed to list FTP directory contents: ${cause?.message}")
+                throw IOException("FTP connection error: ${cause?.message}", cause)
             }
 
             val isAllFilesMode = supportedTypes.size >= 7
@@ -478,7 +488,7 @@ class FtpMediaScanner @Inject constructor(
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.e(e, "Error listing FTP directory contents: $path")
-            emptyList()
+            throw e
         }
     }
 
@@ -641,8 +651,9 @@ class FtpMediaScanner @Inject constructor(
             password = connectionInfo.password
         )
         if (connectResult.isFailure) {
-            Timber.e("Failed to connect to FTP for paged listing: ${connectResult.exceptionOrNull()?.message}")
-            return emptyList()
+            val cause = connectResult.exceptionOrNull()
+            Timber.e("Failed to connect to FTP for paged listing: ${cause?.message}")
+            throw IOException("FTP connection error: ${cause?.message}", cause)
         }
         val filesResult = ConnectionThrottleManager.withThrottle(
             protocol = ConnectionThrottleManager.ProtocolLimits.FTP,
@@ -652,7 +663,10 @@ class FtpMediaScanner @Inject constructor(
             ftpClient.listFilesWithMetadata(connectionInfo.remotePath, recursive = key.scanSubdirectories)
         }
         ftpClient.disconnect()
-        filesResult.exceptionOrNull()?.let { Timber.e("Failed to list FTP files (paged listing): ${it.message}") }
+        filesResult.exceptionOrNull()?.let {
+            Timber.e("Failed to list FTP files (paged listing): ${it.message}")
+            throw IOException("FTP connection error: ${it.message}", it)
+        }
         return filesResult.getOrNull().orEmpty().mapNotNull { ftpFile ->
             toMediaFileOrNull(ftpFile, connectionInfo, key.supportedTypes, key.sizeFilter, key.showHiddenFiles)
         }

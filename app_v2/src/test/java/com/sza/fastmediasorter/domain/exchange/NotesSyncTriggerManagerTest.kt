@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.data.remote.exchange.ExchangeNotesEnvelopes
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeReceiverControlStreams
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpServerTunnelManager
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.TunnelDirectory
+import com.sza.fastmediasorter.data.security.e2e.E2eDeviceKey
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.DeviceExchangeEnrollment
 import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
@@ -52,6 +53,9 @@ class NotesSyncTriggerManagerTest {
     private val tunnelDirectory = MutableStateFlow<TunnelDirectory?>(null)
     private val receiverEvents = MutableSharedFlow<ExchangeControlEvent>(extraBufferCapacity = BUFFER)
     private val runs = AtomicInteger()
+
+    // A real curve point: the wire decoder drops any other value, and the peer with it.
+    private val peerKem = E2eDeviceKey.generate().kem
     private val synced = NotesSyncOutcome.Synced("h", 0, 0, 0, 0, 0, emptyList(), false)
 
     private val tunnel = mockk<SftpServerTunnelManager> {
@@ -204,7 +208,7 @@ class NotesSyncTriggerManagerTest {
         writtenAtMs = 1L,
         ttlSeconds = 60L,
         capabilities = listOf(SftpRendezvousDevice.CAPABILITY_E2E_V1),
-        e2eKem = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        e2eKem = peerKem,
     )
 
     private fun changedDevice(deviceId: String, notes: Boolean): DeviceExchangeEnvelope =
@@ -233,7 +237,7 @@ class NotesSyncTriggerManagerTest {
                                         "e2eKey",
                                         JsonObject().apply {
                                             addProperty("v", 1)
-                                            addProperty("kem", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+                                            addProperty("kem", peerKem)
                                         },
                                     )
                                     addProperty("presence", SftpRendezvousDevice.PRESENCE_ONLINE)

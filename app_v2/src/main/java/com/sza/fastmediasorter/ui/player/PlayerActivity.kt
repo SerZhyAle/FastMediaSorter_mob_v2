@@ -53,6 +53,7 @@ import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.repository.ResumeStateRepository
 import com.sza.fastmediasorter.ui.common.input.PhysicalKeyboardDetector
+import com.sza.fastmediasorter.ui.common.registerConsentGate
 import com.sza.fastmediasorter.ui.compare.PhotoCompareActivity
 import com.sza.fastmediasorter.ui.main.helpers.SourcePinPromptManager
 import com.sza.fastmediasorter.ui.player.contracts.PlayerActionHost
@@ -69,7 +70,10 @@ import com.sza.fastmediasorter.ui.player.helpers.PlayerDialogAndUiStateManager
 import com.sza.fastmediasorter.ui.player.helpers.PlayerDisplayMode
 import com.sza.fastmediasorter.ui.player.helpers.PlayerFpsMeter
 import com.sza.fastmediasorter.ui.player.helpers.PlayerNavigationManager
+import com.sza.fastmediasorter.ui.player.helpers.ReaderViewStateCarrier
 import com.sza.fastmediasorter.ui.player.helpers.WriteConsentKind
+import com.sza.fastmediasorter.ui.player.helpers.applyCompareResult
+import com.sza.fastmediasorter.ui.player.helpers.showTrimmedClip
 import com.sza.fastmediasorter.ui.player.model.TouchZoneHintType
 import com.sza.fastmediasorter.util.image.savedCopyText
 import dagger.Lazy
@@ -303,6 +307,7 @@ class PlayerActivity :
                     details = details,
                 )
             },
+            isInPictureInPicture = { isInPipModeNow() },
         )
     }
     private var isVideoErrorOverlayInitialized = false
@@ -333,6 +338,8 @@ class PlayerActivity :
 
     // S0200 Phase 04c: googleSignInLauncher removed - Credential Manager replaces the
     // activity-result handshake. Drive sign-in goes through GoogleIdentityRepository.signInPrimary.
+
+    internal val openViewModelConsent = registerConsentGate { viewModel.consentGate }
 
     // Android 11+ batch delete permission (createDeleteRequest)
     internal val batchDeletePermissionLauncher = registerForActivityResult(
@@ -438,21 +445,14 @@ class PlayerActivity :
         }
     }
 
+    internal val clipTrimLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result -> showTrimmedClip(result.data) }
+
     internal val comparePhotoLauncher = registerForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val data = result.data
-            val removed = data?.getStringArrayListExtra(PhotoCompareActivity.EXTRA_RESULT_REMOVED_PATHS).orEmpty()
-            removed.forEach { path -> viewModel.removeDeletedFile(path) }
-            val winnerPath = data?.getStringExtra(PhotoCompareActivity.EXTRA_RESULT_WINNER_PATH)
-            if (winnerPath != null) {
-                val targetIndex = viewModel.state.value.files.indexOfFirst { it.path == winnerPath }
-                if (targetIndex >= 0 && targetIndex != viewModel.state.value.currentIndex) {
-                    viewModel.jumpToIndex(targetIndex, manual = true)
-                }
-            }
-        }
+        if (result.resultCode == Activity.RESULT_OK) applyCompareResult(result.data)
     }
 
     internal fun launchCompareWithNext() {
@@ -858,7 +858,8 @@ class PlayerActivity :
                     ContextCompat.getDisplayOrDefault(this).rotation
                 ),
                 followsDevice = screenRotationManager.followsDevice(),
-                isVisualMedia = isVisualMedia
+                isVisualMedia = isVisualMedia,
+                isPhotoSlideshow = viewModel.state.value.isPhotoSlideshowActive,
             )
         }
         when (targetMode) {
@@ -895,8 +896,12 @@ class PlayerActivity :
         }
         // The fresh tree has no hint and the manager holding its playback pause is rebuilt below.
         touchZoneSetupManager.dismissHintOverlay()
+        val outgoingRoot = binding.root
         rebindContentView()
         invalidateSafeViews()
+        if (viewModel.state.value.currentFile?.type?.isDocumentFile() == true) {
+            ReaderViewStateCarrier.carry(outgoingRoot, binding.root)
+        }
         playerLayoutRebindManager.rebindDocumentViewers(
             binding.root,
             _pdfViewerManager,
@@ -943,13 +948,17 @@ class PlayerActivity :
         setupGoogleLensButtons()
         if (_videoPlayerManager != null) exoPlayerControlsManager.setupExoPlayerNavigationButtons()
         // Re-render what the fresh views start without (EPUB/Office move their live WebView over).
-        _pdfViewerManager?.let { it.showPdfPage(it.currentPageIndex()) }
+        if (viewModel.state.value.currentFile?.type == MediaType.PDF) _pdfViewerManager?.rerenderAfterRebind()
         _textViewerManager?.rerenderAfterRebind {
             updatePanelVisibility(viewModel.state.value.showCommandPanel)
         }
         // The fresh tree starts with the command panel gone, and the state observer stays silent
         // when a window reshape leaves the mode unchanged.
         uiStateCoordinator.updateUI(viewModel.state.value)
+        // The music label is written only on a track change, so the fresh one would stay empty.
+        if (areAudioBackgroundManagersConfigured) {
+            dialogAndUiStateManager.updateBackgroundMusicTrackDisplay(backgroundMusicManager.currentTrackName)
+        }
     }
 
     override fun setupViews() {
@@ -1358,7 +1367,11 @@ class PlayerActivity :
 
     override fun onPause() {
         super.onPause()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode) {
+            // Playback goes on, but the process can be killed from the small window: keep the resume point.
+            lifecycleManager.saveCurrentPlaybackPosition()
+            return
+        }
         if (::altEngineFallbackManager.isInitialized && altEngineFallbackManager.isFallbackActive) {
             altEngineFallbackManager.pause()
         }
@@ -1378,11 +1391,14 @@ class PlayerActivity :
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode)
         pipManager?.onPictureInPictureModeChanged(isInPictureInPictureMode)
+        if (isVideoErrorOverlayInitialized) videoErrorOverlayController.rebind()
         if (!isInPictureInPictureMode) {
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                 // Closing PiP with its X button can dispatch onStop while isInPictureInPictureMode is still true,
                 // skipping VideoPlayerLifecycleHelper.onStop(). Release the player and finish the activity here.
                 Timber.d("PlayerActivity: PiP window dismissed while stopped - releasing player and finishing")
+                // Closing the window is an explicit exit, so the next launch must not reopen the file.
+                viewModel.clearResumeState()
                 _videoPlayerManager?.releasePlayer()
                 if (::broadcastEnd.isInitialized) broadcastEnd.onPipDismissed()
                 finish()

@@ -1,12 +1,13 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
-import androidx.media3.common.Timeline
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.LoadControl
 import androidx.media3.exoplayer.analytics.PlayerId
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.SinglePeriodTimeline
 import com.sza.fastmediasorter.domain.model.PrefetchCacheMultiplier
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import org.junit.Assert.assertEquals
@@ -150,14 +151,17 @@ class PrefetchLoadControlFactoryTest {
         }
     }
 
+    // DefaultLoadControl looks the loading period up in the timeline, as the player always supplies it.
+    private val timeline = SinglePeriodTimeline(C.TIME_UNSET, false, false, false, null, MediaItem.EMPTY)
+
     private fun loadParameters(
         bufferedDurationUs: Long,
         playWhenReady: Boolean,
         rebuffering: Boolean = false,
     ): LoadControl.Parameters = LoadControl.Parameters(
         PlayerId.UNSET,
-        Timeline.EMPTY,
-        MediaSource.MediaPeriodId(Any()),
+        timeline,
+        MediaSource.MediaPeriodId(timeline.getUidOfPeriod(0)),
         0L,
         bufferedDurationUs,
         1f,

@@ -113,6 +113,7 @@ object ExchangeDeviceNamePolicy {
         while (current.endsWith(suffix, ignoreCase = true)) {
             current = current.dropLast(suffix.length).trimEnd()
         }
-        return current
+        // A host that is the bare token has no leading space to match, yet keeping it would name the program twice.
+        return if (current.equals(suffix.trimStart(), ignoreCase = true)) "" else current
     }
 }

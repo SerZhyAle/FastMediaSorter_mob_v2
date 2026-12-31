@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.time.Instant
-import java.time.ZoneOffset
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
@@ -30,7 +30,7 @@ class ExportFavoritesUseCase @Inject constructor(
 ) {
 
     private val gson = GsonBuilder().setPrettyPrinting().create()
-    private val fileDateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss").withZone(ZoneOffset.UTC)
+    private val fileDateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss")
     private val isoFormatter = DateTimeFormatter.ISO_INSTANT
 
     /**
@@ -135,7 +135,8 @@ class ExportFavoritesUseCase @Inject constructor(
         withContext(ioDispatcher) { writeToDownloads(exportFile) }
 
     private fun writeToDownloads(exportFile: FavoritesExportFile): FavoritesExportResult {
-        val timestamp = fileDateFormatter.format(Instant.now())
+        // The name is read by a person, so it follows their clock; the content stays UTC. Nothing parses it.
+        val timestamp = fileDateFormatter.withZone(ZoneId.systemDefault()).format(Instant.now())
         val fileName = "favorites_export_$timestamp.json"
         val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
         val outputFile = File(downloadsDir, fileName)

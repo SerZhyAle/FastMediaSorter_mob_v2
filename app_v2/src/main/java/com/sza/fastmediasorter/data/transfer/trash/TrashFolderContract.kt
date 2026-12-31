@@ -34,6 +34,12 @@ object TrashFolderContract {
     /** Legacy single-level container prefix from prior versions; recognised for migration only. */
     private const val LEGACY_PREFIX = ".trash_"
 
+    /** Android renames what lies in its own trash to `.trashed-<expiry>-<name>`, in place. */
+    private const val SYSTEM_TRASH_PREFIX = ".trashed-"
+
+    /** True for a file or folder Android's trash owns: never listed, never searched, never cleaned by us. */
+    fun isSystemTrashed(name: String): Boolean = name.startsWith(SYSTEM_TRASH_PREFIX)
+
     /**
      * Build the snapshot subdirectory path for one soft-delete batch.
      * Result: "<parentPath>/.trash/<timestampMs>".

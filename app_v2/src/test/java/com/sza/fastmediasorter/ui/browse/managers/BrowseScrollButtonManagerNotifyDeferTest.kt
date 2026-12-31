@@ -113,7 +113,8 @@ class BrowseScrollButtonManagerNotifyDeferTest {
         every { recyclerView.canScrollVertically(1) } returns true
         val manager = manager(recyclerView)
 
-        manager.updateScrollButtonsVisibility(ITEM_COUNT)
+        // The strips float only while the list is being scrolled.
+        manager.onScrolled(SCROLL_DY, ITEM_COUNT)
 
         verify { barScrollTop.setActionVisible(R.id.actionBrowseScrollToTop, false) }
         verify { barScrollTop.setActionVisible(R.id.actionBrowsePageUp, false) }
@@ -134,7 +135,7 @@ class BrowseScrollButtonManagerNotifyDeferTest {
         every { recyclerView.canScrollVertically(1) } returns true
         val manager = manager(recyclerView)
 
-        manager.updateScrollButtonsVisibility(ITEM_COUNT)
+        manager.onScrolled(SCROLL_DY, ITEM_COUNT)
 
         verify { barScrollTop.setActionVisible(R.id.actionBrowseScrollToTop, false) }
         verify { barScrollTop.setActionVisible(R.id.actionBrowsePageUp, false) }
@@ -159,6 +160,7 @@ class BrowseScrollButtonManagerNotifyDeferTest {
         const val LAST_VISIBLE_MID = 6
         const val ITEM_COUNT = 20
         const val PAYLOAD = "LOAD_THUMBNAILS"
+        const val SCROLL_DY = 1
         const val POST_RUNS = 10
         const val MAX_DEFER_ATTEMPTS = 5
     }

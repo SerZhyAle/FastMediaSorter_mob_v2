@@ -57,10 +57,6 @@ class MainResourceTabsManager(
         tabLayout.removeAllTabs()
         builtTabs.clear()
 
-        // S5331: tabInlineLabel is read from XML once, at inflation, and MainActivity is not re-inflated on a
-        // rotation. Without this a phone rotated to landscape keeps the stacked icon-above-label strip.
-        tabLayout.isInlineLabel = tabLayout.resources.getBoolean(R.bool.is_tab_inline)
-
         addTab(ResourceTab.ALL, R.string.tab_all_resources, R.drawable.ic_view_list)
         addTab(ResourceTab.LOCAL, R.string.tab_local_resources, R.drawable.ic_resource_local)
         if (gate.isEnabled(RemoteSourceId.SMB)) {
@@ -72,6 +68,8 @@ class MainResourceTabsManager(
         if (gate.anyCloudEnabled()) {
             addTab(ResourceTab.CLOUD, R.string.tab_cloud_resources, R.drawable.ic_resource_cloud)
         }
+
+        applyInlineLabel()
 
         // Vanish rule: with no remote source enabled only ALL + Local remain, so hide the strip.
         tabLayout.isVisible = gate.anyRemoteEnabled()
@@ -102,6 +100,18 @@ class MainResourceTabsManager(
 
         // S0781: (re)bind per-tab long-press to collapse + apply the persisted collapsed state.
         collapseManager.onTabsRebuilt()
+    }
+
+    /**
+     * S5331: tabInlineLabel is read from XML once, at inflation, and MainActivity is not re-inflated on a
+     * rotation. TabLayout also recycles its tab views, which keep the orientation they were built with, and its
+     * setter reaches only attached tabs and only on a change - so it is flipped twice, after the tabs are added.
+     * A stacked tab left in the inline strip loses the lower half of its label.
+     */
+    private fun applyInlineLabel() {
+        val inline = tabLayout.resources.getBoolean(R.bool.is_tab_inline)
+        tabLayout.isInlineLabel = !inline
+        tabLayout.isInlineLabel = inline
     }
 
     /**
@@ -212,7 +222,10 @@ class MainResourceTabsManager(
      */
     private fun fitTabLabels() {
         val strip = tabLayout.getChildAt(0) as? ViewGroup ?: return
-        val floorPx = tabLayout.resources.getDimension(R.dimen.text_size_tiny)
+        // The floor ignores the font scale: one that grows with it cuts the labels short at the largest font.
+        val resources = tabLayout.resources
+        val floorPx = resources.getDimension(R.dimen.text_size_tiny) /
+            resources.configuration.fontScale.coerceAtLeast(1f)
         for (i in 0 until strip.childCount) {
             (strip.getChildAt(i) as? ViewGroup)?.children
                 ?.filterIsInstance<TextView>()

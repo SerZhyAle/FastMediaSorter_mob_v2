@@ -1370,6 +1370,12 @@ scripts/devtest/android-device.ps1
     -Avd                     [String] = ''
     -BootTimeoutSec          [Int32] = 300
     -WaitSec                 [Int32] = 0
+    -ReadOnly                [SwitchParameter]
+    -NoAudio                 [SwitchParameter]
+    -NoSnapshot              [SwitchParameter]
+    -NoSnapshotSave          [SwitchParameter]
+    -MemoryMb                [Int32] = 0
+    -LocalOnly               [SwitchParameter]
     -Package                 [String] = ''
     -Release                 [SwitchParameter]
     -Module                  [String] = ''
@@ -6305,18 +6311,13 @@ scripts/quality/assert-splash-brand-sync.ps1
 ```
 
 ### assert-stream-asset-revisions.ps1
-Contract gate: every pinned stream-catalog asset the publisher still owns must keep being published.
+Forwarder to the gate that keeps every pinned stream-catalog asset published, which lives in stream-bank/.
 
 ```
 scripts/quality/assert-stream-asset-revisions.ps1
-  Contract gate: every pinned stream-catalog asset the publisher still owns must keep being published.
-  Params:
-    -Gate                   [SwitchParameter]
-    -Quiet                  [SwitchParameter]
-    -AllowNoCatalog         [SwitchParameter]
-    -RepoRoot               [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-    -CatalogRoot            [String] = $env:FMS_CONTRACTS_ROOT
-  Exit: 0 every `default` pinned asset is still produced by the publisher; or NOT APPLICABLE
+  Forwarder to the gate that keeps every pinned stream-catalog asset published, which lives in stream-bank/.
+  (no param block)
+  Exit: 0 passed, or not applicable under -AllowNoCatalog.; 1 a pinned asset would stop being published.; 2 could not verify.
 ```
 
 ### assert-stream-facet-values.ps1
@@ -10647,288 +10648,65 @@ scripts/spec_catalog/update.tests/Run-Tests.ps1
 ## scripts\streams
 
 ### collect-stream-candidates.ps1
-Collect, validate, maintain, and publish delivery/stream-catalog/streams.csv.
+Forwarder to the stream bank publisher, which lives in stream-bank/.
 
 ```
 scripts/streams/collect-stream-candidates.ps1
-  Collect, validate, maintain, and publish delivery/stream-catalog/streams.csv.
-  Params:
-    -Axis                             [String[]] = @('official', 'livetv', 'genres', 'geo', 'webcam')
-    -LautFmImageBudget                [Int32] = 0
-    -PerQuery                         [Int32] = 20
-    -IptvIdPattern                    [String] = ''
-    -LivenessTimeoutSec               [Int32] = 12
-    -Throttle                         [Int32] = 12
-    -SkipLiveness                     [SwitchParameter]
-    -SkipDeepSignal                   [SwitchParameter]
-    -PreviewOnly                      [SwitchParameter]
-    -CatalogOnly                      [SwitchParameter]
-    -PruneDead                        [SwitchParameter]
-    -RefreshCatalog                   [SwitchParameter]
-    -DryRun                           [SwitchParameter]
-    -NoPublish                        [SwitchParameter]
-    -NoPrune                          [SwitchParameter]
-    -SkipIptvIndex                    [SwitchParameter]
-    -SkipArtwork                      [SwitchParameter]
-    -Publish                          [SwitchParameter]
-    -PublishTag                       [String] = 'delivery-so-v1'
-    -SyncBrowserRoute                 [SwitchParameter]
-    -AllowFaviconlessPublish          [SwitchParameter]
-    -WithFavicons                     [SwitchParameter]
-    -FaviconS2Fallback                [SwitchParameter] = $true
-    -FaviconS2Only                    [SwitchParameter]
-    -AtlasPath                        [String] = 'delivery/stream-catalog/favicon-atlas.png'
-    -BuildCollections                 [SwitchParameter]
-    -CollectionsPath                  [String] = 'delivery/stream-catalog/collections.json'
-    -FaviconTimeoutSec                [Int32] = 8
-    -FaviconThrottle                  [Int32] = 16
-    -LogoCacheDir                     [String] = 'temp/stream-logo-src'
-    -RefreshLogoCache                 [SwitchParameter]
-    -DomainFallback                   [SwitchParameter]
-    -WarmArtworkCache                 [SwitchParameter]
-    -ArtworkCacheOnly                 [SwitchParameter]
-    -NormalizeTopics                  [SwitchParameter]
-    -NormalizeFacets                  [SwitchParameter]
-    -NormalizeNames                   [SwitchParameter]
-    -WithChannelPreviews              [SwitchParameter]
-    -PublishPreviewAtlas              [SwitchParameter]
-    -PreviewAtlasPath                 [String] = 'temp/channel-preview-atlas.webp'
-    -PreviewCoordsPath                [String] = 'temp/channel-preview-coords.json'
-    -PreviewFrameDir                  [String] = 'temp/channel-preview-frames'
-    -RefreshPreviewFrames             [SwitchParameter]
-    -PreviewFromCacheOnly             [SwitchParameter]
-    -SkipCaptureFirst                 [SwitchParameter]
-    -PreviewCaptureTimeoutSec         [Int32] = 20
-    -PreviewThrottle                  [Int32] = 12
-    -PreviewLimit                     [Int32] = 0
-    -WithStreamLogos                  [SwitchParameter]
-    -PublishStreamLogoAtlas           [SwitchParameter]
-    -LogoAtlasPath                    [String] = 'delivery/stream-catalog/stream-logo-atlas.webp'
-    -LogoCoordsPath                   [String] = 'delivery/stream-catalog/stream-logo-coords.json'
-    -LogoLimit                        [Int32] = 0
-    -WithTilePacks                    [SwitchParameter]
-    -PublishTilePacks                 [SwitchParameter]
-    -TilePackRev                      [String] = 'v4'
-    -SheetRev                         [String] = 'v3'
-    -CoordsRev                        [String] = 'v3'
-    -ArtworkPayload                   [String] = 'both'  {both|preview|logo}
-    -PreviewTilePackPath              [String] = 'temp/channel-preview-tiles.zip'
-    -LogoTilePackPath                 [String] = 'temp/stream-logo-tiles.zip'
-    -TilePackQuality                  [Int32] = 80
-    -MaxPreviewTilePackBytes          [Int32] = 50331648
-    -FfmpegPath                       [String] = ''
-    -MaxAtlasBytes                    [Int32] = 31457280
-    -MaxPreviewAtlasBytes             [Int32] = 50331648
-    -MaxLogoAtlasBytes                [Int32] = 50331648
-    -DeepSignal                       [SwitchParameter]
-    -Limit                            [Int32] = 0
-    -SignalBytes                      [Int32] = 16384
-    -SignalMinBytes                   [Int32] = 2048
-    -SignalTimeoutSec                 [Int32] = 8
-    -SkipUnknownRetry                 [SwitchParameter]
-    -UnknownRetryThrottle             [Int32] = 8
-    -UnknownRetryTimeoutSec           [Int32] = 18
-    -ExistingCsv                      [String] = 'delivery/stream-catalog/streams.csv'
-    -OutDir                           [String] = 'temp'
-    -CatalogLivenessReport            [String] = 'temp/stream-catalog-liveness.csv'
-    -PruneFromReport                  [String] = ''
-    -ProviderLossShare                [Double] = 0.35
-    -ProviderLossMin                  [Int32] = 50
-    -AllowProviderLoss                [SwitchParameter]
-    -PruneStatuses                    [String[]] = @('dead')
-    -GenreTags                        [String[]] = @(
-        'sports', 'hip-hop', 'rap', 'country', 'metal', 'folk', 'children', 'kids',
-        'talk', 'comedy', 'blues', 'latin', 'gospel', 'punk', 'soul', 'funk'
-    )
-    -GeoCountries                     [String[]] = @(
-        'JP', 'KR', 'BR', 'MX', 'IN', 'AR', 'TR', 'ZA', 'NG', 'PL', 'SE', 'ID', 'TH', 'EG', 'SA'
-    )
-    -GeoLanguages                     [String[]] = @(
-        'hindi', 'bengali', 'urdu', 'tamil', 'telugu', 'vietnamese', 'thai', 'indonesian',
-        'swahili', 'amharic', 'persian', 'greek', 'hebrew', 'czech', 'hungarian', 'romanian'
-    )
-    -LiveTvCategories                 [String[]] = @(
-        'news', 'documentary', 'movies', 'sports', 'kids', 'music', 'science', 'general'
-    )
+  Forwarder to the stream bank publisher, which lives in stream-bank/.
+  (no param block)
+  Exit: 0 done.; 1 the run failed.; 2 refused invocation; nothing was written.
 ```
 
 ### export-artwork-vectors.ps1
-Generate deterministic STREAM-BANK artwork and negative-case conformance vectors.
+Forwarder to the generator of the artwork conformance vectors, which lives in stream-bank/.
 
 ```
 scripts/streams/export-artwork-vectors.ps1
-  Generate deterministic STREAM-BANK artwork and negative-case conformance vectors.
-  Params:
-    -CatalogRoot         [String] = $env:FMS_CONTRACTS_ROOT
-    -OutDir              [String]
-    -RepoRoot            [String]
-    -FfmpegPath          [String] = ''
-    -Help                [SwitchParameter]
-  Exit: 0 all vectors generated, self-verified, and written with PROVENANCE.txt.; 1 self-verification failed or producer gate refused unexpectedly.; 2 could not verify: missing catalog root, missing stream-catalog/, missing module,
+  Forwarder to the generator of the artwork conformance vectors, which lives in stream-bank/.
+  (no param block)
+  Exit: 0 written.; 1 self-check failed.; 2 could not verify: an input is missing.
+```
+
+### export-bank-contract-vectors.ps1
+Forwarder to the generator of the bank-manifest and identity vectors, which lives in stream-bank/.
+
+```
+scripts/streams/export-bank-contract-vectors.ps1
+  Forwarder to the generator of the bank-manifest and identity vectors, which lives in stream-bank/.
+  (no param block)
+  Exit: 0 written, or identical under -Check.; 1 self-check failed or a difference.; 2 could not verify.
 ```
 
 ### export-facet-tables.ps1
-Export the stream facet tables and vectors into the shared contracts catalog (STREAM-BANK item P.1, P.2).
+Forwarder to the generator of the facet tables, which lives in stream-bank/.
 
 ```
 scripts/streams/export-facet-tables.ps1
-  Export the stream facet tables and vectors into the shared contracts catalog (STREAM-BANK item P.1, P.2).
-  Params:
-    -CatalogRoot         [String] = $env:FMS_CONTRACTS_ROOT
-    -RepoRoot            [String]
-  Exit: 0 every file was written.; 1 the tables are inconsistent (an alias points outside the vocabulary, a line is malformed); nothing
+  Forwarder to the generator of the facet tables, which lives in stream-bank/.
+  (no param block)
+  Exit: 0 written.; 1 the tables are inconsistent.; 2 could not verify: an input is missing.
 ```
 
 ### update-iso6392-table.ps1
-Regenerate the ISO 639-2 table of the stream facet fold from the registration authority's code list.
+Forwarder to the generator of the ISO 639-2 table, which lives in stream-bank/.
 
 ```
 scripts/streams/update-iso6392-table.ps1
-  Regenerate the ISO 639-2 table of the stream facet fold from the registration authority's code list.
-  Params:
-    -SourceFile           [String]
-    -Url                  [String] = 'https://www.loc.gov/standards/iso639-2/ISO-639-2_utf-8.txt'
-    -RepoRoot             [String]
-    -RetiredCodes         [String[]] = @('bh')
-    -Check                [SwitchParameter]
-  Exit: 0 the table file holds what the list produces (written, or unchanged; with -Check, unchanged).; 1 the list is inconsistent with the vocabulary (a vocabulary code absent from it, a duplicate or
+  Forwarder to the generator of the ISO 639-2 table, which lives in stream-bank/.
+  (no param block)
+  Exit: 0 up to date or written.; 1 inconsistent, or different under -Check.; 2 could not verify.
 ```
 
 ## scripts\streams.tests
 
 ### Run-Tests.ps1
-S2126: entry point for the streams.tests suite - runs the folder's Pester specs.
+Forwarder to the offline tests of the stream bank, which lives in stream-bank/.
 
 ```
 scripts/streams.tests/Run-Tests.ps1
-  S2126: entry point for the streams.tests suite - runs the folder's Pester specs.
+  Forwarder to the offline tests of the stream bank, which lives in stream-bank/.
   (no param block)
-  Exit: 0 every Pester test passed.; 1 at least one Pester test failed.; 2 could not verify - missing Pester, zero executed tests, or skipped declared tests.
-```
-
-### StreamPublisher.Artwork.Tests.ps1
-
-```
-scripts/streams.tests/StreamPublisher.Artwork.Tests.ps1
-  (no param block)
-```
-
-### StreamPublisher.BrowserRoute.Tests.ps1
-
-```
-scripts/streams.tests/StreamPublisher.BrowserRoute.Tests.ps1
-  (no param block)
-```
-
-### StreamPublisher.Collections.Tests.ps1
-
-```
-scripts/streams.tests/StreamPublisher.Collections.Tests.ps1
-  (no param block)
-```
-
-### StreamPublisher.Common.Tests.ps1
-
-```
-scripts/streams.tests/StreamPublisher.Common.Tests.ps1
-  (no param block)
-```
-
-### StreamPublisher.Delivery.Tests.ps1
-
-```
-scripts/streams.tests/StreamPublisher.Delivery.Tests.ps1
-  (no param block)
-```
-
-### StreamPublisher.Discovery.Tests.ps1
-Pester suite for StreamPublisher.Discovery: the whole-index pass, run offline against planted index rows.
-
-```
-scripts/streams.tests/StreamPublisher.Discovery.Tests.ps1
-  Pester suite for StreamPublisher.Discovery: the whole-index pass, run offline against planted index rows.
-  (no param block)
-```
-
-### StreamPublisher.Probes.Tests.ps1
-
-```
-scripts/streams.tests/StreamPublisher.Probes.Tests.ps1
-  (no param block)
-```
-
-## scripts\streams\modules
-
-### StreamPublisher.Artwork.ps1
-Stream publisher module: favicon download, sprite-atlas packing and artwork index for the stream catalog.
-
-```
-scripts/streams/modules/StreamPublisher.Artwork.ps1
-  Stream publisher module: favicon download, sprite-atlas packing and artwork index for the stream catalog.
-  (no param block)
-```
-
-### StreamPublisher.BrowserRoute.ps1
-Stream publisher module: the browser-readable delivery route of the stream bank (STREAM-BANK 2.16, items AG-AI).
-
-```
-scripts/streams/modules/StreamPublisher.BrowserRoute.ps1
-  Stream publisher module: the browser-readable delivery route of the stream bank (STREAM-BANK 2.16, items AG-AI).
-  (no param block)
-```
-
-### StreamPublisher.Collections.ps1
-Stream publisher module: composes curated stream collections from rules.json and overlay.json over the shipped bank.
-
-```
-scripts/streams/modules/StreamPublisher.Collections.ps1
-  Stream publisher module: composes curated stream collections from rules.json and overlay.json over the shipped bank.
-  (no param block)
-```
-
-### StreamPublisher.Common.ps1
-Stream publisher module: shared URL, name, topic, language and country normalisers used by every other module.
-
-```
-scripts/streams/modules/StreamPublisher.Common.ps1
-  Stream publisher module: shared URL, name, topic, language and country normalisers used by every other module.
-  (no param block)
-```
-
-### StreamPublisher.Delivery.ps1
-Stream publisher module: catalog maintenance, publish-time assertions and the publisher mode dispatch.
-
-```
-scripts/streams/modules/StreamPublisher.Delivery.ps1
-  Stream publisher module: catalog maintenance, publish-time assertions and the publisher mode dispatch.
-  (no param block)
-```
-
-### StreamPublisher.Discovery.ps1
-Stream publisher module: candidate discovery from Radio Browser mirrors and official IPTV sources.
-
-```
-scripts/streams/modules/StreamPublisher.Discovery.ps1
-  Stream publisher module: candidate discovery from Radio Browser mirrors and official IPTV sources.
-  (no param block)
-```
-
-### StreamPublisher.Facets.ps1
-Language and country folding for the stream catalog publisher (STREAM-BANK 2.3, amendment O).
-
-```
-scripts/streams/modules/StreamPublisher.Facets.ps1
-  Language and country folding for the stream catalog publisher (STREAM-BANK 2.3, amendment O).
-  (no param block)
-```
-
-### StreamPublisher.Probes.ps1
-Stream publisher module: liveness probes that classify each catalog row before pruning.
-
-```
-scripts/streams/modules/StreamPublisher.Probes.ps1
-  Stream publisher module: liveness probes that classify each catalog row before pruning.
-  (no param block)
+  Exit: 0 every test passed.; 1 a test failed.; 2 could not verify.
 ```
 
 ## scripts\utils
@@ -12018,6 +11796,20 @@ scripts/utils/restamp-canon.ps1
     -Date               [String]
     -DryRun             [SwitchParameter]
   Exit: 0 stamp written, already current, or reported under -DryRun.; 1 the write failed.; 2 could not verify: no stamp, a stamp missing a field, no plugin root, or a reader output
+```
+
+### restore-sza-core-diagnostics.ps1
+Restores and verifies pinned com.sza.core:core-diagnostics Maven artifacts (ANDROID-CORE-ENGINE rule 18).
+
+```
+scripts/utils/restore-sza-core-diagnostics.ps1
+  Restores and verifies pinned com.sza.core:core-diagnostics Maven artifacts (ANDROID-CORE-ENGINE rule 18).
+  Params:
+    -SourceDir          [String] = ''
+    -DestDir            [String] = ''
+    -PinFile            [String] = ''
+    -VerifyOnly         [SwitchParameter]
+  Exit: 0 all pinned artifacts verified (and restored when missing); 1 missing artifact, SHA-256 mismatch, or tampered existing destination file; 2 invalid arguments, unreadable/malformed pin file, path traversal, or zero pin entries
 ```
 
 ### review-locale-identical-allowlist.ps1

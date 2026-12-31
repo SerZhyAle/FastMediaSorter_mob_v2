@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.autosort
 import android.content.Intent
 import android.widget.ArrayAdapter
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -74,9 +75,13 @@ class AutoSortRulesScreenManager(
             // Rule cards resolve resource names at bind time and the rules may have arrived first.
             rulesAdapter.notifyItemRangeChanged(0, rulesAdapter.itemCount)
         }
+        // A template or a rule's Preview picks a folder on its own, and the field has to name it.
+        activity.collectOnLifecycle(viewModel.selectedSourceId) { showSourceLabel(viewModel.resources.value) }
         activity.collectOnLifecycle(viewModel.rules) { rules ->
             rulesAdapter.submitList(rules)
             binding.containerEmptyState.isVisible = rules.isEmpty()
+            // Both take the leftover height, so only one of them may be in the layout at a time.
+            binding.rvAutoSortRules.isVisible = rules.isNotEmpty()
             binding.btnPreviewAndRun.isEnabled = rules.isNotEmpty()
         }
         activity.collectOnLifecycle(viewModel.previewState) { preview ->
@@ -150,17 +155,22 @@ class AutoSortRulesScreenManager(
         binding.actvSourceFolder.setAdapter(
             ArrayAdapter(activity, android.R.layout.simple_dropdown_item_1line, labels)
         )
-        val currentId = viewModel.selectedSourceId.value
-        val currentLabel = resources.firstOrNull { it.id == currentId }?.name ?: allLabel
-        binding.actvSourceFolder.setText(currentLabel, false)
+        showSourceLabel(resources)
         binding.actvSourceFolder.setOnItemClickListener { _, _, pos, _ ->
             val pickedId = if (pos == 0) null else resources.getOrNull(pos - 1)?.id
             viewModel.setSourceFilter(pickedId)
         }
     }
 
+    private fun showSourceLabel(resources: List<MediaResource>) {
+        val currentId = viewModel.selectedSourceId.value
+        val label = resources.firstOrNull { it.id == currentId }?.name
+            ?: activity.getString(R.string.auto_sort_all_folders)
+        binding.actvSourceFolder.setText(label, false)
+    }
+
     private fun applyTemplate(template: AutoSortStarterTemplate) {
-        val applied = viewModel.applyStarterTemplate(
+        val outcome = viewModel.applyStarterTemplate(
             template,
             ApplyAutoSortStarterTemplateUseCase.TemplateRuleLabels(
                 photosRuleName = activity.getString(R.string.auto_sort_rule_photos),
@@ -171,7 +181,11 @@ class AutoSortRulesScreenManager(
                 screenshotsRuleName = activity.getString(R.string.auto_sort_rule_screenshots),
             ),
         )
-        if (!applied) showNoWritableFolder()
+        when (outcome) {
+            is TemplateSource.Folder -> Unit
+            TemplateSource.NotAFolder -> showNotice(R.string.auto_sort_error_source_required)
+            TemplateSource.NoWritableFolder -> showNoWritableFolder()
+        }
     }
 
     private fun openRuleEditor(existing: AutoSortRule?) {
@@ -191,10 +205,12 @@ class AutoSortRulesScreenManager(
         ).showBoundToHost(activity)
     }
 
-    private fun showNoWritableFolder() {
+    private fun showNoWritableFolder() = showNotice(R.string.auto_sort_no_writable_folder)
+
+    private fun showNotice(@StringRes message: Int) {
         MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.auto_sort_rules_title)
-            .setMessage(R.string.auto_sort_no_writable_folder)
+            .setMessage(message)
             .setPositiveButton(R.string.ok, null)
             .showBoundToHost(activity)
     }

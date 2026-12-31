@@ -100,6 +100,7 @@ class WearExchangeControlStreamsTest {
             opener = opener,
             ioDispatcher = dispatcher,
             clock = { currentTime + extraClockMs },
+            newBackoff = { WearExchangeReconnectBackoff { NO_JITTER } },
         )
 
         val run = launch(dispatcher) { streams.run(MutableStateFlow(true)) }
@@ -166,7 +167,7 @@ class WearExchangeControlStreamsTest {
             profile = WearExchangeDeviceProfile("SM-L310", "2.61"),
             e2e = FakeWearExchangeE2eStore(),
             streams = streams,
-            circleStore = mockk(relaxed = true),
+            circleStore = mockk(relaxed = true) { coEvery { existing(any()) } returns null },
         )
 
         val enrolled = repository.enroll(
@@ -185,8 +186,11 @@ class WearExchangeControlStreamsTest {
 
         runCurrent()
 
-        assertEquals(listOf(OLD_TOKEN, NEW_TOKEN), openedTokens)
-        assertEquals(listOf(initialEntry.deviceId, initialEntry.deviceId), openedDeviceIds)
+        // enroll() runs on the real IO dispatcher, and runTest moves the virtual clock while it waits: the served
+        // stream may already have ended and reconnected with the same token, so only the first two opens are fixed.
+        assertEquals(listOf(OLD_TOKEN, NEW_TOKEN), openedTokens.take(2))
+        assertEquals(setOf(NEW_TOKEN), openedTokens.drop(1).toSet())
+        assertEquals(setOf(initialEntry.deviceId), openedDeviceIds.toSet())
         assertEquals(initialEntry.identity, liveDuringServe?.identity)
         assertEquals(emptyMap<String, WearExchangeMessage>(), failuresDuringServe)
         run.cancel()
@@ -257,6 +261,7 @@ class WearExchangeControlStreamsTest {
         const val OLD_TOKEN = "revoked-token"
         const val NEW_TOKEN = "re-enrolled-token"
         const val PAIRING_CODE = "7KQ2M9XA"
-        val EXPECTED_BACKOFF_OPEN_TIMES_MS = listOf(0L, 2_000L, 6_000L, 14_000L, 16_000L)
+        const val NO_JITTER = 1.0
+        val EXPECTED_BACKOFF_OPEN_TIMES_MS = listOf(0L, 1_000L, 3_000L, 7_000L, 8_000L)
     }
 }

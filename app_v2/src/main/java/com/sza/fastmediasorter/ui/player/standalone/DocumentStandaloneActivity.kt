@@ -600,7 +600,7 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
                 R.id.menu_black_screen, R.id.menu_google_lens, R.id.menu_youtube_music, R.id.menu_ocr_image,
                 R.id.menu_translate_image, R.id.menu_image_text_settings,
                 R.id.menu_print, R.id.menu_save_frame, R.id.menu_trim_clip,
-                R.id.menu_sleep_timer, R.id.menu_lyrics, R.id.menu_playback_speed
+                R.id.menu_sleep_timer, R.id.menu_lyrics, R.id.menu_playback_speed, R.id.menu_stream_about
             )
                 .forEach { popup.menu.findItem(it)?.isVisible = false }
             viewerCommands.populateMenu(popup.menu)
@@ -615,6 +615,10 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
                     R.id.menu_ab_loop -> viewerCommands.handleMenu(item.itemId)
                     R.id.menu_open_in_fms -> {
                         fileOperations.openInFms()
+                        true
+                    }
+                    R.id.menu_stream_share -> {
+                        fileOperations.shareCurrentFile()
                         true
                     }
                     else -> documentSearch.handleMenu(item.itemId)

@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.AddResourceUseCase
 import com.sza.fastmediasorter.domain.usecase.SmbOperationsUseCase
+import com.sza.fastmediasorter.utils.SmbPathUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -101,7 +102,8 @@ internal class AddResourceSmbCoordinator(
 
                 // SMBJ quirk: some clients pass share with backslashes - normalize once here
                 val normalizedShareName = shareName.replace('\\', '/')
-                val path = "smb://$server/$normalizedShareName"
+                // Browse, count and copy read the port from the path, not from the credentials row.
+                val path = SmbPathUtils.buildShareUrl(server, normalizedShareName, port)
                 val settings = settingsRepository.getSettings().first()
                 val displayMode = if (settings.defaultGridMode) DisplayMode.GRID else DisplayMode.LIST
                 val finalSupportedTypes = if (supportedTypes.isEmpty()) bridge.supportedMediaTypes() else supportedTypes

@@ -46,9 +46,11 @@ class SosSoundGenerator @Inject constructor(
     val available: StateFlow<Boolean> = availableState.asStateFlow()
 
     /** Idempotent: a second call while the siren runs is a no-op rather than a second track. */
+    @Synchronized
     fun start(context: Context) {
         if (track != null) return
-        Timber.d("FMSAND-6061: siren start from sos-signal library")
+        // Before the baseline is read: a siren cut short by a killed process left the channel raised.
+        restoreInterrupted(context)
         raiseAlarmVolume(context)
         runCatching { buildLoopingTrack() }
             .mapCatching { built -> playInPhase(built) }
@@ -94,7 +96,26 @@ class SosSoundGenerator @Inject constructor(
         return built
     }
 
+    /**
+     * Gives back the alarm volume of a siren whose process was killed before [stop]. Called at process
+     * start; a no-op while a siren runs, and when the owner has moved the volume since.
+     */
+    @Synchronized
+    fun restoreInterrupted(context: Context) {
+        val memo = SosAlarmVolumeMemo(context)
+        val left = if (track == null && restoreAlarmVolume == null) memo.read() else null
+        val manager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        if (left == null || manager == null) return
+        if (currentAlarmVolume(manager, left.baseline) == left.raisedTo) {
+            restoreAlarmVolume = left.baseline
+            restoreAlarmVolume(context)
+        } else {
+            memo.clear()
+        }
+    }
+
     /** Safe to call when nothing is playing, so the caller never has to track state of its own. */
+    @Synchronized
     fun stop(context: Context) {
         if (track != null) signalClock.detachAudio()
         track?.let { active ->
@@ -175,6 +196,9 @@ class SosSoundGenerator @Inject constructor(
         if (reached < max) {
             reached = raiseStepwise(manager, max, reached)
         }
+        restoreAlarmVolume?.takeIf { it != reached }?.let { owners ->
+            SosAlarmVolumeMemo(context).write(SosAlarmVolumeMemo.Raise(owners, reached))
+        }
         if (reached < max) {
             Timber.w(
                 "SosSoundGenerator: siren below full volume - baseline %d, max %d, reached %d",
@@ -220,6 +244,7 @@ class SosSoundGenerator @Inject constructor(
         val manager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
         runCatching { manager.setStreamVolume(AudioManager.STREAM_ALARM, previous, 0) }
             .onFailure { Timber.w(it, "SosSoundGenerator: could not restore the alarm volume") }
+        SosAlarmVolumeMemo(context).clear()
         val now = currentAlarmVolume(manager, previous)
         if (now == previous) {
             Timber.i("SosSoundGenerator: alarm volume back at %d", previous)

@@ -166,7 +166,7 @@ data class BackupSettings(
     val showDetailedErrors: Boolean = false,
     val showPlayerHintOnFirstRun: Boolean = true,
     val alwaysShowTouchZonesOverlay: Boolean = false,
-    val nineZoneGridEnabled: Boolean = true,
+    val nineZoneGridEnabled: Boolean = false,
     val showVideoThumbnails: Boolean = true,
     val enablePlayerWarmup: Boolean = false,
     val rendererMigrationEnabled: Boolean = false,

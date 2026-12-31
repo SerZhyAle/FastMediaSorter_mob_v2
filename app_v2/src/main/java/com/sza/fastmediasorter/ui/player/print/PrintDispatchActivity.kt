@@ -41,8 +41,7 @@ class PrintDispatchActivity : AppCompatActivity() {
 
     private var request: PrintRequest? = null
     private var dispatchStarted = false
-    private var awaitingExternalReturn = false
-    private var coveredByExternalUi = false
+    private val sessionEnd = PrintSessionEndDetector()
     private var textJobDispatched = false
     private var textWebView: WebView? = null
 
@@ -56,8 +55,10 @@ class PrintDispatchActivity : AppCompatActivity() {
             return
         }
         dispatchStarted = savedInstanceState?.getBoolean(STATE_DISPATCH_STARTED) ?: false
-        awaitingExternalReturn = savedInstanceState?.getBoolean(STATE_AWAITING_RETURN) ?: false
-        coveredByExternalUi = savedInstanceState?.getBoolean(STATE_COVERED_BY_EXTERNAL_UI) ?: false
+        sessionEnd.restore(
+            awaiting = savedInstanceState?.getBoolean(STATE_AWAITING_RETURN) ?: false,
+            covered = savedInstanceState?.getBoolean(STATE_COVERED_BY_EXTERNAL_UI) ?: false,
+        )
         textJobDispatched = savedInstanceState?.getBoolean(STATE_TEXT_JOB_DISPATCHED) ?: false
     }
 
@@ -75,19 +76,20 @@ class PrintDispatchActivity : AppCompatActivity() {
         }
     }
 
-    // The print dialog is translucent: it only pauses this Activity, onStop() never arrives.
+    override fun onResume() {
+        super.onResume()
+        sessionEnd.onResume()
+    }
+
     override fun onPause() {
-        if (awaitingExternalReturn) {
-            coveredByExternalUi = true
-        }
+        sessionEnd.onPause()
         super.onPause()
     }
 
-    // Focus, not resume, marks the return: relaunching a covered Activity runs resume-then-pause,
-    // and finishing there would cancel the job while the dialog is still open.
+    // The fallback for a session with no print adapter to report its end, the share chooser.
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus && coveredByExternalUi) {
+        if (sessionEnd.isReturn(hasFocus)) {
             finish()
         }
     }
@@ -104,8 +106,8 @@ class PrintDispatchActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_DISPATCH_STARTED, dispatchStarted)
-        outState.putBoolean(STATE_AWAITING_RETURN, awaitingExternalReturn)
-        outState.putBoolean(STATE_COVERED_BY_EXTERNAL_UI, coveredByExternalUi)
+        outState.putBoolean(STATE_AWAITING_RETURN, sessionEnd.awaitingExternalReturn)
+        outState.putBoolean(STATE_COVERED_BY_EXTERNAL_UI, sessionEnd.coveredByExternalUi)
         outState.putBoolean(STATE_TEXT_JOB_DISPATCHED, textJobDispatched)
     }
 
@@ -131,13 +133,13 @@ class PrintDispatchActivity : AppCompatActivity() {
         runCatching {
             printManager.print(
                 current.jobLabel,
-                PdfPrintDocumentAdapter(sourceFile = file, jobLabel = current.jobLabel),
+                reportingEnd(PdfPrintDocumentAdapter(sourceFile = file, jobLabel = current.jobLabel)),
                 PrintAttributes.Builder()
                     .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                     .build()
             )
         }.onSuccess {
-            awaitingExternalReturn = true
+            sessionEnd.onExternalUiLaunched()
         }.onFailure { error ->
             Timber.e(
                 error,
@@ -216,13 +218,13 @@ class PrintDispatchActivity : AppCompatActivity() {
         runCatching {
             printManager.print(
                 current.jobLabel,
-                webView.createPrintDocumentAdapter(current.jobLabel),
+                reportingEnd(webView.createPrintDocumentAdapter(current.jobLabel)),
                 PrintAttributes.Builder()
                     .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
                     .build()
             )
         }.onSuccess {
-            awaitingExternalReturn = true
+            sessionEnd.onExternalUiLaunched()
         }.onFailure { error ->
             Timber.e(
                 error,
@@ -271,9 +273,9 @@ class PrintDispatchActivity : AppCompatActivity() {
     private fun printBitmapOrFallback(file: File, current: PrintRequest, bitmap: Bitmap) {
         runCatching {
             PrintHelper(this).apply { scaleMode = PrintHelper.SCALE_MODE_FIT }
-                .printBitmap(current.jobLabel, bitmap)
+                .printBitmap(current.jobLabel, bitmap) { finish() }
         }.onSuccess {
-            awaitingExternalReturn = true
+            sessionEnd.onExternalUiLaunched()
         }.onFailure { error ->
             Timber.e(
                 error,
@@ -295,11 +297,11 @@ class PrintDispatchActivity : AppCompatActivity() {
         runCatching {
             printManager.print(
                 current.jobLabel,
-                adapter,
+                reportingEnd(adapter),
                 PrintAttributes.Builder().build(),
             )
         }.onSuccess {
-            awaitingExternalReturn = true
+            sessionEnd.onExternalUiLaunched()
         }.onFailure { error ->
             Timber.w(
                 error,
@@ -312,11 +314,14 @@ class PrintDispatchActivity : AppCompatActivity() {
     private fun fallbackToShareOrFail(file: File, current: PrintRequest, mimeType: String) {
         if (printFallbackManager.shareForPrint(file, current.displayName, mimeType, current.chooserTitle)) {
             android.widget.Toast.makeText(this, current.fallbackMessage, android.widget.Toast.LENGTH_LONG).show()
-            awaitingExternalReturn = true
+            sessionEnd.onExternalUiLaunched()
         } else {
             showUnavailableAndFinish(current)
         }
     }
+
+    private fun reportingEnd(adapter: PrintDocumentAdapter): PrintDocumentAdapter =
+        FinishSignalPrintAdapter(adapter) { finish() }
 
     private fun showUnavailableAndFinish(current: PrintRequest) {
         android.widget.Toast.makeText(this, current.unavailableMessage, android.widget.Toast.LENGTH_LONG).show()

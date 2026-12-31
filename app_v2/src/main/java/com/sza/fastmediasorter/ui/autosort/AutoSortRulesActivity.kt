@@ -11,6 +11,8 @@ import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityAutoSortRulesBinding
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
+import com.sza.fastmediasorter.ui.common.registerConsentGate
+import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 
 /** Thin host for folder auto-sorting rules; all UI logic lives in [AutoSortRulesScreenManager]. */
@@ -32,6 +34,7 @@ class AutoSortRulesActivity : BaseActivity<ActivityAutoSortRulesBinding>() {
 
     private val viewModel: AutoSortRulesViewModel by viewModels()
     private lateinit var screenManager: AutoSortRulesScreenManager
+    private val openConsent = registerConsentGate { viewModel.consentGate }
 
     override fun getViewBinding(): ActivityAutoSortRulesBinding =
         ActivityAutoSortRulesBinding.inflate(layoutInflater)
@@ -69,5 +72,6 @@ class AutoSortRulesActivity : BaseActivity<ActivityAutoSortRulesBinding>() {
 
     override fun observeData() {
         screenManager.observeData()
+        collectOnLifecycle(viewModel.consentGate.requests) { openConsent(it) }
     }
 }

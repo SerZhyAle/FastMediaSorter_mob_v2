@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.launcher.helpers
 
+import android.app.Activity
 import android.content.Context
 import android.view.MotionEvent
 import android.view.View
@@ -13,6 +14,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -215,6 +217,7 @@ class LauncherAllAppsGestureManagerTest {
     }
 
     @Test
+    @Config(qualifiers = "w1200dp-h1200dp-mdpi")
     fun `desktop layout admits plain gadgets and unfocused empty edit text but refuses consumers`() {
         val host = FrameLayout(context)
         val gridScroll = FrameLayout(context)
@@ -223,7 +226,7 @@ class LauncherAllAppsGestureManagerTest {
         val plainGadget = FrameLayout(context).apply { id = R.id.cardLauncherGadget }
         val emptyEditor = EditText(context)
         val filledEditor = EditText(context).apply { setText("query") }
-        val focusedEditor = EditText(context).apply { requestFocus() }
+        val focusedEditor = EditText(context)
         val hScrollChild = object : View(context) {
             override fun canScrollHorizontally(direction: Int): Boolean = true
         }
@@ -240,6 +243,8 @@ class LauncherAllAppsGestureManagerTest {
         gridScroll.addView(desktop)
         host.addView(gridScroll)
         host.addView(pageIndicator)
+        // A detached view reports (0, 0) as its place on screen, so the subtree hit test needs a real window.
+        Robolectric.buildActivity(Activity::class.java).setup().get().setContentView(host)
 
         host.layout(0, 0, 1000, 1000)
         gridScroll.layout(0, 0, 1000, 800)
@@ -250,17 +255,30 @@ class LauncherAllAppsGestureManagerTest {
         filledEditor.layout(0, 0, 200, 100)
         focusedEditor.layout(200, 0, 400, 100)
         hScrollChild.layout(0, 100, 200, 200)
-        webView.layout(200, 100, 400, 200)
+        // Robolectric's WebView hands setFrame() to an absent provider, so layout() would leave it empty.
+        webView.left = 200
+        webView.top = 100
+        webView.right = 400
+        webView.bottom = 200
         pageIndicator.layout(450, 800, 550, 860)
+        focusedEditor.requestFocus()
 
-        assertTrue(desktop.allowsHorizontalSwipeAtScreenPosition(gridScroll, pageIndicator, 10f, 10f))
-        assertTrue(desktop.allowsHorizontalSwipeAtScreenPosition(gridScroll, pageIndicator, 100f, 50f))
-        assertFalse(desktop.allowsHorizontalSwipeAtScreenPosition(gridScroll, pageIndicator, 50f, 350f))
-        assertFalse(desktop.allowsHorizontalSwipeAtScreenPosition(gridScroll, pageIndicator, 250f, 350f))
-        assertFalse(desktop.allowsHorizontalSwipeAtScreenPosition(gridScroll, pageIndicator, 50f, 450f))
-        assertFalse(desktop.allowsHorizontalSwipeAtScreenPosition(gridScroll, pageIndicator, 250f, 450f))
-        assertTrue(desktop.allowsHorizontalSwipeAtScreenPosition(gridScroll, pageIndicator, 100f, 830f))
-        assertFalse(desktop.allowsHorizontalSwipeAtScreenPosition(gridScroll, pageIndicator, 100f, 900f))
+        val origin = IntArray(2).also(host::getLocationOnScreen)
+        fun allowsAt(x: Float, y: Float) = desktop.allowsHorizontalSwipeAtScreenPosition(
+            gridScroll,
+            pageIndicator,
+            origin[0] + x,
+            origin[1] + y,
+        )
+
+        assertTrue(allowsAt(10f, 10f))
+        assertTrue(allowsAt(100f, 50f))
+        assertFalse(allowsAt(50f, 350f))
+        assertFalse(allowsAt(250f, 350f))
+        assertFalse(allowsAt(50f, 450f))
+        assertFalse(allowsAt(250f, 450f))
+        assertTrue(allowsAt(100f, 830f))
+        assertFalse(allowsAt(100f, 900f))
     }
 
     private inner class GestureHarness(

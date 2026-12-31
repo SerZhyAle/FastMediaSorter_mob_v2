@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.delivery
 
 import android.content.Context
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
 import com.sza.fastmediasorter.domain.delivery.ArtworkManifestSource
 import com.sza.fastmediasorter.domain.delivery.BundledDeliverableSets
@@ -36,6 +37,10 @@ class DeliverableInventorySizeLabelTest {
     private val bundled = mockk<BundledDeliverableSets>()
     private val artworkManifest = mockk<ArtworkManifestSource>()
     private val assetSize = mockk<DeliveryAssetSizeSource>()
+    private val context = mockk<Context>(relaxed = true) {
+        every { getString(R.string.unit_size_kb, *anyVararg()) } answers { "${(args[1] as Array<*>)[0]} KB" }
+        every { getString(R.string.unit_size_mb, *anyVararg()) } answers { "${(args[1] as Array<*>)[0]} MB" }
+    }
 
     private fun inventory(
         descriptors: Map<DeliverableSet, DeliverableSourceDescriptor> = emptyMap()
@@ -56,7 +61,7 @@ class DeliverableInventorySizeLabelTest {
             artworkManifest = artworkManifest,
             assetSize = assetSize,
             translationModelStore = mockk(relaxed = true),
-            appContext = mockk<Context>(relaxed = true)
+            appContext = context
         )
     }
 

@@ -226,7 +226,7 @@ class StreamsSelectionRestoreTest {
         every { streamPinsRepository.observeWatchPinOrder() } returns MutableStateFlow(emptyList())
         every { streamPinsRepository.getWatchPins() } returns emptySet()
         val phonePins = mockk<WearPhonePinsRepository>()
-        every { phonePins.observe() } returns MutableStateFlow(emptySet())
+        every { phonePins.observeOrder() } returns MutableStateFlow(emptyList())
         // S2669: stubbed rather than left relaxed for the same reason as the preference flows above -
         // the view model collects this one, and a relaxed mock answers a Flow-returning call with null.
         val collections = mockk<WearStreamCollectionRepository>(relaxed = true)

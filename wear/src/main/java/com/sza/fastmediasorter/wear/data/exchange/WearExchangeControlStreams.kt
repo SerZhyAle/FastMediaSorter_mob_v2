@@ -52,6 +52,7 @@ class WearExchangeControlStreams internal constructor(
     private val opener: WearExchangeSessionOpener,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val clock: () -> Long = { TimeUnit.NANOSECONDS.toMillis(System.nanoTime()) },
+    private val newBackoff: () -> WearExchangeReconnectBackoff = { WearExchangeReconnectBackoff() },
 ) {
 
     @Inject
@@ -135,7 +136,7 @@ class WearExchangeControlStreams internal constructor(
     }
 
     private suspend fun loop(entry: WearExchangeEntry, restartToken: Long) {
-        val backoff = WearExchangeReconnectBackoff()
+        val backoff = newBackoff()
         var outcome = Outcome.RETRY
         while (currentCoroutineContext().isActive && outcome != Outcome.TERMINAL) {
             outcome = attempt(entry, restartToken)

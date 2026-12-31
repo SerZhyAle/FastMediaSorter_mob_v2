@@ -74,8 +74,10 @@ class EpubTtsDelegate(private val context: Context) {
 
     fun isReading(): Boolean = ttsManager?.isReading() == true
 
+    fun state(): TtsReadAloudManager.TtsState = ttsManager?.getState() ?: TtsReadAloudManager.TtsState.IDLE
+
     private fun isActive(): Boolean =
-        isReading() || ttsManager?.getState() == TtsReadAloudManager.TtsState.PAUSED
+        isReading() || state() == TtsReadAloudManager.TtsState.PAUSED
 
     // ── private ──────────────────────────────────────────────────────────────
 

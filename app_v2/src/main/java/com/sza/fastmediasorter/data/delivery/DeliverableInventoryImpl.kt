@@ -514,11 +514,12 @@ class DeliverableInventoryImpl @Inject constructor(
     // hit this). Render < 1 MB in KB so no deliverable ever shows "0 MB"; whole MB for pinned modules.
     private fun formatBytes(bytes: Long): String {
         val megabytes = bytes / BYTES_PER_MB
-        return if (megabytes < 1) {
-            String.format(Locale.US, "%.0f KB", bytes / BYTES_PER_KB)
+        val (value, unitRes) = if (megabytes < 1) {
+            bytes / BYTES_PER_KB to R.string.unit_size_kb
         } else {
-            String.format(Locale.US, "%.0f MB", megabytes)
+            megabytes to R.string.unit_size_mb
         }
+        return appContext.getString(unitRes, String.format(Locale.getDefault(), "%.0f", value))
     }
 
     private fun moduleKey(set: DeliverableSet): String = "set_${set.name.lowercase(Locale.ROOT)}"

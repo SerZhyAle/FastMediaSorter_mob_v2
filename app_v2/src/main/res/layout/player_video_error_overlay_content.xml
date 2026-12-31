@@ -64,8 +64,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_large"
+                android:divider="@drawable/divider_player_error_actions"
                 android:gravity="center"
-                android:orientation="horizontal">
+                android:orientation="@integer/player_video_error_actions_orientation"
+                android:showDividers="middle">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnVideoErrorOpenExternal"
@@ -75,7 +77,6 @@
                     android:focusable="true"
                     android:foreground="@drawable/focus_button_background"
                     android:minHeight="@dimen/touch_target_min_height"
-                    android:nextFocusDown="@id/btnVideoErrorDetails"
                     android:nextFocusRight="@id/btnVideoErrorNext"
                     android:text="@string/player_video_error_open_external" />
 
@@ -84,7 +85,6 @@
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/margin_medium"
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="@drawable/focus_button_background"

@@ -12,4 +12,33 @@
         <item quantity="one">%1$d Dateien nach %2$s kopiert.</item>
         <item quantity="other">%1$d Dateien nach %2$s kopiert.</item>
     </plurals>
+    <plurals name="renamed_n_files_plural">
+        <item quantity="one">%1$d Datei umbenannt.</item>
+        <item quantity="other">%1$d Dateien umbenannt.</item>
+    </plurals>
+    <plurals name="deleting_n_files_plural">
+        <item quantity="one">%1$d Datei wird gelöscht..</item>
+        <item quantity="other">%1$d Dateien werden gelöscht..</item>
+    </plurals>
+    <plurals name="delete_n_folders_confirm_plural">
+        <item quantity="one">%1$d Ordner und dessen gesamten Inhalt löschen? Dies kann nicht rückgängig gemacht werden.</item>
+        <item quantity="other">%1$d Ordner und deren gesamten Inhalt löschen? Dies kann nicht rückgängig gemacht werden.</item>
+    </plurals>
+    <plurals name="delete_n_files_from_network_title_plural">
+        <item quantity="one">%1$d Datei aus dem Netzwerk löschen?</item>
+        <item quantity="other">%1$d Dateien aus dem Netzwerk löschen?</item>
+    </plurals>
+    <!-- The quantity is the total (%2$d), the word it agrees with. -->
+    <plurals name="copied_n_of_m_files_plural">
+        <item quantity="one">%1$d von %2$d Datei kopiert.</item>
+        <item quantity="other">%1$d von %2$d Dateien kopiert.</item>
+    </plurals>
+    <plurals name="moved_n_of_m_files_plural">
+        <item quantity="one">%1$d von %2$d Datei verschoben.</item>
+        <item quantity="other">%1$d von %2$d Dateien verschoben.</item>
+    </plurals>
+    <plurals name="deleted_n_of_m_files_plural">
+        <item quantity="one">%1$d von %2$d Datei gelöscht.</item>
+        <item quantity="other">%1$d von %2$d Dateien gelöscht.</item>
+    </plurals>
 </resources>

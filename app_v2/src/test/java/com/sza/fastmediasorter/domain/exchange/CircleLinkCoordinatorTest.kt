@@ -12,6 +12,10 @@ import com.sza.core.exchange.circle.CircleSas
 import com.sza.core.exchange.circle.CircleSasApprover
 import com.sza.core.exchange.directory.DeviceExchangeCircleRecord
 import com.sza.core.exchange.e2e.E2eBytes
+import com.sza.core.exchange.e2e.E2eOpenResult
+import com.sza.core.exchange.e2e.E2eRecipient
+import com.sza.core.exchange.e2e.E2eSealedBox
+import com.sza.core.exchange.e2e.E2eSelf
 import com.sza.fastmediasorter.core.notification.JoinedCircleDeviceNotice
 import com.sza.fastmediasorter.data.remote.exchange.CircleKnownMembers
 import com.sza.fastmediasorter.data.remote.exchange.CircleMembershipManager
@@ -32,7 +36,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,7 +76,8 @@ class CircleLinkCoordinatorTest {
         assertTrue(env.inviterTransport.recordsPut.isNotEmpty())
 
         val joinJob = async { env.joinerCoord.completeLinkJoin(env.joinerEntry, created.link, waitTimeoutMs = 5_000L) }
-        advanceUntilIdle()
+        // Only the tasks already due: draining the whole clock would expire the join-box wait itself.
+        runCurrent()
 
         // Relay join request from joiner -> inviter
         val joinReq = env.joinerTransport.relaysSent.single {
@@ -158,7 +165,9 @@ class CircleLinkCoordinatorTest {
         val joinJob = async {
             env.joinerCoord.completeLinkJoin(env.joinerEntry, created.link, waitTimeoutMs = JOIN_WAIT_MS)
         }
-        advanceUntilIdle()
+        // Past the relay retry delay, still short of the join-box wait.
+        advanceTimeBy(RELAY_RETRY_SETTLE_MS)
+        runCurrent()
 
         val joinReq = env.joinerTransport.relaysSent.single {
             it.type == DeviceExchangeEnvelope.TYPE_CIRCLE_JOIN_REQUEST
@@ -254,7 +263,7 @@ class CircleLinkCoordinatorTest {
 
         val approverDevice = env.directoryDevices.first { it.deviceId == inviterId }
         val joinJob = async { env.joinerCoord.startSasJoin(env.joinerEntry, approverDevice, waitTimeoutMs = 5_000L) }
-        advanceUntilIdle()
+        runCurrent()
 
         // 1. Relay circle-sas-start joiner -> approver
         val sasStart = env.joinerTransport.relaysSent.single {
@@ -410,20 +419,23 @@ class CircleLinkCoordinatorTest {
         val env = TestEnv(this)
         val fixture = buildThreeMemberRotationFixture(env)
 
-        // First attempt before thirdId has been refreshed from directory: refused as SENDER_NOT_MEMBER.
+        // A valid prevProof adopts an unknown sender at once, so only a box without one stays undecidable.
+        val legacyBox = fixture.legacySenderBox(env)
+
+        // First attempt before thirdId has been refreshed from directory: left pending as SENDER_NOT_MEMBER.
         val firstOutcome = env.joinerMembership.processSecretBoxes(
             entry = env.joinerEntry,
-            boxes = listOf(fixture.rotationBox),
+            boxes = listOf(legacyBox),
             nowMs = env.wallClockMs,
         )
         assertEquals(0, firstOutcome.adoptedCount)
         assertEquals(1, firstOutcome.rejectedCount)
         assertEquals(EPOCH_ONE, env.joinerStore.state(joinerId).identity?.epoch)
-        assertFalse(fixture.rotationBox.boxId in env.joinerStore.state(joinerId).rejectedBoxIds)
+        assertFalse(legacyBox.boxId in env.joinerStore.state(joinerId).rejectedBoxIds)
 
         // Next directory change delivers thirdId's verified epoch-1 record; same box id is retried and adopted.
         env.directoryDevices = fixture.fullDirectory
-        env.joinerTransport.queuedBoxes += fixture.rotationBox
+        env.joinerTransport.queuedBoxes += legacyBox
         val changedEnvelope = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_CHANGED) {
             addProperty("revision", EPOCH_TWO)
             add(
@@ -446,7 +458,7 @@ class CircleLinkCoordinatorTest {
         assertTrue(
             env.joinerWireTransport.sent.any {
                 it.type == DeviceExchangeEnvelope.TYPE_CIRCLE_BOX_ACK &&
-                    it.string(DeviceExchangeEnvelope.KEY_BOX_ID) == fixture.rotationBox.boxId
+                    it.string(DeviceExchangeEnvelope.KEY_BOX_ID) == legacyBox.boxId
             },
         )
     }
@@ -617,6 +629,7 @@ private const val SEED_NEW_ONE = 81
 private const val SEED_PROG_A = 91
 private const val SEED_PROG_B = 101
 private const val JOIN_WAIT_MS = 5_000L
+private const val RELAY_RETRY_SETTLE_MS = 1_000L
 private const val LINK_EXPIRE_ADVANCE_MS = 700_000L
 private const val EXPECTED_SINGLE_ATTEMPT = 1
 private const val EXPECTED_TWO_ATTEMPTS = 2
@@ -740,7 +753,22 @@ private suspend fun buildThreeMemberRotationFixture(env: TestEnv): RotationFixtu
         sourceDeviceId = thirdId,
         box = checkNotNull(boxPut.obj(DeviceExchangeEnvelope.KEY_BOX)),
     )
-    return RotationFixture(fullDirectory, thirdDevice, rotationBox)
+    return RotationFixture(fullDirectory, thirdDevice, thirdKey, rotationBox)
+}
+
+/** The same rotation as sealed by a sender that predates `prevProof`. */
+private fun RotationFixture.legacySenderBox(env: TestEnv): CircleQueuedBox {
+    val context = E2eSealedBox.circleSecretContext(EPOCH_TWO)
+    val joinerSelf = E2eSelf(joinerId, env.joinerKey.toCoreDeviceKey())
+    val opened = E2eSealedBox.open(rotationBox.box, context, joinerSelf) { _, _ -> true } as E2eOpenResult.Opened
+    val payload = opened.payload.apply { remove("prevProof") }
+    val box = E2eSealedBox.seal(
+        payload,
+        context,
+        E2eSelf(thirdId, thirdKey.toCoreDeviceKey()),
+        listOf(E2eRecipient(joinerId, env.joinerKey.publicKey)),
+    )
+    return rotationBox.copy(box = box)
 }
 
 @Suppress("LongParameterList")
@@ -774,6 +802,7 @@ private fun circlePeerDevice(
 private data class RotationFixture(
     val fullDirectory: List<SftpRendezvousDevice>,
     val thirdDevice: SftpRendezvousDevice,
+    val thirdKey: E2eDeviceKey,
     val rotationBox: CircleQueuedBox,
 )
 

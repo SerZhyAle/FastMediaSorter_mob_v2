@@ -16,6 +16,7 @@ import com.sza.fastmediasorter.wear.domain.usecase.RefreshVoiceNoteTitlesUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.ReportWearVersionIfChangedUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.RequestWearComplicationRefreshUseCase
 import com.sza.fastmediasorter.wear.service.helpers.WearExchangeRuntime
+import com.sza.fastmediasorter.wear.ui.apps.sos.SosSoundGenerator
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CancellationException
@@ -81,6 +82,9 @@ class FastMediaSorterWearApp : Application() {
     /** S5021: Lazy, so the Data Layer client and the settings reads it uses stay off the process-start path. */
     @Inject lateinit var reportVersionIfChanged: Lazy<ReportWearVersionIfChangedUseCase>
 
+    /** Lazy, so the signal's audio half is built off the main thread. */
+    @Inject lateinit var sosSoundGenerator: Lazy<SosSoundGenerator>
+
     /**
      * Outlives every screen by construction: the drain must finish even if the user closes the app
      * while it is running. Never cancelled - an Application has no end short of the process ending.
@@ -142,6 +146,9 @@ class FastMediaSorterWearApp : Application() {
 
         // S2047: reset live playback flag on startup so a killed process doesn't leave stale complication state
         applicationScope.launch { nowPlayingRepository.get().clearPlayingFlag() }
+
+        // A siren whose process was killed left the alarm volume at full.
+        applicationScope.launch { sosSoundGenerator.get().restoreInterrupted(this@FastMediaSorterWearApp) }
 
         applicationScope.launch {
             legacyExchangeStartupMigration.get().runIfNeeded()

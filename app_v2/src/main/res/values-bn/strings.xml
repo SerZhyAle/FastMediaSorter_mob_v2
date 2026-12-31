@@ -69,13 +69,10 @@
     <string name="camera_ocr_crop_confirm">প্রয়োগ করুন</string>
     <string name="camera_ocr_crop_frame_desc">ক্রপ নির্বাচনের ফ্রেম</string>
     <string name="copying_files">কপি করা হচ্ছে..</string>
-    <string name="copied_n_of_m_files">%2$d এর মধ্যে %1$d ফাইল কপি করা হয়েছে।</string>
     <string name="copy_failed">ফাইলগুলো কপি করা যায়নি।</string>
     <string name="no_destinations_available">কোনো গন্তব্য রিসোর্স কনফিগার করা নেই</string>
     <string name="moving_files">সরানো হচ্ছে..</string>
-    <string name="moved_n_of_m_files">%2$d এর মধ্যে %1$d ফাইল সরানো হয়েছে।</string>
     <string name="move_failed">ফাইলগুলো সরানো যায়নি।</string>
-    <string name="renamed_n_files">%1$d ফাইলের নাম পরিবর্তন করা হয়েছে।</string>
     <string name="rename_failed_generic">সেই ফাইলের নাম পরিবর্তন করা যায়নি।</string>
     <string name="rename_file_name_empty">ফাইলের নাম খালি রাখা যাবে না।</string>
     <string name="error_all_operations_failed">কোনো কিছুই সম্পন্ন হয়নি।</string>
@@ -83,7 +80,6 @@
     <string name="all_move_operations_failed">নির্বাচিত ফাইলগুলো সরানো যায়নি।\n\n%1$s</string>
     <string name="all_delete_operations_failed">নির্বাচিত ফাইলগুলো মুছে ফেলা যায়নি।</string>
     <string name="deleting_files">ফাইল মোছা হচ্ছে</string>
-    <string name="deleting_n_files">%1$d ফাইল মোছা হচ্ছে..</string>
     <string name="title_export_logs_chooser">এর মাধ্যমে লগ এক্সপোর্ট করুন..</string>
     <string name="share_debug_logs">ডিবাগ লগ শেয়ার করুন</string>
     <string name="save_debug_logs">ডিবাগ লগ সংরক্ষণ করুন</string>
@@ -1306,7 +1302,7 @@
     <string name="archive_destination_label">গন্তব্য ফোল্ডার: %1$s</string>
     <string name="archive_action_btn">আর্কাইভ</string>
     <string name="archive_progress_title">আর্কাইভ তৈরি করা হচ্ছে।</string>
-    <string name="archive_success">আর্কাইভ তৈরি হয়েছে: %1$s (%2$d টি ফাইল)</string>
+    <string name="archive_success">আর্কাইভ তৈরি হয়েছে: %1$s (%2$s)</string>
     <string name="archive_error">আর্কাইভ ত্রুটি: %1$s</string>
     <string name="archive_destination_not_found">গন্তব্য ফোল্ডারটি আর উপলব্ধ নেই।</string>
     <string name="archive_create_failed">আর্কাইভটি তৈরি করা যায়নি। আবার চেষ্টা করুন।</string>
@@ -3405,7 +3401,7 @@
     <string name="shortcut_broadcast_long">লাইভ ব্রডকাস্ট</string>
     <string name="tile_broadcast_label">লাইভ ব্রডকাস্ট</string>
     <string name="widget_broadcast_label">লাইভ ব্রডকাস্ট</string>
-    <string name="broadcast_share_send_link">এখানে পাঠান</string>
+    <string name="broadcast_share_send_link">লিংক শেয়ার করুন</string>
     <string name="broadcast_share_send_chooser_title">ব্রডকাস্ট লিংক পাঠান</string>
     <string name="wear_settings_disable_animations_desc">ঘড়িতে ইন্টারফেস অ্যানিমেশন বন্ধ করুন</string>
     <string name="wear_companion_summary_none">কিছুই চালু নেই</string>
@@ -4615,12 +4611,12 @@
     <string name="auto_sort_subfolder_year">বছর (YYYY)</string>
     <string name="auto_sort_subfolder_year_month">বছর / মাস (YYYY/MM)</string>
     <string name="auto_sort_preview_title">অটো-সর্ট প্রিভিউ</string>
-    <string name="auto_sort_preview_headline">%1$dটি ফাইল %2$dটি ফোল্ডারে প্রক্রিয়া করা হবে</string>
+    <string name="auto_sort_preview_headline">প্রক্রিয়া করার ফাইল: %1$d, ফোল্ডার: %2$d</string>
     <string name="auto_sort_preview_empty">এই নিয়মগুলোর সঙ্গে 0টি ফাইল মেলে</string>
     <string name="auto_sort_btn_run">চালান</string>
     <string name="auto_sort_conflict_renamed">নামের সংঘাত - %s নামে সংরক্ষণ করা হবে</string>
     <string name="auto_sort_progress_status">প্রক্রিয়া চলছে %1$d/%2$d: %3$s</string>
-    <string name="auto_sort_result_summary">%3$dটি ফোল্ডারে %1$dটি সরানো হয়েছে, %2$dটি কপি হয়েছে।</string>
+    <string name="auto_sort_result_summary">সরানো হয়েছে: %1$d, কপি করা হয়েছে: %2$d (ফোল্ডার: %3$d)।</string>
     <string name="auto_sort_result_renamed_note">নামের সংঘাতে নতুন নাম: %s</string>
     <string name="auto_sort_undo_done">অটো-সর্ট ফিরিয়ে নেওয়া হয়েছে (%dটি ফাইল ফিরে এসেছে)।</string>
     <string name="auto_sort_error_name_required">নিয়মের একটি নাম লিখুন।</string>
@@ -4926,7 +4922,7 @@
     <string name="data_transfer_scope_note">শুধু আপনার অ্যাপ সেটআপ সংরক্ষণ করা হয়। আপনার ছবি, ভিডিও, সঙ্গীত ও নথি অন্তর্ভুক্ত নয়।</string>
     <string name="stopwatch_music_picker_no_access">অ্যাপের অডিও ফাইলে প্রবেশাধিকার নেই, তাই আপনার সঙ্গীত দেখানো যাচ্ছে না। ট্র্যাক বাছতে প্রবেশের অনুমতি দিন।</string>
     <string name="dim_overlay_exit_hint">বের হতে দুবার ট্যাপ করুন বা চেপে ধরে রাখুন</string>
-    <string name="physical_flashlight_turned_on">ক্যামেরার ফ্ল্যাশলাইট চালু আছে। বন্ধ করতে একই আইটেমে আবার ট্যাপ করুন।</string>
+    <string name="physical_flashlight_turned_on">ফ্ল্যাশলাইট চালু। বন্ধ করতে আবার ট্যাপ করুন।</string>
     <string name="physical_flashlight_turned_off">ক্যামেরার ফ্ল্যাশলাইট বন্ধ।</string>
     <string name="feedback_logs_open">ভেতরে কী আছে দেখতে ট্যাপ করুন</string>
     <string name="feedback_logs_preview_title">আর্কাইভে যা আছে</string>
@@ -5168,4 +5164,11 @@
     <string name="launcher_gadget_speed_tap_to_enable">GPS চালু করতে ট্যাপ করুন</string>
     <string name="transfer_dates_not_kept_remote">ফাইলের তারিখ বজায় রাখা যায়নি - রিমোট সার্ভার ফাইলের সময় সেট করা সমর্থন করে না।</string>
     <string name="transfer_dates_not_kept_local">ফাইলের তারিখ বজায় রাখা যায়নি - Android স্টোরেজ এখানে সেগুলো পরিবর্তন করতে দেয় না।</string>
+    <string name="log_review_entry_omitted">আকার বা গোপনীয়তার সীমার কারণে বাদ দেওয়া হয়েছে</string>
+    <string name="broadcast_prepared_share_password_note">পাসওয়ার্ডটি লিংক থেকে আলাদাভাবে পাঠান</string>
+    <string name="broadcast_prepared_share_password_copy_cd">পাসওয়ার্ড কপি করুন</string>
+    <string name="broadcast_prepared_share_link_copied">লিংক কপি হয়েছে</string>
+    <string name="widget_broadcast_description">হোম স্ক্রিন থেকে ক্যামেরা বা অডিও দিয়ে লাইভ ব্রডকাস্ট শুরু করুন</string>
+    <string name="rename_left_temporary_name">নাম বদলানো যায়নি। ফাইলটির নাম এখন %1$s।</string>
+    <string name="browse_empty_no_access_audio_title">আপনার সঙ্গীত ও অডিও ফাইলে অ্যাক্সেস নেই</string>
 </resources>

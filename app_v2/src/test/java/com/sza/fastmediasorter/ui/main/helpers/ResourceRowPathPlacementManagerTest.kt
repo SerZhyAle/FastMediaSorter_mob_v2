@@ -15,9 +15,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
+// The legacy paint shadow measures one pixel per character, so no text would ever be too wide to sit beside.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ResourceRowPathPlacementManagerTest {
 
     private fun inflateRow(): ItemResourceBinding {
@@ -42,7 +45,7 @@ class ResourceRowPathPlacementManagerTest {
     @Test
     fun `narrow row with status chips stacks metadata below title and frees path and source chip`() {
         val binding = inflateRow()
-        binding.tvResourceName.text = "Sorted"
+        binding.tvResourceName.text = "Sorted photos"
         binding.tvFileCount.text = "Not counted yet"
         binding.tvMediaTypes.text = "IVAGTPEO"
         binding.tvDestinationBadge.visibility = View.VISIBLE
@@ -74,7 +77,7 @@ class ResourceRowPathPlacementManagerTest {
     @Test
     fun `narrow row without path moves source chip below barrierMetaBottom when metadata stacks`() {
         val binding = inflateRow()
-        binding.tvResourceName.text = "All Documents"
+        binding.tvResourceName.text = "All Documents And Books"
         binding.tvFileCount.text = "Documents open in added folders"
         binding.tvMediaTypes.text = ""
         binding.tvResourcePath.visibility = View.GONE

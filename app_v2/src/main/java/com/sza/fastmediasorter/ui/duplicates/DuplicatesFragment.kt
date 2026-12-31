@@ -25,6 +25,7 @@ import com.sza.fastmediasorter.databinding.FragmentDuplicatesBinding
 import com.sza.fastmediasorter.domain.compare.ComparePhotoPolicy
 import com.sza.fastmediasorter.domain.model.DuplicateGroup
 import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.ui.common.registerConsentGate
 import com.sza.fastmediasorter.ui.compare.PhotoCompareActivity
 import com.sza.fastmediasorter.ui.main.FilterResourceDialog
 import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
@@ -43,6 +44,8 @@ class DuplicatesFragment : Fragment() {
 
     private val viewModel: DuplicatesViewModel by viewModels()
     private lateinit var adapter: DuplicateGroupAdapter
+
+    private val openConsent = registerConsentGate { viewModel.consentGate }
 
     private val comparePhotoLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -211,6 +214,9 @@ class DuplicatesFragment : Fragment() {
                         handleEvent(event)
                     }
                 }
+                launch {
+                    viewModel.consentGate.requests.collect { openConsent(it) }
+                }
             }
         }
     }
@@ -348,7 +354,11 @@ class DuplicatesFragment : Fragment() {
             is DuplicatesEvent.ShowError -> Toast.makeText(requireContext(), event.message, Toast.LENGTH_SHORT).show()
             is DuplicatesEvent.FileDeleted -> Toast.makeText(
                 requireContext(),
-                R.string.friendly_copy_success_generic,
+                if (event.inSystemTrash) {
+                    R.string.delete_moved_to_system_trash
+                } else {
+                    R.string.friendly_copy_success_generic
+                },
                 Toast.LENGTH_SHORT
             ).show()
             is DuplicatesEvent.ScanComplete -> {
@@ -358,7 +368,12 @@ class DuplicatesFragment : Fragment() {
                 }
             }
             is DuplicatesEvent.BatchDeletionComplete -> {
-                Toast.makeText(requireContext(), R.string.duplicates_deleted_short, Toast.LENGTH_SHORT).show()
+                val message = if (event.inSystemTrash) {
+                    R.string.delete_moved_to_system_trash
+                } else {
+                    R.string.duplicates_deleted_short
+                }
+                Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
                 requireActivity().finish()
             }
         }

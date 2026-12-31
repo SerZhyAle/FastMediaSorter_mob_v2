@@ -76,8 +76,6 @@
     <string name="delete_failed">Could not delete the files.</string>
     <string name="delete_folder_confirm">Delete folder \"%1$s\" and all its contents? This cannot be undone.</string>
     <string name="delete_folder_trash_confirm">Delete folder \"%1$s\" and all its contents? It moves to the trash instead of being erased.</string>
-    <string name="delete_n_files_from_network_title">Delete %d files from network?</string>
-    <string name="delete_n_folders_confirm">Delete %1$d folders and all their contents? This cannot be undone.</string>
     <string name="delete_old_files">Delete old files</string>
     <string name="delete_permanently">Delete permanently</string>
     <string name="delete_permission_denied">No permission to delete this file</string>
@@ -86,7 +84,6 @@
     <string name="delete_trash_unavailable_fallback_to_hard_delete">Trash is unavailable for some files - they were deleted permanently.</string>
     <string name="deleted_n_file_s">Deleted %1$d file(s)</string>
     <string name="deleted_n_files">Deleted %1$d files.</string>
-    <string name="deleted_n_of_m_files">Deleted %1$d of %2$d files.</string>
     <string name="file_already_exists">File already exists: %1$s</string>
     <string name="file_already_exists_in_folder">%1$s (skipped - already exists in %2$s)</string>
     <string name="file_already_exists_skip">%1$s (skipped - file already exists)</string>
@@ -176,4 +173,6 @@
     <string name="import_fav_preview_new">New favorites to add: %1$d</string>
     <string name="import_fav_preview_existing">Already in favorites: %1$d</string>
     <string name="import_fav_preview_more">And %1$d more..</string>
+    <string name="delete_moved_to_system_trash">Moved to Android\'s trash - restore within 30 days in the Files or Gallery app.</string>
+    <string name="move_source_not_deleted">The original could not be deleted, so the file was not moved.</string>
 </resources>

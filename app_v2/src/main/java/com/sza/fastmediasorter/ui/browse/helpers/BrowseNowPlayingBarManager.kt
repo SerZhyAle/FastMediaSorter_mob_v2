@@ -27,6 +27,7 @@ class BrowseNowPlayingBarManager(
     private val context: Context,
     private val bar: ViewMiniNowPlayingBinding,
     private val enabled: Boolean,
+    private val onShownChanged: () -> Unit,
 ) : DefaultLifecycleObserver {
 
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -45,7 +46,7 @@ class BrowseNowPlayingBarManager(
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_IDLE || playbackState == Player.STATE_ENDED) {
-                bar.root.isVisible = false
+                showBar(false)
             }
         }
     }
@@ -59,7 +60,7 @@ class BrowseNowPlayingBarManager(
         }
         bar.miniStop.setOnClickListener {
             BackgroundAudioStopper.stopIfRunning(context)
-            bar.root.isVisible = false
+            showBar(false)
         }
         bar.root.setOnClickListener { openPlayer() }
     }
@@ -67,7 +68,7 @@ class BrowseNowPlayingBarManager(
     override fun onStart(owner: LifecycleOwner) {
         started = true
         if (!enabled || !AudioPlaybackService.isRunning) {
-            bar.root.isVisible = false
+            showBar(false)
             return
         }
         val controller = AudioServiceController(context)
@@ -95,7 +96,7 @@ class BrowseNowPlayingBarManager(
 
     private fun render(player: Player) {
         val active = player.playbackState != Player.STATE_IDLE && player.playbackState != Player.STATE_ENDED
-        bar.root.isVisible = active
+        showBar(active)
         if (!active) return
         val metadata = player.mediaMetadata
         val title = (metadata.title ?: metadata.displayTitle)?.toString()?.takeIf { it.isNotBlank() }
@@ -103,6 +104,12 @@ class BrowseNowPlayingBarManager(
         bar.miniTitle.text = listOfNotNull(artist, title).joinToString(" - ")
         bar.miniArtwork.setImageResource(R.drawable.ic_audio)
         renderPlayPause(player.isPlaying)
+    }
+
+    private fun showBar(shown: Boolean) {
+        if (bar.root.isVisible == shown) return
+        bar.root.isVisible = shown
+        onShownChanged()
     }
 
     private fun renderPlayPause(isPlaying: Boolean) {

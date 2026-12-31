@@ -94,6 +94,7 @@ class ExchangeRemoteVerbsTest {
         }
         val remoteControl = mockk<RemoteControlRepository> {
             every { listening } returns flowOf(false)
+            coEvery { isPersonalMode() } returns false
         }
         val sftpServer = mockk<SftpServerRepository> {
             every { state } returns MutableStateFlow(SftpServerState.Stopped)
@@ -126,6 +127,7 @@ class ExchangeRemoteVerbsTest {
         val receivers = mockk<ExchangeReceiverControlStreams>()
         val remoteControl = mockk<RemoteControlRepository> {
             every { listening } returns flowOf(false)
+            coEvery { isPersonalMode() } returns false
         }
         val sftpServer = mockk<SftpServerRepository> {
             every { state } returns MutableStateFlow(SftpServerState.Stopped)

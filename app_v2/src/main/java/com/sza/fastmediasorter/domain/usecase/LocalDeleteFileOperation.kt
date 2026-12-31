@@ -6,6 +6,7 @@ import android.os.Build
 import com.sza.fastmediasorter.data.transfer.BaseFileOperationHandler
 import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
 import com.sza.fastmediasorter.data.transfer.strategy.LocalOperationStrategy
+import com.sza.fastmediasorter.util.image.MediaStoreWriteConsent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -85,10 +86,8 @@ internal class LocalDeleteFileOperation(
                 val uris = collectMediaStoreUris(operation.files)
                 if (uris.isNotEmpty()) {
                     Timber.i("executeDelete: Creating batch delete request for ${uris.size} URIs")
-                    val pendingIntent = android.provider.MediaStore.createDeleteRequest(
-                        context.contentResolver,
-                        uris
-                    )
+                    val pendingIntent =
+                        MediaStoreWriteConsent.removalRequest(context.contentResolver, uris, toSystemTrash = false)
                     Timber.i("executeDelete: Batch delete PendingIntent created - throwing exception for UI handling")
                     throw FileOperationUseCase.BatchDeletePermissionRequiredException(pendingIntent, uris)
                 }
@@ -125,6 +124,7 @@ internal class LocalDeleteFileOperation(
         val allErrors = mutableListOf<String>()
         val allProcessedPaths = mutableListOf<String>()
         val allSoftDeleteFallbackPaths = mutableListOf<String>()
+        val allSystemTrashPaths = results.flatMap { it.filesInSystemTrash }
 
         results.forEach { result ->
             when (result) {
@@ -154,6 +154,7 @@ internal class LocalDeleteFileOperation(
                 operation,
                 allProcessedPaths,
                 softDeleteFallbackPaths = allSoftDeleteFallbackPaths,
+                systemTrashPaths = allSystemTrashPaths,
             )
         } else if (totalSuccess > 0) {
             FileOperationResult.PartialSuccess(
@@ -162,6 +163,7 @@ internal class LocalDeleteFileOperation(
                 allErrors,
                 allProcessedPaths,
                 softDeleteFallbackPaths = allSoftDeleteFallbackPaths,
+                systemTrashPaths = allSystemTrashPaths,
             )
         } else {
             FileOperationResult.Failure(allErrors.joinToString("; "))

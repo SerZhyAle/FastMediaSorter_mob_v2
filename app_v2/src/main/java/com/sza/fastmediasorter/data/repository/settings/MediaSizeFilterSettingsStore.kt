@@ -21,12 +21,15 @@ object MediaSizeFilterSettingsStore {
     private val KEY_VIDEO_SIZE_MAX_LIFTED = booleanPreferencesKey("video_size_max_lifted")
 
     private const val DEFAULT_VIDEO_SIZE_MAX = 107374182400L
+    private const val OLD_LIMIT_HALF_GB = 512000L * 1024L
+    private const val OLD_LIMIT_ONE_GB = 1048576L * 1024L
+    private const val OLD_LIMIT_TWO_GB = 2000000L * 1024L
 
     /**
      * Limits the device profiles wrote before 2026-12-30: 0.5, 1 and 2 GB. They hid ordinary films
      * that nobody had asked to hide, so such a stored value is read as the default, once.
      */
-    private val OLD_PROFILE_VIDEO_LIMITS = setOf(512000L * 1024L, 1048576L * 1024L, 2000000L * 1024L)
+    private val OLD_PROFILE_VIDEO_LIMITS = setOf(OLD_LIMIT_HALF_GB, OLD_LIMIT_ONE_GB, OLD_LIMIT_TWO_GB)
 
     /** Media size-filter fields read from DataStore, ready for [AppSettings]. */
     data class Values(

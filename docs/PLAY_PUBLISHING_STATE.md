@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.15 10:54</sub>
+<sub class="doc-stamp">26.12.31 13:50</sub>
 
 # Play publishing state
 
@@ -821,9 +821,11 @@ gives a device the highest code it can run.
 - **Floor is API 24.** The same upload with `minSdk` 23 was refused with HTTP 403: Play automatic protection does
   not accept a lower floor, so Android 6.0 stays outside Google Play.
 - **Unverified:** which bundle the store serves to an Android 7 device and to an Android 8+ device. It is read on
-  devices before the first production release that carries the pair.
-- **Every later phone release names both codes.** A track update replaces the whole release; a release with one
-  bundle would withdraw the other from its devices. `scripts/release/publish-play-release.py` refuses such a plan.
+  devices before the first production release that carries the pair. Until then a production release carries
+  `standard` alone, named in the batch as `legacyLeftOut` with the reason.
+- **Once production carries the pair, every later phone release names both codes.** A track update replaces the whole release; a release with one
+  bundle would withdraw the other from its devices. `scripts/release/publish-play-release.py` refuses such a plan,
+  and refuses `legacyLeftOut` when the live track serves a legacy code.
 
 ---
 

@@ -304,7 +304,7 @@ class BrowseObserverManager(
     }
 
     private fun renderNoMediaAccess(ctx: android.content.Context) {
-        binding.tvEmptyStateMessage.text = ctx.getString(R.string.browse_empty_no_access_title)
+        binding.tvEmptyStateMessage.text = ctx.getString(mediaAccess.noAccessTitleRes())
         binding.tvEmptyStateHint.isVisible = true
         binding.tvEmptyStateHint.text = ctx.getString(R.string.browse_empty_no_access_hint)
         binding.btnEmptyStateGrantAccess.isVisible = true

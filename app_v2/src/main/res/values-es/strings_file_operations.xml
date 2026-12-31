@@ -74,8 +74,6 @@
     <string name="delete_failed">No se pudieron eliminar los archivos.</string>
     <string name="delete_folder_confirm">¿Eliminar la carpeta \"%1$s\" y todo su contenido? Esta acción es irreversible.</string>
     <string name="delete_folder_trash_confirm">¿Eliminar la carpeta \"%1$s\" y todo su contenido? Se mueve a la papelera en lugar de borrarse.</string>
-    <string name="delete_n_files_from_network_title">¿Eliminar %d archivos de la red?</string>
-    <string name="delete_n_folders_confirm">¿Eliminar las carpetas %1$d y todo su contenido? Esta acción es irreversible.</string>
     <string name="delete_old_files">Eliminar archivos antiguos</string>
     <string name="delete_permanently">Eliminar permanentemente</string>
     <string name="delete_permission_denied">No hay permiso para eliminar este archivo.</string>
@@ -84,7 +82,6 @@
     <string name="delete_trash_unavailable_fallback_to_hard_delete">La papelera no está disponible para algunos archivos; se eliminaron permanentemente.</string>
     <string name="deleted_n_file_s">Se eliminaron %1$d archivos.</string>
     <string name="deleted_n_files">Se eliminaron %1$d archivos.</string>
-    <string name="deleted_n_of_m_files">Se eliminaron %1$d de %2$d archivos.</string>
     <string name="file_already_exists">El archivo ya existe: %1$s</string>
     <string name="file_already_exists_in_folder">%1$s (omitido - ya existe en %2$s)</string>
     <string name="file_already_exists_skip">%1$s (omitido: el archivo ya existe)</string>
@@ -174,4 +171,6 @@
     <string name="import_fav_preview_new">Nuevos favoritos para añadir: %1$d</string>
     <string name="import_fav_preview_existing">Ya en favoritos: %1$d</string>
     <string name="import_fav_preview_more">Y %1$d más..</string>
+    <string name="delete_moved_to_system_trash">Movido a la papelera de Android: se puede restaurar durante 30 días en la app Archivos o Galería.</string>
+    <string name="move_source_not_deleted">No se pudo eliminar el original, por lo que el archivo no se movió.</string>
 </resources>

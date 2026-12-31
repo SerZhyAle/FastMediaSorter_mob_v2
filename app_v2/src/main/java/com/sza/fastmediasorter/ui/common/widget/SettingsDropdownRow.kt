@@ -1,8 +1,10 @@
 package com.sza.fastmediasorter.ui.common.widget
 
 import android.content.Context
+import android.os.Parcelable
 import android.text.TextUtils
 import android.util.AttributeSet
+import android.util.SparseArray
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
@@ -92,6 +94,12 @@ class SettingsDropdownRow @JvmOverloads constructor(
         applyAttributes(attrs, defStyleAttr)
         help.syncVisibility()
     }
+
+    // The host selects the entry again on every creation; the value field shares its id with the other rows
+    // of the screen, so a restored text would name the choice of the last one (see [RowSavedState]).
+    override fun dispatchSaveInstanceState(container: SparseArray<Parcelable>) = dispatchFreezeSelfOnly(container)
+
+    override fun dispatchRestoreInstanceState(container: SparseArray<Parcelable>) = dispatchThawSelfOnly(container)
 
     /**
      * Sets the row title from a raw text value.

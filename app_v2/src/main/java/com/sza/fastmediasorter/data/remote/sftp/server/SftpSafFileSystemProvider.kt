@@ -213,8 +213,9 @@ class SftpSafFileSystemProvider(
 
     private fun applyLastModifiedTime(path: Path, lastModifiedTime: FileTime) {
         val node = existingWritableContent(path)
+        // Not UnsupportedOperationException: the SFTP subsystem swallows it and answers the client with success.
         if (!node.setLastModified(lastModifiedTime.toMillis())) {
-            throw UnsupportedOperationException(TIMESTAMPS_UNSUPPORTED)
+            throw FileSystemException(path.toString(), null, TIMESTAMPS_UNSUPPORTED)
         }
     }
 

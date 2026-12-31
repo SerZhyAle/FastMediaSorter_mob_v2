@@ -66,9 +66,10 @@ class BrowseDirectoryOpsManager(
     }
 
     /**
-     * Rename a directory at [path] to [newName] and reload the resource on success.
+     * Rename a directory at [path] to [newName] and reload the resource on success. [onRenamed] runs
+     * before that reload, only when the rename happened.
      */
-    fun renameDirectory(path: String, newName: String) {
+    fun renameDirectory(path: String, newName: String, onRenamed: () -> Unit = {}) {
         scope.launch(ioDispatcher) {
             Timber.d("BrowseDirectoryOpsManager.renameDirectory: path=$path, newName=$newName")
             val result = unifiedFileOperationHandler.executeRenameDirectory(path, newName)
@@ -77,6 +78,7 @@ class BrowseDirectoryOpsManager(
                 result.onSuccess {
                     Timber.i("BrowseDirectoryOpsManager.renameDirectory: SUCCESS -> $it")
                     clearUndoOperation()
+                    onRenamed()
                     reloadResource()
                     sendEvent(BrowseEvent.ShowMessage(context.getString(R.string.msg_folder_renamed)))
                 }.onFailure { error ->

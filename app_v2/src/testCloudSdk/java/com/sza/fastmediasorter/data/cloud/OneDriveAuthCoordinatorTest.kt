@@ -25,6 +25,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -32,6 +35,9 @@ import java.util.concurrent.ConcurrentHashMap
  * non-destructive interactive sign-in, isolated sign-out, and single-account upgrade discovery.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+// Robolectric supplies the real org.json the account serialization is built on.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class OneDriveAuthCoordinatorTest {
 
     private class FakeMsalSessionStore : OneDriveMsalSessionStore {

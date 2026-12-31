@@ -267,6 +267,7 @@ class CloudFileOperationHandler @Inject constructor(
             val errors = mutableListOf<String>()
             val movedPaths = mutableListOf<String>()
             val pendingDeletePaths = mutableListOf<String>()
+            val pendingDeleteCopies = mutableListOf<String>()
             val resultMutex = Mutex()
             val successCount = AtomicInteger(0)
 
@@ -325,6 +326,7 @@ class CloudFileOperationHandler @Inject constructor(
                             Timber.i("Cloud executeMove: File uploaded, permission needed for delete - $fileName")
                             resultMutex.withLock {
                                 pendingDeletePaths.add(source.path)
+                                pendingDeleteCopies.add(cloudFile)
                                 movedPaths.add(cloudFile)
                                 successCount.incrementAndGet()
                             }
@@ -384,7 +386,7 @@ class CloudFileOperationHandler @Inject constructor(
             if (pendingDeletePaths.isNotEmpty() &&
                 android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                 Timber.i("Cloud executeMove: All ${pendingDeletePaths.size} files uploaded, requesting batch delete permission")
-                requestBatchDeletePermission(pendingDeletePaths)
+                requestBatchDeletePermission(pendingDeletePaths, pendingDeleteCopies)
             }
 
             return@withContext buildMoveResult(successCount.get(), operation, movedPaths, errors)

@@ -367,3 +367,6 @@ docs/DEVICE_FLEET.md
 # clean checkout lacks them and the unit suites fail only in CI.
 !app_v2/src/test/resources/stream-bank-artwork/*.zip
 !app_v2/src/test/resources/settings-backup/sza-settings-backup-v1/10-hostile-nested-secrets.json
+
+# Run state of the stream bank publisher: caches, reports, backups, staging.
+stream-bank/state/

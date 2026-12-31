@@ -234,7 +234,11 @@ class PdfViewerManager(
     )
 
     init {
+        bindPageViewListeners()
+        bindOverlayListeners()
+    }
 
+    private fun bindPageViewListeners() {
         // S0949: widen the shared PDF PhotoView zoom range to 0.3x..10x so both the in-app player and
         // the document standalone host expose the same swipe/pinch/button band (default was 1x..3x).
         safeViews.photoView.setScaleLevels(PDF_MIN_SCALE, PDF_MEDIUM_SCALE, PDF_MAX_SCALE)
@@ -266,7 +270,9 @@ class PdfViewerManager(
         }
 
         safeViews.photoView.addOnLayoutChangeListener(rotationCarryLayoutListener)
+    }
 
+    private fun bindOverlayListeners() {
         // Setup translation overlay click to expand/collapse
         safeViews.translationOverlay.setOnClickListener {
             toggleTranslationOverlaySize()
@@ -862,10 +868,20 @@ class PdfViewerManager(
         }
         safeViews.photoView.removeOnLayoutChangeListener(rotationCarryLayoutListener)
         findManager.onViewsReplaced()
+        // The fullscreen overlay and the scrolling page list belong to the discarded tree.
+        exitFullscreenMode()
+        safeViews.pdfScrollRecyclerView.adapter = null
         super.rebindLayoutRoot(newRoot)
         safeViews.rebindRoot(newRoot)
         pdfTextSelectionManager.rebindLayoutRoot(newRoot)
-        safeViews.photoView.addOnLayoutChangeListener(rotationCarryLayoutListener)
+        bindPageViewListeners()
+        bindOverlayListeners()
+    }
+
+    /** S1549: draws the open document into a re-inflated tree, in the reading mode it was in. */
+    fun rerenderAfterRebind() {
+        safeViews.btnCopyTextCmd.setOnClickListener { copyPageTextToClipboard() }
+        if (isScrollMode) setupScrollMode(currentPdfPageIndex) else showPdfPage(currentPdfPageIndex)
     }
 
     /** Close PDF renderer and release resources. Saves current page position before closing. */

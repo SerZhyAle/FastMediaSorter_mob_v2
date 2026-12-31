@@ -118,6 +118,9 @@ class StandaloneViewManager(
         // lives in AudioPlaybackService, so `exoPlayer` is null and the block below never runs.
         val playerSurfaceWasVisible = oldPlayerView.isVisible
         val playerControllerShowTimeoutMs = oldPlayerView.controllerShowTimeoutMs
+        if (currentMediaType?.isDocumentFile() == true) {
+            ReaderViewStateCarrier.carry(currentRoot, newRoot)
+        }
         currentRoot = newRoot
         safeViews.rebindRoot(newRoot)
         dynamicBackground.bindBackground(safeViews.dynamicBackgroundOrNull)
@@ -140,7 +143,10 @@ class StandaloneViewManager(
             safeViews.playerView.controllerShowTimeoutMs = playerControllerShowTimeoutMs
         }
         // Re-render what the fresh views start without (EPUB/Office move their live WebView over).
-        _pdfViewerManager?.let { it.showPdfPage(it.currentPageIndex()) }
+        if (currentMediaType == MediaType.PDF) {
+            _pdfViewerManager?.rerenderAfterRebind()
+            bindPdfPageGestures()
+        }
         _textViewerManager?.rerenderAfterRebind()
         // S3702: the fresh PhotoView starts empty; without this a rotated photo left a black screen.
         currentStillFile?.let { file ->
@@ -614,7 +620,8 @@ class StandaloneViewManager(
         audioFocusManager?.requestFocus()
         currentVideoFilePath = mediaFile.path
         lastSavedPosition = -1L
-        player.setMediaItem(MediaItem.fromUri(mediaFile.path.toUri()))
+        val uri = mediaFile.path.toUri()
+        player.setMediaItem(MediaItem.fromUri(uri))
         player.playWhenReady = true
         onVideoReady?.invoke(playerView)
         // Fetch saved position before prepare() so seekTo() runs before the playback thread
@@ -626,7 +633,13 @@ class StandaloneViewManager(
                 e.errorUnlessCancellation("StandaloneViewManager: Failed to restore position for ${mediaFile.path}")
                 -1L
             }
+            val localUri = if (uri.scheme == null) Uri.fromFile(File(mediaFile.path)) else uri
+            val tsFormat = detectLocalBdTsFormat(activity, localUri, mediaFile.name)
             if (player != exoPlayer) return@launch // player released while we were querying DB
+            // Replaces the item before prepare() and before the seek, which a later swap would reset.
+            if (shouldUseBdTsStripper(tsFormat)) {
+                player.setMediaSource(buildLocalMediaSource(activity, MediaItem.fromUri(localUri), tsFormat))
+            }
             if (savedPos > 0L) {
                 player.seekTo(savedPos)
                 Timber.d("StandaloneViewManager: Restored position ${savedPos}ms for ${mediaFile.path}")
@@ -682,6 +695,11 @@ class StandaloneViewManager(
 
     private fun showPdf(mediaFile: MediaFile) {
         pdfViewerManager.displayPdf(mediaFile)
+        bindPdfPageGestures()
+    }
+
+    /** The PhotoView belongs to the layout, so a re-inflated one needs the PDF gestures again. */
+    private fun bindPdfPageGestures() {
         // S0953: legacy PDF swipe parity with the in-app player. photoView is shared IMAGE/GIF/PDF,
         // so the guard drops the fling unless a PDF is on screen. After S1273 this callback carries
         // only the horizontal zoom step - page turns come from the detector below.

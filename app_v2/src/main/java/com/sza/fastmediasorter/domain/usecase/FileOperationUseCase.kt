@@ -72,6 +72,8 @@ sealed class FileOperationResult {
         val skippedPaths: List<String> = emptyList(),
         val softDeleteFallbackPaths: List<String> = emptyList(),
         val dateNotPreservedReasons: Set<DateNotPreservedReason> = emptySet(),
+        // Put into Android's own trash, where this app's Undo cannot reach them.
+        val systemTrashPaths: List<String> = emptyList(),
     ) : FileOperationResult()
     data class PartialSuccess(
         val processedCount: Int,
@@ -85,6 +87,7 @@ sealed class FileOperationResult {
         // only way a surface can recognise a typed host-key mismatch and offer the re-pin action.
         val firstThrowable: Throwable? = null,
         val dateNotPreservedReasons: Set<DateNotPreservedReason> = emptySet(),
+        val systemTrashPaths: List<String> = emptyList(),
     ) : FileOperationResult()
     data class Failure(
         val error: String,
@@ -104,13 +107,17 @@ sealed class FileOperationResult {
      * User consent required; [pendingIntent] asks for it.
      *
      * [grantOnly] is true for the API 29 recoverable consent, which grants access and changes
-     * nothing, so the caller has to run the operation again. A createDeleteRequest consent
-     * (Android 11+) deletes the files itself.
+     * nothing, so the caller has to run the operation again. A createDeleteRequest or
+     * createTrashRequest consent (Android 11+) removes the files itself.
      */
     data class PermissionRequired(
         val pendingIntent: PendingIntent,
         val fileUris: List<Uri>,
         val grantOnly: Boolean = false,
+        // Copies a move already made for the guarded sources; a "no" removes them.
+        val copies: List<String> = emptyList(),
+        // A "yes" puts the files into Android's trash instead of deleting them.
+        val toSystemTrash: Boolean = false,
     ) : FileOperationResult()
 }
 
@@ -537,7 +544,13 @@ class FileOperationUseCase @Inject constructor(
                     "failed" to result.failedCount,
                     "skipped" to result.skippedCount
                 )
-                is FileOperationResult.Failure -> StructuredLogger.e("FAILURE", "error" to result.error)
+                // A refused rename (taken name) is the user's input, not a defect. At error level the debug
+                // error bar also takes the snackbar slot the player's own message needs.
+                is FileOperationResult.Failure -> if (operation is FileOperation.Rename) {
+                    StructuredLogger.w("FAILURE", "error" to result.error)
+                } else {
+                    StructuredLogger.e("FAILURE", "error" to result.error)
+                }
                 is FileOperationResult.AuthenticationRequired -> StructuredLogger.w(
                     "AUTH REQUIRED",
                     "provider" to result.provider
@@ -553,7 +566,12 @@ class FileOperationUseCase @Inject constructor(
         } catch (e: BatchDeletePermissionRequiredException) {
             // Handle batch delete permission specially
             StructuredLogger.i("Batch delete permission required")
-            return FileOperationResult.PermissionRequired(e.pendingIntent, e.uris)
+            return FileOperationResult.PermissionRequired(
+                e.pendingIntent,
+                e.uris,
+                copies = e.copies,
+                toSystemTrash = e.toSystemTrash,
+            )
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             e.recoverableSecurityActionIntent()?.let { actionIntent ->
@@ -689,7 +707,9 @@ class FileOperationUseCase @Inject constructor(
      */
     class BatchDeletePermissionRequiredException(
         val pendingIntent: PendingIntent,
-        val uris: List<Uri>
+        val uris: List<Uri>,
+        val copies: List<String> = emptyList(),
+        val toSystemTrash: Boolean = false,
     ) : Exception("Batch delete permission required")
 
     private companion object {

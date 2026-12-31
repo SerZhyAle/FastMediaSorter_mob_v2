@@ -4,6 +4,8 @@ import com.google.gson.annotations.SerializedName
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.utils.SafHelper
+import java.net.URLEncoder
 
 /**
  * Quick filter chips shown at the top of the Unified Search screen.
@@ -107,6 +109,9 @@ object UnifiedSearchQueryMatcher {
     const val LARGE_FILE_MIN_BYTES: Long = 50L * 1024L * 1024L
     const val RECENT_WINDOW_MILLIS: Long = 7L * 24L * 60L * 60L * 1000L
 
+    private const val CONTENT_URI_PREFIX = "content://"
+    private const val DOCUMENT_SEGMENT = "/document/"
+
     private val PHOTO_TYPES = setOf(MediaType.IMAGE, MediaType.GIF)
     private val VIDEO_TYPES = setOf(MediaType.VIDEO)
     private val AUDIO_TYPES = setOf(MediaType.AUDIO)
@@ -161,6 +166,44 @@ object UnifiedSearchQueryMatcher {
         sourceRootPath: String,
         filePath: String,
         cloudDisplayPath: String? = null,
+    ): DerivedSearchLocation =
+        if (filePath.startsWith(CONTENT_URI_PREFIX)) {
+            deriveDocumentLocation(sourceRootPath, filePath)
+        } else {
+            derivePathLocation(sourceRootPath, filePath, cloudDisplayPath)
+        }
+
+    /**
+     * A system-picker address keeps its folders inside one percent-encoded document id, so splitting
+     * it at the last slash yields the URI keyword "document" instead of a folder.
+     */
+    private fun deriveDocumentLocation(sourceRootPath: String, filePath: String): DerivedSearchLocation {
+        val parentId = SafHelper.documentIdOf(filePath)?.substringBeforeLast('/', "").orEmpty()
+        val rootId = SafHelper.documentIdOf(sourceRootPath)
+        val isBelowRoot = rootId != null && isChildDocumentId(parentId, rootId)
+        // An id the root does not prefix (virtual collection) still names the folder to open.
+        val opensParent = parentId.isNotEmpty() && (rootId == null || isBelowRoot)
+        return DerivedSearchLocation(
+            parentFolderPath = if (opensParent) siblingDocumentUri(filePath, parentId) else sourceRootPath,
+            subfolderDisplay = if (isBelowRoot) parentId.removePrefix(rootId.orEmpty()).trimStart('/') else "",
+        )
+    }
+
+    /** A volume root id ends with ':' and takes its children without a slash. */
+    private fun isChildDocumentId(candidate: String, rootId: String): Boolean =
+        candidate.length > rootId.length &&
+            candidate.startsWith(rootId) &&
+            (rootId.endsWith(':') || candidate[rootId.length] == '/')
+
+    private fun siblingDocumentUri(documentUri: String, documentId: String): String {
+        val encodedId = URLEncoder.encode(documentId, Charsets.UTF_8.name()).replace("+", "%20")
+        return documentUri.substringBeforeLast(DOCUMENT_SEGMENT) + DOCUMENT_SEGMENT + encodedId
+    }
+
+    private fun derivePathLocation(
+        sourceRootPath: String,
+        filePath: String,
+        cloudDisplayPath: String?,
     ): DerivedSearchLocation {
         val cleanRoot = sourceRootPath.trimEnd('/', '\\')
         val normalizedFilePath = filePath.trimEnd('/', '\\')

@@ -14,6 +14,7 @@ import com.sza.fastmediasorter.domain.model.UndoOperation
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.browse.BrowseEvent
 import com.sza.fastmediasorter.ui.browse.transfer.TransferDoneMessage
+import com.sza.fastmediasorter.ui.browse.transfer.TransferSkipSummary
 import com.sza.fastmediasorter.ui.common.copy.UiMessageFamily
 import com.sza.fastmediasorter.ui.common.copy.UiMessageProjector
 import com.sza.fastmediasorter.ui.common.copy.UiMessageSpec
@@ -200,11 +201,16 @@ class BrowseErrorDisplayManager(
         if (activity.isFinishing || activity.isDestroyed) return
 
         val description = formatUndoDescription(activity, operation) ?: return
+        val dateNotice = TransferSkipSummary.takePendingDateNotice()
+        val text = listOfNotNull(description, dateNotice).joinToString("\n")
+        val duration = if (dateNotice == null) UNDO_SNACKBAR_DURATION_MS else UNDO_WITH_NOTICE_DURATION_MS
 
-        val snackbar = Snackbar.make(rootView, description, UNDO_SNACKBAR_DURATION_MS)
+        val snackbar = Snackbar.make(rootView, text, duration)
             .setAction(activity.getString(R.string.undo)) {
                 onUndoRequested()
             }
+        // Material caps the text at two lines, which would cut the date notice.
+        if (dateNotice != null) snackbar.setTextMaxLines(Int.MAX_VALUE)
         if (anchorView.isVisible) {
             snackbar.setAnchorView(anchorView)
         }
@@ -213,6 +219,9 @@ class BrowseErrorDisplayManager(
 
     companion object {
         internal const val UNDO_SNACKBAR_DURATION_MS = 5_000
+
+        // Still inside the undo window, so the button never outlives what it can reverse.
+        private const val UNDO_WITH_NOTICE_DURATION_MS = 8_000
 
         internal fun extractDisplayName(rawPath: String): String {
             val trimmed = rawPath.trimEnd('/')
@@ -260,7 +269,8 @@ class BrowseErrorDisplayManager(
                     val destination = operation.destinationFolder?.substringAfterLast('/') ?: "destination"
                     TransferDoneMessage.movedTo(context, count, destination)
                 }
-                FileOperationType.RENAME -> context.getString(R.string.renamed_n_files, count)
+                FileOperationType.RENAME ->
+                    context.resources.getQuantityString(R.plurals.renamed_n_files_plural, count, count)
                 FileOperationType.ARCHIVE -> null
             }
         }

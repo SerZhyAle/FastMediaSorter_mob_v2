@@ -39,9 +39,10 @@ open class ListSelectionDialog<T>(
         // dialog_list_selection.xml draws its own rounded surface (bg_copy_dialog); clearing the
         // default opaque Dialog window background removes the white square corners behind it.
         window?.setBackgroundDrawableResource(android.R.color.transparent)
-        val screenFractionWidth = (context.resources.displayMetrics.widthPixels * DIALOG_WIDTH_FRACTION).toInt()
-        val maxWidth = context.resources.getDimensionPixelSize(R.dimen.dialog_list_selection_max_width)
-        window?.setLayout(minOf(screenFractionWidth, maxWidth), ViewGroup.LayoutParams.WRAP_CONTENT)
+        applyWidth()
+        // A host that absorbs rotation keeps this dialog alive, and a fixed window width would keep
+        // the old screen's size. The relayout that follows a rotation is where to measure it again.
+        binding.root.viewTreeObserver.addOnGlobalLayoutListener { applyWidth() }
 
         binding.tvTitle.text = config.title
         binding.btnCancel.setOnClickListener { dismiss() }
@@ -57,6 +58,15 @@ open class ListSelectionDialog<T>(
 
         binding.listSelectionRecycler.layoutManager = LinearLayoutManager(context)
         loadItems()
+    }
+
+    private fun applyWidth() {
+        val screenFractionWidth = (context.resources.displayMetrics.widthPixels * DIALOG_WIDTH_FRACTION).toInt()
+        val maxWidth = context.resources.getDimensionPixelSize(R.dimen.dialog_list_selection_max_width)
+        val width = minOf(screenFractionWidth, maxWidth)
+        if (window?.attributes?.width != width) {
+            window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
     }
 
     private fun loadItems() {

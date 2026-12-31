@@ -22,6 +22,7 @@ import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
 import com.sza.fastmediasorter.domain.usecase.PrepareClipTrimSourceUseCase
 import com.sza.fastmediasorter.domain.usecase.SaveTrimmedClipUseCase
 import com.sza.fastmediasorter.domain.usecase.TrimMediaClipUseCase
+import com.sza.fastmediasorter.ui.common.ConsentGate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
@@ -73,7 +74,11 @@ class ClipTrimViewModel @Inject constructor(
     )
 
     sealed class Event {
-        data class ShowSavedAndFinish(val message: String) : Event()
+        data class ShowSavedAndFinish(
+            val message: String,
+            val originalPath: String? = null,
+            val replacementPath: String? = null,
+        ) : Event()
         data class ShowError(val message: String) : Event()
     }
 
@@ -82,6 +87,8 @@ class ClipTrimViewModel @Inject constructor(
 
     private val _events = Channel<Event>(Channel.BUFFERED)
     val events: Flow<Event> = _events.receiveAsFlow()
+
+    val consentGate = ConsentGate()
 
     private var activeSource: ClipTrimSource? = null
     private var defaultDestination: ClipSaveDestination? = null
@@ -233,6 +240,7 @@ class ClipTrimViewModel @Inject constructor(
                     destination = destination,
                     moveOriginalToTrash = state.moveOriginalToTrash && state.canTrashOriginal,
                     originalPath = activeSource?.sourcePath,
+                    askConsent = { consentGate.ask(it) },
                 )
                 handleSaveOutcome(outcome)
             }
@@ -260,8 +268,15 @@ class ClipTrimViewModel @Inject constructor(
         _uiState.update { it.copy(isTrimming = false, trimProgress = null) }
         when (outcome) {
             is ClipTrimOutcome.Saved -> {
-                val msg = context.getString(R.string.clip_trim_saved, outcome.savedName)
-                _events.send(Event.ShowSavedAndFinish(msg))
+                val saved = context.getString(R.string.clip_trim_saved, outcome.savedName)
+                val msg = when {
+                    outcome.originalDeletedForGood ->
+                        "$saved ${context.getString(R.string.delete_trash_unavailable_fallback_to_hard_delete)}"
+                    outcome.originalInSystemTrash ->
+                        "$saved ${context.getString(R.string.delete_moved_to_system_trash)}"
+                    else -> saved
+                }
+                _events.send(Event.ShowSavedAndFinish(msg, activeSource?.sourcePath, outcome.replacementPath))
             }
             is ClipTrimOutcome.SavedOriginalTrashFailed -> {
                 val msg = context.getString(R.string.clip_trim_saved_trash_failed)

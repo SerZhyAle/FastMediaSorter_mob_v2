@@ -43,7 +43,6 @@ class LinkDeviceIntentTest {
                 intakeActivity,
             viewIntent("content://com.google.android.gm.sapi/acc/attachments/0.1", "application/octet-stream") to
                 intakeActivity,
-            viewIntent("content://com.example.files/download/my.pc.fmslink", "*/*") to intakeActivity,
             viewIntent("content://com.example.files/download/my.pc.fmslink", "application/x-unknown") to
                 intakeActivity,
             viewIntent("content://com.example.files/download/my.pc.fmslink", "text/plain") to intakeActivity,
@@ -51,11 +50,11 @@ class LinkDeviceIntentTest {
                 "content://com.example.files/download/config.fmscfg",
                 "application/vnd.fms.companion-config+json",
             ) to intakeActivity,
-            viewIntent("file:///sdcard/Download/config.fmscfg", "*/*") to intakeActivity,
+            viewIntent("file:///sdcard/Download/config.fmscfg", "application/octet-stream") to intakeActivity,
             Intent(Intent.ACTION_VIEW).setData(
                 Uri.parse("content://com.example.files/download/my.pc.fmslink"),
             ) to linkActivity,
-            viewIntent("file:///sdcard/Download/invite.fmslink", "*/*") to linkActivity,
+            viewIntent("file:///sdcard/Download/invite.fmslink", "application/x-unknown") to linkActivity,
             viewIntent("file:///sdcard/Download/invite.fmslink", "application/octet-stream") to linkActivity,
             viewIntent("file:///sdcard/Download/invite.fmslink", "application/x-fmslink") to linkActivity,
             Intent(Intent.ACTION_SEND).apply {
@@ -66,12 +65,32 @@ class LinkDeviceIntentTest {
                 "content://com.example.files/download/server.fmsexch",
                 "application/vnd.fms.exchange-connection+text",
             ) to exchangeActivity,
-            viewIntent("file:///sdcard/Download/server.fmsexch", "*/*") to exchangeActivity,
+            viewIntent("file:///sdcard/Download/server.fmsexch", "application/octet-stream") to exchangeActivity,
         )
         for ((intent, expected) in cases) {
-            val resolved = context.packageManager.queryIntentActivitiesCompat(intent)
-                .mapNotNull { it.activityInfo?.name }
+            val resolved = resolveActivities(intent)
             assertEquals("Expected single match $expected for $intent", listOf(expected), resolved)
+        }
+    }
+
+    // A query typed */* matches every filter that declares any type, so several intake rows answer it by
+    // design. What the manifest still owes: the right screen is offered and the link name adds no second row.
+    @Test
+    fun `manifest offers the matching intake for wildcard typed files`() {
+        val typedContent = resolveActivities(
+            viewIntent("content://com.example.files/download/my.pc.fmslink", "*/*"),
+        )
+        assertTrue(intakeActivity in typedContent)
+        assertFalse(linkActivity in typedContent)
+
+        val cases = listOf(
+            "file:///sdcard/Download/invite.fmslink" to linkActivity,
+            "file:///sdcard/Download/config.fmscfg" to intakeActivity,
+            "file:///sdcard/Download/server.fmsexch" to exchangeActivity,
+        )
+        for ((uri, expected) in cases) {
+            val resolved = resolveActivities(viewIntent(uri, "*/*"))
+            assertTrue("Expected $expected among $resolved for $uri", expected in resolved)
         }
     }
 
@@ -83,14 +102,16 @@ class LinkDeviceIntentTest {
             viewIntent("content://com.example.files/download/doc.pdf", "application/pdf"),
         )
         for (intent in ordinaryCases) {
-            val resolved = context.packageManager.queryIntentActivitiesCompat(intent)
-                .mapNotNull { it.activityInfo?.name }
+            val resolved = resolveActivities(intent)
             assertTrue(
                 "Ordinary file $intent must not match intake activities, got $resolved",
                 resolved.none { it in intakeActivities },
             )
         }
     }
+
+    private fun resolveActivities(intent: Intent): List<String> =
+        context.packageManager.queryIntentActivitiesCompat(intent).mapNotNull { it.activityInfo?.name }
 
     private fun viewIntent(uri: String, mimeType: String): Intent =
         Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(uri), mimeType)

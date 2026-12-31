@@ -138,8 +138,8 @@ class StreamFacetFoldingTest {
     @Test
     fun `the tables are the same text as the publisher module`() {
         val script = listOf(
-            "../scripts/streams/modules/StreamPublisher.Facets.ps1",
-            "scripts/streams/modules/StreamPublisher.Facets.ps1"
+            "../stream-bank/modules/StreamPublisher.Facets.ps1",
+            "stream-bank/modules/StreamPublisher.Facets.ps1"
         )
             .map(::File).firstOrNull(File::exists)
         assumeTrue("publisher module not reachable from the test working directory", script != null)

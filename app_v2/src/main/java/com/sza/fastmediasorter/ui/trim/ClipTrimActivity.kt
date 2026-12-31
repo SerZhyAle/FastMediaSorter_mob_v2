@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.domain.model.ClipTrimMode
 import com.sza.fastmediasorter.domain.model.ClipTrimProgress
 import com.sza.fastmediasorter.domain.model.ClipTrimSource
 import com.sza.fastmediasorter.domain.model.ClipUnavailableReason
+import com.sza.fastmediasorter.ui.common.registerConsentGate
 import com.sza.fastmediasorter.ui.dialog.DestinationPickerDialog
 import com.sza.fastmediasorter.ui.trim.helpers.ClipTrimPreviewPlayerManager
 import com.sza.fastmediasorter.ui.trim.views.ClipTimelineView
@@ -31,6 +32,7 @@ import dagger.hilt.android.AndroidEntryPoint
 class ClipTrimActivity : BaseActivity<ActivityClipTrimBinding>() {
 
     private val viewModel: ClipTrimViewModel by viewModels()
+    private val openConsent = registerConsentGate { viewModel.consentGate }
 
     private lateinit var previewManager: ClipTrimPreviewPlayerManager
     private var configuredTimelineDurationMs: Long = -1L
@@ -90,10 +92,19 @@ class ClipTrimActivity : BaseActivity<ActivityClipTrimBinding>() {
         collectOnLifecycle(viewModel.uiState) { state ->
             renderState(state)
         }
+        collectOnLifecycle(viewModel.consentGate.requests) { openConsent(it) }
         collectOnLifecycle(viewModel.events) { event ->
             when (event) {
                 is ClipTrimViewModel.Event.ShowSavedAndFinish -> {
                     Toast.makeText(this, event.message, Toast.LENGTH_LONG).show()
+                    if (event.replacementPath != null) {
+                        setResult(
+                            RESULT_OK,
+                            Intent()
+                                .putExtra(EXTRA_RESULT_ORIGINAL_PATH, event.originalPath)
+                                .putExtra(EXTRA_RESULT_REPLACEMENT_PATH, event.replacementPath),
+                        )
+                    }
                     finish()
                 }
                 is ClipTrimViewModel.Event.ShowError -> {
@@ -301,6 +312,8 @@ class ClipTrimActivity : BaseActivity<ActivityClipTrimBinding>() {
         private const val EXTRA_IS_LIVE_STREAM = "extra_is_live_stream"
         private const val EXTRA_RESOURCE_ID = "extra_resource_id"
         private const val EXTRA_CAN_TRASH_ORIGINAL = "extra_can_trash_original"
+        const val EXTRA_RESULT_ORIGINAL_PATH = "extra_result_original_path"
+        const val EXTRA_RESULT_REPLACEMENT_PATH = "extra_result_replacement_path"
 
         fun createIntent(
             context: Context,

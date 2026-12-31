@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -150,18 +149,27 @@ class ObserveExchangeServerStatusUseCaseTest {
     }
 
     @Test
-    fun `observeDirectory terminates on certificate changed exception with fingerprints`() = runTest {
+    fun `observeDirectory stops watching on certificate changed exception with fingerprints`() = runTest {
         every { watcher.watch(OTHER_ENTRY) } returns flow {
             throw ExchangeCertificateChangedException(HELD_PIN, SERVER_PIN)
         }
 
-        val emitted = useCase.observeDirectory(OTHER_ENTRY).toList()
+        val emitted = mutableListOf<ExchangeServerCall<DeviceExchangeDirectory>>()
+        // The flow itself stays open for a tunnel takeover; only the watch ends.
+        val job = backgroundScope.launch { useCase.observeDirectory(OTHER_ENTRY).collect { emitted.add(it) } }
 
+        runCurrent()
+        reconnectSignal.value = 1L
+        runCurrent()
+
+        verify(exactly = 1) { watcher.watch(OTHER_ENTRY) }
         assertEquals(1, emitted.size)
         val failure = (emitted.single() as ExchangeServerCall.Unreachable).failure
         assertEquals(ExchangeMessage.CERTIFICATE_CHANGED, failure.message)
         assertEquals(HELD_PIN, failure.pinnedFingerprint)
         assertEquals(SERVER_PIN, failure.presentedFingerprint)
+
+        job.cancel()
     }
 
     @Test

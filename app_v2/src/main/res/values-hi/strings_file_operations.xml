@@ -74,8 +74,6 @@
     <string name="delete_failed">फाइलें डिलीट नहीं हो सकीं।</string>
     <string name="delete_folder_confirm">क्या आप फ़ोल्डर \"%1$s\" और उसकी सभी सामग्री को हटाना चाहते हैं? इसे पूर्ववत नहीं किया जा सकता है।</string>
     <string name="delete_folder_trash_confirm">फ़ोल्डर \"%1$s\" और उसकी सारी सामग्री हटाएँ? यह मिटने के बजाय ट्रैश में चला जाएगा।</string>
-    <string name="delete_n_files_from_network_title">नेटवर्क से %d फ़ाइलें हटाएं?</string>
-    <string name="delete_n_folders_confirm">%1$d फ़ोल्डर और उनकी सभी सामग्री को हटा दें? इसे पूर्ववत नहीं किया जा सकता है।</string>
     <string name="delete_old_files">पुरानी फ़ाइलें हटाएँ</string>
     <string name="delete_permanently">स्थायी रूप से हटाएं</string>
     <string name="delete_permission_denied">इस फ़ाइल को हटाने की अनुमति नहीं है</string>
@@ -84,7 +82,6 @@
     <string name="delete_trash_unavailable_fallback_to_hard_delete">कुछ फाइलों के लिए ट्रैश उपलब्ध नहीं है - उन्हें स्थायी रूप से हटा दिया गया है।</string>
     <string name="deleted_n_file_s">%1$d फ़ाइल(ें) हटा दी गईं</string>
     <string name="deleted_n_files">%1$d फ़ाइलें हटा दी गईं।</string>
-    <string name="deleted_n_of_m_files">%2$d फाइलों में से %1$d फाइलें हटा दी गईं।</string>
     <string name="file_already_exists">फ़ाइल पहले से मौजूद है: %1$s</string>
     <string name="file_already_exists_in_folder">%1$s (छोड़ा गया - %2$s में पहले से मौजूद है)</string>
     <string name="file_already_exists_skip">%1$s (छोड़ा गया - फ़ाइल पहले से मौजूद है)</string>
@@ -174,4 +171,6 @@
     <string name="import_fav_preview_new">जोड़ने के लिए नए पसंदीदा: %1$d</string>
     <string name="import_fav_preview_existing">पहले से पसंदीदा में: %1$d</string>
     <string name="import_fav_preview_more">और %1$d अधिक..</string>
+    <string name="delete_moved_to_system_trash">Android के ट्रैश में ले जाया गया - 30 दिनों के भीतर Files या Gallery ऐप में पुनर्स्थापित करें।</string>
+    <string name="move_source_not_deleted">मूल फ़ाइल हटाई नहीं जा सकी, इसलिए फ़ाइल को स्थानांतरित नहीं किया गया।</string>
 </resources>

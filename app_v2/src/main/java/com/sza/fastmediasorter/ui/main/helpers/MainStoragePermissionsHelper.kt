@@ -2,11 +2,13 @@ package com.sza.fastmediasorter.ui.main.helpers
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.result.ActivityResultLauncher
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.compat.ChromeOsCompat
@@ -72,13 +74,15 @@ class MainStoragePermissionsHelper(
         // S1436: which permission is being explained follows the one storage rule, and the words come
         // from that permission's registry row - this dialog no longer owns either decision.
         // S2012: where all-files access is not declared the runtime permissions ARE the storage
-        // question, so the explanation names the first one about to be requested rather than a
-        // permission this build can neither hold nor ask for.
+        // question, so the explanation names the first one still missing rather than a permission this
+        // build can neither hold nor ask for, or one the user has already granted.
         val permission = if (StoragePermissionRule.requiresAllFilesAccess(activity)) {
             Manifest.permission.MANAGE_EXTERNAL_STORAGE
         } else {
-            StoragePermissionRule.requiredPermissions().firstOrNull()
-                ?: Manifest.permission.READ_EXTERNAL_STORAGE
+            val runtime = StoragePermissionRule.requiredPermissions()
+            runtime.firstOrNull {
+                ContextCompat.checkSelfPermission(activity, it) != PackageManager.PERMISSION_GRANTED
+            } ?: runtime.firstOrNull() ?: Manifest.permission.READ_EXTERNAL_STORAGE
         }
         val message = activity.permissionRationaleNamed(permission)
         rationaleDialog = MaterialAlertDialogBuilder(activity)

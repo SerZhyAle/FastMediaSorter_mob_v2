@@ -7,16 +7,16 @@
 .DESCRIPTION
     The catalog's `language` column holds names of existing languages from a closed vocabulary, one per
     language, and its `country` column holds officially assigned ISO 3166-1 alpha-2 codes or nothing. The
-    fold that produces those values lives in scripts/streams/modules/StreamPublisher.Facets.ps1 and this
+    fold that produces those values lives in stream-bank/modules/StreamPublisher.Facets.ps1 and this
     gate holds no copy of any table: it runs each distinct cell through that fold and reports every cell
     the fold would change, with the number of rows it sits on and what the fold turns it into.
 
     A cell that is not a fixed point means the file was written by a collection run or an edit that
-    skipped the fold; the fix is the rewrite mode of scripts/streams/collect-stream-candidates.ps1
+    skipped the fold; the fix is the rewrite mode of stream-bank/stream-bank.ps1
     (-NormalizeFacets, no -Publish), never an edit of the CSV by hand.
 
 .PARAMETER CatalogPath
-    The catalog CSV. Defaults to delivery/stream-catalog/streams.csv under the repository root.
+    The catalog CSV. Defaults to stream-bank/data/streams.csv under the repository root.
 
 .PARAMETER RepoRoot
     The repository root the facet module is read from. Defaults to the root this script sits under.
@@ -44,11 +44,11 @@ if ([IO.File]::Exists($fmsGuard)) { . $fmsGuard } else { Set-Alias -Name Test-Fm
 $ErrorActionPreference = 'Stop'
 
 if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
-if (-not $CatalogPath) { $CatalogPath = Join-Path $RepoRoot 'delivery/stream-catalog/streams.csv' }
-$modulePath = Join-Path $RepoRoot 'scripts/streams/modules/StreamPublisher.Facets.ps1'
+if (-not $CatalogPath) { $CatalogPath = Join-Path $RepoRoot 'stream-bank/data/streams.csv' }
+$modulePath = Join-Path $RepoRoot 'stream-bank/modules/StreamPublisher.Facets.ps1'
 
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
-Write-CheckSubject -Axes ([ordered]@{ module = 'streams'; scope = 'catalog-facets'; files = 'delivery/stream-catalog/streams.csv' })
+Write-CheckSubject -Axes ([ordered]@{ module = 'streams'; scope = 'catalog-facets'; files = 'stream-bank/data/streams.csv' })
 
 if (-not (Test-FmsFileDoPath -LiteralPath $CatalogPath)) {
     Write-Host "assert-stream-facet-values: COULD NOT VERIFY - catalog not found at $CatalogPath"
@@ -101,5 +101,5 @@ if (-not $Quiet) {
         Write-Host ("  {0}: '{1}' on {2} row(s) folds to '{3}'" -f $o.Facet, $o.Value, $o.Rows, $o.Folds)
     }
 }
-Write-Host ("assert-stream-facet-values: FAIL - {0} distinct cell(s) are not fixed points; run collect-stream-candidates.ps1 -NormalizeFacets (no -Publish) and review its move report." -f $offenders.Count)
+Write-Host ("assert-stream-facet-values: FAIL - {0} distinct cell(s) are not fixed points; run stream-bank/stream-bank.ps1 -NormalizeFacets (no -Publish) and review its move report." -f $offenders.Count)
 exit 1

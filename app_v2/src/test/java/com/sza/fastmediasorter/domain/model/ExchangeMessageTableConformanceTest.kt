@@ -29,7 +29,7 @@ class ExchangeMessageTableConformanceTest {
         val mismatches = rows.flatMap { row ->
             val key = messageKey(row.first)
             locales.indices.mapNotNull { locale ->
-                val actual = resources(locales[locale])[key]
+                val actual = messageText(locales[locale], key)
                 row.text(locale).takeIf { it != actual }?.let { "$key [${locales[locale]}]: '$actual' != '$it'" }
             }
         }
@@ -232,6 +232,10 @@ class ExchangeMessageTableConformanceTest {
         return lines.subList(start, next ?: lines.size)
     }
 
+    // Not every row's string sits with the other exchange words: the replaced-connection row lives in strings.xml.
+    private fun messageText(directory: String, key: String): String? =
+        resources(directory)[key] ?: resources(directory, STRINGS)[key]
+
     private fun resources(directory: String, fileName: String = STRINGS_EXCHANGE): Map<String, String> {
         val file = File("src/main/res/$directory/$fileName")
         assertTrue("missing ${file.path}", file.isFile)
@@ -286,9 +290,12 @@ class ExchangeMessageTableConformanceTest {
         val AMENDMENT_TEXT = Regex("""^(EN|RU|UK) "(.*)"$""")
         val AMENDMENT_LANGUAGES = listOf("EN", "RU", "UK")
 
-        // The later-major refusal kept the name of its intake string (S4353) instead of the exchange_failure_ prefix.
-        val KEY_BY_CODE = mapOf("format-unsupported" to "exchange_format_unsupported")
+        // These rows kept the name of their product string instead of the exchange_failure_ prefix.
+        val KEY_BY_CODE = mapOf(
+            "format-unsupported" to "exchange_format_unsupported",
+            "session-replaced" to "exchange_session_replaced",
+        )
         val ITEM_HEADING = Regex("""^\*\*([A-Z]{1,2})(?: \[[^\]]*])? - """)
-        val CONTRACT_ITEMS = listOf("CV", "CW", "CX", "CY", "CZ", "DA", "DR", "HQ")
+        val CONTRACT_ITEMS = listOf("CV", "CW", "CX", "CY", "CZ", "DA", "DR", "HQ", "IL")
     }
 }

@@ -113,8 +113,8 @@ class ExchangeFileInboxCoordinatorTest {
         every { tunnel.liveEntry } returns reenrolled
         entriesFlow.value = listOf(reenrolled)
         tunnelEvents.emit(welcome)
+        // The short periodic sweep keeps polling once suppression lifts, so only the lower bound is stable.
         awaitRuns(2)
-        assertEquals(2, runs.get())
     }
 
     @Test

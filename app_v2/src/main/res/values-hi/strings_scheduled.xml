@@ -208,4 +208,5 @@
     <string name="remote_schedule_reason_disk_full">उस डिवाइस पर पर्याप्त खाली जगह नहीं है</string>
     <string name="remote_schedule_reason_invalid_definition">उस डिवाइस पर शेड्यूल की सेटिंग्स समर्थित नहीं हैं</string>
     <string name="scheduled_ops_repeat_every">हर बार दोहराएँ</string>
+    <string name="scheduled_ops_notif_by_hand_text">Android दूसरे ऐप्स की फाइलें हटाने से पहले पूछता है, और वह केवल तब पूछ सकता है जब ऐप खुला हो। इन फाइलों को खुद मूव या डिलीट करें।</string>
 </resources>

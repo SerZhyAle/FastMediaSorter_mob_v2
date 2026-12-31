@@ -489,7 +489,7 @@ class ExchangeDirectoryViewModelTest {
     fun `single non-drive source omits header and duplicate folder names show path hint`() = runTest {
         val listing = listingOf(
             record("r1", "photos", false).copy(root = "/photos"),
-            record("r2", "PHOTO", false).copy(root = "/PHOTO"),
+            record("r2", "PHOTOS", false).copy(root = "/PHOTOS"),
             record("r3", "Music", false).copy(root = "/Music"),
         )
         val vm = viewModel(viewOf(listing))
@@ -498,7 +498,7 @@ class ExchangeDirectoryViewModelTest {
         assertTrue(rows.filterIsInstance<ExchangeDirectoryRow.SourceHeader>().isEmpty())
         val resources = vm.resourceRows().associateBy { it.item.record.resourceId }
         assertEquals("/photos", resources["r1"]?.disambiguationHint)
-        assertEquals("/PHOTO", resources["r2"]?.disambiguationHint)
+        assertEquals("/PHOTOS", resources["r2"]?.disambiguationHint)
         assertEquals(null, resources["r3"]?.disambiguationHint)
     }
 

@@ -8,9 +8,11 @@ import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.mutation.MutationRecorder
 import com.sza.fastmediasorter.domain.repository.DuplicateHashRepository
 import com.sza.fastmediasorter.domain.usecase.DeleteFilesUseCase
+import com.sza.fastmediasorter.domain.usecase.DeleteWithConsentUseCase
 import com.sza.fastmediasorter.domain.usecase.DetectDuplicatesUseCase
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
+import com.sza.fastmediasorter.domain.usecase.RefreshResourceFileCountsUseCase
 import com.sza.fastmediasorter.testing.MainDispatcherRule
 import com.sza.fastmediasorter.testing.createMediaFile
 import com.sza.fastmediasorter.testing.createMediaResource
@@ -19,6 +21,7 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -42,6 +45,7 @@ class DuplicatesViewModelPinGateTest {
     private val deleteFilesUseCase = mockk<DeleteFilesUseCase>(relaxed = true)
     private val hashRepository = mockk<DuplicateHashRepository>(relaxed = true)
     private val mutationRecorder = mockk<MutationRecorder>(relaxed = true)
+    private val refreshResourceFileCounts = mockk<RefreshResourceFileCountsUseCase>(relaxed = true)
 
     @Before
     fun setup() {
@@ -60,8 +64,11 @@ class DuplicatesViewModelPinGateTest {
         resourceRepository = resourceRepository,
         detectDuplicatesUseCase = detectDuplicatesUseCase,
         deleteFilesUseCase = deleteFilesUseCase,
+        deleteWithConsent = DeleteWithConsentUseCase(context, deleteFilesUseCase, mainDispatcherRule.testDispatcher),
         hashRepository = hashRepository,
         mutationRecorder = mutationRecorder,
+        refreshResourceFileCounts = refreshResourceFileCounts,
+        applicationScope = CoroutineScope(mainDispatcherRule.testDispatcher),
         ioDispatcher = mainDispatcherRule.testDispatcher,
     )
 

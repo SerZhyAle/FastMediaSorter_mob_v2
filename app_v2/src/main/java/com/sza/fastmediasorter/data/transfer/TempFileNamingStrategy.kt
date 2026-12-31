@@ -18,6 +18,7 @@ package com.sza.fastmediasorter.data.transfer
 object TempFileNamingStrategy {
     
     private const val TEMP_SUFFIX = ".temp_copy"
+    private const val MEDIA_SAFE_PREFIX = ".temp_copy."
     
     /**
      * Generate temporary filename for atomic transfer.
@@ -33,6 +34,12 @@ object TempFileNamingStrategy {
     fun getTempPath(originalPath: String): String {
         return originalPath + TEMP_SUFFIX
     }
+
+    /**
+     * Temporary name that keeps the extension of [fileName]. Without all-files access Android creates only
+     * files with a media extension in DCIM, Pictures, Movies and Music, so the suffix form is refused there.
+     */
+    fun getMediaSafeTempName(fileName: String): String = MEDIA_SAFE_PREFIX + fileName
     
     /**
      * Extract original path from temporary filename.
@@ -45,10 +52,11 @@ object TempFileNamingStrategy {
      * - `video.mp4` → `video.mp4` (unchanged)
      */
     fun getOriginalPath(tempPath: String): String {
-        return if (isTempFile(tempPath)) {
-            tempPath.removeSuffix(TEMP_SUFFIX)
+        val name = tempPath.substringAfterLast('/')
+        return if (name.startsWith(MEDIA_SAFE_PREFIX)) {
+            tempPath.dropLast(name.length) + name.removePrefix(MEDIA_SAFE_PREFIX)
         } else {
-            tempPath
+            tempPath.removeSuffix(TEMP_SUFFIX)
         }
     }
     
@@ -56,10 +64,10 @@ object TempFileNamingStrategy {
      * Check if path is a temporary transfer file.
      * 
      * @param path File path to check
-     * @return true if path ends with `.temp_copy`
+     * @return true if path ends with `.temp_copy` or its name starts with `.temp_copy.`
      */
     fun isTempFile(path: String): Boolean {
-        return path.endsWith(TEMP_SUFFIX)
+        return path.endsWith(TEMP_SUFFIX) || path.substringAfterLast('/').startsWith(MEDIA_SAFE_PREFIX)
     }
     
     /**

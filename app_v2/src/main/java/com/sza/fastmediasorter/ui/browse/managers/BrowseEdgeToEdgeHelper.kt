@@ -107,6 +107,7 @@ object BrowseEdgeToEdgeHelper {
             rootInsets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
         }
         applyBottomStripInsets(binding, navBottom)
+        applyNowPlayingBarInset(binding, navBottom)
         applyListBottomInset(binding, navBottom)
         applyScrollStripInset(binding, navBottom)
     }
@@ -182,6 +183,21 @@ object BrowseEdgeToEdgeHelper {
     }
 
     /**
+     * The now-playing bar stands on the strips. With none shown it is the lowest row itself, and its
+     * buttons would lie under the navigation bar. It has a fixed height, so it takes a margin.
+     */
+    private fun applyNowPlayingBarInset(binding: ActivityBrowseBinding, navBottom: Int) {
+        val bar = binding.browseNowPlayingBar.root
+        val target = if (isBottomStripShown(binding)) 0 else navBottom
+        (bar.layoutParams as? ViewGroup.MarginLayoutParams)
+            ?.takeIf { it.bottomMargin != target }
+            ?.let {
+                it.bottomMargin = target
+                bar.layoutParams = it
+            }
+    }
+
+    /**
      * Reserve navigation-bar height at the bottom of the file list and clip rows above it so list
      * items never bleed underneath the translucent 3-button navigation bar (matching
      * MainLayoutChromeManager). Applied only while no opaque bottom strip is shown - a visible
@@ -198,8 +214,11 @@ object BrowseEdgeToEdgeHelper {
         }
     }
 
-    /** True while any bottom strip is visible, i.e. the list ends above it and not at the screen edge. */
+    /** True while anything is visible below the list, i.e. the list does not end at the screen edge. */
     private fun isBottomBarShown(binding: ActivityBrowseBinding): Boolean =
+        isBottomStripShown(binding) || binding.browseNowPlayingBar.root.isVisible
+
+    private fun isBottomStripShown(binding: ActivityBrowseBinding): Boolean =
         binding.layoutOperations.isVisible ||
             binding.tvTransferIndicator.isVisible ||
             binding.tvFilterWarning.isVisible

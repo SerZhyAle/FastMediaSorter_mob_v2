@@ -86,6 +86,10 @@ class BackgroundMusicManager @Inject constructor(
     // Error callback for music loading failures
     private var onMusicErrorListener: ((errorMessage: String) -> Unit)? = null
 
+    /** The name last handed to the track listener, for a host that rebuilt its label. */
+    var currentTrackName: String? = null
+        private set
+
     /**
      * Flag to prevent background music during audio slideshow photo mode.
      * Set by PlayerActivity when entering/exiting audio slideshow photo mode.
@@ -180,6 +184,7 @@ class BackgroundMusicManager @Inject constructor(
         onTrackChangedListener = null
         onMusicErrorListener = null
         session.end()
+        currentTrackName = null
         // The viewer can close while in photos-behind-audio mode, which would mute every later show.
         isAudioSlideshowPhotoMode = false
         healthCheckJob?.cancel()
@@ -389,6 +394,7 @@ class BackgroundMusicManager @Inject constructor(
         }
 
         override fun showTrack(name: String?) {
+            currentTrackName = name
             onTrackChangedListener?.invoke(name)
         }
 

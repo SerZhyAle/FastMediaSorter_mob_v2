@@ -13,6 +13,8 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.databinding.DialogEnableAllExplainerBinding
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
+import com.sza.fastmediasorter.utils.dimenIgnoringFontScale
+import com.sza.fastmediasorter.utils.keepLongestWordOnOneLine
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -102,6 +104,10 @@ class WelcomeEnableAllExplainerDialogFragment : DialogFragment() {
                 R.string.welcome_enable_all_default_app_prompt_skip
             }
         )
+        // At a large font scale one word of the confirm label is wider than its half of the button row.
+        val wordFloorPx = resources.dimenIgnoringFontScale(R.dimen.text_size_small)
+        binding.btnExplainerConfirm.keepLongestWordOnOneLine(wordFloorPx)
+        binding.btnExplainerCancel.keepLongestWordOnOneLine(wordFloorPx)
         binding.btnExplainerConfirm.setOnClickListener { finishWith(proceed = true) }
         binding.btnExplainerCancel.setOnClickListener { finishWith(proceed = false) }
     }

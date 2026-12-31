@@ -11,7 +11,7 @@
   Reads the identity straight from the build configuration of both modules, never
   from a build: applicationId from each build.gradle.kts, and the release signing
   inputs (store file + key alias) from the keystore properties file each build file
-  resolves via findRootSecretFile(...). No gradle run, no device needed.
+  resolves via its ReleaseSigning.locate(...) chain. No gradle run, no device needed.
 
   The *Override parameters replace the parsed values so the mismatch path is
   testable without editing real build files.
@@ -73,18 +73,22 @@ function Get-ModuleIdentity {
     $appId = $null
     if ($text -match 'applicationId\s*=\s*"([^"]+)"') { $appId = $Matches[1] }
 
-    # Release signing inputs: the build file resolves its keystore properties via
-    # findRootSecretFile("<primary>", "<fallback>") and reads keyAlias/storeFile from it.
+    # Release signing inputs: the build file resolves its keystore properties via a chain of
+    # ReleaseSigning.locate(rootDir, SigningLookupSpec(rootFileName)) calls, first hit wins, and
+    # reads keyAlias/storeFile from that file. The chain is read here in its written order.
     $storeFile = $null
     $keyAlias = $null
-    if ($text -match 'findRootSecretFile\(\s*"([^"]+)"\s*,\s*"([^"]+)"\s*\)') {
-        # Same lookup order as findRootSecretFile in the build files: for each name the
-        # machine-level vault comes before the repository path (REPO-LAYOUT rule 10).
+    $locatePattern = 'ReleaseSigning\.locate\(\s*rootDir\s*=\s*([^,]+?)\s*,\s*spec\s*=\s*SigningLookupSpec\(\s*' +
+        'rootFileName\s*=\s*(?:"([^"]+)"|ReleaseSigning\.DEFAULT_FILE_NAME)'
+    $locateCalls = [regex]::Matches($text, $locatePattern)
+    if ($locateCalls.Count -gt 0) {
         $secretsRoot = if ($env:SZA_SECRETS_ROOT) { $env:SZA_SECRETS_ROOT } else { Join-Path $HOME '.sza/secrets' }
         $vaultDir = Join-Path $secretsRoot 'FastMediaSorter_mob_v2'
-        $candidates = foreach ($rel in @($Matches[1], $Matches[2])) {
-            Join-Path $vaultDir (Split-Path -Leaf $rel)
-            Join-Path $repoRoot $rel
+        $candidates = foreach ($call in $locateCalls) {
+            # Any root other than the project directory is the machine-level vault (REPO-LAYOUT rule 10).
+            $rootDir = if ($call.Groups[1].Value -eq 'rootProject.projectDir') { $repoRoot } else { $vaultDir }
+            $fileName = if ($call.Groups[2].Success) { $call.Groups[2].Value } else { 'keystore.properties' }
+            Join-Path $rootDir $fileName
         }
         foreach ($propsPath in $candidates) {
             if (-not (Test-FmsFileDoPath $propsPath)) { continue }

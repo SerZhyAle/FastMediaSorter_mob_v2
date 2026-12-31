@@ -442,8 +442,9 @@ class BrowseManagerInitializer(
                     pendingIntent: android.app.PendingIntent,
                     operationType: FileOperationType,
                     grantOnly: Boolean,
+                    copies: List<String>,
                 ) {
-                    viewModel.onConsentRequested(operationType, grantOnly)
+                    viewModel.onConsentRequested(operationType, grantOnly, copies)
                     try { launcherManager.permissionRequestLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build()) }
                     catch (e: Exception) { Toast.makeText(activity, R.string.failed_to_request_permission, Toast.LENGTH_SHORT).show() }
                 }

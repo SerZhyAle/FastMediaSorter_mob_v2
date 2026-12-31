@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
+import android.content.ContentResolver
 import android.content.Context
 import android.media.MediaPlayer
 import android.net.Uri
@@ -284,6 +285,23 @@ class BrowseInlineAudioManager(
         }
     }
 
+    private fun MediaPlayer.openInlineSource(file: MediaFile, localPath: String) {
+        // A file of a system-picker folder has its content address as the path; the String overload opens
+        // that without the read grant this app holds.
+        if (localPath.startsWith("${ContentResolver.SCHEME_CONTENT}://")) {
+            setDataSource(context, Uri.parse(localPath))
+            return
+        }
+        try {
+            setDataSource(localPath)
+        } catch (e: IOException) {
+            val contentUri = file.contentUri ?: throw e
+            Timber.i("InlinePlayer: direct path failed, using content URI for '%s'", file.name)
+            reset()
+            setDataSource(context, Uri.parse(contentUri))
+        }
+    }
+
     /**
      * S0862: build, set-data-source and prepare a [MediaPlayer] for [localPath]; on any failure
      * releases the just-constructed native player before rethrowing, since it was never assigned
@@ -292,18 +310,7 @@ class BrowseInlineAudioManager(
     private fun buildInlineMediaPlayer(file: MediaFile, localPath: String): MediaPlayer {
         val newPlayer = MediaPlayer()
         try {
-            try {
-                newPlayer.setDataSource(localPath)
-            } catch (e: IOException) {
-                val contentUri = file.contentUri
-                if (contentUri != null) {
-                    Timber.i("InlinePlayer: direct path failed, using content URI for '%s'", file.name)
-                    newPlayer.reset()
-                    newPlayer.setDataSource(context, Uri.parse(contentUri))
-                } else {
-                    throw e
-                }
-            }
+            newPlayer.openInlineSource(file, localPath)
             newPlayer.prepare()
             newPlayer.setOnCompletionListener { inlinePlayNext() }
             // An async decode error leaves the player in the Error state, where pause()/start()

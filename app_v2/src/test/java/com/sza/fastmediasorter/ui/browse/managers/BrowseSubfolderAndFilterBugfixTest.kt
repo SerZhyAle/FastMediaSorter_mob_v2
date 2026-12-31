@@ -566,9 +566,11 @@ class BrowseSubfolderAndFilterBugfixTest {
     @Test
     fun `buildResourceInfo shows filtered count and omits All Files when media-type filter is active`() {
         val utility = BrowseUtilityManager(context)
+        // A picked folder tree: a raw local path is relabelled with the reachable types when the build
+        // holds no all-files access.
         val resource = createMediaResource(
             name = "Downloads",
-            path = "/storage/emulated/0/Download",
+            path = "content://com.android.externalstorage.documents/tree/primary%3ADownload",
             type = ResourceType.LOCAL,
             allFiles = true,
             supportedMediaTypes = setOf(

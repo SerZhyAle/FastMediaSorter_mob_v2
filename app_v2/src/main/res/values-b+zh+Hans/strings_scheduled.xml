@@ -208,4 +208,5 @@
     <string name="remote_schedule_reason_disk_full">那台设备上的可用空间不足</string>
     <string name="remote_schedule_reason_invalid_definition">那台设备不支持此计划设置</string>
     <string name="scheduled_ops_repeat_every">重复间隔</string>
+    <string name="scheduled_ops_notif_by_hand_text">Android 在删除其他应用的文件前会先询问，而且只有在本应用打开时才能询问。请手动移动或删除这些文件。</string>
 </resources>

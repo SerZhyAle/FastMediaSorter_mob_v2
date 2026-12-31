@@ -73,13 +73,10 @@
     <string name="camera_ocr_crop_confirm">تطبيق</string>
     <string name="camera_ocr_crop_frame_desc">إطار تحديد الاقتصاص</string>
     <string name="copying_files">جارٍ النسخ..</string>
-    <string name="copied_n_of_m_files">تم نسخ %1$d من %2$d ملف.</string>
     <string name="copy_failed">تعذر نسخ الملفات.</string>
     <string name="no_destinations_available">لم تُعدَّ أي موارد وجهة</string>
     <string name="moving_files">جارٍ النقل..</string>
-    <string name="moved_n_of_m_files">تم نقل %1$d من %2$d ملف.</string>
     <string name="move_failed">تعذر نقل الملفات.</string>
-    <string name="renamed_n_files">تمت إعادة تسمية %1$d ملف.</string>
     <string name="rename_failed_generic">تعذرت إعادة تسمية هذا الملف.</string>
     <string name="rename_file_name_empty">لا يمكن أن يكون اسم الملف فارغًا.</string>
     <string name="error_all_operations_failed">لم تكتمل أي عملية.</string>
@@ -87,7 +84,6 @@
     <string name="all_move_operations_failed">تعذر نقل الملفات المحددة.\n\n%1$s</string>
     <string name="all_delete_operations_failed">تعذر حذف الملفات المحددة.</string>
     <string name="deleting_files">جارٍ حذف الملفات</string>
-    <string name="deleting_n_files">جارٍ حذف %1$d ملف..</string>
     <string name="title_export_logs_chooser">تصدير السجلات عبر..</string>
     <string name="share_debug_logs">مشاركة سجلات التصحيح</string>
     <string name="save_debug_logs">حفظ سجلات التصحيح</string>
@@ -1322,7 +1318,7 @@
     <string name="archive_destination_label">مجلد الوجهة: %1$s</string>
     <string name="archive_action_btn">أرشيف</string>
     <string name="archive_progress_title">جارٍ إنشاء الأرشيف..</string>
-    <string name="archive_success">تم إنشاء الأرشيف: %1$s (%2$d ملف)</string>
+    <string name="archive_success">تم إنشاء الأرشيف: %1$s (%2$s)</string>
     <string name="archive_error">خطأ في الأرشفة: %1$s</string>
     <string name="archive_destination_not_found">لم يعد مجلد الوجهة متاحًا.</string>
     <string name="archive_create_failed">تعذر إنشاء الأرشيف. حاول مرة أخرى.</string>
@@ -3425,7 +3421,7 @@
     <string name="shortcut_broadcast_long">إذاعة مباشرة</string>
     <string name="tile_broadcast_label">إذاعة مباشرة</string>
     <string name="widget_broadcast_label">إذاعة مباشرة</string>
-    <string name="broadcast_share_send_link">إرسال إلى</string>
+    <string name="broadcast_share_send_link">مشاركة الرابط</string>
     <string name="broadcast_share_send_chooser_title">إرسال رابط الإذاعة</string>
     <string name="wear_settings_disable_animations_desc">إيقاف حركات الواجهة على الساعة</string>
     <string name="wear_companion_summary_none">لا شيء مفعّل</string>
@@ -4641,12 +4637,12 @@
     <string name="auto_sort_subfolder_year">السنة (YYYY)</string>
     <string name="auto_sort_subfolder_year_month">السنة / الشهر (YYYY/MM)</string>
     <string name="auto_sort_preview_title">معاينة الفرز التلقائي</string>
-    <string name="auto_sort_preview_headline">الملفات المطلوب معالجتها: %1$d، إلى مجلدات عددها %2$d</string>
+    <string name="auto_sort_preview_headline">الملفات المطلوب معالجتها: %1$d، المجلدات: %2$d</string>
     <string name="auto_sort_preview_empty">لا توجد ملفات تطابق هذه القواعد (0)</string>
     <string name="auto_sort_btn_run">تشغيل</string>
     <string name="auto_sort_conflict_renamed">تعارض - سيُحفظ باسم %s</string>
     <string name="auto_sort_progress_status">جارٍ المعالجة %1$d/%2$d: %3$s</string>
-    <string name="auto_sort_result_summary">تم نقل %1$d ونسخ %2$d عبر %3$d مجلدات.</string>
+    <string name="auto_sort_result_summary">تم النقل: %1$d، تم النسخ: %2$d (المجلدات: %3$d).</string>
     <string name="auto_sort_result_renamed_note">أعيدت تسميته بسبب التعارض: %s</string>
     <string name="auto_sort_undo_done">تم التراجع عن الفرز التلقائي (الملفات المستعادة: %d).</string>
     <string name="auto_sort_error_name_required">أدخل اسمًا للقاعدة.</string>
@@ -4956,7 +4952,7 @@
     <string name="data_transfer_scope_note">يُحفظ إعداد التطبيق فقط. لا تُضمَّن صورك وفيديوهاتك وموسيقاك ومستنداتك.</string>
     <string name="stopwatch_music_picker_no_access">ليس لدى التطبيق إذن الوصول إلى الملفات الصوتية، لذا لا يمكن عرض موسيقاك. اسمح بالوصول لاختيار مقطع.</string>
     <string name="dim_overlay_exit_hint">انقر مرتين أو اضغط مطولًا للخروج</string>
-    <string name="physical_flashlight_turned_on">مصباح الكاميرا مضاء. انقر على العنصر نفسه مرة أخرى لإطفائه.</string>
+    <string name="physical_flashlight_turned_on">المصباح مضاء. انقر مرة أخرى لإطفائه.</string>
     <string name="physical_flashlight_turned_off">مصباح الكاميرا مطفأ.</string>
     <string name="feedback_logs_open">انقر لرؤية ما بداخله</string>
     <string name="feedback_logs_preview_title">محتويات الأرشيف</string>
@@ -5200,4 +5196,11 @@
     <string name="launcher_gadget_speed_tap_to_enable">اضغط لتفعيل GPS</string>
     <string name="transfer_dates_not_kept_remote">لم يتم الاحتفاظ بتواريخ الملفات - الخادم البعيد لا يدعم ضبط أوقات الملفات.</string>
     <string name="transfer_dates_not_kept_local">لم يتم الاحتفاظ بتواريخ الملفات - تخزين Android لا يسمح بتغييرها هنا.</string>
+    <string name="log_review_entry_omitted">حُذف بسبب حد الحجم أو الإخفاء</string>
+    <string name="broadcast_prepared_share_password_note">أرسل كلمة المرور بشكل منفصل عن الرابط</string>
+    <string name="broadcast_prepared_share_password_copy_cd">نسخ كلمة المرور</string>
+    <string name="broadcast_prepared_share_link_copied">تم نسخ الرابط</string>
+    <string name="widget_broadcast_description">ابدأ إذاعة مباشرة بالكاميرا أو الصوت من الشاشة الرئيسية</string>
+    <string name="rename_left_temporary_name">تعذّرت إعادة التسمية. اسم الملف الآن %1$s.</string>
+    <string name="browse_empty_no_access_audio_title">لا يوجد وصول إلى موسيقاك وملفاتك الصوتية</string>
 </resources>

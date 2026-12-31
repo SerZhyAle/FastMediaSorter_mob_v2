@@ -208,4 +208,5 @@
     <string name="remote_schedule_reason_disk_full">Spazio libero insufficiente su quel dispositivo</string>
     <string name="remote_schedule_reason_invalid_definition">Le impostazioni di pianificazione non sono supportate su quel dispositivo</string>
     <string name="scheduled_ops_repeat_every">Ripeti ogni</string>
+    <string name="scheduled_ops_notif_by_hand_text">Android chiede conferma prima di eliminare i file di altre app e può farlo solo mentre l\'app è aperta. Sposta o elimina questi file a mano.</string>
 </resources>

@@ -194,8 +194,11 @@ class PlayerKeyboardHandler(
         val effectiveKeyCode = resolveEffectiveKeyCode(keyCode, event)
 
         UserActionLogger.logKey(
-            effectiveKeyCode, event?.action ?: KeyEvent.ACTION_DOWN,
-            KeyEvent.keyCodeToString(effectiveKeyCode), "PlayerKeyboardHandler (type=$currentType)"
+            effectiveKeyCode,
+            event?.action ?: KeyEvent.ACTION_DOWN,
+            // Null only under the JVM test stubs of android.jar; a log line must not decide the key.
+            KeyEvent.keyCodeToString(effectiveKeyCode).orEmpty(),
+            "PlayerKeyboardHandler (type=$currentType)",
         )
 
         // Hardware media buttons can arrive twice (Activity + MediaSession). Debounce them

@@ -106,6 +106,9 @@ class ResetLauncherToDefaultsUseCase @Inject constructor(
             // FMSAND-5683: capture launch frequency before clearing stats so an unpinned user receives
             // starter pins completed with their most-launched apps from recent weeks.
             val launchStatsBeforeClear = installedApps.observeLaunchStats().first()
+            // Ahead of the desktop delete: the launcher re-seeds on the delete and measures the grid
+            // beside the taskbar these settings place, so the old profile's edge must already be gone.
+            restoreLauncherSettings(densityFactor, freshInstall)
             // FMSAND-5678: ahead of the desktop delete - the delete is what sends the launcher into its
             // re-seed, and a re-seeded header reads its fold state the moment it is drawn.
             desktopStores.sectionVisibility.clearAll()
@@ -128,7 +131,6 @@ class ResetLauncherToDefaultsUseCase @Inject constructor(
             // S2859: the Add-resource tile flag joins them, so the re-seeded desktop gets the tile.
             shortcutSyncBaseline.clearResourcesAddTileBackfilled()
 
-            restoreLauncherSettings(densityFactor, freshInstall)
             storeLauncherWallpaperUseCase.clear()
             true
         }.getOrElse { error ->

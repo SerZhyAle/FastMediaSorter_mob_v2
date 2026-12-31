@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Dense and without a reserved error line: with the keyboard up the rename list keeps little height. -->
 <com.google.android.material.textfield.TextInputLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="@dimen/margin_small"
-    app:boxBackgroundMode="outline"
-    app:errorEnabled="true">
+    android:layout_marginBottom="@dimen/margin_small">
 
     <com.google.android.material.textfield.TextInputEditText
         android:id="@+id/etFileName"

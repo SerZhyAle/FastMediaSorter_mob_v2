@@ -210,4 +210,5 @@
     <string name="remote_schedule_reason_disk_full">Not enough free space on that device</string>
     <string name="remote_schedule_reason_invalid_definition">Schedule settings are not supported on that device</string>
     <string name="scheduled_ops_repeat_every">Repeat every</string>
+    <string name="scheduled_ops_notif_by_hand_text">Android asks before it deletes files of other apps, and it can ask only while the app is open. Move or delete these files by hand.</string>
 </resources>

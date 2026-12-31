@@ -17,9 +17,9 @@ class DeleteFilesUseCase @Inject constructor(
             .map { it.useTrash }
             .distinctUntilChanged()
 
-    suspend operator fun invoke(files: List<File>): FileOperationResult {
-        val settings = settingsRepository.getSettings().first()
-        val useTrash = settings.useTrash
+    /** [toTrash] null follows the user's setting. */
+    suspend operator fun invoke(files: List<File>, toTrash: Boolean? = null): FileOperationResult {
+        val useTrash = toTrash ?: settingsRepository.getSettings().first().useTrash
 
         val canUseSoftDeleteForAllFiles = DeletePathPolicy.canUseSoftDelete(
             files.map { it.absolutePath }

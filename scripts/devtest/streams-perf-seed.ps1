@@ -10,7 +10,7 @@
   The rows are written straight into the app database rather than through the in-app catalog
   refresh. The production import downloads a zip release asset, so driving it would make the seed
   depend on network reachability and on the release asset matching the working tree - two things a
-  performance baseline must not vary with. Seeding from `delivery/stream-catalog/streams.csv`
+  performance baseline must not vary with. Seeding from `stream-bank/data/streams.csv`
   reproduces the exact catalog the tree ships.
 
   Only catalog columns are written (id, url, title, mediaKind, sourceOrigin, sortIndex, pinned,
@@ -53,7 +53,7 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot     = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $DebugPackage = 'com.sza.fastmediasorter.debug'
 $DbName       = 'fastmediasorter_v2.db'
-$CatalogCsv   = Join-Path $RepoRoot 'delivery/stream-catalog/streams.csv'
+$CatalogCsv   = Join-Path $RepoRoot 'stream-bank/data/streams.csv'
 $WorkDir      = Join-Path $RepoRoot 'temp/S1502/seed'
 . (Join-Path $PSScriptRoot '..\utils\filedo-cli.ps1')
 

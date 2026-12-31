@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.data.trim
 
 import android.content.Context
 import android.net.Uri
+import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.capture.LocalCaptureDestinationWriter
@@ -12,6 +13,8 @@ import com.sza.fastmediasorter.domain.usecase.DownloadCloudFileToCacheUseCase
 import com.sza.fastmediasorter.domain.usecase.DownloadNetworkFileUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -33,6 +36,7 @@ class ClipSourceResolverImpl @Inject constructor(
     private val downloadCloudFileToCacheUseCase: DownloadCloudFileToCacheUseCase,
     private val localCaptureDestinationWriter: LocalCaptureDestinationWriter,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    @param:ApplicationScope private val applicationScope: CoroutineScope,
 ) : ClipSourceResolver {
 
     override suspend fun resolveToLocalFile(
@@ -75,8 +79,13 @@ class ClipSourceResolverImpl @Inject constructor(
             .map { it.displayName }
     }
 
+    // ViewModel.onCleared calls this on the main thread, so the disk work leaves it.
     override fun cleanupTempFile(file: File?) {
         if (file == null) return
+        applicationScope.launch(ioDispatcher) { deleteWorkFile(file) }
+    }
+
+    private fun deleteWorkFile(file: File) {
         val workDir = File(context.cacheDir, TRIM_WORK_DIR)
         val inWorkDir = file.parentFile?.absolutePath == workDir.absolutePath
         if (inWorkDir && file.exists() && !file.delete()) {

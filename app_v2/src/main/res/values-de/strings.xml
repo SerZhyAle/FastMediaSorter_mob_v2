@@ -69,13 +69,10 @@
     <string name="camera_ocr_crop_confirm">Übernehmen</string>
     <string name="camera_ocr_crop_frame_desc">Zuschneiderahmen</string>
     <string name="copying_files">Kopieren..</string>
-    <string name="copied_n_of_m_files">%1$d von %2$d Dateien kopiert.</string>
     <string name="copy_failed">Die Dateien konnten nicht kopiert werden.</string>
     <string name="no_destinations_available">Keine Zielressourcen konfiguriert</string>
     <string name="moving_files">Verschieben..</string>
-    <string name="moved_n_of_m_files">%1$d von %2$d Dateien verschoben.</string>
     <string name="move_failed">Die Dateien konnten nicht verschoben werden.</string>
-    <string name="renamed_n_files">%1$d Dateien umbenannt.</string>
     <string name="rename_failed_generic">Die Datei konnte nicht umbenannt werden.</string>
     <string name="rename_file_name_empty">Der Dateiname darf nicht leer sein.</string>
     <string name="error_all_operations_failed">Nichts wurde abgeschlossen.</string>
@@ -83,7 +80,6 @@
     <string name="all_move_operations_failed">Die ausgewählten Dateien konnten nicht verschoben werden.\n\n%1$s</string>
     <string name="all_delete_operations_failed">Die ausgewählten Dateien konnten nicht gelöscht werden.</string>
     <string name="deleting_files">Dateien werden gelöscht</string>
-    <string name="deleting_n_files">%1$d Dateien werden gelöscht..</string>
     <string name="title_export_logs_chooser">Protokolle exportieren über..</string>
     <string name="share_debug_logs">Debug-Protokolle teilen</string>
     <string name="save_debug_logs">Debug-Protokolle speichern</string>
@@ -1305,7 +1301,7 @@
     <string name="archive_destination_label">Zielordner: %1$s</string>
     <string name="archive_action_btn">Archiv</string>
     <string name="archive_progress_title">Archiv wird erstellt..</string>
-    <string name="archive_success">Archiv erstellt: %1$s (%2$d Dateien)</string>
+    <string name="archive_success">Archiv erstellt: %1$s (%2$s)</string>
     <string name="archive_error">Archivierungsfehler: %1$s</string>
     <string name="archive_destination_not_found">Der Zielordner ist nicht mehr verfügbar.</string>
     <string name="archive_create_failed">Das Archiv konnte nicht erstellt werden. Bitte versuchen Sie es erneut.</string>
@@ -3404,7 +3400,7 @@
     <string name="shortcut_broadcast_long">Live-Übertragung</string>
     <string name="tile_broadcast_label">Live-Übertragung</string>
     <string name="widget_broadcast_label">Live-Übertragung</string>
-    <string name="broadcast_share_send_link">Senden an</string>
+    <string name="broadcast_share_send_link">Link teilen</string>
     <string name="broadcast_share_send_chooser_title">Übertragungslink senden</string>
     <string name="wear_settings_disable_animations_desc">Oberflächenanimationen auf der Uhr ausschalten</string>
     <string name="wear_companion_summary_none">Nichts aktiviert</string>
@@ -4587,12 +4583,12 @@
     <string name="auto_sort_subfolder_year">Jahr (JJJJ)</string>
     <string name="auto_sort_subfolder_year_month">Jahr / Monat (JJJJ/MM)</string>
     <string name="auto_sort_preview_title">Vorschau der Auto-Sortierung</string>
-    <string name="auto_sort_preview_headline">%1$d Dateien werden auf %2$d Ordner verteilt</string>
+    <string name="auto_sort_preview_headline">Zu verarbeitende Dateien: %1$d, Ordner: %2$d</string>
     <string name="auto_sort_preview_empty">0 Dateien passen zu diesen Regeln</string>
     <string name="auto_sort_btn_run">Starten</string>
     <string name="auto_sort_conflict_renamed">Konflikt - wird als %s gespeichert</string>
     <string name="auto_sort_progress_status">Verarbeitung %1$d/%2$d: %3$s</string>
-    <string name="auto_sort_result_summary">%1$d verschoben, %2$d kopiert, verteilt auf %3$d Ordner.</string>
+    <string name="auto_sort_result_summary">Verschoben: %1$d, kopiert: %2$d (Ordner: %3$d).</string>
     <string name="auto_sort_result_renamed_note">Bei Konflikt umbenannt: %s</string>
     <string name="auto_sort_undo_done">Auto-Sortierung rückgängig gemacht (%d Dateien wiederhergestellt).</string>
     <string name="auto_sort_error_name_required">Gib einen Namen für die Regel ein.</string>
@@ -4893,7 +4889,7 @@
     <string name="data_transfer_scope_note">Nur deine App-Konfiguration wird gespeichert. Deine Fotos, Videos, Musik und Dokumente sind nicht enthalten.</string>
     <string name="stopwatch_music_picker_no_access">Die App hat keinen Zugriff auf Audiodateien, daher kann deine Musik nicht angezeigt werden. Erlaube den Zugriff, um einen Titel auszuwählen.</string>
     <string name="dim_overlay_exit_hint">Zum Beenden doppeltippen oder gedrückt halten</string>
-    <string name="physical_flashlight_turned_on">Die Kamera-Taschenlampe ist an. Tippe erneut auf denselben Eintrag, um sie auszuschalten.</string>
+    <string name="physical_flashlight_turned_on">Taschenlampe an. Zum Ausschalten erneut tippen.</string>
     <string name="physical_flashlight_turned_off">Die Kamera-Taschenlampe ist aus.</string>
     <string name="feedback_logs_open">Tippen, um den Inhalt zu sehen</string>
     <string name="feedback_logs_preview_title">Inhalt des Archivs</string>
@@ -5119,4 +5115,11 @@
     <string name="launcher_gadget_speed_tap_to_enable">Tippen, um GPS zu aktivieren</string>
     <string name="transfer_dates_not_kept_remote">Die Dateidaten wurden nicht beibehalten - der Remote-Server unterstützt das Setzen von Dateizeiten nicht.</string>
     <string name="transfer_dates_not_kept_local">Die Dateidaten wurden nicht beibehalten - der Android-Speicher erlaubt hier keine Änderung.</string>
+    <string name="log_review_entry_omitted">Wegen Größen- oder Schwärzungslimit ausgelassen</string>
+    <string name="broadcast_prepared_share_password_note">Senden Sie das Passwort getrennt vom Link</string>
+    <string name="broadcast_prepared_share_password_copy_cd">Passwort kopieren</string>
+    <string name="broadcast_prepared_share_link_copied">Link kopiert</string>
+    <string name="widget_broadcast_description">Live-Übertragung mit Kamera oder Ton vom Startbildschirm aus starten</string>
+    <string name="rename_left_temporary_name">Umbenennen fehlgeschlagen. Die Datei heißt jetzt %1$s.</string>
+    <string name="browse_empty_no_access_audio_title">Kein Zugriff auf deine Musik und Audiodateien</string>
 </resources>

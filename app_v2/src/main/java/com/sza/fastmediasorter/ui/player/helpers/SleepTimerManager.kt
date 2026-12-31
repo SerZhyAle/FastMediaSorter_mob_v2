@@ -4,6 +4,7 @@ import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Context
 import android.os.CountDownTimer
+import android.os.SystemClock
 import android.view.View
 import android.view.animation.LinearInterpolator
 import android.widget.ImageView
@@ -36,6 +37,7 @@ class SleepTimerManager(
     private var rotationAnimator: ObjectAnimator? = null
     private var sleepTimer: CountDownTimer? = null
     private var remainingMillis: Long = 0L
+    private var deadlineElapsedMs: Long = 0L
     private var fadeOutAnimator: ValueAnimator? = null
 
     /** Whether the sleep timer is currently active */
@@ -134,10 +136,38 @@ class SleepTimerManager(
      */
     fun startSleepTimer(durationMinutes: Int) {
         cancelSleepTimer()
-        val durationMillis = durationMinutes * 60 * 1000L
-        remainingMillis = durationMillis
-
         Timber.d("SleepTimerManager: starting sleep timer for $durationMinutes min")
+        startCountdown(durationMinutes * 60 * 1000L)
+    }
+
+    /**
+     * Moves the running countdown and the vinyl to [next], built over the views of a new layout. The old
+     * instance would otherwise count on behind a badge and a cancel row nobody can see.
+     */
+    fun handOverTo(next: SleepTimerManager) {
+        val leftMillis = leftMillis()
+        val wasCounting = isSleepTimerActive
+        val wasVinylShown = vinylView.isVisible
+        release()
+        if (wasCounting) next.startCountdown(leftMillis)
+        if (wasVinylShown) next.startVinylAnimation()
+    }
+
+    /** Leaves the running countdown to [BackgroundSleepTimer]: the screen closes, the music plays on. */
+    internal fun parkIn(background: BackgroundSleepTimer) {
+        if (isSleepTimerActive) background.park(vinylView.context, leftMillis())
+    }
+
+    /** Goes on with a countdown that was parked while no player screen was open. */
+    internal fun takeBackFrom(background: BackgroundSleepTimer) {
+        background.takeBack()?.let { startCountdown(it) }
+    }
+
+    private fun leftMillis(): Long = (deadlineElapsedMs - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+
+    private fun startCountdown(durationMillis: Long) {
+        remainingMillis = durationMillis
+        deadlineElapsedMs = SystemClock.elapsedRealtime() + durationMillis
 
         sleepTimerBadge?.isVisible = true
         updateBadgeText()

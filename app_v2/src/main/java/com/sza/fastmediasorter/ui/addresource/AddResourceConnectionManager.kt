@@ -281,6 +281,7 @@ internal class AddResourceConnectionManager(
     // ========== SMB / SFTP Connection Testing ==========
 
     fun testSmbConnection() {
+        smbForm.etSmbServer.commitHostPort()
         val server = smbForm.etSmbServer.text.toString().trim().replace(',', '.')
         if (!smbForm.etSmbServer.isValid()) {
             AppErrorNotifier.show(activity, activity.getString(R.string.invalid_server_address), ErrorSeverity.CRITICAL)
@@ -307,6 +308,7 @@ internal class AddResourceConnectionManager(
 
     fun testSftpConnection() {
         val protocolType = getSelectedProtocol()
+        sftpForm.etSftpHost.commitHostPort()
         val host = sftpForm.etSftpHost.text.toString().trim()
         if (!sftpForm.etSftpHost.isValid()) {
             AppErrorNotifier.show(activity, activity.getString(R.string.invalid_host_address), ErrorSeverity.CRITICAL)

@@ -58,6 +58,9 @@
             launch off the desktop matched the *home* task and landed the player inside it - and Android
             refuses enterPictureInPictureMode() for a home-type task ("Current activity does not support
             picture-in-picture"), which is the reported "PiP errors out on streams".
+
+            adjustPan: the desktop draws edge to edge, so a resize request moves nothing and the keyboard
+            covered the text field of a desktop cell. Panning keeps the focused field visible.
         -->
         <activity
             android:name="com.sza.fastmediasorter.ui.launcher.LauncherHomeActivity"
@@ -67,7 +70,8 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:stateNotNeeded="true"
-            android:taskAffinity="${applicationId}.launcherhome">
+            android:taskAffinity="${applicationId}.launcherhome"
+            android:windowSoftInputMode="adjustPan">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />

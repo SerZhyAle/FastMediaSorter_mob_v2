@@ -185,6 +185,20 @@ class SftpMediaScannerTest {
     }
 
     @Test
+    fun `getFileCount throws on a list failure instead of counting zero`() = runTest {
+        coEvery { sftpClient.listFiles(any(), any(), any(), any()) } returns
+            Result.failure(RuntimeException("connection refused"))
+        coEvery { endpointResolver.resolveAfterFailure(any(), any(), any()) } returns null
+        every { endpointResolver.annotateFailure(any(), any(), any()) } answers { thirdArg() }
+
+        val count = runCatching {
+            scanner.getFileCount("sftp://host:22/dir", imageTypes, null, "cred", true, false)
+        }
+
+        assertTrue(count.exceptionOrNull() is IOException)
+    }
+
+    @Test
     fun `getFileCount with scanSubdirectories false passes recursive false and skips subfolder files`() = runTest {
         coEvery { sftpClient.listFiles(any(), any(), recursive = false, includeDirectories = any()) } returns
             Result.success(emptyList())

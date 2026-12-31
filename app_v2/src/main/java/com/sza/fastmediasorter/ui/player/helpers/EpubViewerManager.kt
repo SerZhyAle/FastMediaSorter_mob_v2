@@ -8,12 +8,14 @@ import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.CapabilityAvailabilityAccessor
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
+import com.sza.fastmediasorter.core.util.LocalFileProbe
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.util.showBoundToHost
+import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import io.documentnode.epub4j.domain.Book
 import io.documentnode.epub4j.epub.EpubReader
 import kotlinx.coroutines.CompletableDeferred
@@ -79,6 +81,23 @@ class EpubViewerManager(
         super.rebindLayoutRoot(newRoot)
         safeViews.rebindRoot(newRoot)
         webViewLifecycle.rebindLayoutRoot(newRoot)
+        bindReaderViews()
+        if (currentBook != null) {
+            updateChapterIndicator()
+            updateTranslateButtonIcon()
+        }
+        readAloudBar.refresh()
+    }
+
+    /** Wiring that lives on the layout itself, so every fresh tree needs it again. */
+    private fun bindReaderViews() {
+        // The page is edge to edge: a side navigation bar or a cutout would cover its text.
+        safeViews.epubWebView.applySystemBarInsetPadding(applyTop = false, applyBottom = false)
+        safeViews.tvEpubChapterIndicator.setOnClickListener {
+            if (chapterCount > 1) {
+                showGoToChapterDialog()
+            }
+        }
     }
 
     interface EpubViewerCallback {
@@ -123,7 +142,8 @@ class EpubViewerManager(
     private val calculatorEnabledFlow = MutableStateFlow(false)
 
     // TTS Read Aloud delegate
-    private val ttsDelegate = EpubTtsDelegate(root.context).also { EpubReadAloudBar(safeViews, it) }
+    private val ttsDelegate = EpubTtsDelegate(root.context)
+    private val readAloudBar = EpubReadAloudBar(safeViews, ttsDelegate)
     private val resourceContentHelper = EpubResourceContentHelper()
     private val webViewLifecycle = EpubWebViewLifecycle(
         root = root,
@@ -280,12 +300,7 @@ class EpubViewerManager(
             }
         )
 
-        // Setup chapter indicator click to show "Go to chapter" dialog
-        safeViews.tvEpubChapterIndicator.setOnClickListener {
-            if (chapterCount > 1) {
-                showGoToChapterDialog()
-            }
-        }
+        bindReaderViews()
     }
 
     // ── EPUB display ─────────────────────────────────────────────────────────
@@ -334,6 +349,9 @@ class EpubViewerManager(
         // Re-showing the same book keeps the reading going; a switch must not speak the old book.
         if (currentEpubPath != mediaFile.path) stopTtsOnChapterChange()
         closeEpubBook()
+        safeViews.tvEpubChapterIndicator.isVisible = false
+        safeViews.btnEpubPrevChapter.isVisible = false
+        safeViews.btnEpubNextChapter.isVisible = false
         val context = root.context
 
         // Show loading toast for network files
@@ -366,17 +384,15 @@ class EpubViewerManager(
                         e.rethrowIfCancellation()
                         withContext(Dispatchers.Main) {
                             loadingToastJob.cancel()
-                            setEpubLoadSpinner(false)
-                            callback.showError(context.getString(R.string.epub_load_failed))
+                            showEpubError(R.string.epub_load_failed)
                         }
-                        throw e
+                        null
                     }
-                }
+                } ?: return@launch
 
-                if (!file.exists()) {
+                if (LocalFileProbe.stat(file) == null) {
                     loadingToastJob.cancel()
-                    setEpubLoadSpinner(false)
-                    callback.showError(context.getString(R.string.epub_file_not_found))
+                    showEpubError(R.string.epub_file_not_found)
                     return@launch
                 }
 
@@ -417,30 +433,42 @@ class EpubViewerManager(
                                 safeViews.btnEpubPrevChapter.isVisible = !isSingleChapter
                                 safeViews.btnEpubNextChapter.isVisible = !isSingleChapter
                             } else {
-                                callback.showError(context.getString(R.string.epub_no_readable_content))
+                                showEpubError(R.string.epub_no_readable_content)
                             }
                         }
                     } catch (e: Exception) {
                         e.errorUnlessCancellation("Failed to parse EPUB")
                         withContext(Dispatchers.Main) {
                             loadingToastJob.cancel()
-                            setEpubLoadSpinner(false)
                             val messageRes = if (isProtectedEpubError(e)) {
                                 R.string.protected_file_unsupported
                             } else {
                                 R.string.epub_parse_failed
                             }
-                            callback.showError(context.getString(messageRes))
+                            showEpubError(messageRes)
                         }
                     }
                 }
             } catch (e: Exception) {
                 e.errorUnlessCancellation("EPUB display error")
                 loadingToastJob.cancel()
-                setEpubLoadSpinner(false)
-                callback.showError(context.getString(R.string.epub_display_error))
+                showEpubError(R.string.epub_display_error)
             }
         }
+    }
+
+    private fun showEpubError(messageRes: Int) {
+        setEpubLoadSpinner(false)
+        val message = root.context.getString(messageRes)
+        // The standalone host's toast expires while the failed book is still on screen.
+        val html = """
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <body style="padding: 1em; overflow-wrap: anywhere">
+            <p role="alert">${android.text.TextUtils.htmlEncode(message)}</p>
+            </body>
+        """.trimIndent()
+        getOrCreateWebView()?.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+        callback.showError(message)
     }
 
     // ── Chapter rendering ────────────────────────────────────────────────────
@@ -535,7 +563,7 @@ class EpubViewerManager(
             } catch (e: Exception) {
                 e.errorUnlessCancellation("Failed to show chapter $chapterIndex")
                 withContext(Dispatchers.Main) {
-                    callback.showError(root.context.getString(R.string.epub_chapter_load_failed))
+                    showEpubError(R.string.epub_chapter_load_failed)
                 }
             }
         }

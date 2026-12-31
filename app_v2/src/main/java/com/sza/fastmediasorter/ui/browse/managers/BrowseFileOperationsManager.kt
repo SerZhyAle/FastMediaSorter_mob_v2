@@ -28,6 +28,7 @@ import com.sza.fastmediasorter.ui.browse.transfer.TransferDoneMessage
 import com.sza.fastmediasorter.ui.browse.transfer.TransferSkipSummary
 import com.sza.fastmediasorter.ui.browse.transfer.transferOverallPercent
 import com.sza.fastmediasorter.ui.browse.undo.UndoOfferPolicy
+import com.sza.fastmediasorter.ui.common.executeAskingForAccess
 import com.sza.fastmediasorter.ui.dialog.FileOperationDestinationDialog
 import com.sza.fastmediasorter.ui.dialog.FileOperationProgressDialog
 import com.sza.fastmediasorter.util.directoryLandingPath
@@ -99,6 +100,7 @@ class BrowseFileOperationsManager(
             pendingIntent: android.app.PendingIntent,
             operationType: FileOperationType,
             grantOnly: Boolean,
+            copies: List<String>,
         )
         fun onShowMessage(message: String)
         fun onShowError(message: String, details: String? = null)
@@ -390,9 +392,7 @@ class BrowseFileOperationsManager(
                     event.destinationName,
                 )
                 event.trashFallbackNotice(context)?.let(callbacks::onShowMessage)
-                TransferSkipSummary.dateNotice(context, event)?.let {
-                    Toast.makeText(context, it, Toast.LENGTH_LONG).show()
-                }
+                TransferSkipSummary.dateNotice(context, event)?.let { TransferSkipSummary.showDateNotice(context, it) }
             }
             is BrowseFileTransferTerminalEvent.PartialSuccess -> callbacks.handleTerminalPartial(
                 context = context,
@@ -407,7 +407,7 @@ class BrowseFileOperationsManager(
                         event.destinationName,
                     )
                     TransferSkipSummary.dateNotice(context, event)?.let {
-                        Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                        TransferSkipSummary.showDateNotice(context, it)
                     }
                 },
             )
@@ -422,7 +422,12 @@ class BrowseFileOperationsManager(
             is BrowseFileTransferTerminalEvent.PermissionRequired -> {
                 val pendingIntent = event.pendingIntent
                 if (pendingIntent != null) {
-                    callbacks.onPermissionRequired(pendingIntent, event.operationType, event.grantOnly)
+                    callbacks.onPermissionRequired(
+                        pendingIntent,
+                        event.operationType,
+                        event.grantOnly,
+                        event.pendingCopies,
+                    )
                 } else {
                     callbacks.onShowError(context.getString(R.string.permission_error_retry))
                 }
@@ -470,12 +475,8 @@ class BrowseFileOperationsManager(
         undoOperation != null && UndoOfferPolicy.isOffered(undoOperation)
 
     private fun showDoneToast(base: String, result: FileOperationResult, undoOffered: Boolean = false) {
-        if (undoOffered &&
-            TransferSkipSummary.skippedCount(result) == 0 &&
-            TransferSkipSummary.dateNotice(context, result) == null
-        ) {
-            return
-        }
+        TransferSkipSummary.dateNotice(context, result)?.let { TransferSkipSummary.showDateNotice(context, it) }
+        if (undoOffered && TransferSkipSummary.skippedCount(result) == 0) return
         Toast.makeText(
             context,
             TransferSkipSummary.append(context, base, result),
@@ -545,7 +546,7 @@ class BrowseFileOperationsManager(
                         overwrite = pending.settings.overwriteOnMove,
                         sourceCredentialsId = pending.sourceResource.credentialsId
                     )
-                    when (val result = fileOperationUseCase.execute(operation)) {
+                    when (val result = fileOperationUseCase.executeAskingForAccess(context, operation)) {
                         is FileOperationResult.Success -> {
                             showDoneToast(
                                 TransferDoneMessage.format(context, FileOperationType.MOVE, result.processedCount),
@@ -735,7 +736,7 @@ class BrowseFileOperationsManager(
             }
             is FileOperationResult.PermissionRequired -> {
                 Timber.w("executeOperationToPath: Permission required")
-                callbacks.onPermissionRequired(result.pendingIntent, operationType, result.grantOnly)
+                callbacks.onPermissionRequired(result.pendingIntent, operationType, result.grantOnly, result.copies)
             }
         }
     }
@@ -1109,14 +1110,19 @@ private fun BrowseFileOperationsManager.FileOperationCallbacks.handleTerminalFai
     if (!handledByPin && !handledByKey) showStatic()
 }
 
-// The confirmation promised the trash; files the provider could not move were deleted for good, so the
-// user is told explicitly instead of discovering a missing Undo later.
+// The confirmation promised the trash; files that were deleted for good, or went into Android's trash,
+// are told about explicitly instead of the user discovering a missing Undo later.
 private fun BrowseFileTransferTerminalEvent.trashFallbackNotice(context: Context): String? {
-    val fallbackCount = when (this) {
-        is BrowseFileTransferTerminalEvent.Success -> softDeleteFallbackCount
-        is BrowseFileTransferTerminalEvent.PartialSuccess -> softDeleteFallbackCount
-        else -> 0
+    val (fallbackCount, systemTrashCount) = when (this) {
+        is BrowseFileTransferTerminalEvent.Success -> softDeleteFallbackCount to systemTrashCount
+        is BrowseFileTransferTerminalEvent.PartialSuccess -> softDeleteFallbackCount to systemTrashCount
+        else -> 0 to 0
     }
-    if (operationType != FileOperationType.DELETE || fallbackCount <= 0) return null
-    return context.getString(R.string.delete_trash_unavailable_fallback_to_hard_delete)
+    val messageRes = when {
+        operationType != FileOperationType.DELETE -> null
+        fallbackCount > 0 -> R.string.delete_trash_unavailable_fallback_to_hard_delete
+        systemTrashCount > 0 -> R.string.delete_moved_to_system_trash
+        else -> null
+    }
+    return messageRes?.let(context::getString)
 }

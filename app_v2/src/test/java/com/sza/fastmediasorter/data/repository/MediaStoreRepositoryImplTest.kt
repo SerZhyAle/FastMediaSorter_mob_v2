@@ -6,15 +6,20 @@ import android.database.MatrixCursor
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.domain.model.MediaType
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.slot
+import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -31,6 +36,18 @@ class MediaStoreRepositoryImplTest {
 
     private val selection = slot<String>()
     private val selectionArgs = slot<Array<String>>()
+
+    // The mock Context answers only the resolver; the permission rule is judged by its own test.
+    @Before
+    fun grantStoragePermission() {
+        mockkObject(PermissionHelper)
+        every { PermissionHelper.hasStoragePermission(any()) } returns true
+    }
+
+    @After
+    fun releasePermissionStub() {
+        unmockkObject(PermissionHelper)
+    }
 
     private fun repositoryReturning(vararg rows: Map<String, Any?>): MediaStoreRepositoryImpl {
         val resolver = mockk<ContentResolver>()

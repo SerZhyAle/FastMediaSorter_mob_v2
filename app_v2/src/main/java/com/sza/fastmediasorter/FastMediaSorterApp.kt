@@ -288,6 +288,10 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
     @Inject
     lateinit var powerStateObserver: com.sza.fastmediasorter.core.power.PowerStateObserver
 
+    /** Lazy, so the signal's audio half is built off the main thread. */
+    @Inject
+    lateinit var sosSoundGenerator: dagger.Lazy<com.sza.fastmediasorter.ui.sos.SosSoundGenerator>
+
     // Held only so onTerminate can cancel the singletons' settings collectors started on it.
     @Inject
     @ApplicationScope
@@ -399,6 +403,10 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
         }
         applicationScope.launch(Dispatchers.IO) {
             driveChannelScheduler.get().start()
+        }
+        // A siren whose process was killed left the alarm volume at full.
+        applicationScope.launch(Dispatchers.IO) {
+            sosSoundGenerator.get().restoreInterrupted(this@FastMediaSorterApp)
         }
 
         // S0213 Pillar C: connect the release-safe degradation signal to MemoryEnduranceTracker so

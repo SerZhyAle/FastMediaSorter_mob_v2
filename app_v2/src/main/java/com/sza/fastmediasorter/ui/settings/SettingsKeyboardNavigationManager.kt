@@ -1,6 +1,9 @@
 package com.sza.fastmediasorter.ui.settings
 
+import android.view.FocusFinder
 import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
 import com.sza.fastmediasorter.ui.common.input.FocusDirection
 import com.sza.fastmediasorter.ui.common.input.InputAction
 import com.sza.fastmediasorter.ui.common.input.UiSurface
@@ -29,6 +32,12 @@ class SettingsKeyboardNavigationManager(
         fun showHelp()
         fun activateFocused(): Boolean
         fun moveFocus(direction: FocusDirection)
+
+        /** Delivers [event] to the focused text field alone; true when the field used it. */
+        fun sendToTextEditor(event: KeyEvent): Boolean
+
+        /** [direction] is one of the `View.FOCUS_*` constants. */
+        fun moveFocusWithinPage(direction: Int)
     }
 
     private val shortcutHandler = KeyboardShortcutHandler(
@@ -41,6 +50,34 @@ class SettingsKeyboardNavigationManager(
         event == null -> false
         callback.isTextEditorFocused() -> keyCode == KeyEvent.KEYCODE_ESCAPE && cancelFromEditor()
         else -> shortcutHandler.handleKeyEvent(keyCode, event)
+    }
+
+    /**
+     * Keys a focused text field keeps, so that no parent sees them: the pager's RecyclerView turns to its
+     * first or last tab on a Home or End the field leaves unused. Call before the window dispatches [event].
+     */
+    fun dispatchTextEditorKey(event: KeyEvent): Boolean {
+        if (!callback.isTextEditorFocused()) return false
+        return when (event.keyCode) {
+            KeyEvent.KEYCODE_MOVE_HOME,
+            KeyEvent.KEYCODE_MOVE_END,
+            KeyEvent.KEYCODE_PAGE_UP,
+            KeyEvent.KEYCODE_PAGE_DOWN -> {
+                callback.sendToTextEditor(event)
+                true
+            }
+            KeyEvent.KEYCODE_DPAD_LEFT -> dispatchSideArrow(event, View.FOCUS_LEFT)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> dispatchSideArrow(event, View.FOCUS_RIGHT)
+            else -> false
+        }
+    }
+
+    // At the text's edge the arrow still reaches a field beside this one, but never another tab.
+    private fun dispatchSideArrow(event: KeyEvent, direction: Int): Boolean {
+        if (!callback.sendToTextEditor(event) && event.action == KeyEvent.ACTION_DOWN) {
+            callback.moveFocusWithinPage(direction)
+        }
+        return true
     }
 
     // The search field holds focus whenever its overlay is open, so clearing focus first would make
@@ -87,4 +124,16 @@ class SettingsKeyboardNavigationManager(
         }
         else -> false
     }
+}
+
+/** A focus search that stops at the page of [pager] holding [focused], so it can never turn the pager. */
+fun focusNeighbourWithinPage(focused: View, direction: Int, pager: View) {
+    var scope = focused.parent as? ViewGroup
+    var next: View? = null
+    while (scope != null && next == null) {
+        next = FocusFinder.getInstance().findNextFocus(scope, focused, direction)
+        // A page's parent is the pager's own list, whose parent is the pager.
+        scope = if (scope.parent?.parent === pager) null else scope.parent as? ViewGroup
+    }
+    next?.requestFocus()
 }

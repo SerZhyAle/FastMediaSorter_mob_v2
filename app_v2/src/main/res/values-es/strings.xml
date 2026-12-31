@@ -70,13 +70,10 @@
     <string name="camera_ocr_crop_confirm">Aplicar</string>
     <string name="camera_ocr_crop_frame_desc">Marco de selección de recorte</string>
     <string name="copying_files">Copiando..</string>
-    <string name="copied_n_of_m_files">Se copiaron %1$d de %2$d archivos.</string>
     <string name="copy_failed">No se pudieron copiar los archivos.</string>
     <string name="no_destinations_available">No hay recursos de destino configurados</string>
     <string name="moving_files">Moviendo..</string>
-    <string name="moved_n_of_m_files">Se movieron %1$d de %2$d archivos.</string>
     <string name="move_failed">No se pudieron mover los archivos.</string>
-    <string name="renamed_n_files">Se renombraron %1$d archivos.</string>
     <string name="rename_failed_generic">No se pudo renombrar ese archivo.</string>
     <string name="rename_file_name_empty">El nombre del archivo no puede estar vacío.</string>
     <string name="error_all_operations_failed">No se completó nada.</string>
@@ -84,7 +81,6 @@
     <string name="all_move_operations_failed">No se pudieron mover los archivos seleccionados.\n\n%1$s</string>
     <string name="all_delete_operations_failed">No se pudieron eliminar los archivos seleccionados.</string>
     <string name="deleting_files">Eliminando archivos</string>
-    <string name="deleting_n_files">Eliminando %1$d archivos..</string>
     <string name="title_export_logs_chooser">Exportar registros mediante..</string>
     <string name="share_debug_logs">Compartir los registros de depuración</string>
     <string name="save_debug_logs">Guardar registros de depuración</string>
@@ -1310,7 +1306,7 @@
     <string name="archive_destination_label">Carpeta de destino: %1$s</string>
     <string name="archive_action_btn">Archivar</string>
     <string name="archive_progress_title">Creando archivo..</string>
-    <string name="archive_success">Archivo creado: %1$s (%2$d archivos)</string>
+    <string name="archive_success">Archivo creado: %1$s (%2$s)</string>
     <string name="archive_error">Error de archivo: %1$s</string>
     <string name="archive_destination_not_found">La carpeta de destino ya no está disponible.</string>
     <string name="archive_create_failed">No se pudo crear el archivo. Inténtalo de nuevo.</string>
@@ -3410,7 +3406,7 @@
     <string name="shortcut_broadcast_long">Difusión en directo</string>
     <string name="tile_broadcast_label">Difusión en directo</string>
     <string name="widget_broadcast_label">Difusión en directo</string>
-    <string name="broadcast_share_send_link">Enviar a</string>
+    <string name="broadcast_share_send_link">Compartir enlace</string>
     <string name="broadcast_share_send_chooser_title">Enviar enlace de la difusión</string>
     <string name="wear_settings_disable_animations_desc">Desactivar las animaciones de la interfaz en el reloj</string>
     <string name="wear_companion_summary_none">Nada activado</string>
@@ -4614,12 +4610,12 @@
     <string name="auto_sort_subfolder_year">Año (AAAA)</string>
     <string name="auto_sort_subfolder_year_month">Año / Mes (AAAA/MM)</string>
     <string name="auto_sort_preview_title">Vista previa de la ordenación automática</string>
-    <string name="auto_sort_preview_headline">Se procesarán %1$d archivos en %2$d carpetas</string>
+    <string name="auto_sort_preview_headline">Archivos por procesar: %1$d, carpetas: %2$d</string>
     <string name="auto_sort_preview_empty">0 archivos coinciden con estas reglas</string>
     <string name="auto_sort_btn_run">Ejecutar</string>
     <string name="auto_sort_conflict_renamed">Conflicto - se guardará como %s</string>
     <string name="auto_sort_progress_status">Procesando %1$d/%2$d: %3$s</string>
-    <string name="auto_sort_result_summary">Movidos %1$d, copiados %2$d en %3$d carpetas.</string>
+    <string name="auto_sort_result_summary">Movidos: %1$d, copiados: %2$d (carpetas: %3$d).</string>
     <string name="auto_sort_result_renamed_note">Renombrados por conflicto: %s</string>
     <string name="auto_sort_undo_done">Ordenación automática deshecha (%d archivos restaurados).</string>
     <string name="auto_sort_error_name_required">Escribe un nombre para la regla.</string>
@@ -4921,7 +4917,7 @@
     <string name="data_transfer_scope_note">Solo se guarda la configuración de la app. No se incluyen tus fotos, vídeos, música ni documentos.</string>
     <string name="stopwatch_music_picker_no_access">La app no tiene acceso a los archivos de audio, así que no puede mostrar tu música. Permite el acceso para elegir una pista.</string>
     <string name="dim_overlay_exit_hint">Toca dos veces o mantén pulsado para salir</string>
-    <string name="physical_flashlight_turned_on">La linterna de la cámara está encendida. Vuelve a tocar el mismo elemento para apagarla.</string>
+    <string name="physical_flashlight_turned_on">Linterna encendida. Toca otra vez para apagarla.</string>
     <string name="physical_flashlight_turned_off">La linterna de la cámara está apagada.</string>
     <string name="feedback_logs_open">Toca para ver el contenido</string>
     <string name="feedback_logs_preview_title">Contenido del archivo comprimido</string>
@@ -5156,4 +5152,11 @@
     <string name="launcher_gadget_speed_tap_to_enable">Toca para activar el GPS</string>
     <string name="transfer_dates_not_kept_remote">No se conservaron las fechas de los archivos - el servidor remoto no permite establecer la hora de los archivos.</string>
     <string name="transfer_dates_not_kept_local">No se conservaron las fechas de los archivos - el almacenamiento de Android no permite cambiarlas aquí.</string>
+    <string name="log_review_entry_omitted">Omitido por el límite de tamaño o de ocultación</string>
+    <string name="broadcast_prepared_share_password_note">Envía la contraseña por separado del enlace</string>
+    <string name="broadcast_prepared_share_password_copy_cd">Copiar contraseña</string>
+    <string name="broadcast_prepared_share_link_copied">Enlace copiado</string>
+    <string name="widget_broadcast_description">Inicia una difusión en directo con la cámara o el audio desde la pantalla de inicio</string>
+    <string name="rename_left_temporary_name">No se pudo cambiar el nombre. El archivo ahora se llama %1$s.</string>
+    <string name="browse_empty_no_access_audio_title">Sin acceso a tu música y archivos de audio</string>
 </resources>

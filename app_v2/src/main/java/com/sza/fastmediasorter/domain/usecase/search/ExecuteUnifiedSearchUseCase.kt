@@ -83,6 +83,8 @@ class ExecuteUnifiedSearchUseCase @Inject constructor(
             val skipReason = classifySkipReason(resource)
             if (skipReason != null) {
                 skipped.add(SkippedSearchSource(resource.id, resource.name, skipReason))
+                // The refresh button is the way to retry an offline share, so it stays for one.
+                hasRefreshableRemote = hasRefreshableRemote || isRetryableOnline(resource, skipReason)
                 continue
             }
             if (resource.type == ResourceType.LOCAL) {
@@ -174,6 +176,11 @@ class ExecuteUnifiedSearchUseCase @Inject constructor(
         !resource.isAvailable || resource.needsSignIn -> SkippedSourceReason.OFFLINE
         else -> null
     }
+
+    private fun isRetryableOnline(resource: MediaResource, reason: SkippedSourceReason): Boolean =
+        reason == SkippedSourceReason.OFFLINE &&
+            resource.type != ResourceType.LOCAL &&
+            !resource.needsSignIn
 
     private suspend fun scanLocalResource(
         resource: MediaResource,

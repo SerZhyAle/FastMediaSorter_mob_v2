@@ -390,22 +390,41 @@ class PlayerNavigationManager(
      */
     fun updateSlideshowState() {
         syncMediaLibraryMode()
-        if (viewModel.state.value.isSlideShowActive && !viewModel.state.value.isPaused) {
-            val intervalSeconds = (viewModel.state.value.slideShowInterval / 1000).toInt()
-            
-            // Enable slideshow bias for efficient prefetching during slideshow
-            activity.imageLoadingManager.setSlideshowBias(true)
-            
-            if (!slideshowController.isActive()) {
-                slideshowController.startSlideshow(intervalSeconds)
-            } else {
-                slideshowController.updateInterval(intervalSeconds)
-                slideshowController.restartTimer()
+        val state = viewModel.state.value
+        when (slideshowTimerSyncFor(state.isSlideShowActive, state.isPaused)) {
+            SlideshowTimerSync.RUN -> runSlideshowTimer((state.slideShowInterval / 1000).toInt())
+            // Stopping here would report the show as ended back to the view model, so a paused show
+            // (settings dialog open while the screen rotates) could never resume.
+            SlideshowTimerSync.HOLD -> {
+                if (!slideshowController.isPaused()) {
+                    slideshowController.pauseSlideshow()
+                }
             }
-        } else {
-            // Disable slideshow bias when slideshow ends
-            activity.imageLoadingManager.setSlideshowBias(false)
-            slideshowController.stopSlideshow()
+            SlideshowTimerSync.STOP -> {
+                // Disable slideshow bias when slideshow ends
+                activity.imageLoadingManager.setSlideshowBias(false)
+                slideshowController.stopSlideshow()
+            }
         }
     }
+
+    private fun runSlideshowTimer(intervalSeconds: Int) {
+        // Enable slideshow bias for efficient prefetching during slideshow
+        activity.imageLoadingManager.setSlideshowBias(true)
+        if (!slideshowController.isActive()) {
+            slideshowController.startSlideshow(intervalSeconds)
+        } else {
+            slideshowController.updateInterval(intervalSeconds)
+            slideshowController.restartTimer()
+        }
+    }
+}
+
+/** What the slide timer does for the view model's slideshow flags. */
+internal enum class SlideshowTimerSync { RUN, HOLD, STOP }
+
+internal fun slideshowTimerSyncFor(isShowActive: Boolean, isPaused: Boolean): SlideshowTimerSync = when {
+    !isShowActive -> SlideshowTimerSync.STOP
+    isPaused -> SlideshowTimerSync.HOLD
+    else -> SlideshowTimerSync.RUN
 }

@@ -74,8 +74,6 @@
     <string name="delete_failed">Impossible de supprimer les fichiers.</string>
     <string name="delete_folder_confirm">Supprimer le dossier « %1$s » et tout son contenu ? Cette opération est irréversible.</string>
     <string name="delete_folder_trash_confirm">Supprimer le dossier \"%1$s\" et tout son contenu ? Il est déplacé dans la corbeille au lieu d\'être effacé.</string>
-    <string name="delete_n_files_from_network_title">Supprimer %d fichiers du réseau ?</string>
-    <string name="delete_n_folders_confirm">Supprimer les dossiers %1$d et tout leur contenu ? Cette opération est irréversible.</string>
     <string name="delete_old_files">Supprimer les anciens fichiers</string>
     <string name="delete_permanently">Supprimer définitivement</string>
     <string name="delete_permission_denied">Autorisation de suppression de ce fichier refusée.</string>
@@ -84,7 +82,6 @@
     <string name="delete_trash_unavailable_fallback_to_hard_delete">La corbeille est indisponible pour certains fichiers : ils ont été supprimés définitivement.</string>
     <string name="deleted_n_file_s">Fichier(s) %1$d supprimé(s)</string>
     <string name="deleted_n_files">Fichiers %1$d supprimés.</string>
-    <string name="deleted_n_of_m_files">Suppression de %1$d fichiers sur %2$d.</string>
     <string name="file_already_exists">Le fichier existe déjà : %1$s</string>
     <string name="file_already_exists_in_folder">%1$s (ignoré - existe déjà dans %2$s)</string>
     <string name="file_already_exists_skip">%1$s (ignoré - le fichier existe déjà)</string>
@@ -174,4 +171,6 @@
     <string name="import_fav_preview_new">Nouveaux favoris à ajouter : %1$d</string>
     <string name="import_fav_preview_existing">Déjà dans les favoris : %1$d</string>
     <string name="import_fav_preview_more">Et %1$d de plus..</string>
+    <string name="delete_moved_to_system_trash">Placé dans la corbeille d\'Android - à restaurer sous 30 jours dans l\'application Fichiers ou Galerie.</string>
+    <string name="move_source_not_deleted">L\'original n\'a pas pu être supprimé, le fichier n\'a donc pas été déplacé.</string>
 </resources>

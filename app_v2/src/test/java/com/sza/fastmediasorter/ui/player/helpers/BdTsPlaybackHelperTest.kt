@@ -78,6 +78,28 @@ class BdTsPlaybackHelperTest {
         )
     }
 
+    // ── localBdTsFormat ───────────────────────────────────────────────────
+
+    @Test
+    fun `local camcorder name is stripped when the probe sees 192 byte packets`() {
+        assertEquals(TsPacketFormat.BD_192, localBdTsFormat("clip.MTS", TsPacketFormat.BD_192))
+    }
+
+    @Test
+    fun `local camcorder name is stripped when the probe is inconclusive`() {
+        assertEquals(TsPacketFormat.BD_192, localBdTsFormat("clip.mts", TsPacketFormat.UNKNOWN))
+    }
+
+    @Test
+    fun `local camcorder name with plain packets is not stripped`() {
+        assertFalse(shouldUseBdTsStripper(localBdTsFormat("clip.m2ts", TsPacketFormat.STANDARD_188)))
+    }
+
+    @Test
+    fun `ordinary file name is never stripped`() {
+        assertFalse(shouldUseBdTsStripper(localBdTsFormat("two_audio.mkv", TsPacketFormat.BD_192)))
+    }
+
     // ── shouldUseBdTsStripper ─────────────────────────────────────────────
 
     @Test

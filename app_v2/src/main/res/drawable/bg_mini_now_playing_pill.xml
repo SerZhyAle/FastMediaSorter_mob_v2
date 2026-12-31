@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The landscape mini now-playing pill floats over any media and carries white text and icons,
+     so its fill stays dark in both themes, like the portrait bar. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="16dp" />
+    <solid android:color="@color/mini_now_playing_pill_background" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/player_overlay_divider" />
+</shape>

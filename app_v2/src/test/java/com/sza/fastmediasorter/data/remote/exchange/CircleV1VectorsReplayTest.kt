@@ -150,7 +150,7 @@ class CircleV1VectorsReplayTest {
         }
         // Server-injected device lacking circle record is strictly rejected.
         val serverInjected = SftpRendezvousDevice(
-            deviceId = id("dev-nonmember-e"),
+            deviceId = id("dev-rogue-server"),
             deviceName = "Rogue",
             product = SftpRendezvousDevice.PRODUCT_FMS_ANDROID,
             productVersion = null,
@@ -161,7 +161,7 @@ class CircleV1VectorsReplayTest {
             writtenAtMs = 0L,
             ttlSeconds = DEFAULT_TTL,
             capabilities = listOf(SftpRendezvousDevice.CAPABILITY_E2E_V1, SftpRendezvousDevice.CAPABILITY_CIRCLE_V1),
-            e2eKem = kem("dev-nonmember-e"),
+            e2eKem = kem("dev-rogue-server"),
             circle = null,
         )
         val state = CircleMembershipState.strict().link(identity("epoch1Secret", 1L), emptyMap())

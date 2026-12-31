@@ -74,6 +74,7 @@ class ScheduledOperationsScreenManager(
         activity.setSupportActionBar(binding.toolbar)
         activity.supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setUpNavigation(activity)
+        binding.toolbar.wrapTitle(TOOLBAR_TITLE_MAX_LINES)
         scheduledAdapter = ScheduledOperationsAdapter(
             onToggle = ::onToggleOperation,
             onEdit = ::showScheduledOperationDialog,
@@ -441,5 +442,6 @@ class ScheduledOperationsScreenManager(
     private companion object {
         const val RECONCILE_DEBOUNCE_MS = 250L
         const val NO_RESOURCE_ID = -1L
+        const val TOOLBAR_TITLE_MAX_LINES = 2
     }
 }

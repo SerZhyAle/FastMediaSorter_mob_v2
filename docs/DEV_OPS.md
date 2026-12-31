@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.29 04:35</sub>
+<sub class="doc-stamp">26.12.31 14:30</sub>
 
 # FastMediaSorter v2: OPS & Guidelines
 
@@ -316,7 +316,7 @@ pwsh -NoProfile -File scripts/devtest/streams-perf-seed.ps1 -Json
 pwsh -NoProfile -File scripts/devtest/prerelease-measure.ps1 -Checkpoint streams-open -Json
 ```
 
-- **Seed first, always.** `streams-perf-seed.ps1` loads the shipped catalog (`delivery/stream-catalog/streams.csv`, ~19,855 rows) into the debug package. It pulls the database to the host, applies the rows with `sqlite3`, and pushes it back, so the app must have been launched once for the database to exist. Exit 11 means the table did not reach the expected size.
+- **Seed first, always.** `streams-perf-seed.ps1` loads the shipped catalog (`stream-bank/data/streams.csv`, ~19,855 rows) into the debug package. It pulls the database to the host, applies the rows with `sqlite3`, and pushes it back, so the app must have been launched once for the database to exist. Exit 11 means the table did not reach the expected size.
 - `streams-open` - screen open time, read from the system's `Displayed .. StreamsActivity` marker. **Run `adb logcat -c` before opening the screen**, or a previous launch's marker is reported as this run's. `StreamsActivity` is `android:exported="false"`, so it cannot be started from the shell - reach it through the UI, and note the entry only appears once the `enable_streams` setting is on (it defaults to off).
 - `streams-peak-memory` - peak RSS from `/proc` VmHWM.
 - `streams-search`, `streams-list-scroll`, `streams-grid-scroll` - janky-frame percentage from `gfxinfo`. **Advisory on an emulator** (software render), and worse than advisory when the sample is thin: a burst that renders under 100 frames is reported as `insufficient: true` and is not a number - do not put it in a comparison. Repeats of an identical run have been measured spreading 46-60% on an emulator. A meaningful reading needs a quiet host, a long scroll, and properly floor-tier hardware.
@@ -1664,7 +1664,7 @@ a sibling session leased. One attached device is still used without being named.
 Static half, in every closure that touches `data/local/db`, an exported schema or `DatabaseModule.kt`:
 `assert-migration-schema-conformance.ps1` (the SQL against the schema JSON) and
 `assert-migration-test-pairing.ps1` (a migration with no test). They judge text and do not replace the
-run. Release half: `/spec-prerelease` step 1.4, gating.
+run. Release half: `/spec-prerelease` step 3.5, gating - the whole-suite run contains these tests.
 
 ### Room schema export without a compile - S5151
 
@@ -2940,4 +2940,11 @@ Verbs, parameters and exit codes: `scripts/devtest/dynamic-audit/da.ps1` (its he
 - Replay ledger: `assert-release-tier-closure.ps1` opens `FMS_GATE_REPLAY_LEDGER` for its run, and `scripts/quality/lib/gate-pool.ps1` replays a verdict recorded for the same argv in an earlier chunk. Keying on argv keeps the whole-tree set without a list: a gate handed the chunk's files has a different key per chunk. A formatter rewrite clears the ledger; exit 2 and 4 are never recorded; a replayed pass is journalled as a skip so `gate-tiers.json` medians stay honest.
 - Script suites left the closure (`post-change.ps1 -SkipScriptSuites`) and run over the release diff in the nightly readiness pass.
 - `commands.compileCheck` compiles unit-test Kotlin too (`check-standard-fast.ps1 -Mode CodeAndUnitTests`, one task per module), so a test-compile break lands on the queue pass that caused it.
-- `/spec-prerelease` runs its content half in three waves; `assert-release-scope-gates.ps1 -Wave Detectors|Heavy` splits step 0.4 so the closure runs once, last.
+- `assert-release-scope-gates.ps1 -Wave Detectors|Heavy` splits step 0.4 of `/spec-prerelease`: the detectors open the run, the heavy half with the closure runs once, after the last fix (`/release` Step 3).
+
+## Release run - one line, every step once (FMSAND-6171)
+
+- Measured on release 53 (2026-12-30/31): more than 12 hours without a verdict. 496 `**Release gate:**` rows of closed tickets were walked one by one, nine fix rounds ran inside the sweep, and heavy gates and edition builds were repeated because fixes were still open.
+- The rules since then stand at the top of `/release` ("Rules of the run"): a must-pass list of 13 phone rows, blockers only, one device run, one fix batch, one re-check of the red rows, heavy work once after the last fix, no repeat of a green result.
+- Moved out of the run, into `/release` Step 8: stream catalogue refresh, dependency pins, Play error triage, derived-product drift.
+- A release can be worked by the queue robots as a chain of tickets, one per step, linked by `Blocker:` lines under `pq finish <repo>`; each ticket records its finished steps, so a stopped pass is continued and not repeated.

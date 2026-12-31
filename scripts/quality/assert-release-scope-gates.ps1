@@ -220,7 +220,7 @@ $gates = [ordered]@{
     # Not passed -Quiet: which claim drifted, and by how much, is the whole content of its report.
     'assert-gate-timing-claims.ps1'    = @()
     # S4133. Judges the published stream catalog's language and country columns against the fold of
-    # scripts/streams/modules/StreamPublisher.Facets.ps1 (STREAM-BANK 2.3, amendment O). Rule 33: a
+    # stream-bank/modules/StreamPublisher.Facets.ps1 (STREAM-BANK 2.3, amendment O). Rule 33: a
     # cell that is not a fixed point reaches a user only when the owner publishes the catalog, and the
     # subject is the whole file against the whole vocabulary, so no single changed row can be blamed;
     # each finding names its own value, its row count and what the fold turns it into; and re-running

@@ -21,6 +21,7 @@ import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.model.UndoOperation
 import com.sza.fastmediasorter.domain.usecase.PrepareInlineAudioUseCase.InlineAudioException
+import com.sza.fastmediasorter.domain.usecase.discardCopies
 import com.sza.fastmediasorter.ui.browse.managers.BrowseFolderCountManager
 import com.sza.fastmediasorter.ui.browse.managers.BrowseNavigationManager
 import com.sza.fastmediasorter.ui.browse.managers.BrowseResourceLoadManager
@@ -394,7 +395,8 @@ class BrowseViewModel @Inject constructor(
         reloadFiles = { reloadFiles() },
         loadResource = { loadResource() },
         refreshResourceCounts = { id -> cleanupUseCases.refreshResourceFileCountsUseCase(listOf(id)) },
-        clearUndoOperation = { clearUndoOperation() }
+        clearUndoOperation = { clearUndoOperation() },
+        discardCopies = { copies -> contentAuthoringUseCases.fileOperationUseCase.discardCopies(copies) },
     )
 
     // --- Directory operations (delegated to BrowseDirectoryOpsManager) ---
@@ -727,6 +729,8 @@ class BrowseViewModel @Inject constructor(
     init {
         navigationManager.attachSavedStateHandle(savedStateHandle)
         navigationManager.onFolderChanging = { folderCountManager.cancelAll() }
+        navigationManager.onScanStarting = { clearError() }
+        navigationManager.onFolderUnavailable = { resource, e -> auxManager.handleLoadingError(resource, e) }
         navigationManager.filterForDisplay = { files -> sortFilterManager.filterForDisplay(files) }
         sortFilterManager.activeDirectoryFilesProvider = {
             val st = state.value
@@ -871,7 +875,10 @@ class BrowseViewModel @Inject constructor(
         drawingCreateManager.createDrawing(name, capturedAtMillis)
     }
 
-    fun renameDirectory(path: String, newName: String) = directoryOpsManager.renameDirectory(path, newName)
+    // The reload lists a renamed folder under its new path, so the old one would stay counted as selected
+    // with no row checked.
+    fun renameDirectory(path: String, newName: String) =
+        directoryOpsManager.renameDirectory(path, newName, onRenamed = ::clearSelection)
 
     fun dismissUnreachableAlert() {
         updateState { st ->
@@ -1047,10 +1054,15 @@ class BrowseViewModel @Inject constructor(
     fun deleteSelectedFiles(overridePaths: Set<String>? = null) =
         deleteManager.deleteSelectedFiles(overridePaths)
 
-    fun onConsentRequested(operationType: com.sza.fastmediasorter.domain.model.FileOperationType, grantOnly: Boolean) =
-        deleteManager.onConsentRequested(operationType, grantOnly)
+    fun onConsentRequested(
+        operationType: com.sza.fastmediasorter.domain.model.FileOperationType,
+        grantOnly: Boolean,
+        copies: List<String>,
+    ) = deleteManager.onConsentRequested(operationType, grantOnly, copies)
 
     fun onDeletePermissionGranted() = deleteManager.onDeletePermissionGranted()
+
+    fun onDeletePermissionDenied() = deleteManager.onDeletePermissionDenied()
 
     fun toggleFavorite(file: MediaFile) = resourceStateManager.toggleFavorite(file)
 

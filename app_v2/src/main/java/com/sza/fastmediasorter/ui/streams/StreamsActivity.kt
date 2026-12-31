@@ -870,10 +870,10 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         binding.btnEmptyAddUrl.setOnClickListener { showSourceDialog(isImport = false) }
         emptyState.bind()
 
-        // Pad the whole column above systemBars + displayCutout using applySystemBarInsetPadding so
-        // root insets apply immediately after BaseActivity's deferred post {} setupViews(), keeping
-        // collapsed section headers, scroll buttons, and mini player above the navigation bar.
+        // Applied at once after BaseActivity's deferred setupViews(): content stays above the navigation bar,
+        // toolbar actions clear of a side bar or cutout while the toolbar background stays edge to edge.
         binding.streamsContent.applySystemBarInsetPadding(applyTop = false)
+        binding.toolbar.applySystemBarInsetPadding(applyTop = false, applyBottom = false)
 
         // S0637: a home-screen shortcut may have launched this screen to play a specific stream.
         handlePlayIntent(intent)

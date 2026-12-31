@@ -2,7 +2,7 @@
 <com.sza.fastmediasorter.ui.player.views.ReaderTopStrip xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/searchPanel"
-    android:layout_width="0dp"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_gravity="top"
     android:orientation="horizontal"
@@ -10,10 +10,7 @@
     android:padding="@dimen/player_search_panel_padding"
     android:gravity="center_vertical"
     android:visibility="gone"
-    android:elevation="@dimen/elevation_player_overlay"
-    app:layout_constraintStart_toStartOf="parent"
-    app:layout_constraintEnd_toEndOf="parent"
-    app:layout_constraintTop_toBottomOf="@id/topCommandPanel">
+    android:elevation="@dimen/elevation_player_overlay">
 
     <EditText
         android:id="@+id/etSearchQuery"

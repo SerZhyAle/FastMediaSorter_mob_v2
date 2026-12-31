@@ -61,7 +61,6 @@
 
     <!-- Copy Dialog -->
     <string name="copying_files">Копируем..</string>
-    <string name="copied_n_of_m_files">Скопировали %1$d из %2$d файлов.</string>
     <string name="copy_failed">Не получилось скопировать файлы.</string>
     <string name="no_destinations_available">Ресурсы-назначения не настроены</string>
 
@@ -69,11 +68,9 @@
 
     <!-- Move Dialog -->
     <string name="moving_files">Перемещаем..</string>
-    <string name="moved_n_of_m_files">Переместили %1$d из %2$d файлов.</string>
     <string name="move_failed">Не получилось переместить файлы.</string>
 
     <!-- Rename Dialog -->
-    <string name="renamed_n_files">Переименовали %1$d файлов.</string>
     <string name="rename_failed_generic">Не получилось переименовать файл.</string>
     <string name="rename_file_name_empty">Имя файла не может быть пустым.</string>
     <string name="error_all_operations_failed">Ничего не получилось.</string>
@@ -83,7 +80,6 @@
 
     <!-- Delete Dialog -->
     <string name="deleting_files">Удаление файлов</string>
-    <string name="deleting_n_files">Удаляем %1$d файлов..</string>
     <string name="title_export_logs_chooser">Экспорт логов через..</string>
     <string name="share_debug_logs">Поделиться логами</string>
     <string name="save_debug_logs">Сохранить логи</string>
@@ -1548,7 +1544,7 @@
     <string name="archive_action_btn">Архивировать</string>
     <string name="archive_progress_title">Создание архива..</string>
     <string name="archive_progress_message">%1$d из %2$d: %3$s</string>
-    <string name="archive_success">Архив создан: %1$s (%2$d файлов)</string>
+    <string name="archive_success">Архив создан: %1$s (%2$s)</string>
     <string name="archive_error">Ошибка архивации: %1$s</string>
     <string name="archive_destination_not_found">Папка назначения больше недоступна.</string>
     <string name="archive_create_failed">Не получилось создать архив. Попробуйте ещё раз.</string>
@@ -3468,7 +3464,7 @@
     <string name="launcher_stream_add_desktop_window">Добавить окно на рабочий стол</string>
     <string name="launcher_stream_desktop_window_added">Окно добавлено на рабочий стол</string>
     <string name="launcher_stream_desktop_window_no_space">На рабочем столе нет свободного места</string>
-    <string name="physical_flashlight_unavailable">Фонарик камеры сейчас недоступен. Попробуйте ещё раз.</string>
+    <string name="physical_flashlight_unavailable">Фонарик недоступен. Попробуйте ещё раз.</string>
     <string name="gesture_action_explain_open_all_apps">Открывает рабочий стол со списком всех программ.</string>
     <string name="gesture_slot_url_none">Не задан - нажмите, чтобы ввести адрес</string>
     <string name="launcher_settings_group_tray">Системный трей</string>
@@ -5103,7 +5099,7 @@
     <string name="auto_sort_error_name_required">Введите название правила.</string>
     <string name="auto_sort_error_source_required">Выберите исходную папку.</string>
     <string name="auto_sort_error_target_required">Выберите целевую папку.</string>
-    <string name="auto_sort_issue_offline">Папка \'%s\' сейчас недоступна или не в сети. Проверьте подключение и повторіть.</string>
+    <string name="auto_sort_issue_offline">Папка \'%s\' сейчас недоступна или не в сети. Проверьте подключение и повторите.</string>
     <string name="auto_sort_issue_pin">Папка \'%s\' защищена PIN-кодом. Сначала откройте её с PIN-кодом.</string>
     <string name="auto_sort_issue_read_only">Папка \'%s\' открыта только для чтения. Разрешите запись или выберите копирование.</string>
     <string name="auto_sort_issue_missing">Папка \'%s\' не найдена.</string>
@@ -5354,7 +5350,7 @@
     <string name="device_question_public_text">Разблокируйте телефон, чтобы увидеть вопрос и ответить.</string>
     <string name="launcher_cell_caption_auto_sort_rules">Авто-сортировка</string>
     <string name="exchange_session_replaced">Это устройство подключено из другой копии программы. Закройте другую копию, чтобы восстановить связь здесь.</string>
-    <string name="streams_sync_menu_title">Синхронизировать избранное и закреплённые</string>
+    <string name="streams_sync_menu_title">Синхр. избранное и закреплённые</string>
     <string name="streams_sync_progress">Синхронизация с Google Drive..</string>
     <string name="streams_sync_preview_title">Синхронизация с Google Drive</string>
     <string name="streams_sync_preview_message">Избранное в Drive: всего %1$d (новых %2$d, уже сохранено %3$d). Закреплённых трансляций в Drive: %4$d. Дубликаты будут пропущены.</string>
@@ -5414,7 +5410,7 @@
     <string name="data_transfer_scope_note">Сохраняется только то, что настроено в приложении. Ваши фото, видео, музыка и документы в копию не входят.</string>
     <string name="stopwatch_music_picker_no_access">У приложения нет доступа к аудиофайлам, поэтому вашу музыку не показать. Разрешите доступ, чтобы выбрать трек.</string>
     <string name="dim_overlay_exit_hint">Чтобы выйти, коснитесь дважды или удерживайте палец</string>
-    <string name="physical_flashlight_turned_on">Фонарик камеры включён. Чтобы выключить, нажмите этот пункт ещё раз.</string>
+    <string name="physical_flashlight_turned_on">Фонарик включён. Нажмите ещё раз, чтобы выключить.</string>
     <string name="physical_flashlight_turned_off">Фонарик камеры выключен.</string>
     <string name="feedback_logs_open">Нажмите, чтобы посмотреть содержимое</string>
     <string name="feedback_logs_preview_title">Что в архиве</string>
@@ -5679,4 +5675,6 @@
     <string name="broadcast_prepared_share_password_copy_cd">Копировать пароль</string>
     <string name="broadcast_prepared_share_link_copied">Ссылка скопирована</string>
     <string name="widget_broadcast_description">Запуск прямой трансляции с камеры или звука с рабочего стола</string>
+    <string name="rename_left_temporary_name">Не удалось переименовать. Файл сейчас называется %1$s.</string>
+    <string name="browse_empty_no_access_audio_title">Нет доступа к музыке и аудиофайлам</string>
 </resources>

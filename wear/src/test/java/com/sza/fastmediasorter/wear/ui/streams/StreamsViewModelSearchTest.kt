@@ -195,7 +195,7 @@ class StreamsViewModelSearchTest {
             streamPinsRepository = streamPinsRepository,
             // S2149: no phone pins in these cases - the watch's own marks are what they exercise.
             phonePinsRepository = mockk<WearPhonePinsRepository>().also {
-                every { it.observe() } returns MutableStateFlow(emptySet())
+                every { it.observeOrder() } returns MutableStateFlow(emptyList())
             },
             usageRepository = mockk<WearStreamUsageRepository>(relaxed = true),
             collectionRepository = collections,

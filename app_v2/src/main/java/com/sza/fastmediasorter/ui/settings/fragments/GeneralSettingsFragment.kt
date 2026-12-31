@@ -411,6 +411,7 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
         }
         backupHelper.setupExportImportButtons()
         backupHelper.observeExportImportState()
+        importExportHelper.restoreImportPrompt()
         collectOnLifecycle(viewModel.deviceStorage) { state ->
             val text = when (state) {
                 is DeviceStorageState.Success ->

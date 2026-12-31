@@ -161,6 +161,15 @@ class LauncherDesktopViewportWidthTest {
     }
 
     @Test
+    fun `isMeasuredAtTaskbarRows requires the stored rows both rendered and measured`() {
+        val geometry = LauncherDesktopGeometryManager
+        assertFalse(geometry.isMeasuredAtTaskbarRows(renderedRows = 1, measuredAtRows = 1, expectedRows = null))
+        assertFalse(geometry.isMeasuredAtTaskbarRows(renderedRows = 1, measuredAtRows = 1, expectedRows = 2))
+        assertFalse(geometry.isMeasuredAtTaskbarRows(renderedRows = 2, measuredAtRows = 1, expectedRows = 2))
+        assertTrue(geometry.isMeasuredAtTaskbarRows(renderedRows = 2, measuredAtRows = 2, expectedRows = 2))
+    }
+
+    @Test
     fun `renderPlan seats overflowing head cells at draw time and restores them when width returns`() {
         val clock = cellUi(row = 0, col = 0, spanW = 3, spanH = 2, kind = LauncherCellKind.GADGET, target = "clock")
         val search = cellUi(row = 0, col = 3, spanW = 2, kind = LauncherCellKind.GADGET, target = "search")

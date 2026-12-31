@@ -10,6 +10,7 @@ import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.Quantity
 import com.sza.fastmediasorter.util.VirtualPathUtils
+import com.sza.fastmediasorter.utils.SafHelper
 import dagger.hilt.android.EntryPointAccessors
 import timber.log.Timber
 
@@ -169,8 +170,13 @@ object AdapterFileInfoFormatter {
      * Returns the immediate parent folder name for a file shown inside a flat subfolder listing,
      * or null when the file sits directly in [basePath] or is itself a folder.
      */
-    fun extractSubfolderHint(file: MediaFile, basePath: String?): String? {
-        if (file.isDirectory || basePath.isNullOrBlank()) return null
+    fun extractSubfolderHint(file: MediaFile, basePath: String?): String? = when {
+        file.isDirectory || basePath.isNullOrBlank() -> null
+        SafHelper.isContentUri(file.path) -> extractDocumentSubfolderHint(file.path, basePath)
+        else -> extractPathSubfolderHint(file, basePath)
+    }
+
+    private fun extractPathSubfolderHint(file: MediaFile, basePath: String): String? {
         val rawPath = (file.cloudDisplayPath?.takeIf { it.isNotBlank() } ?: file.path)
             .replace('\\', '/')
             .trimEnd('/')
@@ -187,6 +193,20 @@ object AdapterFileInfoFormatter {
         } else {
             null
         }
+    }
+
+    // A document URI holds its folders inside one encoded segment, so splitting the URI on `/` names
+    // the provider's "document" keyword. Opaque ids carry no folders and yield no hint.
+    private fun extractDocumentSubfolderHint(documentUri: String, baseUri: String): String? {
+        val parentId = SafHelper.documentIdOf(documentUri)?.substringBeforeLast('/', "").orEmpty()
+        val baseId = SafHelper.documentIdOf(baseUri).orEmpty()
+        // A volume root id ends with `:` and already separates the volume from its first folder.
+        val basePrefix = if (baseId.endsWith(':')) baseId else "$baseId/"
+        return parentId
+            .takeIf { baseId.isNotEmpty() && it.startsWith(basePrefix) }
+            ?.substringAfterLast('/')
+            ?.substringAfterLast(':')
+            ?.takeIf { it.isNotBlank() }
     }
 
     /** Prepends a short subfolder hint to [infoLine] when present. */

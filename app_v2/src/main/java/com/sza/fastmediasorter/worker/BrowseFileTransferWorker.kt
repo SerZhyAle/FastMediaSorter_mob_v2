@@ -323,6 +323,7 @@ class BrowseFileTransferWorker @AssistedInject constructor(
                 operationType = request.operationType,
                 pendingIntent = fileResult.pendingIntent,
                 grantOnly = fileResult.grantOnly,
+                pendingCopies = fileResult.copies,
             )
         }
     }
@@ -765,7 +766,9 @@ private fun buildSuccessTerminalEvent(
     val dateReasons = fileResult.dateNotPreservedReasons + dirOutcome.dateNotPreservedReasons
     val dateRemote = DateNotPreservedReason.REMOTE_SERVER_IGNORED in dateReasons
     val dateLocal = DateNotPreservedReason.LOCAL_STORAGE_FORBADE in dateReasons
-    val undo = buildUndoOperation(request, fileResult.copiedFilePaths, dirOutcome, fallbackPaths.toSet())
+    // Neither a permanent delete nor Android's trash can be undone from our .trash.
+    val beyondUndo = (fallbackPaths + fileResult.systemTrashPaths).toSet()
+    val undo = buildUndoOperation(request, fileResult.copiedFilePaths, dirOutcome, beyondUndo)
     return if (dirOutcome.failedCount > 0) {
         BrowseFileTransferTerminalEvent.PartialSuccess(
             workId = workId,
@@ -781,6 +784,7 @@ private fun buildSuccessTerminalEvent(
             destinationName = request.destinationName,
             destinationResourceId = request.destinationResourceId,
             softDeleteFallbackCount = fallbackPaths.size,
+            systemTrashCount = fileResult.systemTrashPaths.size,
             pinRefused = dirOutcome.pinRefused,
             pinRefusedResourceId = if (dirOutcome.pinRefused) pinRefusedResourceId(request) else null,
             dateNotPreservedRemote = dateRemote,
@@ -797,6 +801,7 @@ private fun buildSuccessTerminalEvent(
             destinationName = request.destinationName,
             destinationResourceId = request.destinationResourceId,
             softDeleteFallbackCount = fallbackPaths.size,
+            systemTrashCount = fileResult.systemTrashPaths.size,
             dateNotPreservedRemote = dateRemote,
             dateNotPreservedLocal = dateLocal,
         )
@@ -829,6 +834,7 @@ private fun buildPartialTerminalEvent(
         hostKeyActual = fileResult.hostKeyMismatch()?.second,
         destinationName = request.destinationName,
         softDeleteFallbackCount = fileResult.softDeleteFallbackPaths.size,
+        systemTrashCount = fileResult.systemTrashPaths.size,
         pinRefused = anyPinRefused,
         pinRefusedResourceId = if (anyPinRefused) pinRefusedResourceId(request) else null,
         dateNotPreservedRemote = DateNotPreservedReason.REMOTE_SERVER_IGNORED in dateReasons,
@@ -888,7 +894,7 @@ private data class DirectoryOutcome(
  * the tree indefinitely - and a batch in which any folder failed offers no folder undo at all,
  * because a half-moved tree cannot be put back by reversing the whole request.
  *
- * [hardDeletedPaths] are files the provider could not move into the trash; they are gone for good, so
+ * [hardDeletedPaths] are files our own trash does not hold, deleted for good or moved into Android's, so
  * an Undo record naming them would promise a restore that finds nothing.
  */
 private fun buildUndoOperation(

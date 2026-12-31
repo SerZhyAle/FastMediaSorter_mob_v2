@@ -149,7 +149,7 @@
     <string name="welcome_networks_companion_note">Tem mídia num PC com Windows? O Fast Media Sorter &amp; Sharing for Windows compartilha essas pastas aqui em dois cliques, sem configurar servidor nenhum.</string>
     <string name="welcome_networks_companion_button">Baixar o aplicativo do Windows</string>
     <string name="welcome_networks_example_smb">Por exemplo: uma pasta compartilhada num PC com Windows, um NAS como Synology ou QNAP, ou um disco USB ligado ao roteador.</string>
-    <string name="welcome_networks_example_ftp">Por exemplo: uma conta de hospedagem por FTP, seu próprio servidor doméstico por SFTP, ou uma câmera que envia fotos para uma pasta FTP.</string>
+    <string name="welcome_networks_example_ftp">Por exemplo: uma conta de hospedagem de site, seu próprio servidor doméstico, ou uma câmera que envia fotos para um servidor.</string>
     <string name="welcome_networks_example_cloud">Por exemplo: entre no OneDrive uma vez e navegue pelo backup das suas fotos como em qualquer outra pasta.</string>
     <string name="welcome_default_player_details">Ser o aplicativo padrão significa que um arquivo aberto em outro lugar - uma galeria, um mensageiro, um gerenciador de arquivos - chega aqui em vez de ir para o leitor do sistema.</string>
     <string name="welcome_default_player_revert_note">Isso não é permanente: o Android guarda a escolha nas próprias configurações e ela pode ser desfeita a qualquer momento.</string>

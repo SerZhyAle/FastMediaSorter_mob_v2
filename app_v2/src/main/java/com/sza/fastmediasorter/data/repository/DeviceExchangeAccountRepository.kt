@@ -610,7 +610,8 @@ class DeviceExchangeAccountRepository internal constructor(
     /**
      * Remembers what the latest `welcome` announced: the address [announcedEndpoint] offers, the features and
      * account kind that decide whether the entry takes part in the clipboard (22 item BV), and the server version
-     * the administration screen names. Writes nothing when all are unchanged.
+     * the administration screen names. Writes nothing when all are unchanged, apart from the throttled stamp of
+     * the last answer.
      */
     suspend fun rememberWelcome(entry: DeviceExchangeAccountEntry, welcome: DeviceExchangeWelcome) {
         // An equal list leaves the preferences equal, and DataStore skips the write of unchanged data.

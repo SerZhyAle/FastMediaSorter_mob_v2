@@ -136,6 +136,8 @@ class DropboxFolderPickerViewModelTest {
             DropboxFolderPickerEvent.ShowError(context.getString(R.string.error_network_phone_offline)),
             viewModel.events.first()
         )
+        // The send only returns once the event was taken, and the loading flag is cleared after it.
+        advanceUntilIdle()
         assertFalse(viewModel.state.value.isLoading)
     }
 
@@ -151,6 +153,8 @@ class DropboxFolderPickerViewModelTest {
             DropboxFolderPickerEvent.ShowError(context.getString(R.string.friendly_copy_error_auth_failed)),
             viewModel.events.first()
         )
+        // The send only returns once the event was taken, and the loading flag is cleared after it.
+        advanceUntilIdle()
         assertFalse(viewModel.state.value.isLoading)
     }
 
@@ -166,6 +170,8 @@ class DropboxFolderPickerViewModelTest {
             DropboxFolderPickerEvent.ShowError(context.getString(R.string.error_network_phone_offline)),
             viewModel.events.first()
         )
+        // The send only returns once the event was taken, and the loading flag is cleared after it.
+        advanceUntilIdle()
         assertFalse(viewModel.state.value.isLoading)
     }
 }

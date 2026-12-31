@@ -7,19 +7,20 @@ import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.domain.compare.CompareImageRequest
 import com.sza.fastmediasorter.domain.compare.ComparePaneSlot
 import com.sza.fastmediasorter.domain.compare.ComparePhotoItem
+import com.sza.fastmediasorter.domain.compare.ImagePixelSize
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.allowsWriteOperations
 import com.sza.fastmediasorter.domain.mutation.MutationRecorder
-import com.sza.fastmediasorter.domain.usecase.DeleteFilesUseCase
 import com.sza.fastmediasorter.domain.usecase.DeletePathPolicy
+import com.sza.fastmediasorter.domain.usecase.DeleteWithConsentUseCase
 import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
-import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
 import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.GetSettingsSnapshotUseCase
 import com.sza.fastmediasorter.domain.usecase.ResolveCompareImageRequestUseCase
+import com.sza.fastmediasorter.ui.common.ConsentGate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,18 +43,18 @@ data class ComparePaneUiState(
     val item: ComparePhotoItem? = null,
     val resource: MediaResource? = null,
     val imageRequest: CompareImageRequest? = null,
-    val decodedWidth: Int? = null,
-    val decodedHeight: Int? = null,
+    val filePixelSize: ImagePixelSize? = null,
     val isLoading: Boolean = false,
     val hasError: Boolean = false,
     val loadVersion: Int = 0,
     val isWritable: Boolean = false,
 ) {
+    // The file's header wins: a listing may carry no size, or the stored one of a turned photo.
     val effectiveWidth: Int?
-        get() = item?.width?.takeIf { it > 0 } ?: decodedWidth?.takeIf { it > 0 }
+        get() = filePixelSize?.width ?: item?.width?.takeIf { it > 0 }
 
     val effectiveHeight: Int?
-        get() = item?.height?.takeIf { it > 0 } ?: decodedHeight?.takeIf { it > 0 }
+        get() = filePixelSize?.height ?: item?.height?.takeIf { it > 0 }
 }
 
 data class PhotoCompareUiState(
@@ -97,7 +98,7 @@ class PhotoCompareViewModel @Inject constructor(
     private val getResourcesUseCase: GetResourcesUseCase,
     private val getSettingsSnapshotUseCase: GetSettingsSnapshotUseCase,
     private val favoritesUseCase: FavoritesUseCase,
-    private val deleteFilesUseCase: DeleteFilesUseCase,
+    private val deleteWithConsent: DeleteWithConsentUseCase,
     val fileOperationUseCase: FileOperationUseCase,
     val getDestinationsUseCase: GetDestinationsUseCase,
     private val resolveCompareImageRequestUseCase: ResolveCompareImageRequestUseCase,
@@ -110,6 +111,8 @@ class PhotoCompareViewModel @Inject constructor(
 
     private val _events = Channel<PhotoCompareEvent>(Channel.BUFFERED)
     val events: Flow<PhotoCompareEvent> = _events.receiveAsFlow()
+
+    val consentGate = ConsentGate()
 
     private var initialized = false
 
@@ -152,14 +155,12 @@ class PhotoCompareViewModel @Inject constructor(
         updatePane(slot) { it.copy(isLoading = true, hasError = false) }
     }
 
-    fun onPaneLoaded(slot: ComparePaneSlot, decodedWidth: Int?, decodedHeight: Int?) {
-        updatePane(slot) { pane ->
-            pane.copy(
-                isLoading = false,
-                hasError = false,
-                decodedWidth = decodedWidth?.takeIf { w -> w > 0 } ?: pane.decodedWidth,
-                decodedHeight = decodedHeight?.takeIf { h -> h > 0 } ?: pane.decodedHeight,
-            )
+    fun onPaneLoaded(slot: ComparePaneSlot) {
+        updatePane(slot) { it.copy(isLoading = false, hasError = false) }
+        val request = _state.value.pane(slot).imageRequest ?: return
+        viewModelScope.launch(ioDispatcher + backgroundErrorHandler) {
+            val size = resolveCompareImageRequestUseCase.readPixelSize(request) ?: return@launch
+            updatePane(slot) { it.copy(filePixelSize = size) }
         }
     }
 
@@ -251,8 +252,13 @@ class PhotoCompareViewModel @Inject constructor(
         val item = pane.item
         if (item == null || !canPerformDelete(current, pane)) return
         val softDelete = current.useTrash && DeletePathPolicy.canUseSoftDelete(listOf(item.path))
-        viewModelScope.launch {
-            _events.send(PhotoCompareEvent.RequestDeleteConfirm(slot, item, softDelete))
+        viewModelScope.launch(backgroundErrorHandler) {
+            // Android asks about another app's photo by itself; asking here too puts the same question twice.
+            if (deleteWithConsent.isAskedBySystem(listOf(toProtocolFile(item.path)))) {
+                confirmDeletePane(slot)
+            } else {
+                _events.send(PhotoCompareEvent.RequestDeleteConfirm(slot, item, softDelete))
+            }
         }
     }
 
@@ -273,9 +279,12 @@ class PhotoCompareViewModel @Inject constructor(
         item: ComparePhotoItem,
     ) {
         try {
-            val outcome = deleteFilesUseCase(listOf(toProtocolFile(item.path)))
-            val deleted = isConfirmedDeleted(outcome, item.path)
-            if (!deleted) {
+            var inSystemTrash = false
+            val gone = deleteWithConsent(
+                listOf(toProtocolFile(item.path)),
+                onSystemTrash = { inSystemTrash = true },
+            ) { consentGate.ask(it) }
+            if (item.path !in gone) {
                 _state.update { it.copy(isActionBusy = false) }
                 _events.send(PhotoCompareEvent.ShowMessage(R.string.delete_failed))
                 return
@@ -292,7 +301,11 @@ class PhotoCompareViewModel @Inject constructor(
                 PhotoCompareEvent.FinishWithResult(
                     winnerPath = survivor?.path,
                     removedPaths = updatedRemoved,
-                    toastResId = R.string.compare_deleted_toast,
+                    toastResId = if (inSystemTrash) {
+                        R.string.delete_moved_to_system_trash
+                    } else {
+                        R.string.compare_deleted_toast
+                    },
                 )
             )
         } catch (e: CancellationException) {
@@ -396,12 +409,6 @@ class PhotoCompareViewModel @Inject constructor(
 
     private fun isPaneWritable(item: ComparePhotoItem, resource: MediaResource?): Boolean =
         resource?.allowsWriteOperations() ?: (inferResourceType(item.path) == ResourceType.LOCAL)
-
-    private fun isConfirmedDeleted(outcome: FileOperationResult, path: String): Boolean = when (outcome) {
-        is FileOperationResult.Success -> outcome.processedCount >= 1
-        is FileOperationResult.PartialSuccess -> path in outcome.deletedPaths
-        else -> false
-    }
 
     private fun otherPane(slot: ComparePaneSlot): ComparePaneUiState =
         if (slot == ComparePaneSlot.FIRST) _state.value.secondPane else _state.value.firstPane

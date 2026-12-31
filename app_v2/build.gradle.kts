@@ -1680,6 +1680,17 @@ android {
                 // passed on the workstation and failed on the Linux CI runner with InaccessibleObjectException,
                 // on a difference the app never sees.
                 it.jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED")
+                // JDK 21.0.12 on Windows crashes inside its own C2 compiler (EXCEPTION_ACCESS_VIOLATION,
+                // the same jvm.dll offset every time) while it compiles Robolectric's instrumented
+                // SQLite statement constructors. The worker dies, Gradle reports no failed test, and the
+                // run ends without a verdict. Kept out of the JIT they are interpreted, which costs
+                // nothing measurable; remove the lines once a JDK without the crash runs the suite.
+                it.jvmArgs(
+                    "-XX:CompileCommand=quiet",
+                    "-XX:CompileCommand=exclude,android.database.sqlite.SQLiteProgram::*",
+                    "-XX:CompileCommand=exclude,android.database.sqlite.SQLiteStatement::*",
+                    "-XX:CompileCommand=exclude,android.database.sqlite.SQLiteDatabase::*compileStatement",
+                )
                 if (unitTestLogStarts) it.testLogging { events("started") }
                 unitTestTmpDir?.let { dir ->
                     dir.mkdirs()

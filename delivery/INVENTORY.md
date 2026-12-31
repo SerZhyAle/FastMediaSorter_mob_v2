@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.29 23:30</sub>
+<sub class="doc-stamp">26.12.31 14:30</sub>
 
 # On-demand delivery inventory (S0386)
 
@@ -153,7 +153,7 @@ since S2879 fails `pre<Variant>Build` rather than letting a flavor ship without 
 `stream-catalog.zip` is also served to web pages, which cannot read a release asset, from
 `https://raw.githubusercontent.com/SerZhyAle/FastMediaSorter_mob_v2/delivery-web-v1/stream-catalog.zip`:
 the one commit of branch `delivery-web-v1`, written by the stream publisher in the same run as the release
-upload. No app build reads it. Operating page: `stream-catalog/README.md` "Browser route".
+upload. No app build reads it. Operating page: `stream-bank/data/README.md` "Browser route".
 
 ## Optional URL-override manifest
 

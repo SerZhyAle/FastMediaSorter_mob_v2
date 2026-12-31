@@ -239,7 +239,7 @@ class Edits(Endpoint):
                    for code, path in ((5, aab), (261222174, standard), (26122217, legacy))]
         return Endpoint(self._recorder, {'list': {'bundles': library}})
     def tracks(self):
-        return Endpoint(self._recorder, {})
+        return Endpoint(self._recorder, {'get': {'releases': [{'versionCodes': live_codes}]}})
 
 class Service:
     def __init__(self, recorder):
@@ -266,6 +266,7 @@ def run(argv):
 
 scratch = tempfile.TemporaryDirectory()
 work = scratch.name
+live_codes = ['261216164']
 preflight = Path(work) / 'preflight.json'
 go = Path(work) / 'release.md'
 play.state_root = lambda: Path(work) / 'state'
@@ -300,6 +301,25 @@ code, calls = run(['internal', 'completed', '--aab', aab, '--version-code', '5',
                    '--package', 'probe.other.app'])
 print('nonotesexit=%d' % code)
 print('nonotescalls=%d' % len(calls))
+
+def one_bundle(path, code, name, reason):
+    batch = Path(work) / 'batch.json'
+    batch.write_text(json.dumps({'packageName': mod.PACKAGE_NAME, 'releases': [{
+        'track': 'production', 'artifacts': [{'aab': path, 'versionCode': code, 'versionName': name}],
+        **({'legacyLeftOut': reason} if reason else {})}]}), encoding='utf-8')
+    return ['--batch', str(batch)]
+
+live_codes[:] = ['261216164', '26121616']
+code, calls = run(one_bundle(standard, 261222174, '2.61.2221.743', 'not accepted yet'))
+print('withdrawexit=%d' % code)
+print('withdrawupdates=%d' % sum(name in ('update', 'commit') for name, _, _ in calls))
+live_codes[:] = ['261216164']
+code, calls = run(one_bundle(standard, 261222174, '2.61.2221.743', 'not accepted yet'))
+print('aloneexit=%d' % code)
+print('alonecodes=%s' % ','.join(str(k['body']['releases'][0]['versionCodes']) for name, _, k in calls if name == 'update'))
+for key, planned in (('silentalone', (standard, 261222174, '2.61.2221.743', None)),
+                     ('legacyalone', (legacy, 26122217, '2.61.2221.743-Legacy', 'wrong bundle'))):
+    print('%s=%d' % (key, mod.main([*one_bundle(*planned), '--dry-run'])))
 
 nogo = []
 mod.connect_publisher = lambda package: (Service(nogo), None)
@@ -337,6 +357,18 @@ Assert-That 'with no --package every API call names the default package' `
 Assert-That 'one track update names both phone bundles and one commit carries them' `
     ((Get-PackageObservation 'paircodes') -eq "['261222174', '26122217']" -and (Get-PackageObservation 'paircommits') -eq '1') `
     "expected: ['261222174', '26122217'] in 1 commit | actual: $(Get-PackageObservation 'paircodes') in $(Get-PackageObservation 'paircommits')"
+
+Assert-That 'a standard bundle alone is staged when the legacy one is left out by name' `
+    ((Get-PackageObservation 'aloneexit') -eq '0' -and (Get-PackageObservation 'alonecodes') -eq "['261222174']") `
+    "expected: exit 0, ['261222174'] | actual: exit $(Get-PackageObservation 'aloneexit'), $(Get-PackageObservation 'alonecodes')"
+
+Assert-That 'it is refused when the live track serves a legacy bundle' `
+    ((Get-PackageObservation 'withdrawexit') -eq '1' -and (Get-PackageObservation 'withdrawupdates') -eq '0') `
+    "expected: exit 1, 0 updates or commits | actual: exit $(Get-PackageObservation 'withdrawexit'), $(Get-PackageObservation 'withdrawupdates')"
+
+Assert-That 'one bundle without the reason, and a legacy bundle alone, are refused before any API call' `
+    ((Get-PackageObservation 'silentalone') -eq '1' -and (Get-PackageObservation 'legacyalone') -eq '1') `
+    "expected: 1, 1 | actual: $(Get-PackageObservation 'silentalone'), $(Get-PackageObservation 'legacyalone')"
 
 Assert-That 'an explicit --package reaches every API call' `
     ((Get-PackageObservation 'explicitexit') -eq '0' -and (Get-PackageObservation 'explicitcalls') -eq 'probe.other.app') `

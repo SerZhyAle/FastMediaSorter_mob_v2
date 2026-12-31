@@ -629,7 +629,7 @@ class PlayerControlsSetupManager(
             Timber.d("TopCommandPanel: Requested apply insets in setupToolbar() [posted]")
         }
 
-        setupCountdownInsets()
+        setupTopEndOverlayInsets()
         setupMiniNowPlayingInsets()
 
         // Apply WindowInsets to bottomPanelsContainer
@@ -652,13 +652,21 @@ class PlayerControlsSetupManager(
         }
     }
 
-    private fun setupCountdownInsets() {
-        // Keep tvCountdown clear of status bar and display cutout when topCommandPanel is hidden,
-        // without double-padding when topCommandPanel is visible above it.
-        val countdownBaseMargin = activity.resources.getDimensionPixelSize(
-            R.dimen.activity_player_unified_tvCountdown_layout_margin
-        )
-        ViewCompat.setOnApplyWindowInsetsListener(safeViews.tvCountdown) { view, insets ->
+    private fun setupTopEndOverlayInsets() {
+        keepInTopEndSafeArea(safeViews.tvCountdown)
+        keepInTopEndSafeArea(binding.vinylIndicator)
+        keepInTopEndSafeArea(binding.sleepTimerBadge)
+    }
+
+    /**
+     * Keeps a top-end corner overlay clear of system bars and display cutouts. The top inset counts
+     * only while topCommandPanel is hidden, because a visible panel already sits above the overlay.
+     */
+    private fun keepInTopEndSafeArea(overlay: View) {
+        val declared = overlay.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        val baseTop = declared.topMargin
+        val baseEnd = declared.marginEnd
+        ViewCompat.setOnApplyWindowInsetsListener(overlay) { view, insets ->
             val topInset = if (binding.topCommandPanel.isVisible) {
                 0
             } else {
@@ -666,14 +674,17 @@ class PlayerControlsSetupManager(
                 val cutoutTop = insets.getInsets(WindowInsetsCompat.Type.displayCutout()).top
                 maxOf(statusTop, cutoutTop)
             }
-            val rightInset = maxOf(
-                insets.getInsets(WindowInsetsCompat.Type.systemBars()).right,
-                insets.getInsets(WindowInsetsCompat.Type.displayCutout()).right
-            )
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            val endInset = if (view.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+                maxOf(systemBars.left, cutout.left)
+            } else {
+                maxOf(systemBars.right, cutout.right)
+            }
             val params = view.layoutParams as? ViewGroup.MarginLayoutParams
             if (params != null) {
-                val targetTop = countdownBaseMargin + topInset
-                val targetEnd = countdownBaseMargin + rightInset
+                val targetTop = baseTop + topInset
+                val targetEnd = baseEnd + endInset
                 if (params.topMargin != targetTop || params.marginEnd != targetEnd) {
                     params.topMargin = targetTop
                     params.marginEnd = targetEnd
@@ -682,7 +693,7 @@ class PlayerControlsSetupManager(
             }
             insets
         }
-        safeViews.tvCountdown.post { ViewCompat.requestApplyInsets(safeViews.tvCountdown) }
+        overlay.post { ViewCompat.requestApplyInsets(overlay) }
     }
 
     private fun setupMiniNowPlayingInsets() {

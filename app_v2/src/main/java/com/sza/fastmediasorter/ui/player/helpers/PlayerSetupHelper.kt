@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.ui.player.helpers
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.ui.PlayerView
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import timber.log.Timber
@@ -27,9 +26,6 @@ import timber.log.Timber
 internal fun VideoPlayerManager.createPlayer(
     playerView: PlayerView,
     isAudio: Boolean = false,
-    // S0895: lets callers with a non-standard extraction pipeline (BD-TS local playback) reuse
-    // every bookkeeping step below instead of hand-building a second ExoPlayer that skips it.
-    mediaSourceFactory: MediaSource.Factory? = null,
 ): ExoPlayer {
     // Setup runs inside the tracked load; cancelling it here would abort the replacement.
     releasePlayer(cancelPendingLoad = false)
@@ -49,11 +45,10 @@ internal fun VideoPlayerManager.createPlayer(
 
     val renderersFactory = createPlaybackRenderersFactory(context)
 
-    val playerBuilder = ExoPlayer.Builder(context, renderersFactory)
+    val player = ExoPlayer.Builder(context, renderersFactory)
         .setLoadControl(loadControl)
         .setAudioAttributes(audioAttributes, true) // handleAudioFocus=true
-    mediaSourceFactory?.let { playerBuilder.setMediaSourceFactory(it) }
-    val player = playerBuilder.build()
+        .build()
 
     player.addListener(playerListener)
     player.addListener(loadControl)

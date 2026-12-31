@@ -24,8 +24,8 @@ import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.ui.common.dialog.AppDialog
 import com.sza.fastmediasorter.ui.common.dialog.DialogWindowSizer
+import com.sza.fastmediasorter.ui.common.executeAskingForAccess
 import com.sza.fastmediasorter.ui.common.showSoftInputImplicitly
-import com.sza.fastmediasorter.utils.SafHelper
 import com.sza.fastmediasorter.utils.setOnClickListenerDebounced
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -81,7 +81,7 @@ class RenameDialog(
         dialog.window?.setBackgroundDrawableResource(R.drawable.bg_rename_dialog)
         // The landscape layout is two columns; the shared phone ceiling squeezes both to a few letters.
         if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            DialogWindowSizer.applyTo(dialog, wide = true)
+            DialogWindowSizer.applyTo(dialog, maxWidthRes = R.dimen.dialog_rename_land_max_width)
         }
         // Without a resize the window only pans to the field and the keyboard covers Cancel and Apply.
         dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -97,19 +97,20 @@ class RenameDialog(
         binding.etFileName.setSelection(binding.etFileName.length())
     }
 
-    // A SAF or cloud address cannot be derived from the old one - only the rename result knows it.
+    // A SAF or cloud address cannot be derived from the old one - only the rename result knows it. A local
+    // result also wins over the typed name, which MediaStore may have completed with the old extension.
     private fun renamedFile(source: File, newName: String, resultPath: String?): File {
         val path = source.path
         val address = when {
-            SafHelper.isContentUri(path) || path.startsWith("cloud://") -> resultPath
             path.startsWith("smb://") || path.startsWith("sftp://") || path.startsWith("ftp://") ->
                 "${path.substringBeforeLast('/')}/$newName"
-            else -> null
+            else -> resultPath
         } ?: return File(source.parent, newName)
+        val realName = if (address.startsWith("/")) address.substringAfterLast('/') else newName
         return object : File(address) {
             override fun getPath(): String = address
             override fun getAbsolutePath(): String = address
-            override fun getName(): String = newName
+            override fun getName(): String = realName
         }
     }
 
@@ -197,13 +198,13 @@ class RenameDialog(
         lifecycleOwner.lifecycleScope.launch {
             try {
                 val operation = FileOperation.Rename(file, newName)
-                val result = fileOperationUseCase.execute(operation)
+                val result = fileOperationUseCase.executeAskingForAccess(context, operation)
 
                 when (result) {
                     is FileOperationResult.Success -> {
                         Toast.makeText(
                             context,
-                            context.getString(R.string.renamed_n_files, 1),
+                            context.resources.getQuantityString(R.plurals.renamed_n_files_plural, 1, 1),
                             Toast.LENGTH_SHORT
                         ).show()
 
@@ -228,6 +229,8 @@ class RenameDialog(
                             ).show()
                         }
                     }
+                    is FileOperationResult.PermissionRequired ->
+                        Toast.makeText(context, R.string.rename_failed_generic, Toast.LENGTH_LONG).show()
                     else -> {
                         Toast.makeText(context, R.string.toast_unexpected_result, Toast.LENGTH_SHORT).show()
                     }
@@ -250,6 +253,7 @@ class RenameDialog(
         lifecycleOwner.lifecycleScope.launch {
             var renamedCount = 0
             val errors = mutableListOf<String>()
+            var mayAsk = true
 
             files.forEachIndexed { index, file ->
                 val newName = newNames.getOrNull(index)?.trim().orEmpty()
@@ -262,7 +266,7 @@ class RenameDialog(
 
                 try {
                     val operation = FileOperation.Rename(file, newName)
-                    when (val result = fileOperationUseCase.execute(operation)) {
+                    when (val result = fileOperationUseCase.executeAskingForAccess(context, operation, mayAsk)) {
                         is FileOperationResult.Success -> {
                             renamedCount++
                             val oldPath = file.absolutePath
@@ -297,6 +301,11 @@ class RenameDialog(
                             errors.add("${file.name}: $message")
                         }
 
+                        is FileOperationResult.PermissionRequired -> {
+                            mayAsk = false
+                            errors.add("${file.name}: ${context.getString(R.string.rename_failed_generic)}")
+                        }
+
                         else -> {
                             errors.add("${file.name}: ${context.getString(R.string.toast_unexpected_result)}")
                         }
@@ -310,7 +319,8 @@ class RenameDialog(
             if (renamedCount > 0) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.renamed_n_files, renamedCount),
+                    context.resources
+                        .getQuantityString(R.plurals.renamed_n_files_plural, renamedCount, renamedCount),
                     Toast.LENGTH_SHORT
                 ).show()
             }

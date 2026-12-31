@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.network.NetworkStateMonitor
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
@@ -27,6 +28,8 @@ import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketOutboxUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.ResolveTicketDestinationUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,6 +41,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -116,19 +120,20 @@ class TicketComposerViewModel @Inject constructor(
     private val observeDriveAccount: ObserveTicketDriveAccountUseCase,
     private val resolveDestination: ResolveTicketDestinationUseCase,
     private val networkStateMonitor: NetworkStateMonitor,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val prefs by lazy { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
     private val mutableState = MutableStateFlow(
-        TicketComposerUiState(
-            lastProjectKey = context.getSharedPreferences(
-                PREFS_NAME,
-                Context.MODE_PRIVATE
-            ).getString(KEY_LAST_PROJECT, null),
-            destination = resolveDestination.offeredOrDefault(null),
-        ),
+        TicketComposerUiState(destination = resolveDestination.offeredOrDefault(null)),
     )
     val state: StateFlow<TicketComposerUiState> = mutableState.asStateFlow()
+
+    // The first read of a preferences file waits for its load from disk, so it leaves the main thread.
+    private val lastProjectRestore: Job = viewModelScope.launch {
+        val key = withContext(ioDispatcher) { prefs.getString(KEY_LAST_PROJECT, null) }
+        mutableState.update { it.copy(lastProjectKey = key) }
+    }
     private var restoreCounter = 0L
     private var duplicateCounter = 0L
     private var userSelectedDestination = false
@@ -207,6 +212,8 @@ class TicketComposerViewModel @Inject constructor(
 
     private suspend fun loadProjects(destination: TicketDestination = mutableState.value.destination) {
         val projects = getProjects(destination)
+        // The picker selects the remembered project once, when the list binds.
+        lastProjectRestore.join()
         mutableState.update { state ->
             if (state.destination == destination) {
                 state.copy(projects = projects, projectsLoaded = true)

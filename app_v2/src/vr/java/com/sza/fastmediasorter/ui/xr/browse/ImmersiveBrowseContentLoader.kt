@@ -1,15 +1,17 @@
 package com.sza.fastmediasorter.ui.xr.browse
 
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.core.xr.VrMediaType
 import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.usecase.GetMediaFilesUseCase
 import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
 import com.sza.fastmediasorter.ui.player.StereoDetector
 import kotlinx.coroutines.flow.first
-import javax.inject.Inject
 import timber.log.Timber
+import javax.inject.Inject
 
 /**
  * Reads the immersive browser content through the same domain layer the flat Browse screen uses
@@ -25,7 +27,8 @@ class ImmersiveBrowseContentLoader @Inject constructor(
 
     /**
      * Loads one directory level of a resource as browse cells. [currentPath] null = resource root;
-     * non-null = a subfolder for in-headset drill-down. Returns empty on a missing resource.
+     * non-null = a subfolder for in-headset drill-down. Returns empty on a missing resource and on a
+     * source that cannot be listed: the grid has no error surface, and a throw would end the activity.
      */
     suspend fun load(resourceId: Long, currentPath: String?): List<ImmersiveBrowseCell> {
         val resource = getResourcesUseCase.getById(resourceId)
@@ -33,15 +36,22 @@ class ImmersiveBrowseContentLoader @Inject constructor(
             Timber.w("ImmersiveBrowseContentLoader: resource %d not found", resourceId)
             return emptyList()
         }
-        val files = getMediaFilesUseCase(
+        return listFiles(resource, currentPath)
+            .filter { it.isDirectory || it.type in BROWSABLE_TYPES }
+            .mapIndexed { index, file -> file.toCell(index) }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun listFiles(resource: MediaResource, currentPath: String?): List<MediaFile> = try {
+        getMediaFilesUseCase(
             resource = resource,
             currentPath = currentPath,
             isSubfolderMode = currentPath != null,
         ).first()
-
-        return files
-            .filter { it.isDirectory || it.type in BROWSABLE_TYPES }
-            .mapIndexed { index, file -> file.toCell(index) }
+    } catch (e: Exception) {
+        e.rethrowIfCancellation()
+        Timber.w(e, "ImmersiveBrowseContentLoader: listing failed for resource %d", resource.id)
+        emptyList()
     }
 
     private fun MediaFile.toCell(index: Int): ImmersiveBrowseCell = ImmersiveBrowseCell(

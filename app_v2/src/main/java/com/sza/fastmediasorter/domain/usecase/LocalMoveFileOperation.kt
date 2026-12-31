@@ -34,6 +34,24 @@ internal class LocalMoveFileOperation(
         val total = operation.sources.size
         val destinationPath = operation.destination.path
         val isDestinationTreeUri = destinationPath.startsWith("content:/")
+        val awaitingConsent = mutableListOf<FileOperationUseCase.BatchDeletePermissionRequiredException>()
+
+        // The copy stands by the time the source goes, so a source Android must be asked about is collected
+        // and one question names all of them; stopping at the first would leave the rest unmoved.
+        suspend fun deleteSource(path: String, copy: String): Boolean = try {
+            deleteViaMediaStore(path)
+        } catch (e: FileOperationUseCase.BatchDeletePermissionRequiredException) {
+            awaitingConsent.add(
+                FileOperationUseCase.BatchDeletePermissionRequiredException(e.pendingIntent, e.uris, listOf(copy)),
+            )
+        } catch (e: Exception) {
+            // Android 10 grants one file per question; the rerun after a yes copies again and would skip
+            // a copy left behind.
+            if (e.recoverableSecurityActionIntent() != null && !File(copy).delete()) {
+                Timber.w("executeMove: copy stays behind while the source awaits consent: %s", copy)
+            }
+            throw e
+        }
 
         operation.sources.forEachIndexed { index, source ->
             Timber.d("executeMove: [${index + 1}/$total] Processing ${source.name}")
@@ -43,16 +61,7 @@ internal class LocalMoveFileOperation(
             val isContentUri = sourcePath.startsWith("content:/")
 
             try {
-                val fileName = if (isContentUri) {
-                    try {
-                        val decoded = Uri.decode(sourcePath)
-                        decoded.substringAfterLast("/").substringAfterLast("%2F")
-                    } catch (e: Exception) {
-                        source.name
-                    }
-                } else {
-                    source.name
-                }
+                val fileName = if (isContentUri) context.contentSourceName(sourcePath) else source.name
 
                 if (isDestinationTreeUri) {
                     val normalizedTreeUri = SafHelper.normalizeContentUri(destinationPath)
@@ -91,7 +100,7 @@ internal class LocalMoveFileOperation(
                         else sourcePath.replaceFirst("content:/", "content://")
                         SafHelper.deleteContentUri(context, normalizedUri, "FileOperationUseCase.executeMove")
                     } else if (isSharedStorage(source.absolutePath) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        deleteViaMediaStore(source.absolutePath)
+                        deleteSource(source.absolutePath, destDoc.uri.toString())
                     } else {
                         source.delete()
                     }
@@ -205,7 +214,7 @@ internal class LocalMoveFileOperation(
                     Timber.d("executeMove: Copy completed in ${copyDuration}ms, attempting delete")
 
                     val deleted = if (isSharedStorage(source.absolutePath) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        deleteViaMediaStore(source.absolutePath)
+                        deleteSource(source.absolutePath, destFile.absolutePath)
                     } else {
                         source.delete()
                     }
@@ -244,6 +253,8 @@ internal class LocalMoveFileOperation(
                 errors.add(error)
             }
         }
+
+        if (awaitingConsent.isNotEmpty()) throw awaitingConsent.combined(context)
 
         val totalProcessed = successCount + skippedCount
         return when {

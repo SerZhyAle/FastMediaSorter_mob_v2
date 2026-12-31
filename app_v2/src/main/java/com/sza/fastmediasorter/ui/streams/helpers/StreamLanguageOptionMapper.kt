@@ -46,6 +46,18 @@ object StreamLanguageOptionMapper {
     }
 
     /**
+     * The stored cell is the catalog's English name, possibly comma-separated; a channel's own row and its
+     * information window read it in the interface language, without the own-script name the picker adds, so
+     * the text stays short. Null when the cell holds no name.
+     */
+    fun shortNames(stored: String?, uiLocale: Locale): String? =
+        stored?.split(',')
+            ?.map { it.trim().lowercase(Locale.ENGLISH) }
+            ?.filter { it.isNotEmpty() }
+            ?.takeIf { it.isNotEmpty() }
+            ?.joinToString(", ") { StreamFacetLabels.languageName(it, uiLocale) }
+
+    /**
      * S1477: rubric options carry the catalog id (what [StreamsFilter] matches) but a localized label,
      * re-sorted by that label - the incoming facet list is alphabetical in English, which is the wrong
      * order once the labels are Russian or Ukrainian.

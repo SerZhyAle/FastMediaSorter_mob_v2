@@ -177,21 +177,22 @@ class PictureInPictureManagerTest {
         verify(exactly = 0) { activity.enterPictureInPictureMode(any()) }
     }
 
+    // The Int-flags overload: Robolectric's package manager does not implement the ComponentInfoFlags one.
+    @Suppress("DEPRECATION")
     @Test
     fun `PlayerActivity manifest isolates taskAffinity while preserving standard launchMode`() {
         val app = RuntimeEnvironment.getApplication()
-        val flags = PackageManager.ComponentInfoFlags.of(0L)
         val mainInfo = app.packageManager.getActivityInfo(
             ComponentName(app, MainActivity::class.java),
-            flags,
+            0,
         )
         val playerInfo = app.packageManager.getActivityInfo(
             ComponentName(app, PlayerActivity::class.java),
-            flags,
+            0,
         )
         val standaloneInfo = app.packageManager.getActivityInfo(
             ComponentName(app, StandalonePlayerActivity::class.java),
-            flags,
+            0,
         )
 
         assertNotEquals(

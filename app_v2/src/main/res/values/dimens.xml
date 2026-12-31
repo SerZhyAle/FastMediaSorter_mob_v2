@@ -87,6 +87,9 @@
     <!-- S1549: the three values the streams landscape layout carried. StreamsActivity absorbs rotation to
          keep inline stream audio alive, so it re-reads them in onConfigurationChanged. -->
     <dimen name="streams_list_side_padding">0dp</dimen>
+    <!-- The streams list reserves this margin plus a button beside its rows, so it is kept narrow: every dp
+         here is taken from the channel names. -->
+    <dimen name="streams_scroll_button_margin">8dp</dimen>
     <dimen name="streams_mini_control_min_height">56dp</dimen>
     <dimen name="streams_media_filter_button_size">40dp</dimen>
     <!-- S2669: curated-collection chip strip paddings - aligns the strip's chips with the control row
@@ -333,6 +336,8 @@
     <dimen name="player_lyrics_close_margin_end">64dp</dimen>
     <dimen name="player_lyrics_line_spacing">4dp</dimen>
     <dimen name="elevation_player_overlay">8dp</dimen>
+    <!-- Above elevation_player_overlay: in landscape the audio title band reaches the top corner. -->
+    <dimen name="elevation_player_indicator">12dp</dimen>
     <dimen name="elevation_player_error_overlay">24dp</dimen>
     <dimen name="elevation_player_controls">16dp</dimen>
 
@@ -475,6 +480,10 @@
     <!-- S4846: ceiling for a chip-grid dialog (DialogWindowSizer wide = true); larger of this and dialog_max_width wins. -->
     <dimen name="dialog_wide_max_width">560dp</dimen>
     <dimen name="dialog_filter_max_width">520dp</dimen>
+    <!-- Two-column landscape rename: the title column is as wide as its one-word title, the field and
+         the button row take the rest. -->
+    <dimen name="dialog_rename_land_max_width">720dp</dimen>
+    <dimen name="dialog_rename_title_column_min_width">200dp</dimen>
     <!-- Comfortable upper bound for ListSelectionDialog on tablets so rows do not stretch edge to edge. -->
     <dimen name="dialog_list_selection_max_width">480dp</dimen>
     <!-- S4835: Material's short-screen side inset, used in every orientation (themes.xml MaterialAlertDialog.FastMediaSorter). -->
@@ -925,6 +934,7 @@
 
     <!-- Now Playing mini bar (III.13) -->
     <dimen name="mini_now_playing_height">56dp</dimen>
+    <dimen name="playback_control_row_padding">8dp</dimen>
     <dimen name="mini_now_playing_artwork">32dp</dimen>
     <dimen name="mini_now_playing_landscape_height">48dp</dimen>
     <dimen name="mini_now_playing_landscape_margin">12dp</dimen>
@@ -1032,6 +1042,10 @@
     <dimen name="stopwatch_reading_text_size_min">20sp</dimen>
     <dimen name="stopwatch_reading_text_size_max">96sp</dimen>
     <dimen name="stopwatch_reading_text_size_step">2sp</dimen>
+
+    <!-- Stays below text_size_small of every width: that is the upper bound of these buttons, and Android
+         refuses to inflate a view whose upper bound is not above the lower one. -->
+    <dimen name="stopwatch_button_text_size_min">8sp</dimen>
 
     <!-- S5326: both region buttons share one shape and size; the sw600dp file raises them so a tablet
          region is not left with phone-sized controls under a 96sp reading. -->

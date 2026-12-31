@@ -17,6 +17,7 @@ class VideoPlaybackErrorOverlayController(
     private val onOpenExternal: (filePath: String) -> Unit,
     private val onNextFile: () -> Unit,
     private val onShowDetails: (title: String, message: String, details: String) -> Unit = { _, _, _ -> },
+    private val isInPictureInPicture: () -> Boolean = { false },
 ) {
 
     private sealed interface DisplayedError {
@@ -144,11 +145,14 @@ class VideoPlaybackErrorOverlayController(
             detailsButton.setOnClickListener(null)
         }
 
-        container.isVisible = true
+        // A PiP window is too small to read the message and takes no touch, so the error waits for
+        // the expanded window; the host calls rebind() on every PiP change.
+        val isShown = !isInPictureInPicture()
+        container.isVisible = isShown
         container.bringToFront()
 
         // Move keyboard/D-pad focus to the first available action when navigating without touch.
-        if (!container.isInTouchMode) {
+        if (isShown && !container.isInTouchMode) {
             val focusTarget = when {
                 showOpenButton -> openButton
                 state.hasNextFile -> nextButton

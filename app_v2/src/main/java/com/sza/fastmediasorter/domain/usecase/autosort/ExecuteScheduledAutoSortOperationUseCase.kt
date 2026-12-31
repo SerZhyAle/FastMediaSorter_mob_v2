@@ -43,7 +43,12 @@ class ExecuteScheduledAutoSortOperationUseCase @Inject constructor(
             }
             logMessage(summary)
             statsSink.record(StatsEvent.ScheduledRun(filesProcessed = result.totalProcessed.toLong()))
-            ScheduledExecutionResult(operationId, result.totalProcessed, result.errors)
+            ScheduledExecutionResult(
+                operationId,
+                result.totalProcessed,
+                result.errors,
+                permissionRequired = result.permissionRequired,
+            )
         }
     } catch (e: CancellationException) {
         throw e

@@ -540,6 +540,7 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
                 onAddPin = { addFlowManager.openPinAppPicker() },
                 onRemovePin = { viewModel.removePin(it) },
                 onRecentsCapacity = { viewModel.recentsCapacity = it },
+                onRowsRendered = { geometryManager.onTaskbarRowsRendered(it) },
             ),
         )
         placementManager = LauncherTaskbarPlacementManager(

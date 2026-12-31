@@ -413,6 +413,7 @@ object BackupSettingsKeys {
         "exchange_grants_v1",
         "device_exchange_account_entries",
         "sftp_rendezvous_device_id",
+        "sftp_rendezvous_device_name",
         "broadcast_source_device_id",
         "stats_baseline_first_install_flavor",
         "stats_baseline_first_install_version",

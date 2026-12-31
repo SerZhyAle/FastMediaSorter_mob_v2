@@ -118,6 +118,7 @@ class SftpFileOperationHandler @Inject constructor(
 
             // Collect files that need permission for batch delete after all uploads
             val pendingDeletePaths = mutableListOf<String>()
+            val pendingDeleteCopies = mutableListOf<String>()
             val unreachableHosts = mutableMapOf<String, String>()
 
             var stopBatchOnPinRefusal = false
@@ -156,6 +157,7 @@ class SftpFileOperationHandler @Inject constructor(
                                 // File is already uploaded! Collect for batch delete after all uploads.
                                 Timber.i("SFTP executeMove: File uploaded, permission needed for delete - $fileName")
                                 pendingDeletePaths.add(sourcePath)
+                                pendingDeleteCopies.add(uploadedPath)
                                 movedPaths.add(uploadedPath)
                                 successCount++
                                 true // Consider delete "pending" - will be done after batch permission grant
@@ -194,7 +196,7 @@ class SftpFileOperationHandler @Inject constructor(
             if (pendingDeletePaths.isNotEmpty() &&
                 android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                 Timber.i("SFTP executeMove: All ${pendingDeletePaths.size} files uploaded, requesting batch delete permission")
-                requestBatchDeletePermission(pendingDeletePaths)
+                requestBatchDeletePermission(pendingDeletePaths, pendingDeleteCopies)
             }
 
             return@withContext buildMoveResult(

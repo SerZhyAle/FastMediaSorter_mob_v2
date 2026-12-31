@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import android.app.PendingIntent
 import android.content.Context
 import android.net.Uri
 import com.sza.fastmediasorter.R
@@ -14,6 +15,8 @@ import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.GetMediaFilesUseCase
+import com.sza.fastmediasorter.domain.usecase.executeWithConsent
+import com.sza.fastmediasorter.domain.usecase.filesInSystemTrash
 import com.sza.fastmediasorter.ui.player.PlayerViewModel
 import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +54,7 @@ class PlayerDeleteUndoCoordinator(
     interface ParentCallbacks {
         fun saveResumeState()
         fun reloadFiles()
+        suspend fun askConsent(request: PendingIntent): Boolean
     }
 
     /** Kicks off an async delete of the current file. Returns null because the result is async. */
@@ -93,7 +97,11 @@ class PlayerDeleteUndoCoordinator(
                 val effectiveSoftDelete = useTrash && DeletePathPolicy.canUseSoftDelete(listOf(currentFile.path))
                 val deleteOperation = FileOperation.Delete(files = listOf(file), softDelete = effectiveSoftDelete)
 
-                when (val result = fileOperationUseCase.execute(deleteOperation)) {
+                val outcome = fileOperationUseCase.executeWithConsent(
+                    deleteOperation,
+                    parentCallbacks::askConsent,
+                )
+                when (val result = outcome) {
                     is FileOperationResult.Success,
                     is FileOperationResult.PartialSuccess -> {
                         val softDeleteFallbackUsed = when (result) {
@@ -104,6 +112,8 @@ class PlayerDeleteUndoCoordinator(
                             is FileOperationResult.PermissionRequired -> false
                         }
 
+                        val inSystemTrash = result.filesInSystemTrash.isNotEmpty()
+
                         sendEvent(PlayerViewModel.PlayerEvent.FileModified(currentFile.path))
 
                         // S0360: editor-initiated delete returns to browse instead of advancing.
@@ -113,7 +123,8 @@ class PlayerDeleteUndoCoordinator(
                             return@launch
                         }
 
-                        if (settings.enableUndo && effectiveSoftDelete && !softDeleteFallbackUsed) {
+                        val undoable = effectiveSoftDelete && !softDeleteFallbackUsed && !inSystemTrash
+                        if (settings.enableUndo && undoable) {
                             val undoOp = UndoOperation(
                                 type = FileOperationType.DELETE,
                                 sourceFiles = listOf(currentFile.path),
@@ -127,6 +138,12 @@ class PlayerDeleteUndoCoordinator(
                             sendEvent(
                                 PlayerViewModel.PlayerEvent.ShowMessage(
                                     context.getString(R.string.delete_trash_unavailable_fallback_to_hard_delete)
+                                )
+                            )
+                        } else if (inSystemTrash) {
+                            sendEvent(
+                                PlayerViewModel.PlayerEvent.ShowMessage(
+                                    context.getString(R.string.delete_moved_to_system_trash)
                                 )
                             )
                         }
@@ -156,10 +173,10 @@ class PlayerDeleteUndoCoordinator(
                         sendEvent(PlayerViewModel.PlayerEvent.CloudAuthRequired(result.provider, result.message))
                         Timber.w("Delete requires cloud authentication: ${result.provider}")
                     }
-                    is FileOperationResult.PermissionRequired -> {
-                        // Handled by FileOperationsHandler/PlayerActivity.
-                        Timber.d("Delete requires permission (handled by Activity)")
-                    }
+                    is FileOperationResult.PermissionRequired ->
+                        sendEvent(
+                            PlayerViewModel.PlayerEvent.ShowError(context.getString(R.string.error_delete_failed)),
+                        )
                 }
             } catch (e: Exception) {
                 e.errorUnlessCancellation("Error deleting file: ${currentFile.path}")

@@ -437,7 +437,7 @@
     <string name="exchange_failure_no_other_device">У цьому акаунті ще немає інших ваших пристроїв. Спочатку увійдіть у нього на іншому пристрої.</string>
     <string name="exchange_clipboard_own_value">Ви надіслали це з цього телефону. Воно відкриється на інших ваших пристроях.</string>
     <string name="exchange_failure_no_receiver_file">Цільовий пристрій не приймає вхідні файли. Увімкніть приймання файлів на цьому пристрої.</string>
-    <string name="exchange_failure_limit_reached_file">Сервер не може прийняти ці файли: перевищено ліміт розміру або черга передавання заполнена.</string>
+    <string name="exchange_failure_limit_reached_file">Сервер не може прийняти ці файли: перевищено ліміт розміру або черга передавання заповнена.</string>
     <string name="exchange_failure_capacity_file">Сервер зараз зайнятий. Спробуйте надіслати файли пізніше.</string>
     <string name="exchange_file_inbox_channel_name">Отримані файли</string>
     <string name="exchange_file_inbox_received_single">Отримано файл від %1$s</string>
@@ -461,7 +461,7 @@
     <string name="exchange_failure_invalid_payload_schedule">Інший пристрій не зміг використати цей розклад: якась його частина відсутня, виходить за допустимі межі або незрозуміла.</string>
     <string name="exchange_failure_not_found_schedule">В іншого пристрою немає цього розкладу або цієї папки.</string>
     <string name="exchange_failure_pin_required_schedule">Папка з цього розкладу закрита PIN-кодом, якого немає в іншого пристрою. Відкрийте папку на тому пристрої один раз і введіть PIN-код там.</string>
-    <string name="exchange_failure_timeout_schedule">Інший пристрій не відповів вчасно. Якщо він чекає підтвердження, підтвердіть на том пристрої.</string>
+    <string name="exchange_failure_timeout_schedule">Інший пристрій не відповів вчасно. Якщо він чекає підтвердження, підтвердіть на тому пристрої.</string>
     <string name="exchange_directory_waiting_keys">Чекаємо, поки ваші інші пристрої нададуть доступ цьому пристрою..</string>
     <string name="exchange_directory_resource_waiting_keys">Очікуємо доступ від іншого пристрою..</string>
     <string name="exchange_directory_include_subfolders">Включати підпапки</string>

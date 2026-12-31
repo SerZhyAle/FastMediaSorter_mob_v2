@@ -79,8 +79,9 @@ class FeedbackActivity : AppCompatActivity() {
     private val takePhoto = registerForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
         val file = pendingPhoto
         pendingPhoto = null
-        val source = file?.takeIf { saved }?.let(images::fromPhoto)
-        if (source != null) viewModel.addAttachments(listOf(source))
+        if (file != null && saved) {
+            lifecycleScope.launch { images.fromPhoto(file)?.let { viewModel.addAttachments(listOf(it)) } }
+        }
     }
 
     private val askMicrophone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->

@@ -2,8 +2,10 @@ package com.sza.fastmediasorter.ui.dialog
 
 import android.app.Dialog
 import android.content.Context
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.view.isVisible
@@ -61,7 +63,11 @@ class MediaMetadataEditDialog(
         super.onCreate(savedInstanceState)
         binding = DialogMediaMetadataEditBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        DialogWindowSizer.applyTo(this)
+        // The landscape form has two columns, which the shared phone width cannot hold.
+        val landscape = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        DialogWindowSizer.applyTo(this, wide = landscape)
+        // The keyboard must shrink the scrolling part, not push the actions off the screen.
+        window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         formHelper = MediaMetadataFormHelper(context, binding)
         setupButtons()
         loadInspection()

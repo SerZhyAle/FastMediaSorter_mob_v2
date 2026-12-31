@@ -370,7 +370,15 @@ class BrowseButtonSetupHelper(
         val insetVertical = res.getDimensionPixelSize(R.dimen.browse_cmd_button_inset_vertical)
         val iconPadding = res.getDimensionPixelSize(R.dimen.browse_cmd_button_icon_padding)
         val textColor = AppCompatResources.getColorStateList(binding.root.context, R.color.command_button_text)
+        // A capped width breaks a long label inside a word. The wide bar needs no cap: a command that
+        // does not fit moves to the overflow menu. A rotated portrait tree still carries one.
+        val labelMaxWidth = if (isWide) {
+            Int.MAX_VALUE
+        } else {
+            res.getDimensionPixelSize(R.dimen.browse_cmd_button_max_width)
+        }
         labelledCommandButtons.forEach { button ->
+            button.maxWidth = labelMaxWidth
             button.setPaddingRelative(paddingStart, button.paddingTop, paddingEnd, button.paddingBottom)
             button.insetTop = insetVertical
             button.insetBottom = insetVertical

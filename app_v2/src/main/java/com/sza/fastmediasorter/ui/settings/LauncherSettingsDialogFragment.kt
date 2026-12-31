@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.settings
 import android.app.Dialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
@@ -91,6 +92,8 @@ class LauncherSettingsDialogFragment : DialogFragment() {
     // dialog's hierarchy through it (S3792).
     private var sectionsManager: CollapsibleSectionsManager? = null
 
+    private var inflatedOrientation = Configuration.ORIENTATION_UNDEFINED
+
     // Guards render() writes so setCheckedSilently / setSelection never bounce back into a settings update.
     private var isUpdatingFromSettings = false
 
@@ -134,6 +137,7 @@ class LauncherSettingsDialogFragment : DialogFragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = DialogLauncherSettingsBinding.inflate(inflater, container, false)
+        inflatedOrientation = resources.configuration.orientation
         return binding.root
     }
 
@@ -620,6 +624,9 @@ class LauncherSettingsDialogFragment : DialogFragment() {
         // confirm keeps Esc-dismiss and focus traversal without a false Enter-confirm.
         DialogKeyboardDelegate.applyToDialogFragment(dialog, onConfirm = {})
         binding.btnClose.requestFocus()
+        // Here and not in onViewCreated: this window is on screen now, so the reset confirmation a rotation
+        // closed comes back above it, and the child device-type picker is shown above both.
+        resetDialogManager?.restorePending()
     }
 
     /**
@@ -629,6 +636,22 @@ class LauncherSettingsDialogFragment : DialogFragment() {
     override fun onResume() {
         super.onResume()
         renderForeignNotificationsRow(viewModel.settings.value.launcherForeignNotificationsEnabled)
+    }
+
+    /**
+     * The launcher absorbs rotation, so this screen keeps the layout of the old orientation unless it is
+     * shown again. A dialog or list raised over it holds the window focus, and it then stays as it is.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val isStale = _binding != null && newConfig.orientation != inflatedOrientation
+        val isCovered = dialog?.window?.decorView?.hasWindowFocus() == false
+        if (isStale && !isCovered && !parentFragmentManager.isStateSaved) {
+            val manager = parentFragmentManager
+            val shownTag = tag
+            dismiss()
+            newInstance().show(manager, shownTag)
+        }
     }
 
     override fun onDestroyView() {

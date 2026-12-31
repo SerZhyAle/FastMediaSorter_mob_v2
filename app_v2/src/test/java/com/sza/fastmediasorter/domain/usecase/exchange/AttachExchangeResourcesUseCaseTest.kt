@@ -768,7 +768,9 @@ class AttachExchangeResourcesUseCaseTest {
         const val PORT = 2222
         const val CREDENTIALS = "cred-1"
         const val SHARE_ID = "AAAAAAAAAAAAAAAAAAAAAA"
-        const val SHARE_ID_ALT = "BBBBBBBBBBBBBBBBBBBBBB"
+
+        // The last character keeps the four spare bits zero, or the address is not read as a tunnel.
+        const val SHARE_ID_ALT = "BBBBBBBBBBBBBBBBBBBBBQ"
         const val FINGERPRINT = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU"
         const val CONCURRENT_SYNCS = 3
         const val CONCURRENT_DELAY_MS = 20L

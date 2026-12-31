@@ -353,6 +353,7 @@ class PersonalModeRemoteControlTest {
     }
 
     private companion object {
-        const val CONTROLLER = RemoteCommandBench.CONTROLLER
+        // The bench seals under the vector deviceId, not under the vector name its key is derived from.
+        val CONTROLLER = E2eVectorsGenerator.deviceId(RemoteCommandBench.CONTROLLER)
     }
 }

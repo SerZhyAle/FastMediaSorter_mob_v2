@@ -12,4 +12,33 @@
         <item quantity="one">%2$s में %1$d फ़ाइलें कॉपी हो गईं.</item>
         <item quantity="other">%2$s में %1$d फ़ाइलें कॉपी हो गईं.</item>
     </plurals>
+    <plurals name="renamed_n_files_plural">
+        <item quantity="one">%1$d फ़ाइल का नाम बदला गया.</item>
+        <item quantity="other">%1$d फ़ाइलों का नाम बदला गया.</item>
+    </plurals>
+    <plurals name="deleting_n_files_plural">
+        <item quantity="one">%1$d फ़ाइल हटाई जा रही है..</item>
+        <item quantity="other">%1$d फ़ाइलें हटाई जा रही हैं..</item>
+    </plurals>
+    <plurals name="delete_n_folders_confirm_plural">
+        <item quantity="one">%1$d फ़ोल्डर और उसकी सभी सामग्री को हटा दें? इसे पूर्ववत नहीं किया जा सकता है।</item>
+        <item quantity="other">%1$d फ़ोल्डर और उनकी सभी सामग्री को हटा दें? इसे पूर्ववत नहीं किया जा सकता है।</item>
+    </plurals>
+    <plurals name="delete_n_files_from_network_title_plural">
+        <item quantity="one">नेटवर्क से %1$d फ़ाइल हटाएं?</item>
+        <item quantity="other">नेटवर्क से %1$d फ़ाइलें हटाएं?</item>
+    </plurals>
+    <!-- The quantity is the total (%2$d), the word it agrees with. -->
+    <plurals name="copied_n_of_m_files_plural">
+        <item quantity="one">%2$d में से %1$d फ़ाइल कॉपी हुई.</item>
+        <item quantity="other">%2$d में से %1$d फ़ाइलें कॉपी हुईं.</item>
+    </plurals>
+    <plurals name="moved_n_of_m_files_plural">
+        <item quantity="one">%2$d में से %1$d फ़ाइल स्थानांतरित हुई.</item>
+        <item quantity="other">%2$d में से %1$d फ़ाइलें स्थानांतरित हुईं.</item>
+    </plurals>
+    <plurals name="deleted_n_of_m_files_plural">
+        <item quantity="one">%2$d फ़ाइल में से %1$d हटा दी गई।</item>
+        <item quantity="other">%2$d फाइलों में से %1$d फाइलें हटा दी गईं।</item>
+    </plurals>
 </resources>

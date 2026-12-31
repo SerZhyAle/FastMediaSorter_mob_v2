@@ -297,7 +297,14 @@ class LocalMediaScanner @Inject constructor(
         showHiddenFiles: Boolean
     ): Int {
         val cameraPath = mediaStoreRepository.findCameraFolderPath() ?: return 0
-        return countPhysicalFolder(cameraPath, supportedTypes, sizeFilter, scanSubdirectories, showHiddenFiles)
+        return countPhysicalFolder(
+            path = cameraPath,
+            supportedTypes = supportedTypes,
+            sizeFilter = sizeFilter,
+            scanSubdirectories = scanSubdirectories,
+            showHiddenFiles = showHiddenFiles,
+            requireExisting = false
+        )
     }
 
     /**
@@ -314,14 +321,14 @@ class LocalMediaScanner @Inject constructor(
         onProgress: ScanProgressCallback?,
         requireExisting: Boolean = true
     ): List<MediaFile> {
-        val fromStore = mediaStoreFiles(
+        val fromStore = listableStoreRows(
             path = path,
             supportedTypes = supportedTypes,
             sizeFilter = sizeFilter,
             scanSubdirectories = scanSubdirectories,
             showHiddenFiles = showHiddenFiles,
             requireExisting = requireExisting
-        )?.also {
+        )?.map { completeUnknownSize(it) }?.also {
             onProgress?.onComplete(it.size, 0)
             Timber.d("LocalMediaScanner: MediaStore returned ${it.size} files for '$path'")
         }
@@ -335,21 +342,24 @@ class LocalMediaScanner @Inject constructor(
         supportedTypes: Set<MediaType>,
         sizeFilter: SizeFilter?,
         scanSubdirectories: Boolean,
-        showHiddenFiles: Boolean
+        showHiddenFiles: Boolean,
+        requireExisting: Boolean = true
     ): Int {
-        val fromStore = queryMediaStore(path, supportedTypes, scanSubdirectories, showHiddenFiles)
-        return if (fromStore.isEmpty()) {
-            legacyScanner.countFiles(path, supportedTypes, sizeFilter, scanSubdirectories, showHiddenFiles)
-        } else {
-            // The count path deliberately omits scanFolder's `size <= 0L` escape: a row with an
-            // unknown size is counted there but not here, and changing either shifts a user-visible
-            // total against the list it labels.
-            fromStore.count { sizeFilter == null || inSizeRange(it, sizeFilter) }
-        }
+        // The card counter labels the list scanFolder produces, so both must admit the same rows.
+        val listed = listableStoreRows(
+            path = path,
+            supportedTypes = supportedTypes,
+            sizeFilter = sizeFilter,
+            scanSubdirectories = scanSubdirectories,
+            showHiddenFiles = showHiddenFiles,
+            requireExisting = requireExisting
+        )
+        return listed?.size
+            ?: legacyScanner.countFiles(path, supportedTypes, sizeFilter, scanSubdirectories, showHiddenFiles)
     }
 
     /** Null when MediaStore has nothing usable for [path] and the legacy walk should take over. */
-    private suspend fun mediaStoreFiles(
+    private suspend fun listableStoreRows(
         path: String,
         supportedTypes: Set<MediaType>,
         sizeFilter: SizeFilter?,
@@ -362,9 +372,7 @@ class LocalMediaScanner @Inject constructor(
             (!requireExisting || existsOnDisk(file)) &&
                 (sizeFilter == null || file.size <= 0L || inSizeRange(file, sizeFilter))
         }
-        return filtered
-            .takeIf { files.isNotEmpty() && (it.isNotEmpty() || sizeFilter == null) }
-            ?.map { completeUnknownSize(it) }
+        return filtered.takeIf { files.isNotEmpty() && (it.isNotEmpty() || sizeFilter == null) }
     }
 
     /**
@@ -525,7 +533,8 @@ class LocalMediaScanner @Inject constructor(
             Timber.w("LocalMediaScanner.listDirectoryContents: Invalid path '$path'")
             return emptyList()
         }
-        val visible = if (showHiddenFiles) children.toList() else children.filter { !it.isHidden }
+        val listed = children.filterNot { TrashFolderContract.isSystemTrashed(it.name) }
+        val visible = if (showHiddenFiles) listed else listed.filter { !it.isHidden }
         return visible
             .mapNotNull { child -> localEntry(child, supportedTypes, sizeFilter) }
             .sortedWith(DIRECTORY_FIRST)

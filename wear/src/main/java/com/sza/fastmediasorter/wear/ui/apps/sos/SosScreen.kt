@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.app.OnUserLeaveHintProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material.ChipDefaults
@@ -196,6 +198,7 @@ private fun SosModeChip(
 @Composable
 private fun SosSignallingContent(isLit: Boolean, onLeave: () -> Unit) {
     KeepDisplayLit()
+    LeaveOnHomeKey(onLeave)
 
     Box(
         modifier = Modifier
@@ -234,6 +237,22 @@ private fun SosSignallingContent(isLit: Boolean, onLeave: () -> Unit) {
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = CONTENT_SIDE_PADDING),
         )
+    }
+}
+
+/**
+ * The home key never reaches [onPreviewKeyEvent], yet it is a hardware key like the others: without this
+ * it left the signal state running with a siren the system mutes in the background and the alarm volume
+ * still raised. The leave hint fires for the owner's own departure only, never for a display going dark.
+ */
+@Composable
+private fun LeaveOnHomeKey(onLeave: () -> Unit) {
+    val provider = LocalContext.current.findActivity() as? OnUserLeaveHintProvider
+    val currentOnLeave by rememberUpdatedState(onLeave)
+    DisposableEffect(provider) {
+        val listener = Runnable { currentOnLeave() }
+        provider?.addOnUserLeaveHintListener(listener)
+        onDispose { provider?.removeOnUserLeaveHintListener(listener) }
     }
 }
 

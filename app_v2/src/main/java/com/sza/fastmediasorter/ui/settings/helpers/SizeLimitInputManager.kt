@@ -135,7 +135,11 @@ class SizeLimitInputManager(
                     setTextSilently(views.maxInput, normalizedMax)
                 }
                 val (currentMin, currentMax) = currentLimitsBytes()
-                if (resolution.minBytes != currentMin || resolution.maxBytes != currentMax) {
+                // Compared in whole units, as shown: an imported limit that is no whole unit must not be
+                // rounded down only because the screen was opened and left.
+                if (normalizedMin != (currentMin / config.unitBytes).toString() ||
+                    normalizedMax != (currentMax / config.unitBytes).toString()
+                ) {
                     onCommitBytes(resolution.minBytes, resolution.maxBytes)
                 }
             }

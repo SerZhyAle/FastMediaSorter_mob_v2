@@ -210,4 +210,5 @@
     <string name="remote_schedule_reason_disk_full">Не хватило свободного места на том устройстве</string>
     <string name="remote_schedule_reason_invalid_definition">Настройки расписания не поддерживаются на том устройстве</string>
     <string name="scheduled_ops_repeat_every">Повторять каждые</string>
+    <string name="scheduled_ops_notif_by_hand_text">Android спрашивает, прежде чем удалить файлы других приложений, а спросить может только при открытом приложении. Переместите или удалите эти файлы вручную.</string>
 </resources>

@@ -302,9 +302,12 @@ class DeviceExchangeAccountRepositoryTest {
             publicEndpoint = ANNOUNCED,
             features = listOf("clipboard"),
             accountKind = "guest",
+            // A welcome also stamps the last answer, throttled: a fresh stamp keeps the unchanged one a no-op.
+            lastAnsweredAtMs = ANSWERED_AT_MS,
         )
         store.put(entry)
         val repository = repository()
+        repository.nowMs = { ANSWERED_AT_MS }
         val unchanged = DeviceExchangeWelcome(LOGIN, ANNOUNCED, null, listOf("clipboard"), null, accountKind = "guest")
         val emissions = mutableListOf<List<DeviceExchangeAccountEntry>>()
         val watcher = backgroundScope.launch { store.entries.collect { emissions += it } }
@@ -756,5 +759,6 @@ class DeviceExchangeAccountRepositoryTest {
         const val PIN = "SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU"
         const val OTHER_PIN = "SHA256:otherLeafFingerprint"
         const val KEY = "SHA256:publicKeyFingerprint"
+        const val ANSWERED_AT_MS = 1_000_000L
     }
 }

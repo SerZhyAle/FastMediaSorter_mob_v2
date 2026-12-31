@@ -224,10 +224,9 @@ class LauncherStarterPreviewProjectorTest {
         assertEquals(FOLD_12_COLS, grid.columns)
         assertEquals(FOLD_9_ROWS, grid.visibleRows)
         assertEquals(FOLD_12_COLS, topClock.spanW + topSearch.spanW)
-        assertTrue(
-            widgetsTarget !in plan.foldedSectionTargetsScreen0 ||
-                resourcesTarget !in plan.foldedSectionTargetsScreen0,
-        )
+        // Top gadgets 2 rows, drawers 1, App Functions 4 and Settings 2 fill all 9 rows, so reopening either
+        // folded section would push content below the first page.
+        assertEquals(setOf(widgetsTarget, resourcesTarget), plan.foldedSectionTargetsScreen0)
     }
 
     @Test

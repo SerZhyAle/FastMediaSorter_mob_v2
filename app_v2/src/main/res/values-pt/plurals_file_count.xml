@@ -13,4 +13,40 @@
         <item quantity="many">%1$d arquivos copiados para %2$s.</item>
         <item quantity="other">%1$d arquivos copiados para %2$s.</item>
     </plurals>
+    <plurals name="renamed_n_files_plural">
+        <item quantity="one">%1$d arquivo renomeado.</item>
+        <item quantity="many">%1$d arquivos renomeados.</item>
+        <item quantity="other">%1$d arquivos renomeados.</item>
+    </plurals>
+    <plurals name="deleting_n_files_plural">
+        <item quantity="one">Excluindo %1$d arquivo..</item>
+        <item quantity="many">Excluindo %1$d arquivos..</item>
+        <item quantity="other">Excluindo %1$d arquivos..</item>
+    </plurals>
+    <plurals name="delete_n_folders_confirm_plural">
+        <item quantity="one">Excluir %1$d pasta e todo o seu conteúdo? Esta ação é irreversível.</item>
+        <item quantity="many">Excluir %1$d pastas e todo o seu conteúdo? Esta ação é irreversível.</item>
+        <item quantity="other">Excluir %1$d pastas e todo o seu conteúdo? Esta ação é irreversível.</item>
+    </plurals>
+    <plurals name="delete_n_files_from_network_title_plural">
+        <item quantity="one">Excluir %1$d arquivo da rede?</item>
+        <item quantity="many">Excluir %1$d arquivos da rede?</item>
+        <item quantity="other">Excluir %1$d arquivos da rede?</item>
+    </plurals>
+    <!-- The quantity is the total (%2$d), the word it agrees with. -->
+    <plurals name="copied_n_of_m_files_plural">
+        <item quantity="one">%1$d de %2$d arquivo copiado.</item>
+        <item quantity="many">%1$d de %2$d arquivos copiados.</item>
+        <item quantity="other">%1$d de %2$d arquivos copiados.</item>
+    </plurals>
+    <plurals name="moved_n_of_m_files_plural">
+        <item quantity="one">%1$d de %2$d arquivo movido.</item>
+        <item quantity="many">%1$d de %2$d arquivos movidos.</item>
+        <item quantity="other">%1$d de %2$d arquivos movidos.</item>
+    </plurals>
+    <plurals name="deleted_n_of_m_files_plural">
+        <item quantity="one">%1$d de %2$d arquivo excluído.</item>
+        <item quantity="many">%1$d de %2$d arquivos excluídos.</item>
+        <item quantity="other">%1$d de %2$d arquivos excluídos.</item>
+    </plurals>
 </resources>

@@ -276,6 +276,8 @@ class PlayerViewModel @Inject constructor(
     val detectedStereoMode: StateFlow<StereoMode> = stereoCoordinator.detectedStereoMode
     val detectedStereoForFile: StateFlow<Pair<String?, StereoMode>> = stereoCoordinator.detectedForFile
 
+    val consentGate = com.sza.fastmediasorter.ui.common.ConsentGate()
+
     private val deleteUndoCoordinator = com.sza.fastmediasorter.ui.player.helpers.PlayerDeleteUndoCoordinator(
         context = appContext,
         fileOperationUseCase = fileOperationUseCase,
@@ -288,6 +290,7 @@ class PlayerViewModel @Inject constructor(
         parentCallbacks = object : com.sza.fastmediasorter.ui.player.helpers.PlayerDeleteUndoCoordinator.ParentCallbacks {
             override fun saveResumeState() = this@PlayerViewModel.saveResumeState()
             override fun reloadFiles() = this@PlayerViewModel.reloadFiles()
+            override suspend fun askConsent(request: android.app.PendingIntent) = consentGate.ask(request)
         }
     )
 
@@ -826,8 +829,8 @@ class PlayerViewModel @Inject constructor(
     fun removeDeletedFile(deletedFilePath: String): Boolean =
         fileListMutator.removeFileFromList(deletedFilePath, "deleted")
 
-    fun updateRenamedFilePath(oldPath: String, newPath: String): Boolean =
-        fileListMutator.updateRenamedFilePath(oldPath, newPath)
+    fun updateRenamedFilePath(oldPath: String, newPath: String, newName: String? = null): Boolean =
+        fileListMutator.updateRenamedFilePath(oldPath, newPath, newName)
 
     fun toggleFavorite() = fileListMutator.toggleFavorite()
 }

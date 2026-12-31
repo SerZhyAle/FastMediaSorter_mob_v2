@@ -28,9 +28,9 @@ import com.sza.fastmediasorter.ui.browse.InlinePlaybackAnimator
 import com.sza.fastmediasorter.ui.common.recycler.notifyChangedRuns
 import com.sza.fastmediasorter.ui.player.helpers.LanguageFlagFormatter
 import com.sza.fastmediasorter.ui.streams.helpers.StreamBroadcastEndpointManager
+import com.sza.fastmediasorter.ui.streams.helpers.StreamLanguageOptionMapper
 import com.sza.fastmediasorter.ui.streams.helpers.StreamSignal
 import com.sza.fastmediasorter.ui.streams.helpers.StreamTopicRubricCatalog
-import com.sza.streams.catalog.facets.StreamFacetLabels
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -448,17 +448,9 @@ class StreamSourceAdapter(
             view.visibility = View.VISIBLE
         }
 
-        /**
-         * The stored cell is the catalog's English name, possibly comma-separated; the row reads it in the
-         * interface language, without the own-script name the picker adds, so the chip stays short.
-         */
         private fun languageChipText(view: TextView, language: String?): String? {
-            val names = language?.split(',')
-                ?.map { it.trim().lowercase(Locale.ENGLISH) }
-                ?.filter { it.isNotEmpty() }
-            if (names.isNullOrEmpty()) return null
             val locale = ConfigurationCompat.getLocales(view.resources.configuration)[0] ?: Locale.getDefault()
-            return names.joinToString(", ") { StreamFacetLabels.languageName(it, locale) }
+            return StreamLanguageOptionMapper.shortNames(language, locale)
         }
 
         /** Catalog metadata only - manual/imported rows leave topic/language null, so hide the chip. */

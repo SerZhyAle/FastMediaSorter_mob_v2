@@ -126,6 +126,10 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
                 }
                 currentFocus?.focusSearch(focusDir)?.requestFocus()
             }
+            override fun sendToTextEditor(event: KeyEvent): Boolean = currentFocus?.dispatchKeyEvent(event) == true
+            override fun moveFocusWithinPage(direction: Int) {
+                currentFocus?.let { focusNeighbourWithinPage(it, direction, binding.viewPager) }
+            }
         })
     private var setupStartUptimeMs: Long = 0L
     private var actionBarSizePx = 0
@@ -730,6 +734,9 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         }
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        keyboardManager.dispatchTextEditorKey(event) || super.dispatchKeyEvent(event)
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         // A full-screen tool on the back stack hides the tabs; tab keys would switch the page beneath it.
         val handled = if (supportFragmentManager.backStackEntryCount > 0) {
@@ -941,17 +948,6 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         }
     }
 
-    private fun highlightView(view: View) {
-        ValueAnimator.ofFloat(1f, 0.4f, 1f).apply {
-            duration = 700L
-            repeatCount = 1
-            addUpdateListener { animator ->
-                view.alpha = animator.animatedValue as Float
-            }
-            start()
-        }
-    }
-
     /** S4394: a page's view exists - sync the toolbar collapse-all affordance to its state. */
     fun onSettingsPageViewReady() {
         refreshCollapseAllButton()
@@ -1017,6 +1013,20 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
 private fun syncConnectedTabState(tab: TabLayout.Tab, selected: Boolean) {
     tab.customView?.isSelected = selected
     tab.customView?.refreshDrawableState()
+}
+
+private const val HIGHLIGHT_LOW_ALPHA = 0.4f
+private const val HIGHLIGHT_DURATION_MS = 700L
+
+private fun highlightView(view: View) {
+    ValueAnimator.ofFloat(1f, HIGHLIGHT_LOW_ALPHA, 1f).apply {
+        duration = HIGHLIGHT_DURATION_MS
+        repeatCount = 1
+        addUpdateListener { animator ->
+            view.alpha = animator.animatedValue as Float
+        }
+        start()
+    }
 }
 
 private const val VIEWPORT_CENTER_DIVISOR = 2

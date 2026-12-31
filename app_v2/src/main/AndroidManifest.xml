@@ -525,7 +525,7 @@
         </activity>
 
         <!-- S0473 Phase 04: opt-in statistics dashboard launched from General settings (visible only when the toggle is on). -->
-        <activity android:name=".ui.statistics.StatisticsActivity" android:exported="false" android:label="@string/statistics_title" android:configChanges="orientation|screenSize|keyboardHidden" android:parentActivityName=".ui.settings.SettingsActivity" />
+        <activity android:name=".ui.statistics.StatisticsActivity" android:exported="false" android:label="@string/statistics_title" android:configChanges="keyboardHidden" android:parentActivityName=".ui.settings.SettingsActivity" />
 
         <!-- S1781: full-screen picker of the resources that get transferred to the watch. -->
         <activity android:name=".ui.wearresources.WearResourceSelectionActivity" android:exported="false" android:label="@string/wear_resource_selection_title" android:configChanges="keyboardHidden" android:parentActivityName=".ui.settings.SettingsActivity" />

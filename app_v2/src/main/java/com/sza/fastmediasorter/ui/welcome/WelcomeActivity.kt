@@ -521,8 +521,6 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
             }
         })
 
-        setupIndicators(pagesList.size)
-
         // Restore ViewPager position after activity recreation so the user lands on the
         // same page they were on before the config change, not always back on page 0.
         if (restoredPage > 0 && restoredPage < pagesList.size) {
@@ -531,6 +529,9 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
             binding.viewPager.setCurrentItem(restoredPage, false)
             restoredPage = 0
         }
+
+        // After the restore: the strip lights the current page, and a later page change only moves it.
+        setupIndicators(pagesList.size)
 
         // S1377: a fresh adapter is the only way the page layouts get inflated again and the
         // width-qualified values re-read, because this Activity is deliberately not recreated on
@@ -578,7 +579,7 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
         binding.layoutIndicator.removeAllViews()
 
         for (i in 0 until count) {
-            val isActive = i == 0
+            val isActive = i == currentPage
             val indicator = View(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
                     if (isActive) indicatorPillWidth else indicatorDotSize,

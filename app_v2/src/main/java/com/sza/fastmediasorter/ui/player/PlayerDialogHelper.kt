@@ -28,6 +28,7 @@ import com.sza.fastmediasorter.ui.dialog.FileOperationDestinationDialog
 import com.sza.fastmediasorter.ui.dialog.RenameDialog
 import com.sza.fastmediasorter.ui.player.helpers.SleepTimerManager
 import com.sza.fastmediasorter.ui.player.helpers.TextViewerManager
+import com.sza.fastmediasorter.utils.SafHelper
 import dagger.Lazy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -180,7 +181,7 @@ class PlayerDialogHelper(
         fun onGifEditComplete()
         fun onBeforeRenameDialog(oldPath: String)
         fun onRenameRequested(oldPath: String, newName: String)
-        fun onRenameComplete(oldPath: String, newPath: String)
+        fun onRenameComplete(oldPath: String, newPath: String, newName: String)
     }
 
     /**
@@ -334,12 +335,13 @@ class PlayerDialogHelper(
         }
         val resource = viewModel.state.value.resource
 
-        // Create File object - for network/cloud paths, preserve the scheme
-        val file = if (currentFile.path.startsWith("smb://") ||
-            currentFile.path.startsWith("sftp://") ||
-            currentFile.path.startsWith("ftp://") ||
-            currentFile.path.startsWith("cloud://")
-        ) {
+        // A document URI keeps its `/` percent-encoded, so only the listing knows the file name.
+        val isDocument = SafHelper.isContentUri(currentFile.path)
+
+        // Create File object - for network, cloud and document paths, preserve the scheme
+        val keepsAddress = isDocument ||
+            listOf("smb://", "sftp://", "ftp://", "cloud://").any { currentFile.path.startsWith(it) }
+        val file = if (keepsAddress) {
             object : File(currentFile.path) {
                 override fun getAbsolutePath(): String = currentFile.path
                 override fun getPath(): String = currentFile.path
@@ -350,15 +352,24 @@ class PlayerDialogHelper(
             File(currentFile.path)
         }
 
+        // A document's new URI is known only from the provider's answer, so the dialog renames it itself
+        // (reporting a refusal there) instead of handing the name to the queue.
+        val queuedRename: (String, String) -> Unit = { oldPath, newName ->
+            dialogCallback.onRenameRequested(oldPath, newName)
+        }
+        val beforeQueuedRename: (String) -> Unit = { oldPath -> dialogCallback.onBeforeRenameDialog(oldPath) }
+
         RenameDialog(
             context = activity,
             lifecycleOwner = activity,
             files = listOf(file),
             sourceFolderName = resource?.name ?: activity.getString(R.string.current_path),
             fileOperationUseCase = viewModel.fileOperationUseCase,
-            onNameChosen = { oldPath, newName -> dialogCallback.onRenameRequested(oldPath, newName) },
-            onComplete = { oldPath, newFile -> dialogCallback.onRenameComplete(oldPath, newFile.path) },
-            onBeforeRename = { oldPath -> dialogCallback.onBeforeRenameDialog(oldPath) },
+            onNameChosen = queuedRename.takeUnless { isDocument },
+            onComplete = { oldPath, newFile ->
+                dialogCallback.onRenameComplete(oldPath, newFile.path, newFile.name)
+            },
+            onBeforeRename = beforeQueuedRename.takeUnless { isDocument },
         ).show().also { trackDialog(it) }
     }
 

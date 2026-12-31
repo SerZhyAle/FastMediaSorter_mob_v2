@@ -172,7 +172,7 @@
                         app:csh_showHelp="false"
                         app:csh_title="@string/label_media_types" />
 
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnProfileSelector" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:layout_marginStart="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:layout_marginTop="@dimen/margin_small" android:text="@string/label_profile_none" android:textAllCaps="false" app:icon="@drawable/ic_arrow_drop_down" app:iconGravity="end" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnProfileSelector" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:layout_marginStart="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:layout_marginTop="@dimen/margin_small" android:paddingStart="@dimen/padding_normal" android:paddingEnd="@dimen/padding_normal" android:text="@string/label_profile_none" android:textAllCaps="false" app:icon="@drawable/ic_arrow_drop_down" app:iconGravity="end" app:iconPadding="@dimen/margin_small" />
 
                     <GridLayout android:id="@+id/gridMediaTypes" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/margin_small" android:paddingStart="@dimen/margin_small" android:paddingEnd="@dimen/margin_small" android:paddingBottom="@dimen/margin_small" android:columnCount="2" android:rowCount="4">
 

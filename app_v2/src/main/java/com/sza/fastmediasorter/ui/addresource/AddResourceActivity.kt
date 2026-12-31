@@ -413,6 +413,7 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
             }
             form.btnScanShares.setOnClickListener {
                 com.sza.fastmediasorter.utils.UserActionLogger.logButtonClick("ScanShares", "AddResource")
+                form.etSmbServer.commitHostPort()
                 val server = form.etSmbServer.text?.toString()?.trim().orEmpty()
                 if (server.isEmpty()) {
                     val message = getString(R.string.server_address_required)

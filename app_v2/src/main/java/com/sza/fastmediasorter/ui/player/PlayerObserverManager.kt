@@ -50,6 +50,8 @@ internal class PlayerObserverManager(
 
                 launch { observeMusicSettings() }
 
+                launch { observeNowPlayingBar() }
+
                 launch {
                     viewModel.loading.collect { isLoading ->
                         val currentType = viewModel.state.value.currentFile?.type
@@ -127,6 +129,16 @@ internal class PlayerObserverManager(
                     activity.playerManagerInitializer.ensureAudioBackgroundManagersConfigured()
                     activity.backgroundMusicManager.updateState(state)
                 }
+            }
+    }
+
+    // Its own collector: the setting arrives apart from the file list and is not part of the
+    // main UI key above.
+    private suspend fun observeNowPlayingBar() {
+        activity.viewModel.state
+            .distinctUntilChangedBy { it.currentFile?.type to it.showNowPlayingPanel }
+            .collect { state ->
+                activity.nowPlayingManager?.onContentChanged(state.currentFile?.type, state.showNowPlayingPanel)
             }
     }
 

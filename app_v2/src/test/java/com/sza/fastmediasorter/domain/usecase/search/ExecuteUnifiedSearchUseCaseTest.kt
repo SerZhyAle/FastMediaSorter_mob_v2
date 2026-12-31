@@ -62,6 +62,16 @@ class ExecuteUnifiedSearchUseCaseTest {
         assertEquals(listOf("Trips"), outcome.results.map { it.resourceName })
     }
 
+    @Test
+    fun `offers the online refresh when the only remote source is offline`() = runTest {
+        val offlineOnly = sampleResources().filter { it.name == "Backup NAS" }
+        val useCase = buildUseCase(mockk(), offlineOnly)
+
+        val outcome = useCase(UnifiedSearchFilter(query = "vacation"))
+
+        assertTrue(outcome.hasRefreshableRemoteSources)
+    }
+
     private fun overlappingResources(): List<MediaResource> = listOf(
         "virtual://all_images" to "All images",
         "/storage/emulated/0/DCIM" to "Camera",

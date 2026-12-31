@@ -52,7 +52,7 @@
     <string name="player_media_files_load_failed">تعذر تحميل قائمة الملفات. حاول مرة أخرى.</string>
     <string name="player_open_link_failed">لم أتمكن من فتح هذا الرابط.</string>
     <string name="player_page_not_ready">هذه الصفحة غير جاهزة بعد. حاول مرة أخرى.</string>
-    <string name="player_webview_unavailable">تعذر الوصول إلى وضع القراءة. حاول مرة أخرى.</string>
+    <string name="player_webview_unavailable">تعذّر عرض هذه الصفحة: تطبيق Android System WebView متوقف أو غير موجود. شغّله من إعدادات الجهاز ضمن التطبيقات، ثم حاول مرة أخرى.</string>
     <string name="video">فيديو</string>
     <string name="video_aspect_ratio_label">نسبة العرض إلى الارتفاع: %1$s</string>
     <string name="video_audio_bitrate_label">معدل نقل البيانات الصوتي: %1$s</string>

@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.ui.player.NowPlayingViewModel.QueueItem
 
@@ -53,8 +54,13 @@ class QueueTrackAdapter(
             tvArtist.visibility = if (item.artist.isNullOrEmpty()) View.GONE else View.VISIBLE
             playingIndicator.visibility = if (isCurrent) View.VISIBLE else View.INVISIBLE
 
-            val colorRes = if (isCurrent) R.color.blue_500 else android.R.color.white
-            tvTitle.setTextColor(ContextCompat.getColor(itemView.context, colorRes))
+            // The sheet follows the app theme, so the idle title takes the theme's on-surface color.
+            val titleColor = if (isCurrent) {
+                ContextCompat.getColor(itemView.context, R.color.blue_500)
+            } else {
+                MaterialColors.getColor(itemView, com.google.android.material.R.attr.colorOnSurface)
+            }
+            tvTitle.setTextColor(titleColor)
 
             itemView.contentDescription = "${item.title}, position ${item.index + 1}"
             itemView.setOnClickListener { onItemClick(item.index) }

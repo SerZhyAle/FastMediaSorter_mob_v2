@@ -89,6 +89,7 @@ class ExchangeDirectoryRepositoryTest {
             val entry = sampleEntry()
             val accounts = mockk<DeviceExchangeAccountRepository> {
                 every { entries } returns MutableStateFlow(listOf(entry))
+                coEvery { recordAnswered(any()) } just Runs
             }
             val directory = sampleDirectory("b2", "LAB CLOCK")
             val watcher = mockk<DeviceExchangeDirectoryWatcher> {

@@ -52,7 +52,7 @@
     <string name="player_media_files_load_failed">فائل کی فہرست لوڈ نہیں ہو سکی۔ دوبارہ کوشش کریں۔</string>
     <string name="player_open_link_failed">وہ لنک نہیں کھول سکا۔</string>
     <string name="player_page_not_ready">وہ صفحہ ابھی تک تیار نہیں ہے۔ دوبارہ کوشش کریں۔</string>
-    <string name="player_webview_unavailable">پڑھنے کے منظر تک رسائی نہیں ہو سکی۔ دوبارہ کوشش کریں۔</string>
+    <string name="player_webview_unavailable">یہ صفحہ نہیں دکھایا جا سکتا: Android System WebView بند ہے یا موجود نہیں۔ آلے کی ترتیبات میں ایپس کے تحت اسے آن کریں، پھر دوبارہ کوشش کریں۔</string>
     <string name="video">ویڈیو</string>
     <string name="video_aspect_ratio_label">پہلو کا تناسب: %1$s</string>
     <string name="video_audio_bitrate_label">آڈیو بٹریٹ: %1$s</string>

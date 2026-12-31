@@ -52,7 +52,7 @@
     <string name="player_media_files_load_failed">Die Dateiliste konnte nicht geladen werden. Bitte versuchen Sie es erneut.</string>
     <string name="player_open_link_failed">Der Link ließ sich nicht öffnen.</string>
     <string name="player_page_not_ready">Diese Seite ist noch nicht fertig. Bitte versuchen Sie es erneut.</string>
-    <string name="player_webview_unavailable">Die Leseansicht konnte nicht aufgerufen werden. Bitte versuchen Sie es erneut.</string>
+    <string name="player_webview_unavailable">Diese Seite kann nicht angezeigt werden: Android System WebView ist deaktiviert oder fehlt. Aktivieren Sie die App in den Geräteeinstellungen unter „Apps“ und versuchen Sie es erneut.</string>
     <string name="video">Video</string>
     <string name="video_aspect_ratio_label">Seitenverhältnis: %1$s</string>
     <string name="video_audio_bitrate_label">Audio-Bitrate: %1$s</string>

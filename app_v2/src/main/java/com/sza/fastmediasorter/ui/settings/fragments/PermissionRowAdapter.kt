@@ -17,6 +17,8 @@ import com.sza.fastmediasorter.domain.model.PermissionEntry
 import com.sza.fastmediasorter.domain.model.PermissionGroupHeader
 import com.sza.fastmediasorter.domain.model.PermissionRow
 import com.sza.fastmediasorter.domain.model.PermissionStatus
+import com.sza.fastmediasorter.utils.dimenIgnoringFontScale
+import com.sza.fastmediasorter.utils.keepLongestWordOnOneLine
 
 class PermissionRowAdapter(
     private val onActionClick: (PermissionEntry, PermissionStatus) -> Unit
@@ -96,9 +98,17 @@ class PermissionRowAdapter(
         private val description: TextView? = itemView.findViewById(R.id.tv_perm_entry_desc)
         private val action: Button? = itemView.findViewById(R.id.btn_perm_action)
         private val stateIndicator: ImageView? = itemView.findViewById(R.id.iv_perm_state)
+        private val declaredTitleSize: Float = title?.textSize ?: 0f
+
+        init {
+            // Beside the action button a long word at a large font is wider than the title column.
+            title?.keepLongestWordOnOneLine(itemView.resources.dimenIgnoringFontScale(R.dimen.text_size_tiny))
+        }
 
         fun bind(entry: PermissionEntry, status: PermissionStatus) {
             val ctx = itemView.context
+            // A recycled row may still carry the size fitted to a longer title.
+            title?.setTextSize(TypedValue.COMPLEX_UNIT_PX, declaredTitleSize)
             title?.text = if (entry.titleRes != 0) ctx.getString(entry.titleRes) else entry.id
             description?.apply {
                 if (entry.descriptionRes != 0) {

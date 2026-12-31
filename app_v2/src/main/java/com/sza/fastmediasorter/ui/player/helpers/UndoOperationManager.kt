@@ -5,6 +5,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.UndoOperation
 import com.sza.fastmediasorter.ui.browse.transfer.TransferDoneMessage
+import com.sza.fastmediasorter.ui.browse.transfer.TransferSkipSummary
 
 class UndoOperationManager(
     private val rootView: View,
@@ -22,15 +23,18 @@ class UndoOperationManager(
         }
 
         val description = getOperationDescription(rootView.context, operation)
-        Snackbar.make(
+        val dateNotice = TransferSkipSummary.takePendingDateNotice()
+        val snackbar = Snackbar.make(
             rootView,
-            description,
+            listOfNotNull(description, dateNotice).joinToString("\n"),
             Snackbar.LENGTH_LONG
         )
             .setAction(callback.getUndoActionText()) {
                 callback.onUndoRequested()
             }
-            .show()
+        // Material caps the text at two lines, which would cut the date notice.
+        if (dateNotice != null) snackbar.setTextMaxLines(Int.MAX_VALUE)
+        snackbar.show()
     }
 
     private fun getOperationDescription(context: android.content.Context, operation: UndoOperation): String {
@@ -53,11 +57,7 @@ class UndoOperationManager(
                 TransferDoneMessage.movedTo(context, count, destination)
             }
             com.sza.fastmediasorter.domain.model.FileOperationType.RENAME -> {
-                // If single file rename and we have old/new names, we could show them
-                // But current string resource is generic count-based
-                // "Renamed %1$d files" -> renamed_n_files
-                // Let's check if we have renamed_n_files
-                context.getString(R.string.renamed_n_files, count)
+                context.resources.getQuantityString(R.plurals.renamed_n_files_plural, count, count)
             }
             // ARCHIVE is a destination-picker-only type and never produces an undo record.
             com.sza.fastmediasorter.domain.model.FileOperationType.ARCHIVE -> ""

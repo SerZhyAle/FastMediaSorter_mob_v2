@@ -46,6 +46,12 @@
         <item name="android:windowAnimationStyle">@style/Animation.FastMediaSorter.Launcher.TopPanel</item>
     </style>
 
+    <!-- A bottom sheet's theme maps materialButtonStyle to the dialog text button, whose single line and
+         ellipsis reach every button that does not set its own. The Start menu rows must wrap. -->
+    <style name="ThemeOverlay.FastMediaSorter.Launcher.StartMenu" parent="">
+        <item name="materialButtonStyle">@style/Widget.Material3.Button</item>
+    </style>
+
     <style name="Widget.FastMediaSorter.Launcher.TaskbarDone" parent="Widget.FastMediaSorter.Button.Filled">
         <item name="backgroundTint">@color/confirm_button_bg</item>
         <item name="android:textColor">@color/confirm_button_on</item>

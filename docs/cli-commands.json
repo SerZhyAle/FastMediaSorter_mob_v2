@@ -217,7 +217,35 @@
       "aliases": [],
       "summary": "Show a short multiple-choice question on this phone and answer with the option the person taps.",
       "synopsis": "device ask --question-id <string> --question <string> --options <array> [--timeout-seconds]",
-      "args": [],
+      "args": [
+        {
+          "name": "question-id",
+          "kind": "string",
+          "required": true,
+          "description": "Controller-chosen id of 1 to 64 characters from A-Z, a-z, 0-9, _ and -."
+        },
+        {
+          "name": "question",
+          "kind": "string",
+          "required": true,
+          "description": "Plain-text question of 1 to 200 characters."
+        },
+        {
+          "name": "options",
+          "kind": "array",
+          "items": {
+            "kind": "string"
+          },
+          "required": true,
+          "description": "Two to four distinct answer choices."
+        },
+        {
+          "name": "timeout-seconds",
+          "kind": "int",
+          "required": false,
+          "description": "Seconds to wait for a tap, 10 to 3600; 300 when omitted."
+        }
+      ],
       "returns": [
         {
           "name": "questionId",
@@ -285,7 +313,14 @@
       "aliases": [],
       "summary": "Withdraw a question this controller asked on this phone.",
       "synopsis": "device ask-cancel --question-id <string>",
-      "args": [],
+      "args": [
+        {
+          "name": "question-id",
+          "kind": "string",
+          "required": true,
+          "description": "The question-id of the question to withdraw."
+        }
+      ],
       "returns": [
         {
           "name": "cancelled",

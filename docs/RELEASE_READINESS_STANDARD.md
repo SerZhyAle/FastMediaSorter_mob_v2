@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.27 15:13</sub>
+<sub class="doc-stamp">26.12.31 13:50</sub>
 
 # Standard Production Release Readiness Gate
 
@@ -114,9 +114,9 @@ The general checks below were written against API 35 and stay correct at 37 - th
 
 An update is the only moment the app can destroy data it has already stored, and it is the one release risk whose cost is not paid by a fix: the release is live, the migration has already run, and the rows are gone. Room decides it by comparing the migrated database against the exported schema, once, on the user's device, on the first launch after the update.
 
-- **Required, every release:** every registered Room migration executes and validates against its exported schema before the build ships. Evidence is `/spec-prerelease` step 1.4 (`.\a.ps1 fam`), which runs the instrumented tests in `com.sza.fastmediasorter.data.local.db` on the connected device - per-hop tests plus the whole-chain test that walks the oldest exported schema to the current one, which is the path a long-time user actually takes.
+- **Required, every release:** every registered Room migration executes and validates against its exported schema before the build ships. Evidence is `/spec-prerelease` step 3.5 (`.\a.ps1 fst`), whose whole-suite run includes the instrumented tests in `com.sza.fastmediasorter.data.local.db` on the connected device (`.\a.ps1 fam` runs them alone) - per-hop tests plus the whole-chain test that walks the oldest exported schema to the current one, which is the path a long-time user actually takes.
 - **Required, every closure that touches the database:** the migration's SQL agrees with the exported schema, and every migration has an instrumented test. Enforced by `assert-migration-schema-conformance.ps1` and `assert-migration-test-pairing.ps1`, both wired into `scripts/post-change.ps1` and `.\a.ps1 fg`. These judge text; they are the cheap half and they do not replace the run.
-- **A schema version that moved since the previous release is a release-risk item in its own right**, named on the step 1.4 report line. A release whose `AppDatabase.version` is unchanged still runs the step - the proof is that the chain works, not that this cycle edited it.
+- **A schema version that moved since the previous release is a release-risk item in its own right**, named on the step 3.5 report line. A release whose `AppDatabase.version` is unchanged still runs the step - the proof is that the chain works, not that this cycle edited it.
 - **Never accepted as a pass:** "the migration tests could not run" (no device, no verdict). That is exit 2 and aborts the sweep. The failure mode being guarded is validation being skipped, so an unrun check must not read as a clean one.
 - **What is already in place** if the guard is ever crossed anyway: `DatabaseModule` declares no `fallbackToDestructiveMigration`, and its own recovery path copies the database to `files/db-backups/<timestamp>` and records a user-visible notice before recreating it (S0731). That copy is what made the 2026-09-01 loss recoverable - it is a last resort, not a mitigation that licenses shipping an unverified migration.
 
@@ -144,7 +144,7 @@ Per capability group: coverage status and the evidence level that backs it. Mach
 | Wear companion | partial | manual-device | best-effort waiver (§3.3) |
 | widgets + default-player | partial | manual-device | |
 | statistics + backup + settings search | covered | emulator-spine | |
-| database upgrade path | covered | emulator-spine | `/spec-prerelease` step 1.4 (`.\a.ps1 fam`) + two static gates in every closure |
+| database upgrade path | covered | emulator-spine | `/spec-prerelease` step 3.5 (`.\a.ps1 fst`) and step 3.6 (update over the published version) + two static gates in every closure |
 | R8 / shrink integrity | covered | release-build | `standard-release-smoke.ps1` |
 | surface vs baseline | covered | static | `standard-surface-snapshot.ps1 -CheckRegressions` |
 | VR immersive player | intentionally-excluded | static | `SUPPORT_VR_PLAYER=false` |

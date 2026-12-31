@@ -130,7 +130,7 @@ class CircleV1RejoinVectorsReplayTest {
         // Epoch 2 removal excludes old D.
         val removal = c21.o("removalRotation")
         val removalBox = removal.o("box")
-        assertArrayEquals(b64(removal.s("boxHash")), b64(E2eBytes.b64url(CircleCrypto.boxHash(removalBox))))
+        assertEquals(removal.s("boxHash"), E2eBytes.hex(CircleCrypto.boxHash(removalBox)))
         assertEquals(
             E2eOpenResult.Failed(E2eOpenFailure.NO_ENTRY),
             E2eSealedBox.open(removalBox, E2eSealedBox.circleSecretContext(EPOCH_2), self("dev-removed-d")) { _, _ ->

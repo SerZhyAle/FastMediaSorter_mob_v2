@@ -1,10 +1,13 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
 import android.app.DatePickerDialog
+import android.content.res.Configuration
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.CheckBox
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.util.Consumer
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
@@ -31,6 +34,13 @@ internal class BrowseFilterDialogManager(
     private val unitSeam: UnitSystemEntryPoint by lazy {
         EntryPointAccessors.fromApplication(activity.applicationContext, UnitSystemEntryPoint::class.java)
     }
+
+    // Held here rather than inside one dialog: a date picker left open across a rotation answers into
+    // the rebuilt dialog.
+    private var minDate: Long? = null
+    private var maxDate: Long? = null
+    private var openBinding: DialogFilterBinding? = null
+    private var datePicker: DatePickerDialog? = null
 
     fun showFilterDialog(
         currentFilter: FileFilter?,
@@ -62,27 +72,8 @@ internal class BrowseFilterDialogManager(
             )
         }
 
-        var minDate = currentFilter?.minDate
-        var maxDate = currentFilter?.maxDate
-        if (minDate != null) {
-            dialogBinding.etMinDate.setText(formatDate(minDate))
-        }
-        if (maxDate != null) {
-            dialogBinding.etMaxDate.setText(formatDate(maxDate))
-        }
-
-        dialogBinding.etMinDate.setOnClickListener {
-            showDatePicker(minDate) { selectedDate ->
-                minDate = selectedDate
-                dialogBinding.etMinDate.setText(formatDate(selectedDate))
-            }
-        }
-        dialogBinding.etMaxDate.setOnClickListener {
-            showDatePicker(maxDate) { selectedDate ->
-                maxDate = selectedDate
-                dialogBinding.etMaxDate.setText(formatDate(selectedDate))
-            }
-        }
+        openBinding = dialogBinding
+        bindDateFields(dialogBinding, currentFilter)
 
         currentFilter?.minSizeMb?.let {
             dialogBinding.etMinSize.setText(activity.getString(R.string.string_format, it.toString()))
@@ -98,16 +89,94 @@ internal class BrowseFilterDialogManager(
             .create()
 
         bindGlobalSizeLimitsHint(dialogBinding, dialog, hiddenBySizeLimitCount)
-        bindFilterDialogButtons(dialogBinding, dialog, typeOptions, allowed, currentFilter?.nameContains) {
-            minDate to maxDate
-        }
+        bindFilterDialogButtons(dialogBinding, dialog, typeOptions, allowed, currentFilter?.nameContains)
 
         dialog.showBoundToHost(activity)?.let { shown ->
             DialogWindowSizer.applyTo(shown, maxWidthRes = R.dimen.dialog_filter_max_width)
             DialogHelpEntryManager.attach(shown, "dialog_filter")
+            rebuildOnRotation(shown) {
+                reopenWithInput(dialogBinding, shown, typeOptions, currentFilter?.nameContains) { typed ->
+                    showFilterDialog(typed, allowedMediaTypes, hiddenBySizeLimitCount)
+                }
+            }
         }
         com.sza.fastmediasorter.core.ui.DialogAccessibilityHelper.applyInitialFocus(dialog)
     }
+
+    private fun bindDateFields(dialogBinding: DialogFilterBinding, currentFilter: FileFilter?) {
+        minDate = currentFilter?.minDate
+        maxDate = currentFilter?.maxDate
+        minDate?.let { dialogBinding.etMinDate.setText(formatDate(it)) }
+        maxDate?.let { dialogBinding.etMaxDate.setText(formatDate(it)) }
+
+        dialogBinding.etMinDate.setOnClickListener {
+            showDatePicker(minDate) { selectedDate ->
+                minDate = selectedDate
+                openBinding?.etMinDate?.setText(formatDate(selectedDate))
+            }
+        }
+        dialogBinding.etMaxDate.setOnClickListener {
+            showDatePicker(maxDate) { selectedDate ->
+                maxDate = selectedDate
+                openBinding?.etMaxDate?.setText(formatDate(selectedDate))
+            }
+        }
+    }
+
+    // The activity absorbs a rotation, so an open window keeps the other orientation's layout and its
+    // body collapses.
+    private fun rebuildOnRotation(dialog: AlertDialog, rebuild: () -> Unit) {
+        val shownIn = activity.resources.configuration.orientation
+        val listener = object : Consumer<Configuration> {
+            override fun accept(value: Configuration) {
+                if (value.orientation == shownIn) return
+                activity.removeOnConfigurationChangedListener(this)
+                val picker = datePicker?.takeIf { it.isShowing }
+                if (picker == null) {
+                    rebuild()
+                } else {
+                    picker.setOnDismissListener { rebuild() }
+                }
+            }
+        }
+        activity.addOnConfigurationChangedListener(listener)
+        dialog.setOnDismissListener { activity.removeOnConfigurationChangedListener(listener) }
+    }
+
+    private fun reopenWithInput(
+        dialogBinding: DialogFilterBinding,
+        dialog: AlertDialog,
+        typeOptions: List<MediaTypeOption>,
+        nameContains: String?,
+        show: (FileFilter) -> Unit
+    ) {
+        if (!dialog.isShowing) return
+        val typed = readInput(dialogBinding, typeOptions, nameContains)
+        // The raw text, so that "1" does not come back as "1.0".
+        val minSizeText = dialogBinding.etMinSize.text?.toString()
+        val maxSizeText = dialogBinding.etMaxSize.text?.toString()
+        dialog.dismiss()
+        show(typed)
+        openBinding?.etMinSize?.setText(minSizeText)
+        openBinding?.etMaxSize?.setText(maxSizeText)
+    }
+
+    /** The form as it stands: the media types are the ticked ones, none of them included. */
+    private fun readInput(
+        dialogBinding: DialogFilterBinding,
+        typeOptions: List<MediaTypeOption>,
+        nameContains: String?
+    ): FileFilter = FileFilter(
+        nameContains = nameContains,
+        minDate = minDate,
+        maxDate = maxDate,
+        minSizeMb = dialogBinding.etMinSize.text?.toString()?.trim()?.toFloatOrNull(),
+        maxSizeMb = dialogBinding.etMaxSize.text?.toString()?.trim()?.toFloatOrNull(),
+        mediaTypes = typeOptions
+            .filter { it.checkbox.isChecked && it.checkbox.visibility == View.VISIBLE }
+            .mapTo(mutableSetOf()) { it.type },
+        showSystemFolders = dialogBinding.rowShowSystemFolders.isChecked
+    )
 
     private fun bindGlobalSizeLimitsHint(
         dialogBinding: DialogFilterBinding,
@@ -130,8 +199,7 @@ internal class BrowseFilterDialogManager(
         dialog: androidx.appcompat.app.AlertDialog,
         typeOptions: List<MediaTypeOption>,
         allowed: Set<MediaType>,
-        nameContains: String?,
-        datesProvider: () -> Pair<Long?, Long?>
+        nameContains: String?
     ) {
         dialogBinding.btnClearFilter.setOnClickListener {
             callbacks.onFilterApplied(null)
@@ -148,21 +216,10 @@ internal class BrowseFilterDialogManager(
             dialog.dismiss()
         }
         dialogBinding.btnApplyFilter.setOnClickListener {
-            val (minDate, maxDate) = datesProvider()
-            val minSizeText = dialogBinding.etMinSize.text?.toString()?.trim()
-            val maxSizeText = dialogBinding.etMaxSize.text?.toString()?.trim()
-            val selectedTypes = typeOptions
-                .filter { it.checkbox.isChecked && it.checkbox.visibility == View.VISIBLE }
-                .mapTo(mutableSetOf()) { it.type }
-            val allAllowedSelected = selectedTypes == allowed
-            val filter = FileFilter(
-                nameContains = nameContains,
-                minDate = minDate,
-                maxDate = maxDate,
-                minSizeMb = minSizeText?.toFloatOrNull(),
-                maxSizeMb = maxSizeText?.toFloatOrNull(),
-                mediaTypes = if (allAllowedSelected) null else selectedTypes.ifEmpty { null },
-                showSystemFolders = dialogBinding.rowShowSystemFolders.isChecked
+            val typed = readInput(dialogBinding, typeOptions, nameContains)
+            val selectedTypes = typed.mediaTypes.orEmpty()
+            val filter = typed.copy(
+                mediaTypes = if (selectedTypes == allowed) null else selectedTypes.ifEmpty { null }
             )
             callbacks.onFilterApplied(if (filter.isEmpty()) null else filter)
             dialog.dismiss()
@@ -178,7 +235,7 @@ internal class BrowseFilterDialogManager(
             calendar.timeInMillis = currentDate
         }
 
-        DatePickerDialog(
+        datePicker = DatePickerDialog(
             activity,
             { _, year, month, dayOfMonth ->
                 calendar.set(year, month, dayOfMonth)
@@ -187,7 +244,7 @@ internal class BrowseFilterDialogManager(
             calendar.get(Calendar.YEAR),
             calendar.get(Calendar.MONTH),
             calendar.get(Calendar.DAY_OF_MONTH)
-        ).show()
+        ).also { it.show() }
     }
 
     private data class MediaTypeOption(

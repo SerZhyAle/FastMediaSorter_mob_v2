@@ -60,7 +60,6 @@
 
     <!-- Copy Dialog -->
     <string name="copying_files">Копіюємо..</string>
-    <string name="copied_n_of_m_files">Скопіювали %1$d з %2$d файлів.</string>
     <string name="copy_failed">Не вдалося скопіювати файли.</string>
     <string name="no_destinations_available">Ресурси-призначення не налаштовано</string>
 
@@ -68,11 +67,9 @@
 
     <!-- Move Dialog -->
     <string name="moving_files">Переміщуємо..</string>
-    <string name="moved_n_of_m_files">Перемістили %1$d з %2$d файлів.</string>
     <string name="move_failed">Не вдалося перемістити файли.</string>
 
     <!-- Rename Dialog -->
-    <string name="renamed_n_files">Перейменували %1$d файлів.</string>
     <string name="rename_failed_generic">Не вдалося перейменувати файл.</string>
     <string name="rename_file_name_empty">Ім’я файлу не може бути порожнім.</string>
     <string name="error_all_operations_failed">Нічого не вийшло.</string>
@@ -82,7 +79,6 @@
 
     <!-- Delete Dialog -->
     <string name="deleting_files">Видалення файлів</string>
-    <string name="deleting_n_files">Видаляємо %1$d файлів..</string>
     <string name="title_export_logs_chooser">Експорт логів через..</string>
     <string name="share_debug_logs">Поділитися логами</string>
     <string name="save_debug_logs">Зберегти логи</string>
@@ -1552,7 +1548,7 @@
     <string name="archive_action_btn">Архівувати</string>
     <string name="archive_progress_title">Створення архіву..</string>
     <string name="archive_progress_message">%1$d з %2$d: %3$s</string>
-    <string name="archive_success">Архів створено: %1$s (%2$d файлів)</string>
+    <string name="archive_success">Архів створено: %1$s (%2$s)</string>
     <string name="archive_error">Помилка архівації: %1$s</string>
     <string name="archive_destination_not_found">Папка призначення більше недоступна.</string>
     <string name="archive_create_failed">Не вдалося створити архів. Спробуйте ще раз.</string>
@@ -3453,7 +3449,7 @@
     <string name="launcher_stream_add_desktop_window">Додати вікно на робочий стіл</string>
     <string name="launcher_stream_desktop_window_added">Вікно додано на робочий стіл</string>
     <string name="launcher_stream_desktop_window_no_space">На робочому столі немає вільного місця</string>
-    <string name="physical_flashlight_unavailable">Ліхтарик камери зараз недоступний. Спробуйте ще раз.</string>
+    <string name="physical_flashlight_unavailable">Ліхтарик недоступний. Спробуйте ще раз.</string>
     <string name="gesture_action_explain_open_all_apps">Відкриває робочий стіл зі списком усіх програм.</string>
     <string name="gesture_slot_url_none">Не задано - натисніть, щоб ввести адресу</string>
     <string name="launcher_settings_group_tray">Системний трей</string>
@@ -5339,7 +5335,7 @@
     <string name="device_question_public_text">Розблокуйте телефон, щоб побачити запитання й відповісти.</string>
     <string name="launcher_cell_caption_auto_sort_rules">Авто-сортування</string>
     <string name="exchange_session_replaced">Цей пристрій підключено з іншої копії програми. Закрийте іншу копію, щоб відновити зв\'язок тут.</string>
-    <string name="streams_sync_menu_title">Синхронізувати обране й закріплені</string>
+    <string name="streams_sync_menu_title">Синхр. обране й закріплені</string>
     <string name="streams_sync_progress">Синхронізація з Google Drive..</string>
     <string name="streams_sync_preview_title">Синхронізація з Google Drive</string>
     <string name="streams_sync_preview_message">Обране в Drive: усього %1$d (нових %2$d, уже збережено %3$d). Закріплених трансляцій у Drive: %4$d. Дублікати буде пропущено.</string>
@@ -5399,7 +5395,7 @@
     <string name="data_transfer_scope_note">Зберігається лише те, що налаштовано в застосунку. Ваші фото, відео, музика та документи до копії не входять.</string>
     <string name="stopwatch_music_picker_no_access">Застосунок не має доступу до аудіофайлів, тому вашу музику не показати. Дозвольте доступ, щоб вибрати трек.</string>
     <string name="dim_overlay_exit_hint">Щоб вийти, торкніться двічі або утримуйте палець</string>
-    <string name="physical_flashlight_turned_on">Ліхтарик камери увімкнено. Щоб вимкнути, натисніть цей пункт ще раз.</string>
+    <string name="physical_flashlight_turned_on">Ліхтарик увімкнено. Ще раз - вимкнути.</string>
     <string name="physical_flashlight_turned_off">Ліхтарик камери вимкнено.</string>
     <string name="feedback_logs_open">Натисніть, щоб переглянути вміст</string>
     <string name="feedback_logs_preview_title">Що в архіві</string>
@@ -5664,4 +5660,6 @@
     <string name="broadcast_prepared_share_password_copy_cd">Копіювати пароль</string>
     <string name="broadcast_prepared_share_link_copied">Посилання скопійовано</string>
     <string name="widget_broadcast_description">Запуск прямої трансляції з камери або звуку з робочого столу</string>
+    <string name="rename_left_temporary_name">Не вдалося перейменувати. Файл зараз називається %1$s.</string>
+    <string name="browse_empty_no_access_audio_title">Немає доступу до музики та аудіофайлів</string>
 </resources>

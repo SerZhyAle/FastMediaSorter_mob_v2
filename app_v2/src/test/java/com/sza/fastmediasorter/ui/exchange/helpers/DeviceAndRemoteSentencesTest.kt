@@ -25,6 +25,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.io.File
 import java.util.Locale
@@ -326,10 +327,10 @@ class DeviceAndRemoteSentencesTest {
         assertEquals(View.VISIBLE, tile.tvMediaTypes.visibility)
         assertNull(tile.tvMediaTypes.contentDescription)
         assertFalse(tile.ivResourceTypeIcon.drawable is LayerDrawable)
-        assertEquals(
-            row.ivResourceTypeIcon.drawable.constantState,
-            tile.ivResourceTypeIcon.drawable.constantState,
-        )
+        // Every VectorDrawable instance copies its constant state, so the source resource is what can be compared.
+        val driveIcon = ResourceAdapter.exchangeIconRes(drive)
+        assertEquals(driveIcon, shadowOf(row.ivResourceTypeIcon.drawable).createdFromResId)
+        assertEquals(driveIcon, shadowOf(tile.ivResourceTypeIcon.drawable).createdFromResId)
 
         val secondDrive = drive.copy(
             id = SECOND_DRIVE_ID,
@@ -343,10 +344,7 @@ class DeviceAndRemoteSentencesTest {
         assertEquals("DEV", tile.tvResourceName.text.toString())
         assertEquals("HW11, Offline", tile.tvFileCount.text.toString())
         assertEquals("", tile.tvMediaTypes.text.toString())
-        assertEquals(
-            row.ivResourceTypeIcon.drawable.constantState,
-            tile.ivResourceTypeIcon.drawable.constantState,
-        )
+        assertEquals(driveIcon, shadowOf(tile.ivResourceTypeIcon.drawable).createdFromResId)
 
         val withdrawnDrive = secondDrive.copy(isAvailable = true, isExchangeWithdrawn = true)
         gridHolder.bind(withdrawnDrive, null)
@@ -428,6 +426,7 @@ class DeviceAndRemoteSentencesTest {
         key in DATE_KEYS -> String.format(Locale.ROOT, template, SAMPLE_DATE, SAMPLE_TIME)
         key in TIME_KEYS -> String.format(Locale.ROOT, template, SAMPLE_TIME)
         key in NAMED_REMOTE_KEYS -> String.format(Locale.ROOT, template, SAMPLE_COMPUTER)
+        key in APP_LABEL_KEYS -> String.format(Locale.ROOT, template, SAMPLE_APP_LABEL)
         else -> template
     }
 
@@ -475,11 +474,11 @@ class DeviceAndRemoteSentencesTest {
             "exchange_remote_drive_reachable_named",
             "exchange_remote_drive_unreachable_named",
         )
-        val REQUIRED_KEYS = TIME_KEYS + NAMED_REMOTE_KEYS + setOf(
+        val APP_LABEL_KEYS = setOf("link_local_handover_action")
+        val REQUIRED_KEYS = TIME_KEYS + NAMED_REMOTE_KEYS + APP_LABEL_KEYS + setOf(
             "exchange_remote_drive_reachable",
             "exchange_remote_drive_unreachable",
             "link_local_handover_title",
-            "link_local_handover_action",
         )
         val FORBIDDEN_ASSEMBLED_PHRASES = listOf(
             "не в сети с был",

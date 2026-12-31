@@ -7,7 +7,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.mutation.Mutation
@@ -18,6 +17,7 @@ import com.sza.fastmediasorter.ui.player.fileops.PlayerFileOperation
 import com.sza.fastmediasorter.ui.player.helpers.AudioEmptyStateController
 import com.sza.fastmediasorter.ui.player.helpers.AudioServiceController
 import com.sza.fastmediasorter.ui.player.helpers.AudioSlideshowPhotoModeManager
+import com.sza.fastmediasorter.ui.player.helpers.BackgroundSleepTimer
 import com.sza.fastmediasorter.ui.player.helpers.BlackScreenOverlayManager
 import com.sza.fastmediasorter.ui.player.helpers.DocumentPrintManager
 import com.sza.fastmediasorter.ui.player.helpers.ExoPlayerControlsManager
@@ -192,6 +192,24 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
             }
         }
         lifecycleManager.recordMutation(mutation)
+    }
+
+    /** A rename the dialog already performed, journaled with the address and name the provider gave. */
+    private fun recordDocumentRenameMutation(oldPath: String, newPath: String, newName: String) {
+        val lifecycleManager = activity.lifecycleManager
+        val resourceId = lifecycleManager.currentResourceId() ?: return
+        val resourceType = lifecycleManager.currentResourceType() ?: return
+        val normalizer = lifecycleManager.pathNormalizer()
+        lifecycleManager.recordMutation(
+            Mutation.Rename(
+                resourceId = resourceId,
+                oldCanonicalPath = normalizer.canonical(oldPath, resourceType),
+                newCanonicalPath = normalizer.canonical(newPath, resourceType),
+                opId = UUID.randomUUID().toString(),
+                timestampMs = System.currentTimeMillis(),
+                document = Mutation.Rename.Document(address = newPath, name = newName),
+            )
+        )
     }
 
     /** Join a directory path and a basename with exactly one `/`. */
@@ -418,9 +436,6 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
                 override fun onBeforeRenameDialog(oldPath: String) {
                     if (oldPath != activity.viewModel.state.value.currentFile?.path) return
                     activity.stopVideoPlayback()
-                    activity.viewModel.state.value.resource?.let { resource ->
-                        MediaFilesCacheManager.removeFile(resource.id, oldPath)
-                    }
                 }
 
                 override fun onRenameRequested(oldPath: String, newName: String) {
@@ -428,19 +443,20 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
 
                     val currentFile = activity.viewModel.state.value.currentFile ?: return
                     val currentResource = activity.viewModel.state.value.resource
-                    val operation = PlayerFileOperation.rename(currentFile, currentResource, newName)
-                    val newPath = buildRenamedPath(oldPath, newName)
-
-                    val found = activity.viewModel.updateRenamedFilePath(oldPath, newPath)
-                    if (!found) {
-                        activity.viewModel.reloadAfterRename()
-                    }
-
-                    activity.playerFileOperationQueue.enqueue(operation)
+                    // The list takes the new address only when the queue reports success: opened any
+                    // earlier, it is a file the server does not have yet.
+                    activity.playerFileOperationQueue.enqueue(
+                        PlayerFileOperation.rename(currentFile, currentResource, newName)
+                    )
                 }
 
-                override fun onRenameComplete(oldPath: String, newPath: String) {
-                    val found = activity.viewModel.updateRenamedFilePath(oldPath, newPath)
+                override fun onRenameComplete(oldPath: String, newPath: String, newName: String) {
+                    // The old address is dead now; playback stops only here, so a refused rename plays on.
+                    if (oldPath == activity.viewModel.state.value.currentFile?.path) {
+                        activity.stopVideoPlayback()
+                    }
+                    recordDocumentRenameMutation(oldPath, newPath, newName)
+                    val found = activity.viewModel.updateRenamedFilePath(oldPath, newPath, newName)
                     if (!found) {
                         activity.viewModel.reloadAfterRename()
                     }
@@ -523,6 +539,12 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
         )
 
         activity.imageLoadingManager.setAudioEmptyStateController(activity.audioEmptyStateController!!)
+        // A re-inflate builds a new loader, and the settings collector stays silent across a rotation:
+        // without this the redrawn photo loses its dynamic background until the next state change.
+        activity.currentSettings?.let { settings ->
+            activity.imageLoadingManager.setLetterboxHaloSettings(settings.letterboxHalo)
+            activity.imageLoadingManager.setDynamicBackgroundEnabled(settings.dynamicBackgroundExtension)
+        }
     }
 
     private fun initNetworkAndTranslation() {
@@ -960,11 +982,20 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
 
     /** Binding-bound half: badge/PiP helpers that only capture views and register nothing standing. */
     private fun initBindingBoundMediaServices() {
-        activity.sleepTimerManager = SleepTimerManager(
+        val sleepTimer = SleepTimerManager(
             vinylView = activity.activityBinding.vinylIndicator,
             sleepTimerBadge = activity.activityBinding.sleepTimerBadge,
-            playerProvider = { activity._videoPlayerManager?.getPlayer() }
+            playerProvider = {
+                // Background audio plays in the service; the screen's own player is idle then.
+                val isAudio = activity.isMediaLoaderManagerInitialized &&
+                    activity.mediaLoaderManager.isServiceAudioActive
+                val servicePlayer = if (isAudio) activity.audioServiceController?.player else null
+                servicePlayer ?: activity._videoPlayerManager?.getPlayer()
+            }
         )
+        activity.sleepTimerManager?.handOverTo(sleepTimer)
+        sleepTimer.takeBackFrom(BackgroundSleepTimer.shared)
+        activity.sleepTimerManager = sleepTimer
         val chromeToHide = buildPipChromeToHide()
         val existingPip = activity.pipManager
         if (existingPip != null) {

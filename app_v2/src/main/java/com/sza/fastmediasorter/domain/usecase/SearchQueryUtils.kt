@@ -32,6 +32,8 @@ object SearchQueryUtils {
     private const val ARTIST_WEIGHT = 0.6
     private const val TITLE_WEIGHT = 0.4
 
+    private const val MIN_UNVERIFIED_TITLE_WORDS = 2
+
     /** Common placeholder values that should not be used as search terms */
     private val PLACEHOLDER_VALUES = setOf(
         "unknown", "unknown artist", "unknown title",
@@ -133,7 +135,7 @@ object SearchQueryUtils {
      * is token-set Jaccard over script-normalized tokens (diacritics stripped, lower-cased), which
      * tolerates word-order and extra words. [dirArtist] (artist inferred from the album folder) is an
      * additional artist signal: the better of query-artist / dir-artist agreement is used. When no
-     * artist is available to verify, the score falls back to title agreement alone.
+     * artist is available to verify, the score is all or nothing on the title ([unverifiedTitleScore]).
      */
     fun matchConfidence(
         queryArtist: String?,
@@ -148,12 +150,23 @@ object SearchQueryUtils {
         val cArtist = matchTokens(candidateArtist)
         val cTitle = matchTokens(candidateTitle)
 
-        val titleScore = jaccard(qTitle, cTitle)
         val hasArtistQuery = qArtist.isNotEmpty() || qDir.isNotEmpty()
-        if (!hasArtistQuery) return titleScore
+        if (!hasArtistQuery) return unverifiedTitleScore(qTitle, candidateTitle)
 
         val artistScore = maxOf(jaccard(qArtist, cArtist), jaccard(qDir, cArtist))
-        return ARTIST_WEIGHT * artistScore + TITLE_WEIGHT * titleScore
+        return ARTIST_WEIGHT * artistScore + TITLE_WEIGHT * jaccard(qTitle, cTitle)
+    }
+
+    /**
+     * With no artist to check, a shared word proves nothing and accepting it puts a stranger's name
+     * over the file. Only the whole title counts, and only when it has at least two real words:
+     * "Track 1" or a lone "Yesterday" is claimed by any number of artists.
+     */
+    private fun unverifiedTitleScore(queryTokens: Set<String>, candidateTitle: String?): Double {
+        val words = queryTokens.count { token -> token.any { it.isLetter() } }
+        val isWholeTitle = words >= MIN_UNVERIFIED_TITLE_WORDS &&
+            queryTokens == matchTokens(candidateTitle?.let(::cleanForSearch))
+        return if (isWholeTitle) 1.0 else 0.0
     }
 
     /** Script-normalized token set: NFD diacritic strip, lower-case, split on non-alphanumeric. */

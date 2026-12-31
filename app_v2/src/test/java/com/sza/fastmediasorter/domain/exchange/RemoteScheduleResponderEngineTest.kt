@@ -106,7 +106,11 @@ class RemoteScheduleResponderEngineTest {
         assertEquals(requesterSelf.deviceId, reply.string(RemoteScheduleAnswerManager.KEY_TO_DEVICE_ID))
         val clear = openResult("req-1", reply)
         assertEquals("ok", clear.get("outcome").asString)
-        assertEquals(1, clear.getAsJsonArray("places").size())
+        // A locked or read-only resource is still a nameable place; the refusal belongs to `save`.
+        assertEquals(
+            listOf("res-src", "res-dst", "res-pin", "res-ro"),
+            clear.getAsJsonArray("places").map { it.asJsonObject.get("resourceId").asString },
+        )
     }
 
     @Test

@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.security.SourcePinProofs
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.model.DuplicateDetectionResult
 import com.sza.fastmediasorter.domain.model.DuplicateGroup
 import com.sza.fastmediasorter.domain.model.DuplicateScanProgress
@@ -18,11 +20,14 @@ import com.sza.fastmediasorter.domain.mutation.MutationRecorder
 import com.sza.fastmediasorter.domain.repository.DuplicateHashRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.DeleteFilesUseCase
+import com.sza.fastmediasorter.domain.usecase.DeleteWithConsentUseCase
 import com.sza.fastmediasorter.domain.usecase.DetectDuplicatesUseCase
-import com.sza.fastmediasorter.domain.usecase.FileOperationResult
+import com.sza.fastmediasorter.domain.usecase.RefreshResourceFileCountsUseCase
+import com.sza.fastmediasorter.ui.common.ConsentGate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,19 +62,23 @@ sealed class DuplicatesEvent {
     data class ShowNetworkWarning(val networkResourceCount: Int) : DuplicatesEvent()
     data class RequestResourcePin(val resource: MediaResource) : DuplicatesEvent()
     data class ShowError(val message: String) : DuplicatesEvent()
-    data class FileDeleted(val path: String) : DuplicatesEvent()
+    data class FileDeleted(val path: String, val inSystemTrash: Boolean = false) : DuplicatesEvent()
     object ScanComplete : DuplicatesEvent()
-    object BatchDeletionComplete : DuplicatesEvent()
+    data class BatchDeletionComplete(val inSystemTrash: Boolean) : DuplicatesEvent()
 }
 
 @HiltViewModel
+@Suppress("LongParameterList") // Injected collaborators, one per concern.
 class DuplicatesViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val resourceRepository: ResourceRepository,
     private val detectDuplicatesUseCase: DetectDuplicatesUseCase,
     private val deleteFilesUseCase: DeleteFilesUseCase,
+    private val deleteWithConsent: DeleteWithConsentUseCase,
     private val hashRepository: DuplicateHashRepository,
     private val mutationRecorder: MutationRecorder,
+    private val refreshResourceFileCounts: RefreshResourceFileCountsUseCase,
+    @param:ApplicationScope private val applicationScope: CoroutineScope,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
@@ -78,6 +87,8 @@ class DuplicatesViewModel @Inject constructor(
 
     private val _events = Channel<DuplicatesEvent>(Channel.BUFFERED)
     val events: Flow<DuplicatesEvent> = _events.receiveAsFlow()
+
+    val consentGate = ConsentGate()
 
     /** Установлен из Fragment при запуске с EXTRA_RESOURCE_ID. */
     private var pendingPinnedResourceId: Long? = null
@@ -300,8 +311,11 @@ class DuplicatesViewModel @Inject constructor(
         
         viewModelScope.launch(ioDispatcher) {
             try {
-                val outcome = deleteFilesUseCase(filesToDelete.map { it.toDeletableFile() })
-                val confirmed = confirmedDeletedPaths(outcome, filesToDelete)
+                var inSystemTrash = false
+                val confirmed = deleteWithConsent(
+                    filesToDelete.map { it.toDeletableFile() },
+                    onSystemTrash = { inSystemTrash = true },
+                ) { consentGate.ask(it) }
                 val confirmedFiles = filesToDelete.filter { it.path in confirmed }
                 confirmedFiles.forEach { hashRepository.deleteHashEntry(it) }
                 recordDeletedFiles(confirmedFiles)
@@ -324,7 +338,7 @@ class DuplicatesViewModel @Inject constructor(
                     )
                 }
                 if (confirmedFiles.size == filesToDelete.size) {
-                    _events.send(DuplicatesEvent.BatchDeletionComplete)
+                    _events.send(DuplicatesEvent.BatchDeletionComplete(inSystemTrash))
                 } else {
                     // BatchDeletionComplete finishes the screen; a partial delete must keep the failed rows visible.
                     Timber.w(
@@ -333,6 +347,7 @@ class DuplicatesViewModel @Inject constructor(
                     _events.send(DuplicatesEvent.ShowError(context.getString(R.string.delete_failed)))
                 }
             } catch (e: Exception) {
+                e.rethrowIfCancellation()
                 Timber.e(e, "DuplicatesViewModel: deleteSelectedFiles failed")
                 _state.update { it.copy(scanState = ScanState.Idle) }
                 _events.send(DuplicatesEvent.ShowError(context.getString(R.string.delete_failed)))
@@ -349,29 +364,12 @@ class DuplicatesViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Paths the delete operation confirmed as gone. A Success covers every requested file, unless the
-     * aggregating handler reports fewer processed than requested (a permission prompt in one batch part),
-     * in which case only its copied paths count. A PartialSuccess names its deleted subset; a Failure,
-     * a re-auth or a permission prompt confirms nothing, so the rows stay listed.
-     */
-    private fun confirmedDeletedPaths(outcome: FileOperationResult, requested: List<MediaFile>): Set<String> =
-        when (outcome) {
-            is FileOperationResult.Success ->
-                if (outcome.processedCount >= requested.size) {
-                    requested.mapTo(mutableSetOf()) { it.path }
-                } else {
-                    outcome.copiedFilePaths.toSet()
-                }
-            is FileOperationResult.PartialSuccess -> outcome.deletedPaths.toSet()
-            else -> emptySet()
-        }
-
     fun onFilesRemovedExternally(removedPaths: Collection<String>) {
         val removedSet = removedPaths.toSet()
         if (removedSet.isEmpty()) return
         val result = _state.value.result ?: return
         val removedFiles = result.groups.flatMap { it.files }.filter { it.path in removedSet }
+        refreshStoredCounts(removedFiles.mapNotNullTo(mutableSetOf()) { resolveResourceForFile(it)?.id })
         viewModelScope.launch(ioDispatcher) {
             removedFiles.forEach { hashRepository.deleteHashEntry(it) }
             _state.update { current ->
@@ -396,8 +394,12 @@ class DuplicatesViewModel @Inject constructor(
     fun deleteFile(file: MediaFile, group: DuplicateGroup) {
         viewModelScope.launch(ioDispatcher) {
             try {
-                val outcome = deleteFilesUseCase(listOf(file.toDeletableFile()))
-                if (file.path !in confirmedDeletedPaths(outcome, listOf(file))) {
+                var inSystemTrash = false
+                val confirmed = deleteWithConsent(
+                    listOf(file.toDeletableFile()),
+                    onSystemTrash = { inSystemTrash = true },
+                ) { consentGate.ask(it) }
+                if (file.path !in confirmed) {
                     Timber.w("DuplicatesViewModel: deleteFile not confirmed for ${file.path}")
                     _events.send(DuplicatesEvent.ShowError(context.getString(R.string.delete_failed)))
                     return@launch
@@ -420,8 +422,9 @@ class DuplicatesViewModel @Inject constructor(
                     }
                     current.copy(result = updatedResult, selectedFilePaths = current.selectedFilePaths - file.path)
                 }
-                _events.send(DuplicatesEvent.FileDeleted(file.path))
+                _events.send(DuplicatesEvent.FileDeleted(file.path, inSystemTrash))
             } catch (e: Exception) {
+                e.rethrowIfCancellation()
                 Timber.e(e, "DuplicatesViewModel: deleteFile failed for ${file.path}")
                 _events.send(DuplicatesEvent.ShowError(context.getString(R.string.delete_failed)))
             }
@@ -429,10 +432,20 @@ class DuplicatesViewModel @Inject constructor(
     }
 
     private fun recordDeletedFiles(files: Collection<MediaFile>) {
+        val touched = mutableSetOf<Long>()
         files.forEach { file ->
             val resource = resolveResourceForFile(file) ?: return@forEach
             mutationRecorder.recordDelete(resource.id, file.path, resource.type)
+            touched += resource.id
         }
+        refreshStoredCounts(touched)
+    }
+
+    // The main list shows the stored count and no browser recounts it from here. The application scope
+    // outlives this screen, which closes as soon as a batch delete is confirmed.
+    private fun refreshStoredCounts(resourceIds: Set<Long>) {
+        if (resourceIds.isEmpty()) return
+        applicationScope.launch(ioDispatcher) { refreshResourceFileCounts(resourceIds) }
     }
 
     private fun resolveResourceForFile(file: MediaFile): MediaResource? {

@@ -12,6 +12,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,6 +79,32 @@ class ExecuteLauncherCommandTaskFlagsTest {
             "gadget-built internal target must have FLAG_ACTIVITY_MULTIPLE_TASK",
             (flags and Intent.FLAG_ACTIVITY_MULTIPLE_TASK) != 0,
         )
+    }
+
+    @Test
+    fun `own app tile opens the existing main window and never looks like an icon tap`() = runTest {
+        val queryIntent = Intent(Intent.ACTION_MAIN).apply {
+            addCategory(Intent.CATEGORY_LAUNCHER)
+            setPackage(context.packageName)
+        }
+        val resolveInfo = ResolveInfo().apply {
+            activityInfo = ActivityInfo().apply {
+                packageName = context.packageName
+                name = "com.sza.fastmediasorter.ui.main.MainActivity"
+            }
+        }
+        shadowOf(context.packageManager).addResolveInfoForIntent(queryIntent, resolveInfo)
+
+        val started = useCase.launch(LauncherCellCommand.App(packageName = context.packageName))
+
+        assertTrue("launch should return true for the app's own tile", started)
+        val nextIntent = shadowOf(context).nextStartedActivity
+        val flags = nextIntent.flags
+        assertEquals(context.packageName, nextIntent.component?.packageName)
+        assertNull("an action would be read as a cold icon launch", nextIntent.action)
+        assertTrue((flags and Intent.FLAG_ACTIVITY_NEW_TASK) != 0)
+        assertTrue((flags and Intent.FLAG_ACTIVITY_REORDER_TO_FRONT) != 0)
+        assertFalse((flags and Intent.FLAG_ACTIVITY_MULTIPLE_TASK) != 0)
     }
 
     @Test

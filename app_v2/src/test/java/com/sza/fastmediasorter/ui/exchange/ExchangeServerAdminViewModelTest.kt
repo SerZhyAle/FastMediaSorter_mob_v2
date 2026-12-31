@@ -267,6 +267,8 @@ class ExchangeServerAdminViewModelTest {
             val model = createModel(StandardTestDispatcher(testScheduler))
             model.signIn(charArrayOf('p'))
             assertEquals(ExchangeAdminScreenState.Lapsed, model.state.value)
+            // close() runs on the IO dispatcher, which this test drives by hand.
+            advanceUntilIdle()
             coVerify(exactly = 0) { admin.status(session, entry.host) }
             verify(exactly = 1) { session.close() }
         } finally {

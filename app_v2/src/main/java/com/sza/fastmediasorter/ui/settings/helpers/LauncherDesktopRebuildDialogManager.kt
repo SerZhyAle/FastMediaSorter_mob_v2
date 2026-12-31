@@ -31,6 +31,8 @@ class LauncherDesktopRebuildDialogManager(
         showJob?.cancel()
         cleanupScrollHint?.invoke()
         cleanupScrollHint = null
+        launcherViewModel.pendingRebuildType = newType
+        val host = fragment.requireActivity()
         showJob = fragment.viewLifecycleOwner.lifecycleScope.launch {
             val presetDensity = launcherViewModel.presetDensityFactor(newType)
             val content = DialogLauncherDesktopRebuildBinding.inflate(fragment.layoutInflater)
@@ -56,6 +58,8 @@ class LauncherDesktopRebuildDialogManager(
             )
             cleanupScrollHint = detachScrollHint
             dialog.setOnDismissListener {
+                // A rotation dismisses the window too; only an answer forgets the offer.
+                if (!host.isChangingConfigurations) launcherViewModel.pendingRebuildType = null
                 detachScrollHint()
                 if (cleanupScrollHint === detachScrollHint) {
                     cleanupScrollHint = null

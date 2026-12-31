@@ -58,7 +58,7 @@
     <string name="player_previous_symbol">◀</string>
     <string name="player_volume_down_symbol">−</string>
     <string name="player_volume_up_symbol">+</string>
-    <string name="player_webview_unavailable">Couldn\'t access the reading view. Try again.</string>
+    <string name="player_webview_unavailable">This page cannot be shown: Android System WebView is turned off or missing. Turn it on in your device settings, under Apps, then try again.</string>
     <string name="video">Video</string>
     <string name="video_aspect_ratio_label">Aspect Ratio: %1$s</string>
     <string name="video_audio_bitrate_label">Audio Bitrate: %1$s</string>

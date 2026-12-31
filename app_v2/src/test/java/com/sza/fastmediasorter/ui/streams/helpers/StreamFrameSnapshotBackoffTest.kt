@@ -55,9 +55,14 @@ class StreamFrameSnapshotBackoffTest {
     }
 
     @Test
+    fun `the wide run a narrow stream leaves in its stride is cut`() {
+        assertEquals(529, unpaddedFrameWidth(640, 360) { x, _ -> if (x >= 530) paddingGreen else pictureGray })
+    }
+
+    @Test
     fun `a green run at the max padding limit is still cut with its seam column`() {
-        assertEquals(559, unpaddedFrameWidth(640, 360) { x, _ -> if (x >= 560) paddingGreen else pictureGray })
-        assertEquals(640, unpaddedFrameWidth(640, 360) { x, _ -> if (x >= 559) paddingGreen else pictureGray })
+        assertEquals(479, unpaddedFrameWidth(640, 360) { x, _ -> if (x >= 480) paddingGreen else pictureGray })
+        assertEquals(640, unpaddedFrameWidth(640, 360) { x, _ -> if (x >= 479) paddingGreen else pictureGray })
     }
 
     @Test

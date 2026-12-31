@@ -1,13 +1,17 @@
 package com.sza.fastmediasorter.util.image
 
+import android.Manifest
 import android.app.PendingIntent
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.Process
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import com.sza.fastmediasorter.core.storage.openSyncedOutputStream
@@ -23,6 +27,7 @@ import java.io.IOException
 object MediaStoreWriteConsent {
 
     private const val WRITE_MODE = "w"
+    private const val SHARED_STORAGE_PREFIX = "/storage/"
 
     fun isMediaStoreUri(uri: Uri): Boolean =
         uri.scheme == ContentResolver.SCHEME_CONTENT && uri.authority == MediaStore.AUTHORITY
@@ -50,19 +55,97 @@ object MediaStoreWriteConsent {
         else -> {
             val localPath = path.removePrefix("file://")
             if (isSharedStorageImagePath(context, localPath)) {
-                queryMediaStoreImageUri(context, File(localPath).absolutePath)
+                queryMediaStoreUri(context, MediaStore.Images.Media.EXTERNAL_CONTENT_URI, File(localPath).absolutePath)
             } else {
                 null
             }
         }
     }
 
-    private fun queryMediaStoreImageUri(context: Context, absolutePath: String): Uri? {
+    /** The image, video or audio row of a shared-storage file; no other kind of file can be consented to. */
+    @RequiresApi(Build.VERSION_CODES.R)
+    fun findMediaUri(context: Context, path: String): Uri? =
+        if (isSharedStorageImagePath(context, path)) {
+            listOf(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            ).firstNotNullOfOrNull { queryMediaStoreUri(context, it, path) }
+        } else {
+            null
+        }
+
+    /**
+     * The rows of [paths] a move to the trash cannot take along: another app wrote them, so Android has to be
+     * asked, and a yes puts them into its own trash. Empty when the app may delete without asking.
+     */
+    fun findForeignMediaUris(context: Context, paths: List<String>): List<Uri> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || canDeleteWithoutAsking(context)) return emptyList()
+        return paths.filterNot { File(it).canWrite() }.mapNotNull { findMediaUri(context, it) }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun canDeleteWithoutAsking(context: Context): Boolean {
+        val managesMedia = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            context.checkSelfPermission(Manifest.permission.MANAGE_MEDIA) == PackageManager.PERMISSION_GRANTED
+        return managesMedia || Environment.isExternalStorageManager()
+    }
+
+    /**
+     * Whether a soft delete of [path] that this app's `.trash` cannot take goes to Android's own trash:
+     * shared storage on API 30+ without All files access, where a `.trash` beside media cannot be written.
+     */
+    fun usesSystemTrash(path: String): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            path.startsWith(SHARED_STORAGE_PREFIX) &&
+            !path.contains("/Android/data/") &&
+            !path.contains("/Android/obb/") &&
+            !Environment.isExternalStorageManager()
+
+    /** Android's question about [uris]: into its trash for 30 days, or gone for good. */
+    @RequiresApi(Build.VERSION_CODES.R)
+    fun removalRequest(resolver: ContentResolver, uris: List<Uri>, toSystemTrash: Boolean): PendingIntent =
+        if (toSystemTrash) {
+            MediaStore.createTrashRequest(resolver, uris, true)
+        } else {
+            MediaStore.createDeleteRequest(resolver, uris)
+        }
+
+    /** Puts the app's own media file into Android's trash, which needs no question; false if it stays. */
+    fun moveToSystemTrash(context: Context, path: String): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            findMediaUri(context, path)?.let { markTrashed(context.contentResolver, it) } == true
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun markTrashed(resolver: ContentResolver, uri: Uri): Boolean {
+        val values = ContentValues().apply { put(MediaStore.MediaColumns.IS_TRASHED, 1) }
+        return try {
+            resolver.update(uri, values, null, null) > 0
+        } catch (e: SecurityException) {
+            Timber.w(e, "MediaStoreWriteConsent: trashing refused for %s", uri)
+            false
+        } catch (e: IllegalArgumentException) {
+            Timber.w(e, "MediaStoreWriteConsent: invalid trashing of %s", uri)
+            false
+        } catch (e: IllegalStateException) {
+            Timber.w(e, "MediaStoreWriteConsent: trashing failed for %s", uri)
+            false
+        }
+    }
+
+    fun isWriteGranted(context: Context, uri: Uri): Boolean = context.checkUriPermission(
+        uri,
+        Process.myPid(),
+        Process.myUid(),
+        Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+    ) == PackageManager.PERMISSION_GRANTED
+
+    private fun queryMediaStoreUri(context: Context, collection: Uri, absolutePath: String): Uri? {
         @Suppress("DEPRECATION")
         val selection = "${MediaStore.MediaColumns.DATA} = ?"
         return try {
             context.contentResolver.query(
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                collection,
                 arrayOf(MediaStore.MediaColumns._ID),
                 selection,
                 arrayOf(absolutePath),
@@ -70,7 +153,7 @@ object MediaStoreWriteConsent {
             )?.use { cursor ->
                 if (!cursor.moveToFirst()) return@use null
                 val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID))
-                ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+                ContentUris.withAppendedId(collection, id)
             }
         } catch (e: SecurityException) {
             Timber.w(e, "MediaStoreWriteConsent: query refused for %s", absolutePath)
@@ -124,10 +207,11 @@ object MediaStoreWriteConsent {
                 resolver.delete(uri, null, null)
             }
         }
-        return queryDisplayPath(resolver, uri) ?: uri.toString()
+        return findPath(resolver, uri) ?: uri.toString()
     }
 
-    private fun queryDisplayPath(resolver: ContentResolver, uri: Uri): String? {
+    /** The file a MediaStore row stands for now, which after an update may not be the name asked for. */
+    fun findPath(resolver: ContentResolver, uri: Uri): String? {
         @Suppress("DEPRECATION")
         val dataColumn = MediaStore.MediaColumns.DATA
         return try {

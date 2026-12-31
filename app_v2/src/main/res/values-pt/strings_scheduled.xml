@@ -208,4 +208,5 @@
     <string name="remote_schedule_reason_disk_full">Não há espaço livre suficiente nesse dispositivo</string>
     <string name="remote_schedule_reason_invalid_definition">As configurações de agendamento não são compatíveis com esse dispositivo</string>
     <string name="scheduled_ops_repeat_every">Repetir a cada</string>
+    <string name="scheduled_ops_notif_by_hand_text">O Android pergunta antes de excluir arquivos de outros aplicativos e só pode perguntar enquanto o aplicativo está aberto. Mova ou exclua esses arquivos manualmente.</string>
 </resources>

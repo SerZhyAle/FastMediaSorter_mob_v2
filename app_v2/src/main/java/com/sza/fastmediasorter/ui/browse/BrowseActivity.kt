@@ -278,6 +278,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
                 }
                 override fun onPermissionDenied() {
                     android.widget.Toast.makeText(this@BrowseActivity, R.string.permission_denied, android.widget.Toast.LENGTH_SHORT).show()
+                    viewModel.onDeletePermissionDenied()
                 }
                 override fun clearPendingMoveOperation() {
                     if (::initializer.isInitialized) {
@@ -418,7 +419,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
         com.sza.fastmediasorter.ui.browse.managers.BrowseEdgeToEdgeHelper.apply(binding)
         com.sza.fastmediasorter.utils.GlideCacheStats.reset()
         com.sza.fastmediasorter.ui.browse.helpers.BrowseHelpEntryManager.bindHeaderButton(this, binding.btnHelpHeader)
-        lifecycle.addObserver(browseHostFactory.createNowPlayingBarManager(this, binding.browseNowPlayingBar))
+        lifecycle.addObserver(browseHostFactory.createNowPlayingBarManager(this, binding))
         restitchBrowseControlChain()
         passwordManager = ResourcePasswordManager(context = this, layoutInflater = layoutInflater)
         Timber.d("showVideoThumbnails initialized: $showVideoThumbnails")

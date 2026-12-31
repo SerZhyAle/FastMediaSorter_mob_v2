@@ -23,7 +23,7 @@ class TouristTileLayoutResolverTest {
     }
 
     @Test
-    fun `day hike preset keeps exact 8 core tiles`() {
+    fun `day hike preset keeps exact 9 core tiles including the saved place`() {
         val config = TouristTileLayoutResolver.applyPreset(
             TouristTilePreset.DAY_HIKE,
             syncToWatch = true,
@@ -31,9 +31,10 @@ class TouristTileLayoutResolverTest {
         )
         val result = TouristTileLayoutResolver.visibleOffered(config, TouristTileType.entries)
         assertEquals(TouristTileLayoutResolver.DAY_HIKE_TILES, result)
-        assertEquals(8, result.size)
+        assertEquals(DAY_HIKE_TILE_COUNT, result.size)
+        assertEquals(TouristTileType.WAYPOINTS, result[1])
         assertEquals(
-            TouristTileType.entries.size - 8,
+            TouristTileType.entries.size - DAY_HIKE_TILE_COUNT,
             TouristTileLayoutResolver.hiddenOfferedCount(config, TouristTileType.entries)
         )
         assertEquals(
@@ -130,5 +131,9 @@ class TouristTileLayoutResolverTest {
         val entries = TouristTileType.entries
         val startIndex = entries.indexOf(TouristTileType.SUN_TIME) + 1
         assertEquals(weatherGroup, entries.subList(startIndex, startIndex + weatherGroup.size))
+    }
+
+    private companion object {
+        const val DAY_HIKE_TILE_COUNT = 9
     }
 }

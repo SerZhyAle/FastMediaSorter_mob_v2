@@ -210,7 +210,7 @@
         },
 
         # ---- Mirrored: the stream rubric vocabulary, copied into :wear by S2146 ----
-        # One closed set published by scripts/streams/collect-stream-candidates.ps1 and shown by
+        # One closed set published by stream-bank/stream-bank.ps1 and shown by
         # both modules. The watch copies are lifted verbatim from the phone, so a reworded rubric
         # that lands on one side only is a defect this gate is meant to catch.
         @{

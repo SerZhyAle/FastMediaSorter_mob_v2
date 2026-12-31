@@ -56,11 +56,9 @@ class LauncherGridGeometryTest {
     }
 
     @Test
-    fun `a non-positive density factor falls back to the minimum instead of dividing by zero`() {
-        assertEquals(
-            LauncherGridGeometry.MIN_COLUMNS,
-            LauncherGridGeometry.columns(availableWidthDp = 800f, densityFactor = 0f)
-        )
+    fun `a non-positive density factor is read as the standard one instead of dividing by zero`() {
+        assertEquals(8, LauncherGridGeometry.columns(availableWidthDp = 800f, densityFactor = 0f))
+        assertEquals(8, LauncherGridGeometry.columns(availableWidthDp = 800f, densityFactor = -1f))
     }
 
     // --- cell size and viewport rows ---------------------------------------------------------

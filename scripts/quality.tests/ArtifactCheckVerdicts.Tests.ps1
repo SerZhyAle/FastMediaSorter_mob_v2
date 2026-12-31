@@ -240,7 +240,13 @@ try {
         New-FmsFileDoItem -ItemType Directory -Path $dir -Force | Out-Null
         Set-FmsFileDoContent -LiteralPath (Join-Path $dir 'build.gradle.kts') -Encoding ASCII -Value @(
             "android { defaultConfig { applicationId = `"$AppId`" } }",
-            'val keys = findRootSecretFile(".secrets/keystore.properties", "keystore.properties")')
+            'val keys = ReleaseSigning.locate(',
+            '    rootDir = projectSecretsDir(),',
+            '    spec = SigningLookupSpec(rootFileName = ReleaseSigning.DEFAULT_FILE_NAME, allowRootFallback = true),',
+            ') ?: ReleaseSigning.locate(',
+            '    rootDir = rootProject.projectDir,',
+            '    spec = SigningLookupSpec(rootFileName = ".secrets/keystore.properties", allowRootFallback = true),',
+            ')')
     }
     Test-Case 'identity: matching ids with no keystore properties is COULD NOT VERIFY, exit 2' {
         Write-Gradle 'app_v2' 'com.example.app'

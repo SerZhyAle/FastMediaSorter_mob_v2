@@ -109,13 +109,13 @@
     <string name="streams_device_broadcast_untitled">Трансляция</string>
     <string name="streams_device_broadcast_unsupported">Эта версия не может её воспроизвести</string>
     <string name="streams_device_broadcast_already_added">Эта трансляция уже есть в списке</string>
-    <string name="exchange_cast_offer_title">Трансляция с устройства %1$s</string>
-    <string name="exchange_cast_started_title">Трансляция с устройства %1$s. Нажмите, чтобы смотреть</string>
+    <string name="exchange_cast_offer_title">Cast с устройства %1$s</string>
+    <string name="exchange_cast_started_title">Cast с устройства %1$s. Нажмите, чтобы смотреть</string>
     <string name="exchange_cast_unknown_device">Другое устройство</string>
     <string name="exchange_cast_accept">Принять</string>
     <string name="exchange_cast_decline">Отклонить</string>
-    <string name="exchange_cast_channel_name">Трансляции с моих устройств</string>
-    <string name="exchange_cast_send">Вывести на мои устройства</string>
+    <string name="exchange_cast_channel_name">Cast с моих устройств</string>
+    <string name="exchange_cast_send">Cast на мои устройства</string>
     <string name="exchange_cast_pick_title">Воспроизвести на</string>
     <string name="exchange_cast_list_failed">Не удалось получить список устройств с сервера обмена</string>
     <string name="exchange_cast_no_receivers">Ни одно из ваших устройств не может воспроизвести эту трансляцию</string>
@@ -218,7 +218,7 @@
     <string name="exchange_failure_limit_reached">На сервере достигнут установленный предел.</string>
     <string name="exchange_failure_limit_reached_clipboard">Этот сервер не принимает буфер такого размера или отключил буфер. Отправьте что-нибудь поменьше или обратитесь к тому, кто управляет сервером.</string>
     <string name="exchange_failure_not_permitted">Гостевой аккаунт не может это делать. Если это нужно, попросите приглашение «своё устройство или семья».</string>
-    <string name="exchange_failure_declined">Другое устройство не приняло трансляцию.</string>
+    <string name="exchange_failure_declined">Другое устройство не приняло cast.</string>
     <string name="exchange_failure_timeout">Другое устройство не ответило вовремя.</string>
     <string name="exchange_failure_unsupported">Другое устройство не умеет воспроизводить такую трансляцию.</string>
     <string name="exchange_failure_unreachable_server">Не удаётся связаться с сервером.</string>

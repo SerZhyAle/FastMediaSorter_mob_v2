@@ -1253,7 +1253,6 @@ private fun OpenLaunchTargetEffect(
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             launchEntry.pendingTarget.filterNotNull().collect { target ->
                 val address = launchEntry.resolveAddress(target)
-                Timber.d("FMSAND-5781: launch target=%s address=%s", target, address)
                 when (address) {
                     // The whole path is otherwise silent: a deleted resource, a channel dropped from the
                     // catalog and an ordinary launch all look identical from outside the process.

@@ -23,6 +23,14 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** What an open reset confirmation shows, kept so a recreated screen can raise it unchanged. */
+data class LauncherResetDraft(
+    val initialType: DeviceProfileType,
+    val selectedType: DeviceProfileType,
+    val densityFactor: Float,
+    val isTypeGuessed: Boolean,
+)
+
 /**
  * S1400: the launcher settings dialog's own ViewModel.
  */
@@ -44,6 +52,12 @@ class LauncherSettingsViewModel @Inject constructor(
 
     /** One outcome per import attempt, consumed by the launcher settings dialog. */
     val importResult: Flow<Boolean> = _importResult.receiveAsFlow()
+
+    /** The rebuild offer still waiting for an answer, kept here so a recreated screen can raise it again. */
+    var pendingRebuildType: DeviceProfileType? = null
+
+    /** The reset confirmation still waiting for an answer, with the choices made in it. */
+    var pendingReset: LauncherResetDraft? = null
 
     /** Puts the launcher back to its as-installed state; the whole decision lives in the use case. */
     fun resetToDefaults(densityFactor: Float, targetProfileType: DeviceProfileType? = null) {

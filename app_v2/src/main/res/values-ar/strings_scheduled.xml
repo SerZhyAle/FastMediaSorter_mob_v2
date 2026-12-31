@@ -208,4 +208,5 @@
     <string name="remote_schedule_reason_disk_full">لا توجد مساحة خالية كافية على ذلك الجهاز</string>
     <string name="remote_schedule_reason_invalid_definition">إعدادات الجدولة غير مدعومة على ذلك الجهاز</string>
     <string name="scheduled_ops_repeat_every">التكرار كل</string>
+    <string name="scheduled_ops_notif_by_hand_text">يسأل Android قبل حذف ملفات التطبيقات الأخرى، ولا يمكنه السؤال إلا عندما يكون التطبيق مفتوحًا. انقل هذه الملفات أو احذفها يدويًا.</string>
 </resources>

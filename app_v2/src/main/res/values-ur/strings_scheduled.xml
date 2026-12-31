@@ -208,4 +208,5 @@
     <string name="remote_schedule_reason_disk_full">اس آلے پر کافی خالی جگہ نہیں ہے</string>
     <string name="remote_schedule_reason_invalid_definition">اس آلے پر شیڈول کی ترتیبات معاون نہیں ہیں</string>
     <string name="scheduled_ops_repeat_every">دہرائیں ہر</string>
+    <string name="scheduled_ops_notif_by_hand_text">Android دوسری ایپس کی فائلیں حذف کرنے سے پہلے پوچھتا ہے، اور یہ صرف اسی وقت پوچھ سکتا ہے جب ایپ کھلی ہو۔ ان فائلوں کو خود منتقل یا حذف کریں۔</string>
 </resources>

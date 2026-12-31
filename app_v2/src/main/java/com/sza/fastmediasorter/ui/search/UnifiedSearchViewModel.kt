@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.search.SavedSearchEntry
@@ -12,11 +13,13 @@ import com.sza.fastmediasorter.domain.model.search.UnifiedSearchResultItem
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
+import com.sza.fastmediasorter.domain.usecase.filesInSystemTrash
 import com.sza.fastmediasorter.domain.usecase.search.DeleteSearchResultFileUseCase
 import com.sza.fastmediasorter.domain.usecase.search.ExecuteUnifiedSearchUseCase
 import com.sza.fastmediasorter.domain.usecase.search.ManageRecentSearchQueriesUseCase
 import com.sza.fastmediasorter.domain.usecase.search.ManageSavedSearchesUseCase
 import com.sza.fastmediasorter.domain.usecase.search.RefreshUnifiedSearchSourcesUseCase
+import com.sza.fastmediasorter.ui.common.ConsentGate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -82,6 +85,8 @@ class UnifiedSearchViewModel @Inject constructor(
 
     private val _events = Channel<UnifiedSearchEvent>(Channel.BUFFERED)
     val events: Flow<UnifiedSearchEvent> = _events.receiveAsFlow()
+
+    val consentGate = ConsentGate()
 
     private var searchJob: Job? = null
     private var refreshJob: Job? = null
@@ -236,12 +241,19 @@ class UnifiedSearchViewModel @Inject constructor(
         failedToastRes: Int,
     ) {
         viewModelScope.launch {
-            val result = deleteSearchResultFileUseCase.deleteFile(item)
+            val result = deleteSearchResultFileUseCase.deleteFile(item) { consentGate.ask(it) }
             val removed = result is FileOperationResult.Success ||
                 result is FileOperationResult.PartialSuccess
             if (removed) {
                 removeResultFromState(item)
-                _events.trySend(UnifiedSearchEvent.ShowMessageRes(deletedToastRes))
+                // Android's own delete leaves nothing in the trash, so the message must not promise it.
+                val forGood = (result as? FileOperationResult.Success)?.softDeleteFallbackPaths?.isNotEmpty() == true
+                val messageRes = when {
+                    forGood -> R.string.delete_trash_unavailable_fallback_to_hard_delete
+                    result.filesInSystemTrash.isNotEmpty() -> R.string.delete_moved_to_system_trash
+                    else -> deletedToastRes
+                }
+                _events.trySend(UnifiedSearchEvent.ShowMessageRes(messageRes))
             } else {
                 Timber.w("UnifiedSearchViewModel: delete failed for %s (%s)", item.file.path, result)
                 _events.trySend(UnifiedSearchEvent.ShowMessageRes(failedToastRes))

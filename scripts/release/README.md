@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.17 08:41</sub>
+<sub class="doc-stamp">26.12.31 13:50</sub>
 
 # scripts/release - Operator Handbook
 
@@ -11,7 +11,7 @@ Operating procedures for FastMediaSorter releases on Google Play and GitHub Rele
 | Script | Purpose |
 |--------|---------|
 | `assert-sweep-verdicts.ps1` | Checks the phone and watch sweep verdicts at the release decision. |
-| `report-derived-port-drift.ps1` | `/spec-prerelease` step 0.11: what the products derived from this one have not carried, and their untriaged reverse-port notices; advisory (S5135, contract `PORT-LEDGER` rule 11). |
+| `report-derived-port-drift.ps1` | `/release` Step 8: what the products derived from this one have not carried, and their untriaged reverse-port notices; advisory (S5135, contract `PORT-LEDGER` rule 11). |
 | `release-campaign.ps1` | Open, mark, report and close a release campaign - the record and phase journal under `temp/metrics/` that every gate and sweep step writes its duration to (S4413). |
 | `run-ci-parity.ps1` | Manual pre-push diagnosis, not a release step (FMSAND-5702; CI Step 7b is authoritative): runs locally the checks GitHub CI runs (whole-tree static gates, lint of both modules, lint-detector tests, both unit suites), every step even after a red, before the first push. |
 | `assert-ci-verdict.ps1` | `/skill-release` Step 7b: dispatches the release workflows on the pushed DEBUG head and reads GitHub CI's verdict - every run green and the Quality Gate present, or the release stops before the merge and the tag. |
@@ -197,7 +197,7 @@ Apply the SZA canon's `CHANNEL_MATRIX` and `store-publish` Google Play reference
 
 Both publishers carry `ERROR_IF_IN_REVIEW` in the automatic and held requests. The release publisher stages all authorized tracks and optional listing changes for one application in one edit. The standalone listing publisher validates or commits a listing-only batch. The S4809 live API publication hold is lifted (S4811): the guarded client committed owner-authorized release 49 (`2.61.1250.223`, 2026-11-25, `PUBLISHED` and publicly served) and release 50 (`2.61.2040.130`, 2026-12-04, single-edit `production` + `wear:production` + 13-locale listing commit `17334446944018064226` and watch-face commit `17674965407186459075`), independently read back via `read-play-tracks.ps1`, `applications.tracks.releases.list` and `read-play-public-serve.ps1` on 2026-12-08. Use `-WhatIf` for no-write local checks.
 
-Use the batch form when the owner authorizes several tracks as one submission. Keep the watch face in its own batch. In the JSON below, paths are relative to the plan file. Each bundle needs its own version code and name. A phone track of the default application lists two `artifacts`, standard first and legacy second: `edits.tracks.update` replaces the whole release, so naming one bundle would withdraw the other from its devices. The publisher reads package, version and minSdk out of both files and stops before the edit unless they are one release. `notesFile` uses Play Console note blocks, and `notesVersionCode` is an optional fastlane fallback for the default application.
+Use the batch form when the owner authorizes several tracks as one submission. Keep the watch face in its own batch. In the JSON below, paths are relative to the plan file. Each bundle needs its own version code and name. A phone track of the default application lists two `artifacts`, standard first and legacy second: `edits.tracks.update` replaces the whole release, so naming one bundle would withdraw the other from its devices. The publisher reads package, version and minSdk out of both files and stops before the edit unless they are one release. While the legacy bundle is not accepted for production, the entry lists the standard bundle alone with `"legacyLeftOut": "<reason>"`; the publisher stages it only when the live track carries no legacy code. `notesFile` uses Play Console note blocks, and `notesVersionCode` is an optional fastlane fallback for the default application.
 
 ```json
 {
@@ -240,6 +240,7 @@ Owner go: <package> | <targets> | <yyyy-MM-dd> | <the owner's words>
 |-------------------|--------|
 | A release on a track | `<track>@<versionCode>` |
 | A phone release with its two bundles | `<track>@<standard code>+<legacy code>` |
+| A phone release with `legacyLeftOut` | `<track>@<standard code>` |
 | A listing change | `listing` |
 | `clear-play-track-release.ps1` | `clear:<track>` |
 | `clear-play-listing-images.ps1` | `clear-images:<imageType>` |

@@ -463,7 +463,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|end"
                 android:layout_marginTop="@dimen/margin_small"
-                android:layout_marginEnd="@dimen/browse_scroll_button_margin"
+                android:layout_marginEnd="@dimen/streams_scroll_button_margin"
                 android:orientation="vertical">
 
                 <ImageButton
@@ -500,7 +500,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|end"
                 android:layout_marginBottom="@dimen/margin_small"
-                android:layout_marginEnd="@dimen/browse_scroll_button_margin"
+                android:layout_marginEnd="@dimen/streams_scroll_button_margin"
                 android:orientation="vertical">
 
                 <ImageButton

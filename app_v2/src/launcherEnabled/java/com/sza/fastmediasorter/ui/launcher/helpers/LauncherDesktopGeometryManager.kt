@@ -42,6 +42,8 @@ class LauncherDesktopGeometryManager(
     private var measuredOuterHeightPx: Int = 0
     private var appliedTaskbarEdge: LauncherTaskbarEdge? = null
     private var measuredAtTaskbarEdge: LauncherTaskbarEdge? = null
+    private var renderedTaskbarRows: Int = UNMEASURED
+    private var measuredAtTaskbarRows: Int = UNMEASURED
 
     /**
      * S4492: what the window loses beside the viewport - a side taskbar, the system bar insets. It does
@@ -70,7 +72,8 @@ class LauncherDesktopGeometryManager(
         val measurementMatchesCurrentPass =
             measuredAtScreenWidthDp == resources.configuration.screenWidthDp &&
                 measuredAtScreenHeightDp == resources.configuration.screenHeightDp &&
-                measuredAtTaskbarEdge == appliedTaskbarEdge
+                measuredAtTaskbarEdge == appliedTaskbarEdge &&
+                measuredAtTaskbarRows == renderedTaskbarRows
         val changedOrStale = width != oldRight - oldLeft || height != oldBottom - oldTop ||
             !measurementMatchesCurrentPass
         if (hasPositiveSize && changedOrStale) {
@@ -105,6 +108,18 @@ class LauncherDesktopGeometryManager(
             measuredAtTaskbarEdge = null
             viewport.requestLayout()
         }
+    }
+
+    /**
+     * The bar is inflated one row tall and takes the stored row count from its own settings flow, which
+     * can arrive after the seed is ready to run. A viewport measured in between is taller than the
+     * desktop's real one, and a seed from it folds other sections than the reset preview showed.
+     */
+    fun onTaskbarRowsRendered(rows: Int) {
+        if (renderedTaskbarRows == rows) return
+        renderedTaskbarRows = rows
+        measuredAtTaskbarRows = UNMEASURED
+        viewport.requestLayout()
     }
 
     /** FMSAND-6142: re-evaluates grid geometry and pending seed once persisted settings arrive. */
@@ -267,7 +282,7 @@ class LauncherDesktopGeometryManager(
         appliedTaskbarEdge = appliedTaskbarEdge,
         measuredAtTaskbarEdge = measuredAtTaskbarEdge,
         expectedTaskbarEdge = viewModel.expectedTaskbarEdge(currentOrientation()),
-    )
+    ) && isMeasuredAtTaskbarRows(renderedTaskbarRows, measuredAtTaskbarRows, viewModel.expectedTaskbarRows())
 
     private fun recordMeasurement(outerWidthPx: Int, outerHeightPx: Int) {
         val screenWidthDp = resources.configuration.screenWidthDp
@@ -277,6 +292,7 @@ class LauncherDesktopGeometryManager(
         measuredOuterWidthPx = outerWidthPx
         measuredOuterHeightPx = outerHeightPx
         measuredAtTaskbarEdge = appliedTaskbarEdge
+        measuredAtTaskbarRows = renderedTaskbarRows
         chromeWidthDp = (screenWidthDp - outerWidthPx / resources.displayMetrics.density).coerceAtLeast(0f)
     }
 
@@ -413,6 +429,10 @@ class LauncherDesktopGeometryManager(
             measuredOuterHeightPx > 0 &&
             appliedTaskbarEdge == expectedTaskbarEdge &&
             measuredAtTaskbarEdge == expectedTaskbarEdge
+
+        /** True only when the bar carries the stored row count and the viewport was measured beside it. */
+        fun isMeasuredAtTaskbarRows(renderedRows: Int, measuredAtRows: Int, expectedRows: Int?): Boolean =
+            expectedRows != null && renderedRows == expectedRows && measuredAtRows == expectedRows
 
         /**
          * S4492: the width, in dp, the desktop's columns divide. A viewport measured at the current window

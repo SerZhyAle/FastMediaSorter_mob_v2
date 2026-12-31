@@ -260,7 +260,7 @@ class SftpMediaScanner @Inject constructor(
             // Parse path format: sftp://server:port/remotePath
             val connectionInfo = parseSftpPath(path, credentialsId) ?: run {
                 Timber.w("Invalid SFTP path format: $path")
-                return@withContext MediaFilePage(emptyList(), false)
+                throw IllegalArgumentException("Invalid SFTP path format: $path")
             }
 
             val clientInfo = SftpClient.SftpConnectionInfo(
@@ -410,19 +410,13 @@ class SftpMediaScanner @Inject constructor(
         scanSubdirectories: Boolean,
         showHiddenFiles: Boolean
     ): Int = withContext(Dispatchers.IO) {
-        try {
-            // A count asked right beside a listing of the same folder is answered from that listing.
-            // A page of exactly COUNT_LIMIT files means there are likely more (shown as ">1000").
-            takeEmptiedScanCount(path, supportedTypes, sizeFilter, scanSubdirectories, showHiddenFiles) ?: scanPage(
-                path, supportedTypes, sizeFilter, offset = 0, limit = COUNT_LIMIT, credentialsId,
-                scanSubdirectories, showHiddenFiles, reuseMaxAgeMs = COUNT_REUSE_MAX_AGE_MS
-            ).files.size
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.e(e, "Error counting SFTP files in: $path")
-            0
-        }
+        // A count asked right beside a listing of the same folder is answered from that listing.
+        // A page of exactly COUNT_LIMIT files means there are likely more (shown as ">1000").
+        // A failed listing throws, so a caller keeps the stored number instead of writing 0.
+        takeEmptiedScanCount(path, supportedTypes, sizeFilter, scanSubdirectories, showHiddenFiles) ?: scanPage(
+            path, supportedTypes, sizeFilter, offset = 0, limit = COUNT_LIMIT, credentialsId,
+            scanSubdirectories, showHiddenFiles, reuseMaxAgeMs = COUNT_REUSE_MAX_AGE_MS
+        ).files.size
     }
 
     /**

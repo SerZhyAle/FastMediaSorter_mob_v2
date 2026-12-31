@@ -234,6 +234,8 @@ class LauncherAllAppsFragment : DialogFragment() {
             if (viewModel.query.value.isBlank() && query.isNotBlank()) saveCategoryAnchor()
             if (query.isBlank() && viewModel.query.value.isNotBlank()) restorePending = true
             viewModel.setQuery(query)
+            // A longer query that still matches nothing emits no new list, yet the message quotes the query.
+            applyEmptyState(latestApps.isEmpty())
         }
         // The list filters as you type, so Search has nothing left to submit; without a listener the
         // framework ignores this action and the keyboard's own Search key stays dead.

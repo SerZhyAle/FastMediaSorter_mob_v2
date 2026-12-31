@@ -69,13 +69,10 @@
     <string name="camera_ocr_crop_confirm">لاگو کریں</string>
     <string name="camera_ocr_crop_frame_desc">کراپ انتخاب فریم</string>
     <string name="copying_files">کاپی ہو رہا ہے..</string>
-    <string name="copied_n_of_m_files">%2$d میں سے %1$d فائلیں کاپی ہو گئیں۔</string>
     <string name="copy_failed">فائلیں کاپی نہیں ہو سکیں۔</string>
     <string name="no_destinations_available">کوئی منزل وسیلہ تشکیل شدہ نہیں</string>
     <string name="moving_files">منتقل ہو رہا ہے..</string>
-    <string name="moved_n_of_m_files">%2$d میں سے %1$d فائلیں منتقل ہو گئیں۔</string>
     <string name="move_failed">فائلیں منتقل نہیں ہو سکیں۔</string>
-    <string name="renamed_n_files">%1$d فائلوں کے نام تبدیل ہو گئے۔</string>
     <string name="rename_failed_generic">اس فائل کا نام تبدیل نہیں ہو سکا۔</string>
     <string name="rename_file_name_empty">فائل کا نام خالی نہیں ہو سکتا۔</string>
     <string name="error_all_operations_failed">کچھ بھی مکمل نہیں ہوا۔</string>
@@ -83,7 +80,6 @@
     <string name="all_move_operations_failed">منتخب فائلیں منتقل نہیں ہو سکیں۔\n\n%1$s</string>
     <string name="all_delete_operations_failed">منتخب فائلیں حذف نہیں ہو سکیں۔</string>
     <string name="deleting_files">فائلیں حذف ہو رہی ہیں</string>
-    <string name="deleting_n_files">%1$d فائلیں حذف ہو رہی ہیں..</string>
     <string name="title_export_logs_chooser">لاگز ایکسپورٹ کریں بذریعہ..</string>
     <string name="share_debug_logs">ڈیبگ لاگز شیئر کریں</string>
     <string name="save_debug_logs">ڈیبگ لاگز محفوظ کریں</string>
@@ -1306,7 +1302,7 @@
     <string name="archive_destination_label">منزل کا فولڈر: %1$s</string>
     <string name="archive_action_btn">آرکائیو کریں</string>
     <string name="archive_progress_title">آرکائیو بنایا جا رہا ہے..</string>
-    <string name="archive_success">آرکائیو بنایا گیا: %1$s (%2$d فائلیں)</string>
+    <string name="archive_success">آرکائیو بنایا گیا: %1$s (%2$s)</string>
     <string name="archive_error">آرکائیو کی خرابی: %1$s</string>
     <string name="archive_destination_not_found">منزل کا فولڈر اب دستیاب نہیں ہے۔</string>
     <string name="archive_create_failed">آرکائیو نہیں بنایا جا سکا۔ دوبارہ کوشش کریں۔</string>
@@ -3405,7 +3401,7 @@
     <string name="shortcut_broadcast_long">لائیو براڈکاسٹ</string>
     <string name="tile_broadcast_label">لائیو براڈکاسٹ</string>
     <string name="widget_broadcast_label">لائیو براڈکاسٹ</string>
-    <string name="broadcast_share_send_link">بھیجیں</string>
+    <string name="broadcast_share_send_link">لنک شیئر کریں</string>
     <string name="broadcast_share_send_chooser_title">براڈکاسٹ لنک بھیجیں</string>
     <string name="wear_settings_disable_animations_desc">واچ پر انٹرفیس اینیمیشنز بند کریں</string>
     <string name="wear_companion_summary_none">کچھ بھی فعال نہیں</string>
@@ -4615,12 +4611,12 @@
     <string name="auto_sort_subfolder_year">سال (YYYY)</string>
     <string name="auto_sort_subfolder_year_month">سال / مہینہ (YYYY/MM)</string>
     <string name="auto_sort_preview_title">خودکار ترتیب کا پیش منظر</string>
-    <string name="auto_sort_preview_headline">%1$d فائلیں %2$d فولڈرز میں پروسیس ہوں گی</string>
+    <string name="auto_sort_preview_headline">پروسیس ہونے والی فائلیں: %1$d، فولڈرز: %2$d</string>
     <string name="auto_sort_preview_empty">ان اصولوں سے 0 فائلیں ملتی ہیں</string>
     <string name="auto_sort_btn_run">چلائیں</string>
     <string name="auto_sort_conflict_renamed">نام کا تصادم - %s کے طور پر محفوظ ہوگا</string>
     <string name="auto_sort_progress_status">پروسیس ہو رہا ہے %1$d/%2$d: %3$s</string>
-    <string name="auto_sort_result_summary">%3$d فولڈرز میں %1$d منتقل کی گئیں، %2$d کاپی ہوئیں۔</string>
+    <string name="auto_sort_result_summary">منتقل: %1$d، کاپی: %2$d (فولڈرز: %3$d)۔</string>
     <string name="auto_sort_result_renamed_note">تصادم کی وجہ سے نام بدلا گیا: %s</string>
     <string name="auto_sort_undo_done">خودکار ترتیب واپس کی گئی (%d فائلیں بحال ہوئیں)۔</string>
     <string name="auto_sort_error_name_required">اصول کا نام درج کریں۔</string>
@@ -4926,7 +4922,7 @@
     <string name="data_transfer_scope_note">صرف آپ کی ایپ کا سیٹ اپ محفوظ ہوتا ہے۔ آپ کی تصاویر، ویڈیوز، موسیقی اور دستاویزات شامل نہیں۔</string>
     <string name="stopwatch_music_picker_no_access">ایپ کو آڈیو فائلوں تک رسائی نہیں، اس لیے آپ کی موسیقی نہیں دکھائی جا سکتی۔ ٹریک منتخب کرنے کے لیے رسائی کی اجازت دیں۔</string>
     <string name="dim_overlay_exit_hint">باہر نکلنے کے لیے دو بار ٹیپ کریں یا دبا کر رکھیں</string>
-    <string name="physical_flashlight_turned_on">کیمرا فلیش لائٹ آن ہے۔ بند کرنے کے لیے اسی آئٹم پر دوبارہ ٹیپ کریں۔</string>
+    <string name="physical_flashlight_turned_on">فلیش لائٹ آن ہے۔ بند کرنے کے لیے دوبارہ ٹیپ کریں۔</string>
     <string name="physical_flashlight_turned_off">کیمرا فلیش لائٹ آف ہے۔</string>
     <string name="feedback_logs_open">اندر کیا ہے دیکھنے کے لیے ٹیپ کریں</string>
     <string name="feedback_logs_preview_title">آرکائیو میں کیا ہے</string>
@@ -5168,4 +5164,11 @@
     <string name="launcher_gadget_speed_tap_to_enable">GPS فعال کرنے کے لیے ٹیپ کریں</string>
     <string name="transfer_dates_not_kept_remote">فائل کی تاریخیں برقرار نہیں رہیں - ریموٹ سرور فائل کے اوقات مقرر کرنے کی سہولت نہیں دیتا۔</string>
     <string name="transfer_dates_not_kept_local">فائل کی تاریخیں برقرار نہیں رہیں - Android اسٹوریج انہیں یہاں تبدیل کرنے کی اجازت نہیں دیتا۔</string>
+    <string name="log_review_entry_omitted">سائز یا رازداری کی حد کی وجہ سے چھوڑ دیا گیا</string>
+    <string name="broadcast_prepared_share_password_note">پاس ورڈ لنک سے الگ بھیجیں</string>
+    <string name="broadcast_prepared_share_password_copy_cd">پاس ورڈ کاپی کریں</string>
+    <string name="broadcast_prepared_share_link_copied">لنک کاپی ہو گیا</string>
+    <string name="widget_broadcast_description">ہوم اسکرین سے کیمرے یا آڈیو کے ساتھ لائیو براڈکاسٹ شروع کریں</string>
+    <string name="rename_left_temporary_name">نام تبدیل نہیں ہو سکا۔ فائل کا نام اب %1$s ہے۔</string>
+    <string name="browse_empty_no_access_audio_title">آپ کی موسیقی اور آڈیو فائلوں تک رسائی نہیں ہے</string>
 </resources>

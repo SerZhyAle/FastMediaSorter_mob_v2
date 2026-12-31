@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -52,16 +53,7 @@ internal class LocalCopyFileOperation(
             val isContentUri = sourcePath.startsWith("content:/")
 
             try {
-                val fileName = if (isContentUri) {
-                    try {
-                        val decoded = Uri.decode(sourcePath)
-                        decoded.substringAfterLast("/").substringAfterLast("%2F")
-                    } catch (e: Exception) {
-                        source.name
-                    }
-                } else {
-                    source.name
-                }
+                val fileName = if (isContentUri) context.contentSourceName(sourcePath) else source.name
 
                 if (isDestinationTreeUri) {
                     val normalizedTreeUri = SafHelper.normalizeContentUri(destinationPath)
@@ -318,6 +310,17 @@ internal suspend fun copyFileCancellable(
     }
 }
 
+private fun openTempSibling(destFile: File): Pair<File, OutputStream> {
+    val temp = File(destFile.parentFile, TempFileNamingStrategy.getTempPath(destFile.name))
+    return try {
+        temp to SyncedFileOutputStream(temp)
+    } catch (e: FileNotFoundException) {
+        Timber.d(e, "openTempSibling: the folder takes only media names, using one")
+        val mediaSafe = File(destFile.parentFile, TempFileNamingStrategy.getMediaSafeTempName(destFile.name))
+        mediaSafe to SyncedFileOutputStream(mediaSafe)
+    }
+}
+
 /**
  * Runs [write] against a `*.temp_copy` sibling of [destFile] and renames it onto [destFile] only
  * after [write] returned. A failure, a cancel or a process kill therefore leaves either the old
@@ -326,10 +329,10 @@ internal suspend fun copyFileCancellable(
  */
 internal suspend fun writeFileAtomically(destFile: File, write: suspend (OutputStream) -> Unit) {
     destFile.parentFile?.mkdirs()
-    val temp = File(destFile.parentFile, TempFileNamingStrategy.getTempPath(destFile.name))
+    val (temp, stream) = openTempSibling(destFile)
     var committed = false
     try {
-        SyncedFileOutputStream(temp).use { output -> write(output) }
+        stream.use { output -> write(output) }
         if (!temp.renameTo(destFile)) {
             throw IOException("Failed to move ${temp.name} to ${destFile.name}")
         }

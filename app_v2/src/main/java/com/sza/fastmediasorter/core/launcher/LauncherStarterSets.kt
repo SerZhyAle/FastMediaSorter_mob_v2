@@ -372,7 +372,7 @@ object LauncherStarterSets {
                 (googleOwned - profileOwned).map { shortcut(LauncherCellCommand.App(it)) },
             StarterSectionGroup.UTILITY_WIDGETS to utilityWidgetGroup(routeLaunchable),
             StarterSectionGroup.MEDIA_WINDOWS to mediaWindowGroup(resources, profileGadgetTargets),
-            StarterSectionGroup.STREAMS to streamGroup(streamsAvailable),
+            StarterSectionGroup.STREAMS to streamGroup(streamsAvailable, profileGadgetTargets),
         )
     }
 
@@ -543,8 +543,12 @@ object LauncherStarterSets {
         resources.allAudioId?.let { add(gadget(GADGET_MEDIA_AUDIO_WINDOW, it)) }
     }.filterNot { it.target in excludedTargets }
 
-    private fun streamGroup(streamsAvailable: Boolean): List<StarterItem> = if (streamsAvailable) {
-        listOf(streams())
+    /** A profile that already opens with the Streams gadget gets no second one further down. */
+    private fun streamGroup(
+        streamsAvailable: Boolean,
+        excludedTargets: Set<String>,
+    ): List<StarterItem> = if (streamsAvailable) {
+        listOf(streams()).filterNot { it.target in excludedTargets }
     } else {
         emptyList()
     }

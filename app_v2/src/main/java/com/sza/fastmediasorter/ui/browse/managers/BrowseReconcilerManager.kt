@@ -215,8 +215,8 @@ class BrowseReconcilerManager @Inject constructor(
                         visibleList = visibleList,
                         visibleCanonical = visibleCanonical,
                         oldCanonical = mutation.oldCanonicalPath,
-                        newRawPath = mutation.newCanonicalPath,
-                        resourceType = resourceType
+                        newCanonical = mutation.newCanonicalPath,
+                        target = pathTarget(mutation.newCanonicalPath)
                     )
                     // Cache: best-effort rename (replace stored entry).
                     val list = MediaFilesCacheManager.getCachedList(resourceId)
@@ -240,49 +240,55 @@ class BrowseReconcilerManager @Inject constructor(
                     0
                 }
             }
-            is Mutation.Rename -> {
-                renameInPlace(
-                    visibleList = visibleList,
-                    visibleCanonical = visibleCanonical,
-                    oldCanonical = mutation.oldCanonicalPath,
-                    newRawPath = mutation.newCanonicalPath,
-                    resourceType = resourceType
-                )
-                val list = MediaFilesCacheManager.getCachedList(resourceId)
-                val cached = list?.firstOrNull { it.path == mutation.oldCanonicalPath }
-                if (cached != null) {
-                    MediaFilesCacheManager.updateFile(
-                        resourceId,
-                        mutation.oldCanonicalPath,
-                        cached.copy(path = mutation.newCanonicalPath, name = java.io.File(mutation.newCanonicalPath).name)
-                    )
-                    0
-                } else {
-                    1
-                }
-            }
+            is Mutation.Rename -> applyRename(mutation, resourceId, resourceType, visibleList, visibleCanonical)
         }
     }
 
-    // The new size also changes the thumbnail signature, so the row reloads its picture.
+    private fun applyRename(
+        mutation: Mutation.Rename,
+        resourceId: Long,
+        resourceType: ResourceType,
+        visibleList: MutableList<MediaFile>,
+        visibleCanonical: MutableList<String>
+    ): Int {
+        val document = mutation.document
+        val target = document ?: pathTarget(mutation.newCanonicalPath)
+        renameInPlace(
+            visibleList = visibleList,
+            visibleCanonical = visibleCanonical,
+            oldCanonical = mutation.oldCanonicalPath,
+            newCanonical = mutation.newCanonicalPath,
+            target = target
+        )
+        // A cached document row holds the encoded URI, which only its canonical form can be matched by.
+        val cached = MediaFilesCacheManager.getCachedList(resourceId)?.firstOrNull {
+            it.path == mutation.oldCanonicalPath ||
+                (document != null && pathNormalizer.canonical(it.path, resourceType) == mutation.oldCanonicalPath)
+        }
+        val updated = cached != null && MediaFilesCacheManager.updateFile(
+            resourceId,
+            cached.path,
+            cached.copy(path = target.address, name = target.name)
+        )
+        return if (updated) 0 else 1
+    }
+
+    // Where the canonical path is itself openable, it is the address and its tail is the name.
+    private fun pathTarget(canonicalPath: String) =
+        Mutation.Rename.Document(address = canonicalPath, name = java.io.File(canonicalPath).name)
+
     private fun applyModify(
         mutation: Mutation.Modify,
         resourceId: Long,
         visibleList: MutableList<MediaFile>,
         visibleCanonical: List<String>
     ): Int {
-        fun MediaFile.rewritten() = copy(
-            size = mutation.size,
-            width = mutation.width,
-            height = mutation.height,
-            lastModified = mutation.timestampMs
-        )
         val idx = visibleCanonical.indexOf(mutation.canonicalPath)
-        if (idx >= 0) visibleList[idx] = visibleList[idx].rewritten()
+        if (idx >= 0) visibleList[idx] = visibleList[idx].rewrittenBy(mutation)
         val cached = MediaFilesCacheManager.getCachedList(resourceId)
             ?.firstOrNull { it.path == mutation.canonicalPath }
         val updated = cached != null &&
-            MediaFilesCacheManager.updateFile(resourceId, cached.path, cached.rewritten())
+            MediaFilesCacheManager.updateFile(resourceId, cached.path, cached.rewrittenBy(mutation))
         return if (updated) 0 else 1
     }
 
@@ -318,18 +324,28 @@ class BrowseReconcilerManager @Inject constructor(
         visibleList: MutableList<MediaFile>,
         visibleCanonical: MutableList<String>,
         oldCanonical: String,
-        newRawPath: String,
-        resourceType: ResourceType
+        newCanonical: String,
+        target: Mutation.Rename.Document
     ) {
         val idx = visibleCanonical.indexOf(oldCanonical)
         if (idx < 0) return
-        val newCanonical = pathNormalizer.canonical(newRawPath, resourceType)
-        val old = visibleList[idx]
-        val newName = java.io.File(newRawPath).name
-        visibleList[idx] = old.copy(path = newRawPath, name = newName)
+        visibleList[idx] = visibleList[idx].copy(path = target.address, name = target.name)
         visibleCanonical[idx] = newCanonical
     }
 }
+
+/**
+ * The row of a file rewritten in place. Every scanner fills [MediaFile.createdDate] from the file's
+ * modification time and the row prints that field, so it moves together with [MediaFile.lastModified].
+ * The new size also changes the thumbnail signature, so the row reloads its picture.
+ */
+internal fun MediaFile.rewrittenBy(mutation: Mutation.Modify): MediaFile = copy(
+    size = mutation.size,
+    width = mutation.width,
+    height = mutation.height,
+    createdDate = mutation.timestampMs,
+    lastModified = mutation.timestampMs
+)
 
 /**
  * Result of one [BrowseReconcilerManager.reconcile] call.

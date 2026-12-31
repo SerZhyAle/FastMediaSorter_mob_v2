@@ -1,12 +1,14 @@
 package com.sza.fastmediasorter.ui.settings.helpers
 
 import android.content.Context
+import android.view.ContextThemeWrapper
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.test.core.app.ApplicationProvider
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.local.preferences.CollapsibleSectionStore
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionsManager
@@ -96,7 +98,8 @@ class OperationsSectionsManagerTest {
             }
         }
         val manager = CollapsibleSectionsManager(store)
-        val header = CollapsibleSectionHeader(context)
+        // The header layout resolves theme attributes that the bare application context does not carry.
+        val header = CollapsibleSectionHeader(ContextThemeWrapper(context, R.style.Theme_FastMediaSorter))
         val container = LinearLayout(context)
         var anyExpanded: Boolean? = null
         manager.onAnyExpandedChanged = { anyExpanded = it }

@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.usecase
 
+import android.app.PendingIntent
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.files.copyUnderFreeName
 import com.sza.fastmediasorter.domain.model.ClipSaveDestination
@@ -21,6 +22,7 @@ class SaveTrimmedClipUseCase @Inject constructor(
         destination: ClipSaveDestination,
         moveOriginalToTrash: Boolean,
         originalPath: String?,
+        askConsent: suspend (PendingIntent) -> Boolean = { false },
     ): ClipTrimOutcome {
         return try {
             val savedName = if (destination.isRemoteOrCloud) {
@@ -32,7 +34,7 @@ class SaveTrimmedClipUseCase @Inject constructor(
                         null
                     }
             }
-            buildOutcome(savedName, destination.displayLabel, moveOriginalToTrash, originalPath)
+            buildOutcome(savedName, destination, originalPath.takeIf { moveOriginalToTrash }, askConsent)
         } catch (e: IOException) {
             e.rethrowIfCancellation()
             Timber.e(e, "SaveTrimmedClip: IO failure saving clip")
@@ -48,14 +50,13 @@ class SaveTrimmedClipUseCase @Inject constructor(
 
     private suspend fun buildOutcome(
         savedName: String?,
-        destinationLabel: String,
-        moveOriginalToTrash: Boolean,
-        originalPath: String?,
+        destination: ClipSaveDestination,
+        pathToTrash: String?,
+        askConsent: suspend (PendingIntent) -> Boolean,
     ): ClipTrimOutcome = when {
         savedName == null -> ClipTrimOutcome.Failed()
-        moveOriginalToTrash && !originalPath.isNullOrBlank() && !moveOriginalToTrash(originalPath) ->
-            ClipTrimOutcome.SavedOriginalTrashFailed(savedName, destinationLabel)
-        else -> ClipTrimOutcome.Saved(savedName, destinationLabel)
+        pathToTrash.isNullOrBlank() -> ClipTrimOutcome.Saved(savedName, destination.displayLabel)
+        else -> trashOriginal(savedName, destination, pathToTrash, askConsent)
     }
 
     private suspend fun saveToRemoteDestination(
@@ -82,13 +83,27 @@ class SaveTrimmedClipUseCase @Inject constructor(
         }
     }
 
-    private suspend fun moveOriginalToTrash(originalPath: String): Boolean {
-        val result = fileOperationUseCase.execute(
-            FileOperation.Delete(
-                files = listOf(File(originalPath)),
-                softDelete = true,
+    private suspend fun trashOriginal(
+        savedName: String,
+        destination: ClipSaveDestination,
+        originalPath: String,
+        askConsent: suspend (PendingIntent) -> Boolean,
+    ): ClipTrimOutcome {
+        val destinationLabel = destination.displayLabel
+        // A document tree has no path a player could open.
+        val savedPath = "${destination.folderPath.trimEnd('/')}/$savedName"
+            .takeUnless { destination.folderPath.startsWith("content:") }
+        val operation = FileOperation.Delete(files = listOf(File(originalPath)), softDelete = true)
+        return when (val result = fileOperationUseCase.executeWithConsent(operation, askConsent)) {
+            is FileOperationResult.Success -> ClipTrimOutcome.Saved(
+                savedName,
+                destinationLabel,
+                originalDeletedForGood = result.softDeleteFallbackPaths.isNotEmpty(),
+                originalInSystemTrash = result.systemTrashPaths.isNotEmpty(),
+                replacementPath = savedPath,
             )
-        )
-        return result is FileOperationResult.Success || result is FileOperationResult.PartialSuccess
+            is FileOperationResult.PartialSuccess -> ClipTrimOutcome.Saved(savedName, destinationLabel)
+            else -> ClipTrimOutcome.SavedOriginalTrashFailed(savedName, destinationLabel)
+        }
     }
 }

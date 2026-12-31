@@ -10,6 +10,8 @@ import timber.log.Timber
  */
 object SmbPathUtils {
 
+    private const val DEFAULT_SMB_PORT = 445
+
     /**
      * Result of parsing an SMB path containing connection info and remote path.
      */
@@ -107,6 +109,15 @@ object SmbPathUtils {
         } else {
             "smb://$server:$port/$share/$cleanPath"
         }
+    }
+
+    /**
+     * Address of a share, or of a folder inside it, with no trailing slash. The default port is left
+     * out, so the address stays equal to the one stored for resources on that port.
+     */
+    fun buildShareUrl(server: String, share: String, port: Int): String {
+        val authority = if (port == DEFAULT_SMB_PORT) server else "$server:$port"
+        return "smb://$authority/$share"
     }
 
     /**

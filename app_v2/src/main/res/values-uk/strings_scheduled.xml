@@ -210,4 +210,5 @@
     <string name="remote_schedule_reason_disk_full">Не вистачило вільного місця на тому пристрої</string>
     <string name="remote_schedule_reason_invalid_definition">Налаштування розкладу не підтримуються на тому пристрої</string>
     <string name="scheduled_ops_repeat_every">Повторювати кожні</string>
+    <string name="scheduled_ops_notif_by_hand_text">Android запитує, перш ніж видалити файли інших програм, а запитати може лише за відкритої програми. Перемістіть або видаліть ці файли вручну.</string>
 </resources>

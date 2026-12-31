@@ -100,7 +100,7 @@ class StreamScrollButtonManager(
         val resources = recyclerView.resources
         val sidePadding = resources.getDimensionPixelSize(R.dimen.streams_list_side_padding)
         val column = resources.getDimensionPixelSize(R.dimen.browse_scroll_button_size) +
-            resources.getDimensionPixelSize(R.dimen.browse_scroll_button_margin)
+            resources.getDimensionPixelSize(R.dimen.streams_scroll_button_margin)
         val end = if (reserve) maxOf(sidePadding, column) else sidePadding
         if (recyclerView.paddingEnd == end) return
         recyclerView.post {

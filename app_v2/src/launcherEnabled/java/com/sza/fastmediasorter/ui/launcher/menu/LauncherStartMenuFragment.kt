@@ -5,9 +5,12 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.view.Window
 import android.view.WindowManager
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -259,10 +262,31 @@ class LauncherStartMenuFragment : BaseAppBottomSheet() {
                 }
             return
         }
-        currentDialog.window?.setLayout(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+        currentDialog.window?.let(::sizeTopPanelToContent)
+    }
+
+    /**
+     * A WRAP_CONTENT floating window is first measured at the platform's preferred dialog width (320dp on
+     * a phone), and a horizontal row of columns never reports that it is too small, so the second
+     * landscape column was squeezed to a sliver. Measuring the rows here gives the window an exact width.
+     */
+    private fun sizeTopPanelToContent(panel: Window) {
+        val content = _binding?.root ?: return
+        content.measure(
+            View.MeasureSpec.makeMeasureSpec(topPanelWidthLimit(panel.attributes.x), View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
+        panel.setLayout(content.measuredWidth, WindowManager.LayoutParams.WRAP_CONTENT)
+    }
+
+    /** The width left beside the panel's horizontal offset, inside the system bars and the cutout. */
+    private fun topPanelWidthLimit(offsetX: Int): Int {
+        val host = activity?.window?.decorView
+        val windowWidth = host?.width?.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val insets = host?.let { ViewCompat.getRootWindowInsets(it) }
+            ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val horizontalInsets = (insets?.left ?: 0) + (insets?.right ?: 0)
+        return (windowWidth - offsetX - horizontalInsets).coerceAtLeast(0)
     }
 
     /**

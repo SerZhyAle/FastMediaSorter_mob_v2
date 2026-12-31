@@ -2,8 +2,6 @@ package com.sza.fastmediasorter.ui.player.helpers
 
 import androidx.media3.common.PlaybackException
 import com.sza.fastmediasorter.R
-import io.mockk.every
-import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -187,11 +185,12 @@ class VideoPlaybackErrorReasonTest {
 
     @Test
     fun `technical detail formatters include display name and error details without raw path`() {
-        val error = mockk<PlaybackException> {
-            every { errorCode } returns PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED
-            every { cause } returns IOException("connection reset")
-            every { message } returns "source failed"
-        }
+        // A real instance: errorCode is a Java field, which mockk cannot stub.
+        val error = PlaybackException(
+            "source failed",
+            IOException("connection reset"),
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+        )
         val playbackDetails = VideoPlaybackErrorReason.formatTechnicalDetails(
             "sftp://user:secret@host/share/sample.mp4",
             error,

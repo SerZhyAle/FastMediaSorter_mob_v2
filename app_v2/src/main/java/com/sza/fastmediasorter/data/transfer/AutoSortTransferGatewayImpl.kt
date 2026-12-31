@@ -2,12 +2,15 @@ package com.sza.fastmediasorter.data.transfer
 
 import com.sza.fastmediasorter.core.util.PathUtils
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.transfer.strategy.LocalOperationStrategy
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.allowsWriteOperations
 import com.sza.fastmediasorter.domain.repository.AutoSortTransferGateway
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
+import com.sza.fastmediasorter.domain.repository.SourceDeleteNeedsConsent
 import com.sza.fastmediasorter.domain.usecase.CheckLocalFolderWritableUseCase
+import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -118,6 +121,11 @@ class AutoSortTransferGatewayImpl @Inject constructor(
         }
     }
 
+    override suspend fun moveNeedsConsent(sourcePath: String): Boolean = withContext(Dispatchers.IO) {
+        transferProtocolKeyFor(sourcePath) == "local" &&
+            (strategyFor(sourcePath) as? LocalOperationStrategy)?.requiresDeleteConsent(sourcePath) == true
+    }
+
     override suspend fun copyFileToPath(sourcePath: String, destPath: String): Result<String> =
         withContext(Dispatchers.IO) {
             copyReportingPath(sourcePath, destPath)
@@ -145,13 +153,25 @@ class AutoSortTransferGatewayImpl @Inject constructor(
             }
             val deleted = deleteFile(sourcePath)
             if (deleted.isFailure) {
+                val cause = deleted.exceptionOrNull()
+                if (cause is FileOperationUseCase.BatchDeletePermissionRequiredException) {
+                    return@withContext Result.failure(SourceDeleteNeedsConsent(copied.getOrThrow()))
+                }
+                discardCopyOfKeptSource(sourcePath, copied.getOrThrow())
                 return@withContext Result.failure(
-                    deleted.exceptionOrNull()
-                        ?: IOException("Copied to $destPath, failed to delete source $sourcePath")
+                    cause ?: IOException("Copied to $destPath, failed to delete source $sourcePath")
                 )
             }
             copied
         }
+
+    /** A repeated sort would add one more suffixed copy on every run, so a move that kept its source keeps no copy. */
+    private suspend fun discardCopyOfKeptSource(sourcePath: String, copyPath: String) {
+        if (!strategyFor(sourcePath).exists(sourcePath).getOrDefault(false)) return
+        deleteFile(copyPath).onFailure {
+            Timber.w(it, "AutoSortTransferGateway: copy stays behind: %s", copyPath)
+        }
+    }
 
     /** Only a document tree renames the address on write; other protocols keep the requested path. */
     private suspend fun copyReportingPath(sourcePath: String, destPath: String): Result<String> =

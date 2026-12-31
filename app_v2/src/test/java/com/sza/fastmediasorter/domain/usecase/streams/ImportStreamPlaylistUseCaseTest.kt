@@ -242,6 +242,23 @@ class ImportStreamPlaylistUseCaseTest {
         )
     }
 
+    @Test
+    fun `a file that is no playlist is refused and writes nothing`() = runTest {
+        val text = "this is not a playlist at all\n<<<>>>".toByteArray()
+
+        val result = useCaseServing(text, contentType = "text/plain")(PLAYLIST_URL)
+
+        assertEquals(ImportStreamPlaylistUseCase.ImportResult.NotPlaylist, result)
+        coVerify(exactly = 0) { repository.addAllIgnoringDuplicates(any()) }
+    }
+
+    @Test
+    fun `a playlist with a header and no entries is empty`() = runTest {
+        val result = useCaseServing("#EXTM3U".toByteArray())(PLAYLIST_URL)
+
+        assertEquals(ImportStreamPlaylistUseCase.ImportResult.Empty, result)
+    }
+
     private fun assertMediaRefusal(result: ImportStreamPlaylistUseCase.ImportResult, named: String) {
         assertTrue(result is ImportStreamPlaylistUseCase.ImportResult.Failure)
         val reason = (result as ImportStreamPlaylistUseCase.ImportResult.Failure).reason

@@ -39,6 +39,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.spyk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,7 +68,17 @@ class TicketComposerViewModelTest {
     private val fileTicket = mockk<FileTicketUseCase>()
     private val getProjects = mockk<GetTicketProjectsUseCase>()
     private val observeOutbox = mockk<ObserveTicketOutboxUseCase>()
-    private val grantAccess = mockk<GrantTicketDriveAccessUseCase>()
+
+    // A spy, not a mock: the call site takes the default scopes, which are read from the policy the use case holds.
+    private val grantAccess = spyk(
+        GrantTicketDriveAccessUseCase(
+            mockk(),
+            mockk<GoogleDriveScopePolicy> {
+                every { driveConsentGrantScopes } returns setOf(GoogleScope.DRIVE)
+                every { signInScopes } returns setOf(GoogleScope.DRIVE)
+            },
+        ),
+    )
     private val attachFeedbackLogs = mockk<AttachFeedbackLogsUseCase>()
     private val observeFolders = mockk<ObserveFeedbackFoldersUseCase>()
     private val networkStateMonitor = mockk<NetworkStateMonitor> {
@@ -114,6 +125,7 @@ class TicketComposerViewModelTest {
                 mockk<GoogleDriveScopePolicy> { every { supportsArbitraryFolderBrowse } returns driveOffered }
             ),
             networkStateMonitor,
+            mainDispatcherRule.testDispatcher,
         )
     }
 

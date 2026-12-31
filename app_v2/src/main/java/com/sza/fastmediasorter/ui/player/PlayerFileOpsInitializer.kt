@@ -237,9 +237,11 @@ internal class PlayerFileOpsInitializer(
                 event.op.sourcePath,
                 event.processedCount
             )
+            val op = withRealName(event)
+            (op as? PlayerFileOperation.Rename)?.let(::showRenamedFile)
             if (wasSourceRemoved(event)) {
-                recordQueuedOperationMutation(event.op)
-                showSuccessToast(event.op)
+                recordQueuedOperationMutation(op)
+                showSuccessToast(op, event.inSystemTrash)
             } else if (event.skippedCount > 0) {
                 showSkippedToast(event.op)
             }
@@ -260,6 +262,17 @@ internal class PlayerFileOpsInitializer(
         }
     }
 
+    /** MediaStore may complete the typed name with the old extension; the list takes what the disk has. */
+    private fun withRealName(event: PlayerFileOperationEvent.Succeeded): PlayerFileOperation {
+        val rename = event.op as? PlayerFileOperation.Rename
+        val localPath = event.resultPath?.takeIf { it.startsWith("/") }
+        return if (rename == null || localPath == null) {
+            event.op
+        } else {
+            rename.copy(newName = localPath.substringAfterLast('/'))
+        }
+    }
+
     /** A skipped move reports queue success but leaves its source file in place. */
     private fun wasSourceRemoved(event: PlayerFileOperationEvent.Succeeded): Boolean {
         val sourceLeavingOperation = removesSource(event.op)
@@ -273,17 +286,28 @@ internal class PlayerFileOpsInitializer(
         return !sourceLeavingOperation || event.processedCount > 0
     }
 
+    private fun showRenamedFile(op: PlayerFileOperation.Rename) {
+        activity.viewModel.state.value.resource?.let { MediaFilesCacheManager.removeFile(it.id, op.sourcePath) }
+        val newPath = buildRenamedPath(op.sourcePath, op.newName)
+        if (!activity.viewModel.updateRenamedFilePath(op.sourcePath, newPath)) {
+            activity.viewModel.reloadAfterRename()
+        }
+    }
+
+    /** Playback stopped to free the file for its new name; a refused rename leaves the file to play on. */
+    private fun resumeUnrenamedFile(op: PlayerFileOperation.Rename) {
+        if (activity.isFinishing || activity.isDestroyed) return
+        activity.viewModel.state.value.currentFile
+            ?.takeIf { it.path == op.sourcePath && (it.type == MediaType.VIDEO || it.type == MediaType.AUDIO) }
+            ?.let { activity.playVideo(it.path) }
+    }
+
     private fun onFailed(event: PlayerFileOperationEvent.Failed) {
         // S1279: undo any optimistic removal first, before the early returns below - a
         // non-retryable failure still means the file is there and must stay navigable. A no-op for
         // operations that never removed anything (copy, rename).
         activity.viewModel.restoreDroppedFile(event.op.sourcePath)
-        if (event.op is PlayerFileOperation.Rename) {
-            val queuedNewPath = buildRenamedPath(event.op.sourcePath, event.op.newName)
-            if (activity.viewModel.state.value.currentFile?.path == queuedNewPath) {
-                activity.viewModel.updateRenamedFilePath(queuedNewPath, event.op.sourcePath)
-            }
-        }
+        (event.op as? PlayerFileOperation.Rename)?.let(::resumeUnrenamedFile)
         Timber.w("PlayerFileOperationQueue: failed %s for %s: %s", event.op.id, event.op.sourcePath, event.message)
         if (!event.retryable || activity.isFinishing || activity.isDestroyed) return
         // S0226 permission-denied note: when batch-delete is denied on Move, the upload already completed; show a specific message + no retry.
@@ -336,7 +360,7 @@ internal class PlayerFileOpsInitializer(
         }
     }
 
-    private fun showSuccessToast(operation: PlayerFileOperation) {
+    private fun showSuccessToast(operation: PlayerFileOperation, inSystemTrash: Boolean) {
         if (activity.isFinishing || activity.isDestroyed) return
         when (operation) {
             is PlayerFileOperation.MoveToResource ->
@@ -351,10 +375,16 @@ internal class PlayerFileOpsInitializer(
                     activity.getString(R.string.msg_move_success, destinationLabel(operation.destinationPath)),
                     Toast.LENGTH_SHORT
                 ).show()
-            is PlayerFileOperation.Delete ->
-                Toast.makeText(activity, R.string.msg_delete_success, Toast.LENGTH_SHORT).show()
-            is PlayerFileOperation.Rename ->
-                Toast.makeText(activity, activity.getString(R.string.renamed_n_files, 1), Toast.LENGTH_SHORT).show()
+            is PlayerFileOperation.Delete -> Toast.makeText(
+                activity,
+                if (inSystemTrash) R.string.delete_moved_to_system_trash else R.string.msg_delete_success,
+                if (inSystemTrash) Toast.LENGTH_LONG else Toast.LENGTH_SHORT,
+            ).show()
+            is PlayerFileOperation.Rename -> Toast.makeText(
+                activity,
+                activity.resources.getQuantityString(R.plurals.renamed_n_files_plural, 1, 1),
+                Toast.LENGTH_SHORT,
+            ).show()
         }
     }
 

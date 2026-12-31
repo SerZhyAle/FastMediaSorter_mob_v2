@@ -80,6 +80,8 @@ data class AutoSortExecutionResult(
     val undoRecords: List<AutoSortUndoRecord>,
     val blockingIssue: AutoSortValidationIssue? = null,
     val cancelled: Boolean = false,
+    // A run without a screen stopped: Android would not let it delete an original.
+    val permissionRequired: Boolean = false,
 ) {
     val totalProcessed: Int get() = movedCount + copiedCount
 }

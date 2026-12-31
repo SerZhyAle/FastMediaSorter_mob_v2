@@ -879,6 +879,8 @@ class PhotoVideoStandaloneActivity :
         // independent of the file, so it is gated on the device sensor only - not on
         // editableImageFile, which would hide it for non-local content-URI images.
         binding.btnEditRotate.isVisible = hasAccelerometer
+        // A narrow screen scrolls the row; the hidden commands must not show as half an icon.
+        binding.topCommandScroll.showWholeButtonsOnly()
         binding.btnOverflowMenu.isVisible = true
         binding.btnOverflowMenu.setOnClickListener { anchor ->
             val popup = PopupMenu(this, anchor)
@@ -953,6 +955,7 @@ class PhotoVideoStandaloneActivity :
                 val sub = section.subMenu
                 section.isVisible = (0 until (sub?.size() ?: 0)).any { sub?.getItem(it)?.isVisible == true }
             }
+            popup.menu.findItem(R.id.menu_stream_about).isVisible = false // audio stream mode only
             popup.menu.findItem(R.id.menu_youtube_music).isVisible = false // audio host only
             popup.menu.findItem(R.id.menu_lyrics).isVisible = false // audio host only
             popup.menu.findItem(R.id.menu_playback_speed).isVisible = false // audio host (video uses the control dialog)
@@ -1037,6 +1040,11 @@ class PhotoVideoStandaloneActivity :
                     }
                     R.id.menu_edit_crop_standalone -> {
                         cropDelegate.enterCropMode(ImageCropManager.CropMode.CROP)
+                        true
+                    }
+                    // The bar's Share button can be scrolled off a narrow screen; this entry is its stand-in.
+                    R.id.menu_stream_share -> {
+                        fileOperations.shareCurrentFile()
                         true
                     }
                     R.id.menu_rename_standalone -> {

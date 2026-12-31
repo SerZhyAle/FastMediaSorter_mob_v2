@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.StringRes
+import androidx.core.os.ConfigurationCompat
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.sza.fastmediasorter.R
@@ -225,6 +226,9 @@ private class DialogStreamInfoResources(private val context: Context) : StreamIn
     private val unitSeam: UnitSystemEntryPoint by lazy {
         EntryPointAccessors.fromApplication(context.applicationContext, UnitSystemEntryPoint::class.java)
     }
+
+    override val locale: Locale
+        get() = ConfigurationCompat.getLocales(context.resources.configuration)[0] ?: Locale.getDefault()
 
     override fun string(@StringRes resId: Int): String = context.getString(resId)
 

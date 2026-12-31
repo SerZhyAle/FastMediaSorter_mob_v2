@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.browse.managers
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.FolderUnavailableException
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -73,6 +74,12 @@ class BrowseNavigationManager(
     private val directoryLoadGeneration = AtomicLong(0L)
     private val scrollStore = BrowseFolderScrollStore()
     internal var onFolderChanging: (() -> Unit)? = null
+
+    /** A new scan drops the message the listing before it left behind. */
+    internal var onScanStarting: (() -> Unit)? = null
+
+    /** The owner of a lost folder's message, the same one the resource root reports to. */
+    internal var onFolderUnavailable: ((MediaResource, FolderUnavailableException) -> Unit)? = null
     internal var filterForDisplay: (List<MediaFile>) -> List<MediaFile> = { it }
 
     /** The limits the resource root applies; a subfolder must hide the same files. */
@@ -388,18 +395,7 @@ class BrowseNavigationManager(
         Timber.d("BrowseNavigationManager.resetToRoot")
         cancelDirectoryLoad()
         scrollStore.clear()
-        updateState {
-            it.copy(
-                currentPath = null,
-                pathStack = emptyList(),
-                currentFolderName = null,
-                folderNameStack = emptyList(),
-                isSubfolderMode = false,
-                mediaFilesPath = null,
-                returnedFolderPath = null,
-                pendingFolderScrollRestore = null
-            )
-        }
+        updateState { it.outOfSubfolders() }
         onLoadMediaFiles()
     }
 
@@ -438,18 +434,7 @@ class BrowseNavigationManager(
         Timber.d("BrowseNavigationManager.disableSubfolderMode")
         cancelDirectoryLoad()
         scrollStore.clear()
-        updateState {
-            it.copy(
-                isSubfolderMode = false,
-                currentPath = null,
-                pathStack = emptyList(),
-                currentFolderName = null,
-                folderNameStack = emptyList(),
-                mediaFilesPath = null,
-                returnedFolderPath = null,
-                pendingFolderScrollRestore = null
-            )
-        }
+        updateState { it.outOfSubfolders() }
         onLoadResource()
     }
 
@@ -662,16 +647,7 @@ class BrowseNavigationManager(
             )
             withContext(Dispatchers.Main) {
                 if (!isStaleGeneration(expectedGeneration)) {
-                    updateState {
-                        it.copy(
-                            mediaFiles = filterForDisplay(cachedEntry.files),
-                            mediaFilesPath = normalizeBrowseFolderKey(path),
-                            totalFileCount = cachedEntry.files.size,
-                            filteredOutCount = cachedEntry.hiddenBySize,
-                            typeGatedOutCount = 0,
-                            loadingProgress = 0,
-                        )
-                    }
+                    updateState { it.withListing(path, cachedEntry, filterForDisplay) }
                     setLoading(false)
                 }
             }
@@ -700,6 +676,7 @@ class BrowseNavigationManager(
         path: String,
         expectedGeneration: Long,
     ) {
+        onScanStarting?.invoke()
         setLoading(true)
         updateState { it.copy(loadingProgress = 0) }
 
@@ -719,6 +696,8 @@ class BrowseNavigationManager(
             // Throttle or cooperative cancellation - propagate cleanly; no error shown to user.
             Timber.d("BrowseNavigationManager.loadDirectoryContents: cancelled for '$path' (${e.message})")
             throw e
+        } catch (e: FolderUnavailableException) {
+            reportLostFolder(resource, e, expectedGeneration)
         } catch (e: Exception) {
             if (isStaleGeneration(expectedGeneration)) {
                 Timber.d("BrowseNavigationManager.loadDirectoryContents: ignoring stale error for '$path'")
@@ -733,6 +712,22 @@ class BrowseNavigationManager(
         } finally {
             if (!isStaleGeneration(expectedGeneration)) {
                 setLoading(false)
+            }
+        }
+    }
+
+    /** A deleted folder takes its rows with it, unlike a share that merely does not answer. */
+    private suspend fun reportLostFolder(
+        resource: MediaResource,
+        error: FolderUnavailableException,
+        expectedGeneration: Long,
+    ) {
+        withContext(Dispatchers.Main) {
+            if (!isStaleGeneration(expectedGeneration)) {
+                Timber.i("BrowseNavigationManager: listed folder no longer exists: '${error.path}'")
+                // A cached parent listing still shows the lost folder.
+                directoryCache.clear()
+                onFolderUnavailable?.invoke(resource, error)
             }
         }
     }
@@ -760,24 +755,16 @@ class BrowseNavigationManager(
             "BrowseNavigationManager.loadDirectoryContents: ${contents.size} items -> " +
                 "${filteredContents.size} after filter"
         )
-        directoryCache[cacheKey(path)] = DirectoryCacheEntry(
+        val entry = DirectoryCacheEntry(
             files = filteredContents,
             timestamp = System.currentTimeMillis(),
             hiddenBySize = hiddenBySize,
             sizeFilter = sizeFilter
         )
+        directoryCache[cacheKey(path)] = entry
         withContext(Dispatchers.Main) {
             if (!isStaleGeneration(expectedGeneration)) {
-                updateState {
-                    it.copy(
-                        mediaFiles = filterForDisplay(filteredContents),
-                        mediaFilesPath = normalizeBrowseFolderKey(path),
-                        totalFileCount = filteredContents.size,
-                        filteredOutCount = hiddenBySize,
-                        typeGatedOutCount = 0,
-                        loadingProgress = 0,
-                    )
-                }
+                updateState { it.withListing(path, entry, filterForDisplay) }
             }
         }
         if (!isStaleGeneration(expectedGeneration) && filteredContents.isEmpty()) {
@@ -804,6 +791,30 @@ private fun isBreadcrumbJump(s: BrowseState, depth: Int): Boolean {
     // The last index is the current level: a self-click is not a jump.
     return inSubfolder && depth in 0 until levels - 1
 }
+
+private fun BrowseState.outOfSubfolders(): BrowseState = copy(
+    isSubfolderMode = false,
+    currentPath = null,
+    pathStack = emptyList(),
+    currentFolderName = null,
+    folderNameStack = emptyList(),
+    mediaFilesPath = null,
+    returnedFolderPath = null,
+    pendingFolderScrollRestore = null,
+)
+
+private fun BrowseState.withListing(
+    path: String,
+    entry: DirectoryCacheEntry,
+    filterForDisplay: (List<MediaFile>) -> List<MediaFile>,
+): BrowseState = copy(
+    mediaFiles = filterForDisplay(entry.files),
+    mediaFilesPath = normalizeBrowseFolderKey(path),
+    totalFileCount = entry.files.size,
+    filteredOutCount = entry.hiddenBySize,
+    typeGatedOutCount = 0,
+    loadingProgress = 0,
+)
 
 private fun breadcrumbPathOf(s: BrowseState): String {
     val resource = s.resource ?: return ""

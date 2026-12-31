@@ -52,7 +52,7 @@
     <string name="player_media_files_load_failed">फ़ाइल सूची लोड नहीं हो सकी। कृपया पुनः प्रयास करें।</string>
     <string name="player_open_link_failed">वह लिंक खुल नहीं पाया।</string>
     <string name="player_page_not_ready">वह पेज अभी तैयार नहीं है। कृपया पुनः प्रयास करें।</string>
-    <string name="player_webview_unavailable">रीडिंग व्यू तक पहुंच नहीं हो पा रही है। कृपया पुनः प्रयास करें।</string>
+    <string name="player_webview_unavailable">यह पेज नहीं दिखाया जा सकता: Android System WebView बंद है या मौजूद नहीं है। डिवाइस की सेटिंग में ऐप्स के अंदर इसे चालू करें, फिर दोबारा कोशिश करें।</string>
     <string name="video">वीडियो</string>
     <string name="video_aspect_ratio_label">आस्पेक्ट रेशियो: %1$s</string>
     <string name="video_audio_bitrate_label">ऑडियो बिटरेट: %1$s</string>

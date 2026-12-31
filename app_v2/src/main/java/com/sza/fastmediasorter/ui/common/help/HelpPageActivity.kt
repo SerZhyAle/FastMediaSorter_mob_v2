@@ -29,7 +29,9 @@ import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.ui.common.support.DocsPageOpenManager
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.HelpPageBodyLoader
+import com.sza.fastmediasorter.utils.dimenIgnoringFontScale
 import com.sza.fastmediasorter.utils.getStatusBarHeightSafe
+import com.sza.fastmediasorter.utils.keepLongestWordOnOneLine
 import com.sza.fastmediasorter.utils.matchStatusBarIconsToHeader
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -129,6 +131,7 @@ class HelpPageActivity : BaseActivity<ActivityHelpPageBinding>() {
     override fun getInitialFocusView(): View = helpWebView ?: binding.btnWebUnavailableOpen
 
     private fun setupHeader() {
+        binding.titleText.keepLongestWordOnOneLine(resources.dimenIgnoringFontScale(R.dimen.text_size_small))
         binding.backButton.setOnClickListener { onBackPressedDispatcher.onBackPressed() }
         binding.btnOpenOnSite.isVisible = siteUrl.isNotBlank()
         binding.btnOpenOnSite.setOnClickListener { DocsPageOpenManager.open(this, siteUrl) }

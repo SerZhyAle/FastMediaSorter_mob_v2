@@ -565,6 +565,8 @@ class StreamsViewModel @Inject constructor(
                 _events.send(StreamsEvent.ImportFinished(result.inserted))
             ImportStreamPlaylistUseCase.ImportResult.Empty ->
                 _events.send(StreamsEvent.ImportFinished(0))
+            ImportStreamPlaylistUseCase.ImportResult.NotPlaylist ->
+                _events.send(StreamsEvent.ImportFailed(R.string.streams_error_playlist_file))
             ImportStreamPlaylistUseCase.ImportResult.HlsManifest ->
                 _events.send(StreamsEvent.ImportFailed(R.string.streams_error_playlist_hls_manifest))
             ImportStreamPlaylistUseCase.ImportResult.UnsupportedFormat ->

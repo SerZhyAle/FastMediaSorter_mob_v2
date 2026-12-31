@@ -13,4 +13,40 @@
         <item quantity="many">Se copiaron %1$d archivos en %2$s.</item>
         <item quantity="other">Se copiaron %1$d archivos en %2$s.</item>
     </plurals>
+    <plurals name="renamed_n_files_plural">
+        <item quantity="one">Se renombró %1$d archivo.</item>
+        <item quantity="many">Se renombraron %1$d archivos.</item>
+        <item quantity="other">Se renombraron %1$d archivos.</item>
+    </plurals>
+    <plurals name="deleting_n_files_plural">
+        <item quantity="one">Eliminando %1$d archivo..</item>
+        <item quantity="many">Eliminando %1$d archivos..</item>
+        <item quantity="other">Eliminando %1$d archivos..</item>
+    </plurals>
+    <plurals name="delete_n_folders_confirm_plural">
+        <item quantity="one">¿Eliminar %1$d carpeta y todo su contenido? Esta acción es irreversible.</item>
+        <item quantity="many">¿Eliminar %1$d carpetas y todo su contenido? Esta acción es irreversible.</item>
+        <item quantity="other">¿Eliminar %1$d carpetas y todo su contenido? Esta acción es irreversible.</item>
+    </plurals>
+    <plurals name="delete_n_files_from_network_title_plural">
+        <item quantity="one">¿Eliminar %1$d archivo de la red?</item>
+        <item quantity="many">¿Eliminar %1$d archivos de la red?</item>
+        <item quantity="other">¿Eliminar %1$d archivos de la red?</item>
+    </plurals>
+    <!-- The quantity is the total (%2$d), the word it agrees with. -->
+    <plurals name="copied_n_of_m_files_plural">
+        <item quantity="one">Se copiaron %1$d de %2$d archivo.</item>
+        <item quantity="many">Se copiaron %1$d de %2$d archivos.</item>
+        <item quantity="other">Se copiaron %1$d de %2$d archivos.</item>
+    </plurals>
+    <plurals name="moved_n_of_m_files_plural">
+        <item quantity="one">Se movieron %1$d de %2$d archivo.</item>
+        <item quantity="many">Se movieron %1$d de %2$d archivos.</item>
+        <item quantity="other">Se movieron %1$d de %2$d archivos.</item>
+    </plurals>
+    <plurals name="deleted_n_of_m_files_plural">
+        <item quantity="one">Se eliminaron %1$d de %2$d archivo.</item>
+        <item quantity="many">Se eliminaron %1$d de %2$d archivos.</item>
+        <item quantity="other">Se eliminaron %1$d de %2$d archivos.</item>
+    </plurals>
 </resources>

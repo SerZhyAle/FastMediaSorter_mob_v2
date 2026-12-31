@@ -3,7 +3,17 @@ package com.sza.fastmediasorter.ui.common.dialog
 import android.app.Dialog
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnAttach
+import androidx.core.view.doOnDetach
+import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
+import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager.findHostView
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
+import com.sza.fastmediasorter.utils.isShortWindow
 
 /**
  * Applies system-bar and display-cutout inset padding to a floating [Dialog]'s decor view
@@ -26,6 +36,36 @@ fun Dialog.applyDialogInsets(
         // bar; the fallback then guessed the bar height and drew an empty band above the dialog title.
         useStatusBarHeightFallback = false,
     )
+}
+
+/**
+ * Lets the title and the vertical padding of [content] give way while the keyboard is up on a phone in
+ * landscape. The title and the buttons alone fill what the keyboard leaves of the window, so the fields
+ * between them would be squeezed to nothing. Call on a shown AppCompat or Material alert dialog.
+ */
+fun Dialog.yieldTitleToFieldsWhileTyping(content: View) {
+    val decor = window?.decorView ?: return
+    val title = decor.findHostView(androidx.appcompat.R.id.topPanel) ?: return
+    val roomyTop = content.paddingTop
+    val roomyBottom = content.paddingBottom
+    val tightBottom = content.resources.getDimensionPixelSize(R.dimen.padding_tiny)
+    // The keyboard resizes the window, so every change of it ends in a layout pass.
+    val shareRoom = ViewTreeObserver.OnGlobalLayoutListener {
+        val typing = content.resources.isShortWindow() &&
+            ViewCompat.getRootWindowInsets(decor)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+        if (title.isVisible == typing) {
+            title.isVisible = !typing
+            content.updatePadding(
+                top = if (typing) 0 else roomyTop,
+                bottom = if (typing) tightBottom else roomyBottom,
+            )
+        }
+    }
+    decor.viewTreeObserver.addOnGlobalLayoutListener(shareRoom)
+    // A dialog just shown is not attached yet, and doOnDetach alone would run at once.
+    decor.doOnAttach { attached ->
+        attached.doOnDetach { it.viewTreeObserver.removeOnGlobalLayoutListener(shareRoom) }
+    }
 }
 
 /**

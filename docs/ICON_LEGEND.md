@@ -69,7 +69,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_stream.svg" alt="ic_stream" width="24" height="24"> | Streams |
 | <img src="icons/svg/ic_info.svg" alt="ic_info" width="24" height="24"> | System information |
 | <img src="icons/svg/ic_edit.svg" alt="ic_edit" width="24" height="24"> | Take a photo and edit |
-| <img src="icons/svg/ic_camera_ocr_translate.svg" alt="ic_camera_ocr_translate" width="24" height="24"> | Take a photo and OCR-translate |
+| <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Take a photo and OCR-translate |
 | <img src="icons/svg/ic_send_plane.svg" alt="ic_send_plane" width="24" height="24"> | Take a photo and send to.. |
 | <img src="icons/svg/ic_wifi_tethering.svg" alt="ic_wifi_tethering" width="24" height="24"> | Hotspot |
 | <img src="icons/svg/ic_send_plane.svg" alt="ic_send_plane" width="24" height="24"> | File a ticket |
@@ -259,8 +259,8 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_view_grid.svg" alt="ic_view_grid" width="24" height="24"> | File grid view |
 | <img src="icons/svg/ic_view_list.svg" alt="ic_view_list" width="24" height="24"> | File list view |
 | <img src="icons/svg/ic_go_to_page.svg" alt="ic_go_to_page" width="24" height="24"> | Go to file |
-| <img src="icons/svg/ic_skip_previous.svg" alt="ic_skip_previous" width="24" height="24"> | Previous frame unavailable: this decoder cannot step backwards. |
-| <img src="icons/svg/ic_skip_next.svg" alt="ic_skip_next" width="24" height="24"> | Next frame |
+| <img src="icons/svg/ic_frame_back.svg" alt="ic_frame_back" width="24" height="24"> | Previous frame unavailable: this decoder cannot step backwards. |
+| <img src="icons/svg/ic_frame_forward.svg" alt="ic_frame_forward" width="24" height="24"> | Next frame |
 | <img src="icons/svg/ic_fullscreen.svg" alt="ic_fullscreen" width="24" height="24"> | Fullscreen mode |
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Search with Google Lens |
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Search with Google Lens |
@@ -282,10 +282,11 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_random_nav.svg" alt="ic_random_nav" width="24" height="24"> | Random Jump |
 | <img src="icons/svg/ic_settings.svg" alt="ic_settings" width="24" height="24"> | Reader Settings |
 | <img src="icons/svg/ic_read_aloud.svg" alt="ic_read_aloud" width="24" height="24"> | Read Aloud |
+| <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Recognize / Translate text |
 | <img src="icons/svg/ic_rename.svg" alt="ic_rename" width="24" height="24"> | Rename |
 | <img src="icons/svg/ic_refresh.svg" alt="ic_refresh" width="24" height="24"> | Refresh with encoding.. |
 | <img src="icons/svg/ic_rotate_90.svg" alt="ic_rotate_90" width="24" height="24"> | Rotate 90° |
-| <img src="icons/svg/ic_rotate_90.svg" alt="ic_rotate_90" width="24" height="24"> | Rotate -90° |
+| <img src="icons/svg/ic_rotate_90_ccw.svg" alt="ic_rotate_90_ccw" width="24" height="24"> | Rotate -90° |
 | <img src="icons/svg/ic_screen_rotation.svg" alt="ic_screen_rotation" width="24" height="24"> | Auto-rotate screen |
 | <img src="icons/svg/ic_save_frame.svg" alt="ic_save_frame" width="24" height="24"> | Save Frame |
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Search |
@@ -296,13 +297,14 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_share.svg" alt="ic_share" width="24" height="24"> | Share |
 | <img src="icons/svg/ic_sleep_timer.svg" alt="ic_sleep_timer" width="24" height="24"> | Sleep Timer |
 | <img src="icons/svg/ic_slideshow.svg" alt="ic_slideshow" width="24" height="24"> | Slideshow |
+| <img src="icons/svg/ic_settings.svg" alt="ic_settings" width="24" height="24"> | Slideshow Settings |
 | <img src="icons/svg/ic_info.svg" alt="ic_info" width="24" height="24"> | Channel information |
 | <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Translation & OCR settings |
 | <img src="icons/svg/ic_zoom_in.svg" alt="ic_zoom_in" width="24" height="24"> | Zoom in |
 | <img src="icons/svg/ic_zoom_out.svg" alt="ic_zoom_out" width="24" height="24"> | Zoom out |
 | <img src="icons/svg/ic_document.svg" alt="ic_document" width="24" height="24"> | Toggle Markdown |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Translate |
-| <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Translate |
+| <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Recognize / Translate text |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Translate |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Translate |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Translate |

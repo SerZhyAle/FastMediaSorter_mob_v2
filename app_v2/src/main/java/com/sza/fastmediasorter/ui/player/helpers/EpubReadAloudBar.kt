@@ -13,6 +13,9 @@ class EpubReadAloudBar(
         delegate.onStateChanged = ::render
     }
 
+    /** A re-inflated layout starts with the strip hidden and its buttons unwired while speech goes on. */
+    fun refresh() = render(delegate.state())
+
     private fun render(state: TtsReadAloudManager.TtsState) {
         val paused = state == TtsReadAloudManager.TtsState.PAUSED
         val active = paused || state == TtsReadAloudManager.TtsState.READING

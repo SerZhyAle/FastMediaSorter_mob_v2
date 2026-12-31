@@ -69,7 +69,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_stream.svg" alt="ic_stream" width="24" height="24"> | Трансляции |
 | <img src="icons/svg/ic_info.svg" alt="ic_info" width="24" height="24"> | Сведения о системе |
 | <img src="icons/svg/ic_edit.svg" alt="ic_edit" width="24" height="24"> | Сделать фото и редактировать |
-| <img src="icons/svg/ic_camera_ocr_translate.svg" alt="ic_camera_ocr_translate" width="24" height="24"> | Сделать фото и OCR-перевод |
+| <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Сделать фото и OCR-перевод |
 | <img src="icons/svg/ic_send_plane.svg" alt="ic_send_plane" width="24" height="24"> | Сделать фото и отправить в.. |
 | <img src="icons/svg/ic_wifi_tethering.svg" alt="ic_wifi_tethering" width="24" height="24"> | Точка доступа |
 | <img src="icons/svg/ic_send_plane.svg" alt="ic_send_plane" width="24" height="24"> | Создать тикет |
@@ -259,8 +259,8 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_view_grid.svg" alt="ic_view_grid" width="24" height="24"> | Сетка файлов |
 | <img src="icons/svg/ic_view_list.svg" alt="ic_view_list" width="24" height="24"> | Список файлов |
 | <img src="icons/svg/ic_go_to_page.svg" alt="ic_go_to_page" width="24" height="24"> | Перейти к файлу |
-| <img src="icons/svg/ic_skip_previous.svg" alt="ic_skip_previous" width="24" height="24"> | Предыдущий кадр недоступен: декодер не поддерживает шаг назад. |
-| <img src="icons/svg/ic_skip_next.svg" alt="ic_skip_next" width="24" height="24"> | Следующий кадр |
+| <img src="icons/svg/ic_frame_back.svg" alt="ic_frame_back" width="24" height="24"> | Предыдущий кадр недоступен: декодер не поддерживает шаг назад. |
+| <img src="icons/svg/ic_frame_forward.svg" alt="ic_frame_forward" width="24" height="24"> | Следующий кадр |
 | <img src="icons/svg/ic_fullscreen.svg" alt="ic_fullscreen" width="24" height="24"> | Во весь экран |
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Поиск в Google Lens |
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Поиск в Google Lens |
@@ -282,10 +282,11 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_random_nav.svg" alt="ic_random_nav" width="24" height="24"> | Случайный переход |
 | <img src="icons/svg/ic_settings.svg" alt="ic_settings" width="24" height="24"> | Настройки читалки |
 | <img src="icons/svg/ic_read_aloud.svg" alt="ic_read_aloud" width="24" height="24"> | Читать вслух |
+| <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Распознать / перевести текст |
 | <img src="icons/svg/ic_rename.svg" alt="ic_rename" width="24" height="24"> | Переименовать |
 | <img src="icons/svg/ic_refresh.svg" alt="ic_refresh" width="24" height="24"> | Обновить с кодировкой.. |
 | <img src="icons/svg/ic_rotate_90.svg" alt="ic_rotate_90" width="24" height="24"> | Повернуть на 90° |
-| <img src="icons/svg/ic_rotate_90.svg" alt="ic_rotate_90" width="24" height="24"> | Повернуть на -90° |
+| <img src="icons/svg/ic_rotate_90_ccw.svg" alt="ic_rotate_90_ccw" width="24" height="24"> | Повернуть на -90° |
 | <img src="icons/svg/ic_screen_rotation.svg" alt="ic_screen_rotation" width="24" height="24"> | Автоповорот экрана |
 | <img src="icons/svg/ic_save_frame.svg" alt="ic_save_frame" width="24" height="24"> | Сохранить кадр |
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Поиск |
@@ -296,13 +297,14 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_share.svg" alt="ic_share" width="24" height="24"> | Поделиться |
 | <img src="icons/svg/ic_sleep_timer.svg" alt="ic_sleep_timer" width="24" height="24"> | Таймер сна |
 | <img src="icons/svg/ic_slideshow.svg" alt="ic_slideshow" width="24" height="24"> | Слайд-шоу |
+| <img src="icons/svg/ic_settings.svg" alt="ic_settings" width="24" height="24"> | Настройки слайд-шоу |
 | <img src="icons/svg/ic_info.svg" alt="ic_info" width="24" height="24"> | Информация о канале |
 | <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Настройки перевода и OCR |
 | <img src="icons/svg/ic_zoom_in.svg" alt="ic_zoom_in" width="24" height="24"> | Увеличить |
 | <img src="icons/svg/ic_zoom_out.svg" alt="ic_zoom_out" width="24" height="24"> | Уменьшить |
 | <img src="icons/svg/ic_document.svg" alt="ic_document" width="24" height="24"> | Переключить Markdown |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Перевести |
-| <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Перевести |
+| <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Распознать / перевести текст |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Перевести |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Перевести |
 | <img src="icons/svg/ic_translate.svg" alt="ic_translate" width="24" height="24"> | Перевести |

@@ -8,6 +8,15 @@ import org.junit.Test
  * Tests temporary file naming logic for atomic transfers.
  */
 class TempFileNamingStrategyTest {
+
+    @Test
+    fun `media safe name keeps the extension and is known as temporary`() {
+        val temp = "/storage/DCIM/" + TempFileNamingStrategy.getMediaSafeTempName("photo.jpg")
+
+        assertTrue(temp.endsWith(".jpg"))
+        assertTrue(TempFileNamingStrategy.isTempFile(temp))
+        assertEquals("/storage/DCIM/photo.jpg", TempFileNamingStrategy.getOriginalPath(temp))
+    }
     
     @Test
     fun `getTempPath - simple filename`() {

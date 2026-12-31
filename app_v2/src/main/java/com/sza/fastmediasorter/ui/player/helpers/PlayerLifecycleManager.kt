@@ -68,6 +68,10 @@ class PlayerLifecycleManager(
     private var pendingBatchDeleteOperation: PlayerFileOperation? = null
     private var pendingConsentIsGrantOnly = false
 
+    // Returning from Android's own consent window is not a return from background: the waiting operation
+    // updates the list itself, and a reload racing it would put the old address back.
+    private var skipReloadAfterConsent = false
+
     // Set for a delete alone: a recreated host can run that again from the path and name, while a
     // move or rename has lost its destination.
     private var pendingRetryDeleteName: String? = null
@@ -126,12 +130,15 @@ class PlayerLifecycleManager(
         } else {
             // Reload files when returning from background
             // This ensures deleted/renamed files from external apps are reflected
-            Timber.d("PlayerLifecycleManager.onResume: Reloading files")
-            viewModel.reloadFiles()
+            if (!skipReloadAfterConsent) {
+                Timber.d("PlayerLifecycleManager.onResume: Reloading files")
+                viewModel.reloadFiles()
+            }
 
             // Force update button visibility (settings might have changed)
             updateButtonVisibility()
         }
+        skipReloadAfterConsent = false
 
         // Clear expired undo operations (5 minutes timeout)
         viewModel.clearExpiredUndoOperation()
@@ -201,6 +208,9 @@ class PlayerLifecycleManager(
         if (activity.areAudioBackgroundManagersConfigured) {
             activity.backgroundMusicManager.release()
             activity.audioBackgroundPhotosManager.release()
+        }
+        if (activity.audioServiceController?.player?.isPlaying == true) {
+            activity.sleepTimerManager?.parkIn(BackgroundSleepTimer.shared)
         }
         activity.audioServiceController?.release()
         activity.audioServiceController = null
@@ -331,11 +341,19 @@ class PlayerLifecycleManager(
         pendingBatchDeleteOperation = operation
         pendingConsentIsGrantOnly = grantOnly
         pendingRetryDeleteName = (operation as? PlayerFileOperation.Delete)?.sourceName
+        skipReloadAfterConsent = true
         Timber.d("PlayerLifecycleManager: Stored pending batch delete path: ${operation.sourcePath}")
+    }
+
+    /** For a screen that already put into the list what it changed on disk while the player was away. */
+    fun skipNextResumeReload() {
+        skipReloadAfterConsent = true
     }
 
     fun storePendingBatchDeleteOperation(operation: PlayerFileOperation?) {
         pendingBatchDeleteOperation = operation
+        // Cleared when the consent window could not be opened: no resume follows from it.
+        if (operation == null) skipReloadAfterConsent = false
     }
 
     fun consumePendingBatchDeleteOperation(): PlayerFileOperation? {

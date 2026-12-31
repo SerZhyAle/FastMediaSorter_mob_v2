@@ -69,13 +69,10 @@
     <string name="camera_ocr_crop_confirm">लागू करें</string>
     <string name="camera_ocr_crop_frame_desc">क्रॉप चयन फ़्रेम</string>
     <string name="copying_files">कॉपी हो रहा है..</string>
-    <string name="copied_n_of_m_files">%2$d में से %1$d फ़ाइलें कॉपी हुईं.</string>
     <string name="copy_failed">फ़ाइलें कॉपी नहीं की जा सकीं.</string>
     <string name="no_destinations_available">कोई गंतव्य संसाधन कॉन्फ़िगर नहीं किया गया</string>
     <string name="moving_files">स्थानांतरित हो रहा है..</string>
-    <string name="moved_n_of_m_files">%2$d में से %1$d फ़ाइलें स्थानांतरित हुईं.</string>
     <string name="move_failed">फ़ाइलें स्थानांतरित नहीं की जा सकीं.</string>
-    <string name="renamed_n_files">%1$d फ़ाइलों का नाम बदला गया.</string>
     <string name="rename_failed_generic">उस फ़ाइल का नाम नहीं बदला जा सका.</string>
     <string name="rename_file_name_empty">फ़ाइल का नाम खाली नहीं हो सकता.</string>
     <string name="error_all_operations_failed">कुछ भी पूरा नहीं हुआ.</string>
@@ -83,7 +80,6 @@
     <string name="all_move_operations_failed">चयनित फ़ाइलें स्थानांतरित नहीं की जा सकीं.\n\n%1$s</string>
     <string name="all_delete_operations_failed">चयनित फ़ाइलें हटाई नहीं जा सकीं.</string>
     <string name="deleting_files">फ़ाइलें हटाई जा रही हैं</string>
-    <string name="deleting_n_files">%1$d फ़ाइलें हटाई जा रही हैं..</string>
     <string name="title_export_logs_chooser">लॉग इसके माध्यम से निर्यात करें..</string>
     <string name="share_debug_logs">डीबग लॉग शेयर करें</string>
     <string name="save_debug_logs">डीबग लॉग सहेजें</string>
@@ -1306,7 +1302,7 @@
     <string name="archive_destination_label">गंतव्य फ़ोल्डर: %1$s</string>
     <string name="archive_action_btn">पुरालेख</string>
     <string name="archive_progress_title">आर्काइव बनाएं..</string>
-    <string name="archive_success">आर्काइव बनाया गया: %1$s (%2$d फ़ाइलें)</string>
+    <string name="archive_success">आर्काइव बनाया गया: %1$s (%2$s)</string>
     <string name="archive_error">संग्रह त्रुटि: %1$s</string>
     <string name="archive_destination_not_found">गंतव्य फ़ोल्डर अब उपलब्ध नहीं है।</string>
     <string name="archive_create_failed">आर्काइव नहीं बन सका। कृपया पुनः प्रयास करें।</string>
@@ -3405,7 +3401,7 @@
     <string name="shortcut_broadcast_long">लाइव ब्रॉडकास्ट</string>
     <string name="tile_broadcast_label">लाइव ब्रॉडकास्ट</string>
     <string name="widget_broadcast_label">लाइव ब्रॉडकास्ट</string>
-    <string name="broadcast_share_send_link">भेजें</string>
+    <string name="broadcast_share_send_link">लिंक शेयर करें</string>
     <string name="broadcast_share_send_chooser_title">ब्रॉडकास्ट लिंक भेजें</string>
     <string name="wear_settings_disable_animations_desc">वॉच पर इंटरफेस एनिमेशन बंद करें</string>
     <string name="wear_companion_summary_none">कुछ भी सक्षम नहीं है</string>
@@ -4614,12 +4610,12 @@
     <string name="auto_sort_subfolder_year">साल (YYYY)</string>
     <string name="auto_sort_subfolder_year_month">साल / महीना (YYYY/MM)</string>
     <string name="auto_sort_preview_title">ऑटो-सॉर्ट पूर्वावलोकन</string>
-    <string name="auto_sort_preview_headline">%1$d फ़ाइलें %2$d फ़ोल्डरों में रखी जाएंगी</string>
+    <string name="auto_sort_preview_headline">प्रोसेस की जाने वाली फ़ाइलें: %1$d, फ़ोल्डर: %2$d</string>
     <string name="auto_sort_preview_empty">इन नियमों से 0 फ़ाइलें मेल खाती हैं</string>
     <string name="auto_sort_btn_run">चलाएं</string>
     <string name="auto_sort_conflict_renamed">नाम टकराव - %s के रूप में सहेजा जाएगा</string>
     <string name="auto_sort_progress_status">प्रोसेस हो रहा है %1$d/%2$d: %3$s</string>
-    <string name="auto_sort_result_summary">%3$d फ़ोल्डरों में %1$d फ़ाइलें ले जाई गईं, %2$d कॉपी हुईं।</string>
+    <string name="auto_sort_result_summary">ले जाई गईं: %1$d, कॉपी की गईं: %2$d (फ़ोल्डर: %3$d)।</string>
     <string name="auto_sort_result_renamed_note">टकराव के कारण नाम बदला गया: %s</string>
     <string name="auto_sort_undo_done">ऑटो-सॉर्ट पूर्ववत किया गया (%d फ़ाइलें वापस लाई गईं)।</string>
     <string name="auto_sort_error_name_required">नियम का नाम डालें।</string>
@@ -4925,7 +4921,7 @@
     <string name="data_transfer_scope_note">केवल आपका ऐप सेटअप सहेजा जाता है। आपकी फ़ोटो, वीडियो, संगीत और दस्तावेज़ शामिल नहीं हैं।</string>
     <string name="stopwatch_music_picker_no_access">ऐप को ऑडियो फ़ाइलों की पहुँच नहीं है, इसलिए आपका संगीत नहीं दिखाया जा सकता। ट्रैक चुनने के लिए पहुँच की अनुमति दें।</string>
     <string name="dim_overlay_exit_hint">बाहर निकलने के लिए दो बार टैप करें या दबाकर रखें</string>
-    <string name="physical_flashlight_turned_on">कैमरा फ़्लैशलाइट चालू है। बंद करने के लिए उसी आइटम पर दोबारा टैप करें।</string>
+    <string name="physical_flashlight_turned_on">फ़्लैशलाइट चालू है। बंद करने के लिए फिर टैप करें।</string>
     <string name="physical_flashlight_turned_off">कैमरा फ़्लैशलाइट बंद है।</string>
     <string name="feedback_logs_open">अंदर क्या है, देखने के लिए टैप करें</string>
     <string name="feedback_logs_preview_title">आर्काइव में क्या है</string>
@@ -5167,4 +5163,11 @@
     <string name="launcher_gadget_speed_tap_to_enable">GPS चालू करने के लिए टैप करें</string>
     <string name="transfer_dates_not_kept_remote">फ़ाइल की तारीखें बरकरार नहीं रहीं - रिमोट सर्वर फ़ाइल का समय सेट करने का समर्थन नहीं करता।</string>
     <string name="transfer_dates_not_kept_local">फ़ाइल की तारीखें बरकरार नहीं रहीं - Android स्टोरेज उन्हें यहाँ बदलने की अनुमति नहीं देता।</string>
+    <string name="log_review_entry_omitted">आकार या गोपनीयता की सीमा के कारण छोड़ा गया</string>
+    <string name="broadcast_prepared_share_password_note">पासवर्ड को लिंक से अलग भेजें</string>
+    <string name="broadcast_prepared_share_password_copy_cd">पासवर्ड कॉपी करें</string>
+    <string name="broadcast_prepared_share_link_copied">लिंक कॉपी हो गया</string>
+    <string name="widget_broadcast_description">होम स्क्रीन से कैमरे या ऑडियो के साथ लाइव ब्रॉडकास्ट शुरू करें</string>
+    <string name="rename_left_temporary_name">नाम नहीं बदला जा सका। फ़ाइल का नाम अब %1$s है।</string>
+    <string name="browse_empty_no_access_audio_title">आपके संगीत और ऑडियो फ़ाइलों तक पहुँच नहीं है</string>
 </resources>

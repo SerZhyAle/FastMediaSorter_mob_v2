@@ -193,6 +193,9 @@ class AudioPlayerViewModelHandoffTest {
             verify(exactly = 1) { silentPlayer.release() }
             verify(exactly = 0) { initialPlayer.release() }
         } finally {
+            // A player that still reports playing keeps the progress ticker alive, and runTest drains the
+            // virtual clock until nothing is scheduled: without this the test never ends.
+            every { initialPlayer.isPlaying } returns false
             unmockkStatic(ContextCompat::class)
             unmockkObject(WearPlaybackService.Companion)
         }
@@ -271,6 +274,7 @@ class AudioPlayerViewModelHandoffTest {
             verify(exactly = 1) { context.stopService(stopIntent) }
             verify(exactly = 0) { silentPlayer.stop() }
         } finally {
+            every { initialPlayer.isPlaying } returns false
             unmockkStatic(ContextCompat::class)
             unmockkObject(WearPlaybackService.Companion)
         }

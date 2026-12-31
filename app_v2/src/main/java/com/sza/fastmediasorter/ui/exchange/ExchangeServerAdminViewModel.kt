@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import javax.inject.Inject
 
 sealed interface ExchangeAdminScreenState {
@@ -131,7 +132,9 @@ class ExchangeServerAdminViewModel @Inject constructor(
                                 if (session === reply) lapse()
                             }
                         }
-                        // An already-ended session can invoke the listener inline on Main.immediate.
+                        // An already-ended session invokes the listener inline, but a launch nested on Main.immediate
+                        // is only queued: yield so that the lapse lands before any request goes out.
+                        yield()
                         if (session !== reply) return@launch
                         val statusReply = admin.status(reply.session, selected.host, selected.serverVersion)
                         if (handleOutcome(statusReply) && statusReply is ExchangeAdminOutcome.Done) {

@@ -23,6 +23,7 @@ import com.sza.fastmediasorter.domain.transfer.FileOperationError
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
+import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.utils.FtpPathUtils
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -87,6 +88,7 @@ class FtpFileOperationHandler @Inject constructor(
             val movedPaths = mutableListOf<String>()
             var successCount = 0
             val pendingDeletePaths = mutableListOf<String>()
+            val pendingDeleteCopies = mutableListOf<String>()
 
             operation.sources.forEachIndexed { index, source ->
                 val sourcePath = source.path
@@ -122,11 +124,19 @@ class FtpFileOperationHandler @Inject constructor(
                     else -> {
                         val uploadedPath = uploadToFtp(source = File(sourcePath), ftpPath = destFilePath, overwrite = operation.overwrite, progressCallback = progressCallback)
                         if (uploadedPath != null) {
-                            val deleteSuccess = if (sourcePath.startsWith("content:/")) deleteWithSaf(sourcePath)
-                            else try { deleteFile(sourcePath).isSuccess }
-                            catch (e: com.sza.fastmediasorter.domain.usecase.FileOperationUseCase.BatchDeletePermissionRequiredException) {
-                                // File already uploaded - collect for batch delete
-                                pendingDeletePaths.add(sourcePath); movedPaths.add(uploadedPath); successCount++; true
+                            val deleteSuccess = if (sourcePath.startsWith("content:/")) {
+                                deleteWithSaf(sourcePath)
+                            } else {
+                                try {
+                                    deleteFile(sourcePath).isSuccess
+                                } catch (e: FileOperationUseCase.BatchDeletePermissionRequiredException) {
+                                    Timber.d(e, "FTP executeMove: the uploaded source waits for the batch delete")
+                                    pendingDeletePaths.add(sourcePath)
+                                    pendingDeleteCopies.add(uploadedPath)
+                                    movedPaths.add(uploadedPath)
+                                    successCount++
+                                    true
+                                }
                             }
                             if (deleteSuccess && !pendingDeletePaths.contains(sourcePath)) { movedPaths.add(uploadedPath); successCount++ }
                             else if (!pendingDeletePaths.contains(sourcePath)) errors.add("Uploaded $fileName but failed to delete source at $sourcePath")
@@ -140,7 +150,7 @@ class FtpFileOperationHandler @Inject constructor(
             if (pendingDeletePaths.isNotEmpty() &&
                 android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                 Timber.i("FTP executeMove: All ${pendingDeletePaths.size} files uploaded, requesting batch delete permission")
-                requestBatchDeletePermission(pendingDeletePaths)
+                requestBatchDeletePermission(pendingDeletePaths, pendingDeleteCopies)
             }
             
             return@withContext buildMoveResult(successCount, operation, movedPaths, errors)

@@ -67,6 +67,8 @@ sealed interface BrowseFileTransferTerminalEvent {
         val destinationResourceId: Long? = null,
         // Files the provider could not move into the trash and were deleted permanently instead.
         val softDeleteFallbackCount: Int = 0,
+        // Files that went into Android's own trash, which this app cannot undo.
+        val systemTrashCount: Int = 0,
         val dateNotPreservedRemote: Boolean = false,
         val dateNotPreservedLocal: Boolean = false,
     ) : BrowseFileTransferTerminalEvent
@@ -87,6 +89,7 @@ sealed interface BrowseFileTransferTerminalEvent {
         val destinationName: String? = null,
         val destinationResourceId: Long? = null,
         val softDeleteFallbackCount: Int = 0,
+        val systemTrashCount: Int = 0,
         val pinRefused: Boolean = false,
         val pinRefusedResourceId: Long? = null,
         val dateNotPreservedRemote: Boolean = false,
@@ -119,6 +122,8 @@ sealed interface BrowseFileTransferTerminalEvent {
         val pendingIntent: PendingIntent? = null,
         // Not stored: a replayed payload has no PendingIntent either, so it never launches a prompt.
         val grantOnly: Boolean = false,
+        // Not stored for the same reason; a "no" to the prompt removes them.
+        val pendingCopies: List<String> = emptyList(),
     ) : BrowseFileTransferTerminalEvent
 
     data class Cancelled(
@@ -165,6 +170,7 @@ data class BrowseFileTransferTerminalPayload(
     @SerializedName("destinationResourceId") val destinationResourceId: Long? = null,
     // A blob written before this key existed reads as 0 (JVM default under Unsafe allocation): no fallback.
     @SerializedName("softDeleteFallbackCount") val softDeleteFallbackCount: Int = 0,
+    @SerializedName("systemTrashCount") val systemTrashCount: Int = 0,
     @SerializedName("pinRefused") val pinRefused: Boolean = false,
     @SerializedName("pinRefusedResourceId") val pinRefusedResourceId: Long? = null,
     @SerializedName("dateNotPreservedRemote") val dateNotPreservedRemote: Boolean = false,
@@ -224,6 +230,7 @@ fun BrowseFileTransferTerminalEvent.toPayload(): BrowseFileTransferTerminalPaylo
         undoCopiedDirectories = undoOperation?.copiedDirectories,
         undoTimestamp = undoOperation?.timestamp ?: 0L,
         softDeleteFallbackCount = softDeleteFallbackCount,
+        systemTrashCount = systemTrashCount,
         dateNotPreservedRemote = dateNotPreservedRemote,
         dateNotPreservedLocal = dateNotPreservedLocal,
     )
@@ -247,6 +254,7 @@ fun BrowseFileTransferTerminalEvent.toPayload(): BrowseFileTransferTerminalPaylo
         hostKeyExpected = hostKeyExpected,
         hostKeyActual = hostKeyActual,
         softDeleteFallbackCount = softDeleteFallbackCount,
+        systemTrashCount = systemTrashCount,
         pinRefused = pinRefused,
         pinRefusedResourceId = pinRefusedResourceId,
         dateNotPreservedRemote = dateNotPreservedRemote,
@@ -298,6 +306,7 @@ fun BrowseFileTransferTerminalPayload.toEvent(
             destinationName = destinationName,
             destinationResourceId = destinationResourceId,
             softDeleteFallbackCount = softDeleteFallbackCount,
+            systemTrashCount = systemTrashCount,
             dateNotPreservedRemote = dateNotPreservedRemote,
             dateNotPreservedLocal = dateNotPreservedLocal,
         )
@@ -315,6 +324,7 @@ fun BrowseFileTransferTerminalPayload.toEvent(
             destinationName = destinationName,
             destinationResourceId = destinationResourceId,
             softDeleteFallbackCount = softDeleteFallbackCount,
+            systemTrashCount = systemTrashCount,
             pinRefused = pinRefused,
             pinRefusedResourceId = pinRefusedResourceId,
             dateNotPreservedRemote = dateNotPreservedRemote,

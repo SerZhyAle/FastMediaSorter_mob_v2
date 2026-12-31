@@ -19,6 +19,8 @@ import com.sza.fastmediasorter.databinding.ItemLauncherAppGroupTileBinding
 import com.sza.fastmediasorter.domain.model.launcher.AppCategoryColor
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleMarker
 import com.sza.fastmediasorter.ui.common.widget.MediaItemThumbnailBinder
+import com.sza.fastmediasorter.utils.dimenIgnoringFontScale
+import com.sza.fastmediasorter.utils.keepLongestWordOnOneLine
 import java.io.File
 
 /**
@@ -224,6 +226,13 @@ class LauncherAppGridAdapter(
             binding.icon1, binding.icon2, binding.icon3, binding.icon4, binding.icon5,
             binding.icon6, binding.icon7, binding.icon8, binding.icon9, binding.icon10,
         )
+        private val titleSizePx = binding.groupTitle.textSize
+
+        init {
+            binding.groupTitle.keepLongestWordOnOneLine(
+                binding.root.resources.dimenIgnoringFontScale(R.dimen.text_size_tiny),
+            )
+        }
 
         fun bind(group: LauncherAppGroupSection) {
             clear()
@@ -241,6 +250,8 @@ class LauncherAppGridAdapter(
                 binding.groupTitle,
                 com.google.android.material.R.attr.colorOnSurfaceVariant,
             )
+            // A recycled tile keeps the size that fitted the longest word of its previous category.
+            binding.groupTitle.setTextSize(TypedValue.COMPLEX_UNIT_PX, titleSizePx)
             // Allow the count to wrap onto a second line instead of breaking long category names.
             binding.groupTitle.text = buildSpannedString {
                 bold { append(group.title.trimEnd()) }

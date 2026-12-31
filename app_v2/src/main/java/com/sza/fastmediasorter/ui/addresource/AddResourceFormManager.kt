@@ -120,6 +120,7 @@ internal class AddResourceFormManager(
             )
         }
 
+        smb.etSmbServer.portField = smb.etSmbPort
         installTextInputTapFocusBridge(activity, smb.tilSmbServer, smb.etSmbServer)
         installTextInputTapFocusBridge(activity, smb.tilSmbUsername, smb.etSmbUsername)
         installTextInputTapFocusBridge(activity, smb.tilSmbPassword, smb.etSmbPassword)
@@ -155,6 +156,7 @@ internal class AddResourceFormManager(
             )
         }
 
+        sftp.etSftpHost.portField = sftp.etSftpPort
         installTextInputTapFocusBridge(activity, sftp.tilSftpHost, sftp.etSftpHost)
         installTextInputTapFocusBridge(activity, sftp.tilSftpPort, sftp.etSftpPort)
         installTextInputTapFocusBridge(activity, sftp.tilSftpUsername, sftp.etSftpUsername)
@@ -325,8 +327,16 @@ internal class AddResourceFormManager(
     // ========== SMB / SFTP Resource Builders ==========
 
     fun addSmbResourceManually(isReadOnly: Boolean = false) {
+        smbForm.etSmbServer.commitHostPort()
+        val server = smbForm.etSmbServer.text.toString().trim()
+        // A colon left after the split is a port nobody can read; cutting it off would change the address.
+        if (':' in server) {
+            Toast.makeText(activity, activity.getString(R.string.invalid_server_address), Toast.LENGTH_SHORT).show()
+            smbForm.etSmbServer.requestFocus()
+            return
+        }
         viewModel.addSmbResourceManually(
-            server = smbForm.etSmbServer.text.toString().trim().substringBefore(':'),
+            server = server,
             shareName = smbForm.etSmbShareName.text.toString(),
             username = smbForm.etSmbUsername.text.toString(),
             password = smbForm.etSmbPassword.text.toString(),
@@ -350,6 +360,7 @@ internal class AddResourceFormManager(
 
     fun addSftpResource() {
         val protocolType = getSelectedProtocol()
+        sftpForm.etSftpHost.commitHostPort()
         val host = sftpForm.etSftpHost.text.toString().trim()
 
         if (!sftpForm.etSftpHost.isValid()) {

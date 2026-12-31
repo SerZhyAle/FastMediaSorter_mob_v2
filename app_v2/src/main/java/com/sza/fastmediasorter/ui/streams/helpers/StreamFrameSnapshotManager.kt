@@ -429,5 +429,7 @@ private const val CHANNEL_MASK = 0xFF
 private const val PADDING_GREEN_MIN = 125
 private const val PADDING_GREEN_MAX = 145
 private const val PADDING_MAX_RED_BLUE = 12
-private const val PADDING_MAX_DIVISOR = 8
+
+// A narrow picture in a wide decoder stride leaves far more than a few columns: 110 of 640 on a Galaxy S21+.
+private const val PADDING_MAX_DIVISOR = 4
 private const val PADDING_ROW_STEP = 8

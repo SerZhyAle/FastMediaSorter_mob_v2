@@ -149,7 +149,7 @@
     <string name="welcome_networks_companion_note">Hai contenuti su un PC Windows? Fast Media Sorter &amp; Sharing for Windows condivide qui quelle cartelle in un paio di clic - senza configurare alcun server.</string>
     <string name="welcome_networks_companion_button">Scarica l\'app per Windows</string>
     <string name="welcome_networks_example_smb">Per esempio: una cartella condivisa su un PC Windows, un NAS come Synology o QNAP, o un disco USB collegato al router.</string>
-    <string name="welcome_networks_example_ftp">Per esempio: un account di hosting via FTP, il tuo server domestico via SFTP, o una fotocamera che carica le foto in una cartella FTP.</string>
+    <string name="welcome_networks_example_ftp">Per esempio: un account di hosting web, il tuo server domestico, o una fotocamera che carica le foto su un server.</string>
     <string name="welcome_networks_example_cloud">Per esempio: accedi a OneDrive una volta e sfoglia il backup delle foto come qualsiasi altra cartella.</string>
     <string name="welcome_default_player_details">Essere l\'app predefinita significa che un file aperto altrove - una galleria, una chat, un gestore file - arriva qui invece che nel lettore di sistema.</string>
     <string name="welcome_default_player_revert_note">Non è definitivo: Android conserva la scelta nelle proprie impostazioni e si può annullare in qualsiasi momento.</string>

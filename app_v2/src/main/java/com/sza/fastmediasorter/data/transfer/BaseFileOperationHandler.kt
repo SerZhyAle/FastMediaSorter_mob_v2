@@ -13,7 +13,6 @@ import com.sza.fastmediasorter.data.network.exceptions.LocalNetworkPermissionDen
 import com.sza.fastmediasorter.data.network.exceptions.NetworkPeerUnreachableException
 import com.sza.fastmediasorter.data.network.exceptions.NetworkTimeoutException
 import com.sza.fastmediasorter.data.network.exceptions.PinRefusedFinder
-import com.sza.fastmediasorter.data.transfer.strategy.TrashRenameUnavailableException
 import com.sza.fastmediasorter.data.transfer.strategy.newWriteRefusal
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
 import com.sza.fastmediasorter.domain.transfer.DateNotPreservedReason
@@ -23,6 +22,8 @@ import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase.BatchDeletePermissionRequiredException
+import com.sza.fastmediasorter.domain.usecase.combined
+import com.sza.fastmediasorter.util.image.MediaStoreWriteConsent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -39,6 +40,8 @@ import java.net.UnknownHostException
 abstract class BaseFileOperationHandler(
     protected val context: Context
 ) {
+    private val systemTrash by lazy { SystemTrashDelete(context) }
+
     protected abstract fun getStrategies(): List<FileOperationStrategy>
     protected fun getStrategyForPath(path: String): FileOperationStrategy? = getStrategies().firstOrNull {
         it.supportsProtocol(path)
@@ -191,8 +194,11 @@ abstract class BaseFileOperationHandler(
         val deletedPaths = mutableListOf<String>()
         val trashedPaths = mutableListOf<String>()
         val softDeleteFallbackPaths = mutableListOf<String>()
+        val systemTrashPaths = mutableListOf<String>()
         var successCount = 0
         val unreachableHosts = mutableMapOf<String, String>()
+
+        if (operation.softDelete) systemTrash.requireConsent(operation.files.map { getSafePath(it) })
 
         // A document-tree file is trashed by its provider inside its own folder; cutting its URI string
         // for a parent, as the loop below does, yields no document (S5317).
@@ -217,6 +223,8 @@ abstract class BaseFileOperationHandler(
             if (outcome !is TreeTrashResult.Failed) successCount++
         }
 
+        // Files Android must be asked about are collected, so that one question names all of them.
+        val awaitingConsent = mutableListOf<BatchDeletePermissionRequiredException>()
         val filesByParent = parentGroupedFiles.groupBy { file ->
             val safePath = getSafePath(file)
             if (safePath.contains("/")) safePath.substringBeforeLast('/') else ""
@@ -242,6 +250,7 @@ abstract class BaseFileOperationHandler(
 
             var trashFolderCreated = false
             var currentTrashPath: String? = null
+            var trashSetupError: String? = null
 
             if (operation.softDelete) {
                 try {
@@ -264,19 +273,21 @@ abstract class BaseFileOperationHandler(
                             if (strategy.writeFile(metadataPath, metadata.toJson()).isSuccess) {
                                 trashFolderCreated = true
                             } else {
-                                errors.add("Failed to write metadata for $parentPath")
+                                trashSetupError = "Failed to write metadata for $parentPath"
                                 discardEmptyTrashSnapshot(strategy, batchTrash, parentPath)
                             }
                         } else {
-                            errors.add("Failed to create trash folder $batchTrash")
+                            trashSetupError = "Failed to create trash folder $batchTrash"
                         }
                     }
                 } catch (e: Exception) {
                     e.rethrowIfCancellation()
                     Timber.e(e, "executeDelete: Error preparing soft delete for $parentPath")
-                    errors.add("Soft delete setup failed: ${e.message}")
+                    trashSetupError = "Soft delete setup failed: ${e.message}"
                 }
             }
+            // Scoped storage refuses a .trash beside media; where Android's trash takes the file that is no error.
+            trashSetupError?.takeUnless { MediaStoreWriteConsent.usesSystemTrash(parentPath) }?.let(errors::add)
 
             var stopBatchOnPinRefusal = false
             val fileIter = files.iterator()
@@ -289,27 +300,24 @@ abstract class BaseFileOperationHandler(
                     errors.add("Failed to delete ${file.name}: $blockedReason")
                 } else {
                     try {
-                        val softDeleteAttempted = trashFolderCreated && currentTrashPath != null
-                        var hardDeleteFallbackUsed = false
-                        val result = if (softDeleteAttempted) {
-                            try {
-                                moveToTrash(filePath, "$currentTrashPath/$fileName", fileName)
-                            } catch (e: TrashRenameUnavailableException) {
-                                hardDeleteFallbackUsed = true
-                                deleteFile(filePath)
-                            }
-                        } else {
-                            deleteFile(filePath)
-                        }
+                        val trashFolder = currentTrashPath.takeIf { trashFolderCreated }
+                        val (removal, result) = systemTrash.remove(
+                            filePath = filePath,
+                            softDelete = operation.softDelete,
+                            intoOurTrash = trashFolder?.let { folder ->
+                                suspend { moveToTrash(filePath, "$folder/$fileName", fileName) }
+                            },
+                            forGood = { deleteFile(filePath) },
+                        )
                         result.fold(
                             onSuccess = {
-                                if (softDeleteAttempted && !hardDeleteFallbackUsed) {
-                                    trashedPaths.add(filePath)
-                                } else {
-                                    deletedPaths.add(filePath)
-                                }
-                                if (hardDeleteFallbackUsed) {
-                                    softDeleteFallbackPaths.add(filePath)
+                                when (removal) {
+                                    Removal.OUR_TRASH -> trashedPaths.add(filePath)
+                                    Removal.SYSTEM_TRASH -> systemTrashPaths.add(filePath)
+                                    Removal.FOR_GOOD -> {
+                                        deletedPaths.add(filePath)
+                                        if (operation.softDelete) softDeleteFallbackPaths.add(filePath)
+                                    }
                                 }
                                 successCount++
                             },
@@ -321,14 +329,14 @@ abstract class BaseFileOperationHandler(
                                 } else {
                                     noteIfHostUnreachable(unreachableHosts, error, filePath)
                                 }
-                                val action = if (softDeleteAttempted && !hardDeleteFallbackUsed) "trash" else "delete"
+                                val action = if (operation.softDelete) "trash" else "delete"
                                 errors.add("Failed to $action ${file.name}: ${error.message}")
                             }
                         )
                     } catch (e: BatchDeletePermissionRequiredException) {
-                        // FileOperationUseCase turns this into PermissionRequired for the UI to launch; counted
-                        // as a per-file error here it never reaches the consent dialog and the delete just fails.
-                        throw e
+                        // Thrown on after the loop: counted as a per-file error here it would never reach the
+                        // consent dialog and the delete would just fail.
+                        awaitingConsent.add(e)
                     } catch (e: Exception) {
                         e.rethrowIfCancellation()
                         e.rethrowIfRecoverableSecurity()
@@ -344,8 +352,17 @@ abstract class BaseFileOperationHandler(
             }
         }
 
-        val resultPaths = if (operation.softDelete && trashedPaths.isNotEmpty()) trashedPaths else deletedPaths
-        return@withContext buildDeleteResult(successCount, operation, resultPaths, errors, softDeleteFallbackPaths)
+        if (awaitingConsent.isNotEmpty()) throw awaitingConsent.combined(context)
+        val keptPaths = trashedPaths + systemTrashPaths
+        val resultPaths = if (operation.softDelete && keptPaths.isNotEmpty()) keptPaths else deletedPaths
+        return@withContext buildDeleteResult(
+            successCount,
+            operation,
+            resultPaths,
+            errors,
+            softDeleteFallbackPaths,
+            systemTrashPaths,
+        )
     }
 
     // A snapshot whose metadata could not be written never receives files, and leaving it makes an
@@ -449,8 +466,9 @@ abstract class BaseFileOperationHandler(
             path.startsWith("cloud://") || path.startsWith("cloud:/") -> fallbackName
             path.startsWith("content:/") -> {
                 try {
-                    val decoded = Uri.decode(path)
-                    decoded.substringAfterLast("/").substringAfterLast("%2F")
+                    val tail = Uri.decode(path).substringAfterLast("/").substringAfterLast("%2F")
+                    // A media URI ends in a row id; the caller's name is then the one that has the extension.
+                    if ('.' in tail || '.' !in fallbackName) tail else fallbackName
                 } catch (e: Exception) {
                     Timber.w(e, "Failed to decode content URI, using fallback")
                     fallbackName
@@ -547,7 +565,7 @@ abstract class BaseFileOperationHandler(
     /** Requests batch delete permission AFTER upload. Uses createDeleteRequest (auto-deletes on grant). Always throws. */
     @RequiresApi(Build.VERSION_CODES.R)
     @Throws(BatchDeletePermissionRequiredException::class)
-    protected suspend fun requestBatchDeletePermission(filePaths: List<String>) {
+    protected suspend fun requestBatchDeletePermission(filePaths: List<String>, copies: List<String>) {
         val uris = mutableListOf<Uri>()
         filePaths.forEach { path ->
             try {
@@ -583,7 +601,8 @@ abstract class BaseFileOperationHandler(
             // Use createDeleteRequest - auto-deletes after user grants permission
             throw BatchDeletePermissionRequiredException(
                 MediaStore.createDeleteRequest(context.contentResolver, uris),
-                uris
+                uris,
+                copies,
             )
         }
     }
@@ -635,13 +654,15 @@ abstract class BaseFileOperationHandler(
         deletedPaths: List<String>,
         errors: List<String>,
         softDeleteFallbackPaths: List<String> = emptyList(),
+        systemTrashPaths: List<String> = emptyList(),
     ): FileOperationResult = createDeleteResult(
         context,
         successCount,
         operation,
         deletedPaths,
         errors,
-        softDeleteFallbackPaths
+        softDeleteFallbackPaths,
+        systemTrashPaths,
     )
 
     open suspend fun listFiles(directoryPath: String): Result<List<String>> = withContext(Dispatchers.IO) {
@@ -746,13 +767,15 @@ private fun createDeleteResult(
     operation: FileOperation.Delete,
     deletedPaths: List<String>,
     errors: List<String>,
-    softDeleteFallbackPaths: List<String>
+    softDeleteFallbackPaths: List<String>,
+    systemTrashPaths: List<String>,
 ): FileOperationResult = when {
     successCount == operation.files.size -> FileOperationResult.Success(
         successCount,
         operation,
         deletedPaths,
         softDeleteFallbackPaths = softDeleteFallbackPaths,
+        systemTrashPaths = systemTrashPaths,
     )
     successCount > 0 -> FileOperationResult.PartialSuccess(
         successCount,
@@ -760,6 +783,7 @@ private fun createDeleteResult(
         errors,
         deletedPaths = deletedPaths,
         softDeleteFallbackPaths = softDeleteFallbackPaths,
+        systemTrashPaths = systemTrashPaths,
     )
     else -> FileOperationResult.Failure(
         error = context.getString(R.string.all_delete_operations_failed),

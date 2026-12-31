@@ -202,6 +202,9 @@ class LauncherHomeViewModel @Inject constructor(
         return LauncherTaskbarEdge.fromToken(token)
     }
 
+    /** The stored taskbar row count from the same snapshot, or null until DataStore has emitted. */
+    fun expectedTaskbarRows(): Int? = loadedSettingsSnapshot?.launcherTaskbarRows
+
     /**
      * S1904: how opaque a gadget's backdrop is drawn at rest. S1748 stored the setting and showed it in
      * the launcher settings, but no renderer ever read it, so every value looked identical on screen.

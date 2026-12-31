@@ -1,24 +1,59 @@
 package com.sza.fastmediasorter.data.compare
 
+import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.exifinterface.media.ExifInterface
+import com.bumptech.glide.Glide
+import com.bumptech.glide.signature.ObjectKey
 import com.sza.fastmediasorter.data.cloud.CloudProvider
 import com.sza.fastmediasorter.data.cloud.glide.CloudThumbnailData
 import com.sza.fastmediasorter.data.network.glide.NetworkFileData
 import com.sza.fastmediasorter.domain.compare.CompareImageModelFactory
 import com.sza.fastmediasorter.domain.compare.CompareImageRequest
 import com.sza.fastmediasorter.domain.compare.ComparePhotoItem
+import com.sza.fastmediasorter.domain.compare.ImagePixelSize
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.ExecutionException
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class CompareImageModelFactoryImpl @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val resourceRepository: ResourceRepository,
 ) : CompareImageModelFactory {
+
+    override suspend fun readPixelSize(request: CompareImageRequest): ImagePixelSize? =
+        withContext(Dispatchers.IO) {
+            try {
+                when (val model = request.glideModel) {
+                    is File -> readHeader { model.inputStream() }
+                    is Uri -> readHeader { context.contentResolver.openInputStream(model) }
+                    else -> readCachedSource(request)
+                }
+            } catch (e: IOException) {
+                logUnreadableSize(request, e)
+                null
+            } catch (e: SecurityException) {
+                logUnreadableSize(request, e)
+                null
+            } catch (e: ExecutionException) {
+                logUnreadableSize(request, e)
+                null
+            }
+        }
 
     override suspend fun buildRequest(
         item: ComparePhotoItem,
@@ -58,6 +93,37 @@ class CompareImageModelFactoryImpl @Inject constructor(
                 )
             }
         }
+    }
+
+    // The pane's load left a remote file's bytes in Glide's disk cache under this model and signature.
+    private suspend fun readCachedSource(request: CompareImageRequest): ImagePixelSize? {
+        val glide = Glide.with(context)
+        val target = glide.downloadOnly()
+            .load(request.glideModel)
+            .signature(ObjectKey(request.cacheKey))
+            .submit()
+        return try {
+            val source = runInterruptible { target.get() }
+            readHeader { source.inputStream() }
+        } finally {
+            glide.clear(target)
+        }
+    }
+
+    private fun readHeader(open: () -> InputStream?): ImagePixelSize? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        open()?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        // BitmapFactory turns a HEIF picture itself, so its bounds are already the displayed ones.
+        val rotation = if (bounds.outMimeType in HEIF_MIME_TYPES) {
+            0
+        } else {
+            open()?.use { ExifInterface(it).rotationDegrees } ?: 0
+        }
+        return ImagePixelSize.displayed(bounds.outWidth, bounds.outHeight, rotation)
+    }
+
+    private fun logUnreadableSize(request: CompareImageRequest, error: Exception) {
+        Timber.w(error, "CompareImageModelFactory: no pixel size for %s", request.cacheKey)
     }
 
     private fun buildCloudRequest(
@@ -122,5 +188,6 @@ class CompareImageModelFactoryImpl @Inject constructor(
         const val FTP_SCHEME = "ftp://"
         const val CONTENT_SCHEME = "content://"
         const val FILE_SCHEME = "file://"
+        val HEIF_MIME_TYPES = setOf("image/heif", "image/heic")
     }
 }

@@ -84,6 +84,7 @@ $chatRoot = Join-Path $runDir 'chat'
 # reach the same stub the probe uses.
 $env:ANDROID_HOME        = ''
 $env:ANDROID_SDK_ROOT    = ''
+$realLocalAppData        = $env:LOCALAPPDATA
 $env:LOCALAPPDATA        = $runDir
 $env:PATH                = (Join-Path $runDir 'stub') + [System.IO.Path]::PathSeparator + $env:PATH
 $env:FMS_STUB_HOME       = $runDir
@@ -115,6 +116,10 @@ function Invoke-Probe {
 
 $portfolioRoot = Join-Path ([IO.Path]::GetTempPath()) "fms-device-ready-$([guid]::NewGuid().ToString('N'))"
 $env:SZA_PORTFOLIO_ROOT = $portfolioRoot
+# The host allows one leased emulator by default. The AVD cases below hold two at once, so the throwaway
+# registry permits a second one whatever the free memory of this machine is.
+New-FmsFileDoItem -ItemType Directory -Path $portfolioRoot -Force | Out-Null
+(Write-FmsFileDoText ((Join-Path $portfolioRoot 'repos.json')) '{"repos":[],"resources":{"emulator":2,"emulatorSecondMinFreeGb":0.001}}')
 $leaseScript = Join-Path $repoRoot 'scripts/devtest/device-lease.ps1'
 
 try {
@@ -241,6 +246,8 @@ finally {
         Write-Host 'A miss means the probe changed how it talks to adb - extend the stub, do not ignore it.' -ForegroundColor Red
         $script:failed = -1
     }
+    # FileDO keeps its own data under LOCALAPPDATA and refuses to delete a folder that holds it.
+    $env:LOCALAPPDATA = $realLocalAppData
     Remove-FmsFileDoItem -Path $runDir -Permanent -IgnoreErrors
     if (Test-FmsFileDoPath -LiteralPath $portfolioRoot -PathType Container) {
         $resolved = (Resolve-Path -LiteralPath $portfolioRoot).Path

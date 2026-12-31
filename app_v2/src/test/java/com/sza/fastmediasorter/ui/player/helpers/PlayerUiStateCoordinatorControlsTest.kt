@@ -258,6 +258,29 @@ class PlayerUiStateCoordinatorControlsTest {
     }
 
     @Test
+    fun `video error overlay stays hidden in picture in picture and returns after it`() {
+        var inPip = true
+        val controller = VideoPlaybackErrorOverlayController(
+            overlayBinding = { binding.videoErrorOverlayContainer },
+            onOpenExternal = {},
+            onNextFile = {},
+            isInPictureInPicture = { inPip },
+        )
+
+        controller.show(
+            reason = VideoPlaybackErrorReason.GENERIC,
+            filePath = "smb://host/clip.mp4",
+            isLocalFile = false,
+            hasNextFile = true,
+        )
+        assertFalse(binding.videoErrorOverlayContainer.root.isVisible)
+
+        inPip = false
+        controller.rebind()
+        assertTrue(binding.videoErrorOverlayContainer.root.isVisible)
+    }
+
+    @Test
     fun `video error overlay shows open external for remote unsupported video and hides for io`() {
         val controller = VideoPlaybackErrorOverlayController(
             overlayBinding = { binding.videoErrorOverlayContainer },

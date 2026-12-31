@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:ellipsize="end"
-            android:maxLines="1"
+            android:maxLines="4"
             android:text="@string/help_page_title"
             android:textAppearance="@style/TextAppearance.FastMediaSorter.Bar.Title"
             android:textColor="?attr/colorOnPrimary"

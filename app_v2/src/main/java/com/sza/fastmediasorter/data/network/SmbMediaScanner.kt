@@ -505,8 +505,9 @@ class SmbMediaScanner @Inject constructor(
     ): List<MediaFile> = withContext(Dispatchers.IO) {
         try {
             val connectionInfo = parseSmbPath(path, credentialsId) ?: run {
-                Timber.w("Invalid SMB path format: $path")
-                return@withContext emptyList()
+                val msg = "Invalid SMB path format: $path"
+                Timber.w(msg)
+                throw IllegalArgumentException(msg)
             }
 
             val isAllFilesMode = supportedTypes.size >= 7
@@ -586,15 +587,20 @@ class SmbMediaScanner @Inject constructor(
                             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
                     )
                 }
+                // An unanswered share must not read as an empty folder: the caller shows the failure
+                // and keeps the list it has, the same as for a flat scan.
                 is SmbResult.Error -> {
-                    Timber.e("Error listing SMB directory contents: ${result.message}")
-                    emptyList()
+                    val ex = result.exception ?: Exception(result.message)
+                    if (ex !is CancellationException) {
+                        Timber.e("Error listing SMB directory contents: ${result.message}")
+                    }
+                    throw ex
                 }
             }
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.e(e, "Error listing SMB directory contents: $path")
-            emptyList()
+            throw e
         }
     }
     override suspend fun countDirectoryChildren(

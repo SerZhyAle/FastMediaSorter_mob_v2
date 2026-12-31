@@ -86,14 +86,15 @@ class PlayerFileListMutator(
         }
     }
 
-    fun updateRenamedFilePath(oldPath: String, newPath: String): Boolean {
+    /** [newName] is for a document URI, whose tail is an encoded id rather than the file name. */
+    fun updateRenamedFilePath(oldPath: String, newPath: String, newName: String? = null): Boolean {
         val updatedFiles = stateFlow.value.files.toMutableList()
         val fileIndex = updatedFiles.indexOfFirst { it.path == oldPath }
         if (fileIndex == -1) {
             Timber.w("updateRenamedFilePath: file not found by path '$oldPath'")
             return false
         }
-        updatedFiles[fileIndex] = updatedFiles[fileIndex].copy(path = newPath, name = File(newPath).name)
+        updatedFiles[fileIndex] = updatedFiles[fileIndex].copy(path = newPath, name = newName ?: File(newPath).name)
         updateState { it.copy(files = updatedFiles) }
         saveResumeState()
         Timber.d("File renamed in list at index=$fileIndex: '$oldPath' -> '$newPath'")

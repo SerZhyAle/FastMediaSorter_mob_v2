@@ -280,8 +280,19 @@ class ExecuteLauncherCommandUseCase @Inject constructor(
             Timber.i("Launcher: no launch intent for %s", packageName)
             return false
         }
-        return startIntent(intent)
+        return if (packageName == context.packageName) openOwnMainWindow(intent) else startIntent(intent)
     }
+
+    /**
+     * The app's own tile asks for the one main window. An icon-shaped intent in a task of its own reads
+     * as a cold icon launch, which the desktop start window answers with one more desktop.
+     */
+    private fun openOwnMainWindow(launchIntent: Intent): Boolean =
+        start(
+            Intent()
+                .setComponent(launchIntent.component)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+        )
 
     private companion object {
         const val TEL_SCHEME = "tel"
@@ -302,12 +313,15 @@ class ExecuteLauncherCommandUseCase @Inject constructor(
         if (intent.component?.packageName == context.packageName) {
             intent.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
         }
-        return runCatching {
+        return start(intent)
+    }
+
+    private fun start(intent: Intent): Boolean =
+        runCatching {
             context.startActivity(intent)
             true
         }.getOrElse {
             Timber.w(it, "Launcher: failed to launch %s", intent.component ?: intent.action)
             false
         }
-    }
 }

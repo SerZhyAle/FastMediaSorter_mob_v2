@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 
 /**
  * Bottom control row of a document reader that never covers the page: while the row is visible,
@@ -21,6 +22,12 @@ class ReaderControlsBar @JvmOverloads constructor(
 ) : LinearLayout(context, attrs) {
 
     private val insetUpdate = Runnable { updateContentInset() }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // A side navigation bar or a cutout would cover the buttons at the row's ends.
+        applySystemBarInsetPadding(applyTop = false, applyBottom = false)
+    }
 
     override fun onVisibilityChanged(changedView: View, visibility: Int) {
         super.onVisibilityChanged(changedView, visibility)

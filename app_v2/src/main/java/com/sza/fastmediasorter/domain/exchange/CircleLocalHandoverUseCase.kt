@@ -645,8 +645,7 @@ class CircleLocalHandoverUseCase internal constructor(
         val eligible = entry != null && entry.mayProduce && entry.takesPartInCircle
         val directory = if (eligible) transport.listDirectory(requireNotNull(entry)) else null
         val behind = directory != null && isBoxBehindDirectory(
-            circleId = joined.identity.circleId,
-            boxEpoch = joined.identity.epoch,
+            joined = joined,
             selfDeviceId = requireNotNull(entry).deviceId,
             devices = directory.devices,
         )
@@ -793,17 +792,12 @@ class CircleLocalHandoverUseCase internal constructor(
          * DEVICE-EXCHANGE 1.57 item JY: delegates to [CircleHandover.isBehindDirectory].
          */
         internal fun isBoxBehindDirectory(
-            circleId: String,
-            boxEpoch: Long,
+            joined: CircleJoined,
             selfDeviceId: String,
             devices: List<SftpRendezvousDevice>,
             removedDeviceIds: Set<String> = emptySet(),
         ): Boolean = CircleHandover.isBehindDirectory(
-            candidate = CircleJoined(
-                identity = com.sza.core.exchange.circle.CircleIdentity(circleId, ByteArray(0), boxEpoch),
-                senderDeviceId = "",
-                senderKem = "",
-            ),
+            candidate = joined,
             selfId = selfDeviceId,
             directory = devices.map(CircleMembershipManager::toCoreDeviceRecord),
             removedDeviceIds = removedDeviceIds,

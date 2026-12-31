@@ -63,6 +63,10 @@ class LinkDeviceViewModelTest {
 
     private val accounts = mockk<ManageExchangeAccountsUseCase>(relaxed = true) {
         every { entries } returns this@LinkDeviceViewModelTest.entries
+        // A relaxed answer of the generic ExchangeServerCall cannot be cast; tests override this empty default.
+        coEvery { directory(any()) } returns ExchangeServerCall.Done(
+            DeviceExchangeDirectory(1L, emptyList(), emptyList(), emptyList()),
+        )
     }
     private val coordinator = mockk<CircleLinkCoordinator>(relaxed = true) {
         every { pendingSasApproval } returns this@LinkDeviceViewModelTest.pendingSasApproval

@@ -67,7 +67,7 @@ class StreamsViewModelPinUnionTest {
 
     @Test
     fun `a channel pinned only on the phone leads the list`() = runBlocking {
-        val viewModel = buildViewModel(phonePins = setOf("web://example.invalid/2"))
+        val viewModel = buildViewModel(phonePins = listOf("web://example.invalid/2"))
         delay(SETTLE_MS)
 
         assertEquals("Morning Report", renderedNames(viewModel).first())
@@ -85,7 +85,7 @@ class StreamsViewModelPinUnionTest {
     fun `a channel named by both sources appears once`() = runBlocking {
         val viewModel = buildViewModel(
             pinnedUrls = listOf("https://example.invalid/1"),
-            phonePins = setOf("web://example.invalid/1")
+            phonePins = listOf("web://example.invalid/1")
         )
         delay(SETTLE_MS)
 
@@ -96,7 +96,7 @@ class StreamsViewModelPinUnionTest {
 
     @Test
     fun `emptying the phone set withdraws its channel but leaves the watch's own mark`() = runBlocking {
-        val phonePins = MutableStateFlow(setOf("web://example.invalid/2"))
+        val phonePins = MutableStateFlow(listOf("web://example.invalid/2"))
         val viewModel = buildViewModel(
             pinnedUrls = listOf("https://example.invalid/3"),
             phonePinsFlow = phonePins
@@ -112,7 +112,7 @@ class StreamsViewModelPinUnionTest {
             renderedNames(viewModel)
         )
 
-        phonePins.value = emptySet()
+        phonePins.value = emptyList()
         delay(SETTLE_MS)
 
         // City Cam is the watch's own mark and stays on top; Morning Report drops back into the sorted
@@ -136,7 +136,7 @@ class StreamsViewModelPinUnionTest {
                 .copy(url = "HTTP://Example.INVALID:80/2/"),
         )
 
-        val viewModel = buildViewModel(catalog = catalog, phonePins = setOf("web://example.invalid/2"))
+        val viewModel = buildViewModel(catalog = catalog, phonePins = listOf("web://example.invalid/2"))
         delay(SETTLE_MS)
 
         assertEquals("Morning Report", renderedNames(viewModel).first())
@@ -151,7 +151,7 @@ class StreamsViewModelPinUnionTest {
     fun `a watch mark outranks a phone pin the sort would put first`() = runBlocking {
         val viewModel = buildViewModel(
             pinnedUrls = listOf("https://example.invalid/2"),
-            phonePins = setOf("web://example.invalid/3")
+            phonePins = listOf("web://example.invalid/3")
         )
         delay(SETTLE_MS)
 
@@ -168,7 +168,7 @@ class StreamsViewModelPinUnionTest {
      */
     @Test
     fun `a phone pin for a channel absent from the catalog leaves the order alone`() = runBlocking {
-        val viewModel = buildViewModel(phonePins = setOf("web://example.invalid/404"))
+        val viewModel = buildViewModel(phonePins = listOf("web://example.invalid/404"))
         delay(SETTLE_MS)
 
         assertEquals(
@@ -181,7 +181,7 @@ class StreamsViewModelPinUnionTest {
     fun `the selected sort orders both groups`() = runBlocking {
         val viewModel = buildViewModel(
             pinnedUrls = listOf("https://example.invalid/3"),
-            phonePins = setOf("web://example.invalid/1")
+            phonePins = listOf("web://example.invalid/1")
         )
         delay(SETTLE_MS)
 
@@ -198,8 +198,8 @@ class StreamsViewModelPinUnionTest {
     private fun buildViewModel(
         catalog: List<WearStreamChannel> = CATALOG,
         pinnedUrls: List<String> = emptyList(),
-        phonePins: Set<String> = emptySet(),
-        phonePinsFlow: MutableStateFlow<Set<String>> = MutableStateFlow(phonePins)
+        phonePins: List<String> = emptyList(),
+        phonePinsFlow: MutableStateFlow<List<String>> = MutableStateFlow(phonePins)
     ): StreamsViewModel {
         val repository = mockk<WearStreamChannelRepository>(relaxed = true)
         every { repository.observeChannels() } returns flowOf(catalog)
@@ -219,7 +219,7 @@ class StreamsViewModelPinUnionTest {
         every { streamPinsRepository.observeWatchPinOrder() } returns MutableStateFlow(emptyList())
         every { streamPinsRepository.getWatchPins() } returns pinnedIdentities
         val phonePinsRepository = mockk<WearPhonePinsRepository>()
-        every { phonePinsRepository.observe() } returns phonePinsFlow
+        every { phonePinsRepository.observeOrder() } returns phonePinsFlow
         // S2669: stubbed rather than left relaxed - the view model collects this flow, and a relaxed
         // mock answers a Flow-returning call with null.
         val collections = mockk<WearStreamCollectionRepository>(relaxed = true)

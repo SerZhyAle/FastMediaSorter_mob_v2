@@ -137,7 +137,6 @@ class ResourceEditorFragment : Fragment() {
         reorderScanningAboveMediaTypes()
         applyOfficeDocumentVisibility()
         setupToolbar()
-        setupFieldListeners()
         setupFieldTapBridges()
         setupButtons()
         setupIconPicker()
@@ -146,6 +145,13 @@ class ResourceEditorFragment : Fragment() {
         observeEvents()
 
         viewModel.initialize(mode, resourceType ?: ResourceType.LOCAL, resourceId)
+    }
+
+    // Listeners go on after the view state restore: the ViewModel owns the form, and a restored value
+    // reported as an edit marked an untouched resource as changed.
+    override fun onViewStateRestored(savedInstanceState: Bundle?) {
+        super.onViewStateRestored(savedInstanceState)
+        setupFieldListeners()
     }
 
     override fun onResume() {

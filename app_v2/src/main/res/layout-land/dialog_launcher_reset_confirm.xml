@@ -48,18 +48,17 @@
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textColor="?android:attr/textColorPrimary" />
 
-                <LinearLayout
+                <!-- The button moves under the text once a word of it no longer fits beside the button. -->
+                <com.sza.fastmediasorter.ui.common.widget.WordSafeTitleRow
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/margin_normal"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_marginTop="@dimen/margin_normal">
 
                     <TextView
                         android:id="@+id/textResetDeviceType"
-                        android:layout_width="0dp"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
+                        android:paddingEnd="@dimen/margin_normal"
                         android:textAppearance="?attr/textAppearanceBodyMedium"
                         android:textColor="?android:attr/textColorPrimary" />
 
@@ -68,20 +67,19 @@
                         style="?attr/materialButtonOutlinedStyle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/margin_normal"
                         android:clickable="true"
                         android:focusable="true"
                         android:minHeight="@dimen/touch_target_min_height"
                         android:text="@string/launcher_reset_change_device_type" />
 
-                </LinearLayout>
+                </com.sza.fastmediasorter.ui.common.widget.WordSafeTitleRow>
 
                 <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow
                     android:id="@+id/rowResetDensity"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/margin_normal"
-                    app:sdr_inline="true"
+                    app:sdr_valueAsText="true"
                     app:sdr_title="@string/launcher_settings_density_title" />
 
             </LinearLayout>

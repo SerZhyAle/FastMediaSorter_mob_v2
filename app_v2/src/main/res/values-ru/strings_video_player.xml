@@ -23,7 +23,7 @@
     <string name="playback_order_mode_set">Порядок воспроизведения: %1$s</string>
     <string name="playback_order_play_through">До конца</string>
     <string name="playback_order_repeat_one">Повторяти один</string>
-    <string name="playback_order_shuffle">Вперемішку</string>
+    <string name="playback_order_shuffle">Вперемешку</string>
     <string name="playback_order_stopped">Воспроизведение остановлено (конец списка)</string>
     <string name="playback_resumed_from">Возобновлено с %1$s</string>
     <string name="playback_settings_3d_360_mono">360° моно</string>
@@ -58,7 +58,7 @@
     <string name="player_previous_symbol">◀</string>
     <string name="player_volume_down_symbol">−</string>
     <string name="player_volume_up_symbol">+</string>
-    <string name="player_webview_unavailable">Не удалось получить доступ к области чтения. Попробуйте ещё раз.</string>
+    <string name="player_webview_unavailable">Не удаётся показать страницу: программа Android System WebView выключена или отсутствует. Включите её в настройках устройства, в разделе «Приложения», и попробуйте ещё раз.</string>
     <string name="video">Видео</string>
     <string name="video_aspect_ratio_label">Соотношение сторон: %1$s</string>
     <string name="video_audio_bitrate_label">Аудио битрейт: %1$s</string>
