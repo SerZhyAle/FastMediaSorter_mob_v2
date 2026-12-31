@@ -1,0 +1,142 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.sza.ui",
+    "module": "wear-kit-core",
+    "version": "26.1229.0620",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.wear.compose",
+          "module": "compose-foundation",
+          "version": {
+            "requires": "1.4.1"
+          }
+        },
+        {
+          "group": "androidx.wear.compose",
+          "module": "compose-material",
+          "version": {
+            "requires": "1.4.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "wear-kit-core-26.1229.0620.aar",
+          "url": "wear-kit-core-26.1229.0620.aar",
+          "size": 184702,
+          "sha512": "ff6d905519144ecd6463d6277b190259d85bc0ef7d10a30d76a9da1f93816fb1429baf557eadd6c8a110ce5aab11e924248f3d0b1c6ef7990710a7a68fd6d644",
+          "sha256": "d4a06d376f48a318d1fef372601c5ccf54cb7af0b37df0b895a4ce07fd23aaff",
+          "sha1": "f40958e4c7d8ce486d54f78d414b8442fc3aaf32",
+          "md5": "1559aa082743510bbbc1bac60a5919d2"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.compose",
+          "module": "compose-bom",
+          "version": {
+            "requires": "2024.12.01"
+          },
+          "attributes": {
+            "org.gradle.category": "platform"
+          }
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui"
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation"
+        },
+        {
+          "group": "androidx.wear.compose",
+          "module": "compose-foundation",
+          "version": {
+            "requires": "1.4.1"
+          }
+        },
+        {
+          "group": "androidx.wear.compose",
+          "module": "compose-material",
+          "version": {
+            "requires": "1.4.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "wear-kit-core-26.1229.0620.aar",
+          "url": "wear-kit-core-26.1229.0620.aar",
+          "size": 184702,
+          "sha512": "ff6d905519144ecd6463d6277b190259d85bc0ef7d10a30d76a9da1f93816fb1429baf557eadd6c8a110ce5aab11e924248f3d0b1c6ef7990710a7a68fd6d644",
+          "sha256": "d4a06d376f48a318d1fef372601c5ccf54cb7af0b37df0b895a4ce07fd23aaff",
+          "sha1": "f40958e4c7d8ce486d54f78d414b8442fc3aaf32",
+          "md5": "1559aa082743510bbbc1bac60a5919d2"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "wear-kit-core-26.1229.0620-sources.jar",
+          "url": "wear-kit-core-26.1229.0620-sources.jar",
+          "size": 31076,
+          "sha512": "33827588b7877ceea1f442f148c64aad697f0eca23534c360954d4647ca375c757950d1380aad0b45b3f0807cb8353ba74d60412051bf70ac6f2ea540eaa29ea",
+          "sha256": "dfeaf79b4ce863e598ca1009c9b1de8143c4a227182fb5867dc2a11d11744d1b",
+          "sha1": "9c0a7808afea8e37579075e279c17f488978e70a",
+          "md5": "e767bf9cefd2ae70b718a63c37dc0973"
+        }
+      ]
+    }
+  ]
+}

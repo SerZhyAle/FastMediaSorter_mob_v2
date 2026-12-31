@@ -1,0 +1,124 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.sza.core",
+    "module": "core-exchange-android",
+    "version": "26.1227.0810",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "com.sza.core",
+          "module": "core-model",
+          "version": {
+            "requires": "26.1227.0810"
+          }
+        },
+        {
+          "group": "com.sza.core",
+          "module": "core-exchange",
+          "version": {
+            "requires": "26.1227.0810"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "core-exchange-android-26.1227.0810.aar",
+          "url": "core-exchange-android-26.1227.0810.aar",
+          "size": 24786,
+          "sha512": "77ed9abff8e4eb1cf7ccd9987f564b58b0c6f49d0fb0ef9da77657ea646127754b0059844c7ccf95f70076a0e2008622ff985cdb33f692c3bdc1960361d089cc",
+          "sha256": "83983945fcfec015e3c50d9dd7c0861b78ec4ed7907f94e06fe0aad5a58126d3",
+          "sha1": "45b998f251bc213bd8dc48e1268ecdd6a78967ce",
+          "md5": "126d109d20adfb92d1444f62038d237a"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "com.sza.core",
+          "module": "core-model",
+          "version": {
+            "requires": "26.1227.0810"
+          }
+        },
+        {
+          "group": "com.sza.core",
+          "module": "core-exchange",
+          "version": {
+            "requires": "26.1227.0810"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "core-exchange-android-26.1227.0810.aar",
+          "url": "core-exchange-android-26.1227.0810.aar",
+          "size": 24786,
+          "sha512": "77ed9abff8e4eb1cf7ccd9987f564b58b0c6f49d0fb0ef9da77657ea646127754b0059844c7ccf95f70076a0e2008622ff985cdb33f692c3bdc1960361d089cc",
+          "sha256": "83983945fcfec015e3c50d9dd7c0861b78ec4ed7907f94e06fe0aad5a58126d3",
+          "sha1": "45b998f251bc213bd8dc48e1268ecdd6a78967ce",
+          "md5": "126d109d20adfb92d1444f62038d237a"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "core-exchange-android-26.1227.0810-sources.jar",
+          "url": "core-exchange-android-26.1227.0810-sources.jar",
+          "size": 5441,
+          "sha512": "b451e1618a78792cd7906bb5e14719ad044f4cfc032f98de1ae3a7b37a7de26dbee124fb9d43573e686a3154edc83082cb5d5b2fcdd30ff3d3e589cc9f2e3598",
+          "sha256": "7989f6ab06ca60979b2eca6765a2e2e27840da78399d9f07b9141fdec4957ed0",
+          "sha1": "267f066631ba8296218f244a201e81cf7223d89c",
+          "md5": "bd4211378f8e3e6707588351be02b279"
+        }
+      ]
+    }
+  ]
+}

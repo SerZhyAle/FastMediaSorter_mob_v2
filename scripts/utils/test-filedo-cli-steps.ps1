@@ -7,6 +7,8 @@
     temp/scratch/test-filedo-cli-steps-*. Designed to finish in under 5 s; test-filedo-cli.ps1 covers the rest of
     the wrapper (FMSAND-6002).
 
+    Manual tool: run it after an edit of filedo-cli-steps.ps1 or an update of filedo.exe.
+
     Exit codes:
       0  All assertions passed.
       1  One or more assertions failed.

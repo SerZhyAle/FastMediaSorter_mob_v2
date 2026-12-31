@@ -75,7 +75,6 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
 Write-CheckSubject -Axes ([ordered]@{ module = 'app_v2'; flavor = 'noLegal'; scope = 'libvlc-delivery' })
 
-$name = 'assert-libvlc-delivery'
 $findings = [System.Collections.Generic.List[string]]::new()
 $unread = [System.Collections.Generic.List[string]]::new()
 
@@ -86,7 +85,7 @@ $catalogPath = Join-Path $RepoRoot 'app_v2/src/main/java/com/sza/fastmediasorter
 $licencesPath = Join-Path $RepoRoot 'scripts/docs/oss-licenses.psd1'
 foreach ($required in @($ManifestPath, $gradlePath, $versionsPath, $catalogPath, $licencesPath)) {
     if (-not (Test-FmsFileDoPath -LiteralPath $required)) {
-        Write-Host "${name}: COULD NOT VERIFY (missing $required)" -ForegroundColor Yellow
+        Write-Host "assert-libvlc-delivery: COULD NOT VERIFY (missing $required)" -ForegroundColor Yellow
         exit 2
     }
 }
@@ -94,7 +93,7 @@ foreach ($required in @($ManifestPath, $gradlePath, $versionsPath, $catalogPath,
 $manifest = Get-FmsFileDoContent -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
 $current = $manifest.revisions | Where-Object { $_.rev -eq $manifest.currentRev } | Select-Object -First 1
 if (-not $current) {
-    Write-Host "${name}: COULD NOT VERIFY (currentRev $($manifest.currentRev) is not among the revisions of $ManifestPath)" -ForegroundColor Yellow
+    Write-Host "assert-libvlc-delivery: COULD NOT VERIFY (currentRev $($manifest.currentRev) is not among the revisions of $ManifestPath)" -ForegroundColor Yellow
     exit 2
 }
 
@@ -110,7 +109,7 @@ foreach ($line in $declarations) {
 $importers = & git -C $RepoRoot grep --untracked -l -F -e 'org.videolan' -- 'app_v2/src/*.kt' 'app_v2/src/*.java' 'wear/src/*.kt' 'wear/*.gradle.kts' ':(exclude)app_v2/src/noLegal' 2>&1
 # git grep: 0 = matches, 1 = none, anything else = git itself failed.
 if ($LASTEXITCODE -gt 1) {
-    Write-Host "${name}: COULD NOT VERIFY (git grep failed: $(($importers | Out-String).Trim()))" -ForegroundColor Yellow
+    Write-Host "assert-libvlc-delivery: COULD NOT VERIFY (git grep failed: $(($importers | Out-String).Trim()))" -ForegroundColor Yellow
     exit 2
 }
 if ($LASTEXITCODE -eq 0) { foreach ($file in $importers) { $findings.Add("isolation: $file references org.videolan outside app_v2/src/noLegal") } }
@@ -230,13 +229,13 @@ if ($null -eq $published) {
 # --- verdict -------------------------------------------------------------------------------------
 foreach ($finding in $findings) { Write-Host "  $finding" -ForegroundColor Red }
 if ($findings.Count -gt 0) {
-    Write-Host "${name}: FAIL ($($findings.Count) finding(s) against $(Split-Path -Leaf $ManifestPath))" -ForegroundColor Red
+    Write-Host "assert-libvlc-delivery: FAIL ($($findings.Count) finding(s) against $(Split-Path -Leaf $ManifestPath))" -ForegroundColor Red
     exit 1
 }
 if ($unread.Count -gt 0 -and -not $AllowOffline) {
-    Write-Host "${name}: COULD NOT VERIFY ($($unread -join '; '))" -ForegroundColor Yellow
+    Write-Host "assert-libvlc-delivery: COULD NOT VERIFY ($($unread -join '; '))" -ForegroundColor Yellow
     exit 2
 }
 $skipped = if ($unread.Count -gt 0) { "; not read under -AllowOffline: $($unread -join '; ')" } else { '' }
-Write-Host "${name}: PASS ($($manifest.revisions.Count) hosted revisions, current $($current.version) with $($current.gplModules.Count) disclosed GPL modules$skipped)" -ForegroundColor Green
+Write-Host "assert-libvlc-delivery: PASS ($($manifest.revisions.Count) hosted revisions, current $($current.version) with $($current.gplModules.Count) disclosed GPL modules$skipped)" -ForegroundColor Green
 exit 0

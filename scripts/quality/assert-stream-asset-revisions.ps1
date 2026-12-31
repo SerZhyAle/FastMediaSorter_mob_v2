@@ -30,6 +30,16 @@ dynamicparam {
 
 end {
     $global:LASTEXITCODE = 0
-    & (Join-Path $PSScriptRoot '../../stream-bank/gates/assert-stream-asset-revisions.ps1') @PSBoundParameters
-    exit $LASTEXITCODE
+    $target = Join-Path $PSScriptRoot '../../stream-bank/gates/assert-stream-asset-revisions.ps1'
+    $printed = @(& $target @PSBoundParameters 6>&1 | ForEach-Object { Write-Host "$_"; "$_" })
+    $code = $LASTEXITCODE
+    # The target normally ends on its own verdict line; a run that ends without one still names its verdict here.
+    if (-not ($printed -match '^assert-stream-asset-revisions: ')) {
+        switch ($code) {
+            0 { Write-Host 'assert-stream-asset-revisions: PASS' }
+            1 { Write-Host 'assert-stream-asset-revisions: FAIL' }
+            default { Write-Host "assert-stream-asset-revisions: COULD NOT VERIFY (the target ended with exit $code)" }
+        }
+    }
+    exit $code
 }

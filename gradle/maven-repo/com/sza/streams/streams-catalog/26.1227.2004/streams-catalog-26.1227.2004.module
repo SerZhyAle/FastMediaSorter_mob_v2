@@ -1,0 +1,116 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.sza.streams",
+    "module": "streams-catalog",
+    "version": "26.1227.2004",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "streams-catalog-26.1227.2004.jar",
+          "url": "streams-catalog-26.1227.2004.jar",
+          "size": 212142,
+          "sha512": "3329b8829ea3d8cc9de6f56430a5518c19403a769d0a3ad2cdc95e74874e65efaa79b48b95bb29a8bc0e83410265fc610ba3daf95ad27852231fcef28a3e747c",
+          "sha256": "c74c886247207f606a6a8a9d4e033974f74662562103a5ca4b6919090b07e545",
+          "sha1": "7c643114a691d4eed64f97170ab91c6ecde794b0",
+          "md5": "94ff05a5d601d334395f50e2dd8744a3"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.environment": "standard-jvm",
+        "org.gradle.jvm.version": 17,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime",
+        "org.jetbrains.kotlin.platform.type": "jvm"
+      },
+      "dependencies": [
+        {
+          "group": "org.jetbrains.kotlinx",
+          "module": "kotlinx-coroutines-core",
+          "version": {
+            "requires": "1.7.3"
+          }
+        },
+        {
+          "group": "com.google.code.gson",
+          "module": "gson",
+          "version": {
+            "requires": "2.10.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "streams-catalog-26.1227.2004.jar",
+          "url": "streams-catalog-26.1227.2004.jar",
+          "size": 212142,
+          "sha512": "3329b8829ea3d8cc9de6f56430a5518c19403a769d0a3ad2cdc95e74874e65efaa79b48b95bb29a8bc0e83410265fc610ba3daf95ad27852231fcef28a3e747c",
+          "sha256": "c74c886247207f606a6a8a9d4e033974f74662562103a5ca4b6919090b07e545",
+          "sha1": "7c643114a691d4eed64f97170ab91c6ecde794b0",
+          "md5": "94ff05a5d601d334395f50e2dd8744a3"
+        }
+      ]
+    },
+    {
+      "name": "sourcesElements",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "streams-catalog-26.1227.2004-sources.jar",
+          "url": "streams-catalog-26.1227.2004-sources.jar",
+          "size": 56983,
+          "sha512": "8dd03c012a86a4dedcd76b7a60c9d88825edffdde7ce08d0c02448402ac408a5eda2ba002d92bbec924bffc370afce71295e517fd4bc50adb27040b01db5ad38",
+          "sha256": "09ee9d75bbecde6e7f129b6c90b86e107d483fbda73169a6b98c7796a91329cd",
+          "sha1": "3633e10888a9f0e62f518e86b0d4cbb1285b0554",
+          "md5": "3f6d4ae9a385135def3688d0c22c3a79"
+        }
+      ]
+    }
+  ]
+}

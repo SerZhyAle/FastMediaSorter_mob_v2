@@ -16,11 +16,11 @@ import com.sza.fastmediasorter.core.debug.StrictModeViolationReport
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.SensitiveSetting
 import timber.log.Timber
-import java.lang.reflect.Field
 import java.lang.reflect.Modifier
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.Executors
+import java.lang.reflect.Field as ReflectedField
 
 /**
  * Startup diagnostics extracted from [com.sza.fastmediasorter.FastMediaSorterApp]: debug StrictMode
@@ -267,7 +267,7 @@ object AppStartupDiagnosticsManager {
      * Renders one AppSettings value for the dump. Masks credential-like fields by field-name pattern
      * and by [SensitiveSetting] presence (rename-proof under R8, S1254).
      */
-    internal fun formatSettingValue(field: Field, value: Any?): String {
+    internal fun formatSettingValue(field: ReflectedField, value: Any?): String {
         val nameLower = field.name.lowercase(Locale.US)
         val isSecret = field.isAnnotationPresent(SensitiveSetting::class.java) ||
             SECRET_FIELD_HINTS.any { it in nameLower }

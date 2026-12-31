@@ -51,8 +51,12 @@ app_v2/src/release/res/values/google_oauth.xml
 !gradle/wrapper/gradle-wrapper.jar
 !gradle/wrapper/gradle-wrapper.properties
 # FMSAND-6058: Vendored com.sza.build:android-conventions plugin repo (SHA-256 pinned in gradle/android-conventions.sha256)
+# and the com.sza libraries (gradle/core-diagnostics.sha256, gradle/sza-core-libs.sha256). com/sza/build/ needs its own
+# line: the build-output rule above ignores every folder with that name, and CI then misses the plugin.
 !gradle/maven-repo/
+!gradle/maven-repo/com/sza/build/
 !gradle/maven-repo/**/*.jar
+!gradle/maven-repo/**/*.aar
 
 # ============================================================================
 # IDE & EDITOR CONFIGURATIONS

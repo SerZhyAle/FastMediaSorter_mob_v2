@@ -10,7 +10,7 @@
 
     1. Every AppSettings field whose name matches a secret hint (password/secret/token/apikey/
        credential) must carry `@field:SensitiveSetting` - the rename-proof mask trigger.
-    2. FastMediaSorterApp must still consult `isAnnotationPresent(SensitiveSetting`.
+    2. AppStartupDiagnosticsManager, which writes the dump, must still consult `isAnnotationPresent(SensitiveSetting`.
     3. proguard-rules.pro must still carry the S1187 `-keepclassmembernames` rule for
        AppSettings fields and a `-keepattributes` covering runtime annotations - the rule
        already vanished once (b4106200) and the regression is only visible in an exported
@@ -37,7 +37,7 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $appSettings = Join-Path $repoRoot 'app_v2/src/main/java/com/sza/fastmediasorter/domain/model/AppSettings.kt'
-$appClass = Join-Path $repoRoot 'app_v2/src/main/java/com/sza/fastmediasorter/FastMediaSorterApp.kt'
+$dumpClass = Join-Path $repoRoot 'app_v2/src/main/java/com/sza/fastmediasorter/core/logging/AppStartupDiagnosticsManager.kt'
 $proguard = Join-Path $repoRoot 'app_v2/proguard-rules.pro'
 
 $hints = @('password', 'secret', 'token', 'apikey', 'credential')
@@ -60,9 +60,9 @@ for ($i = 0; $i -lt $settingsLines.Count; $i++) {
     }
 }
 
-$appText = Get-FmsFileDoContent $appClass -Raw
-if ($appText -notmatch 'isAnnotationPresent\(SensitiveSetting') {
-    $problems.Add('FastMediaSorterApp no longer checks isAnnotationPresent(SensitiveSetting..) in the dump')
+$dumpText = Get-FmsFileDoContent $dumpClass -Raw
+if ($dumpText -notmatch 'isAnnotationPresent\(SensitiveSetting') {
+    $problems.Add('AppStartupDiagnosticsManager no longer checks isAnnotationPresent(SensitiveSetting..) in the dump')
 }
 
 $proText = Get-FmsFileDoContent $proguard -Raw

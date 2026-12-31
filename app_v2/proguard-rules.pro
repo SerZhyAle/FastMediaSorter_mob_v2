@@ -655,6 +655,14 @@
 -keepclassmembernames enum com.sza.fastmediasorter.widget.networkmonitor.NetworkMonitorIndicator {
     <fields>;
 }
+# StreamMarksAccountStore writes both names into its stored account and last-outcome records and reads
+# them back by name, so a remap drops the sync accounts and their last result after an update.
+-keepclassmembernames enum com.sza.fastmediasorter.data.streams.StreamMarksAccountKind {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.streams.marks.MarksFailure {
+    <fields>;
+}
 # S2569: two enums that shipped without a rule, both restoring a persisted value by matching a
 # stored string against a constant name and both degrading to a default instead of throwing - so an
 # R8 rename resets the user's choice silently. BrowseSwipeAction arrived with S2533 (Browse row

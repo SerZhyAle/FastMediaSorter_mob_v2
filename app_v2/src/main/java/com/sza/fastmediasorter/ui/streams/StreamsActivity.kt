@@ -79,6 +79,7 @@ import com.sza.fastmediasorter.ui.streams.helpers.StreamsEmptyStateManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamsFilterDialogManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamsMediaKindTriggerManager
 import com.sza.fastmediasorter.ui.streams.helpers.StreamsSectionsManager
+import com.sza.fastmediasorter.ui.streams.helpers.StreamsSortDialogManager
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -802,7 +803,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         }
         binding.btnSort.setOnClickListener {
             cancelHealthProbe()
-            showSortDialog()
+            StreamsSortDialogManager.show(this, latestState.filter.sort, viewModel::onSort)
         }
 
         // S0940: in landscape the search/filter/sort group moves into the toolbar header to free
@@ -1830,32 +1831,6 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             (binding.rvStreams.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(clamped, 0)
                 ?: binding.rvStreams.scrollToPosition(clamped)
         }
-    }
-
-    /** Sort-mode picker mapping each label to a [StreamsViewModel.SortMode]. */
-    private fun showSortDialog() {
-        val modes = StreamsViewModel.SortMode.entries.toTypedArray()
-        val labels = modes.map { getString(sortLabel(it)) }.toTypedArray()
-        val checked = modes.indexOf(latestState.filter.sort).coerceAtLeast(0)
-        val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.streams_sort)
-            .setSingleChoiceItems(labels, checked) { d, which ->
-                viewModel.onSort(modes[which])
-                d.dismiss()
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .create()
-        // Single-choice list dismisses itself on pick; Escape-dismiss is the only added contract.
-        DialogKeyboardDelegate.applyTo(dialog) {}
-        dialog.showBoundToHost(this@StreamsActivity)
-    }
-
-    private fun sortLabel(mode: StreamsViewModel.SortMode): Int = when (mode) {
-        StreamsViewModel.SortMode.NAME -> R.string.streams_sort_name
-        StreamsViewModel.SortMode.TOPIC -> R.string.streams_sort_topic
-        StreamsViewModel.SortMode.LANGUAGE -> R.string.streams_sort_language
-        StreamsViewModel.SortMode.COUNTRY -> R.string.streams_sort_country
-        StreamsViewModel.SortMode.RECENT -> R.string.streams_sort_recent
     }
 
     /**

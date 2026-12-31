@@ -72,62 +72,57 @@ plugins {
 
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    // FMSAND-6057: verify SHA-256 pins for vendored com.sza.core:core-diagnostics before resolution.
-    val coreDiagnosticsMavenDir = settingsDir.resolve("gradle/maven-repo")
-    val coreDiagnosticsPinFile = settingsDir.resolve("gradle/core-diagnostics.sha256")
-    if (!coreDiagnosticsPinFile.isFile) {
-        throw org.gradle.api.GradleException(
-            "Missing SHA-256 pin file: ${coreDiagnosticsPinFile.path}",
-        )
-    }
-    val diagPinLines = coreDiagnosticsPinFile.readLines(Charsets.UTF_8)
-        .map { it.trim() }
-        .filter { it.isNotEmpty() && !it.startsWith("#") }
-    if (diagPinLines.isEmpty()) {
-        throw org.gradle.api.GradleException(
-            "SHA-256 pin file is empty: ${coreDiagnosticsPinFile.path}",
-        )
-    }
-    val diagDigest = java.security.MessageDigest.getInstance("SHA-256")
-    for (line in diagPinLines) {
-        val parts = line.split(Regex("\\s+"), limit = 2)
-        if (parts.size != 2 || !parts[0].matches(Regex("^[0-9a-fA-F]{64}$"))) {
-            throw org.gradle.api.GradleException(
-                "Malformed line in ${coreDiagnosticsPinFile.path}: $line",
-            )
+    // Every vendored com.sza artifact is checked against its SHA-256 pin before resolution (ANDROID-CORE-ENGINE rule 18).
+    val vendoredMavenDir = settingsDir.resolve("gradle/maven-repo")
+    val vendoredDigest = java.security.MessageDigest.getInstance("SHA-256")
+    for (pinSet in listOf("core-diagnostics", "sza-core-libs")) {
+        val pinFile = settingsDir.resolve("gradle/$pinSet.sha256")
+        if (!pinFile.isFile) {
+            throw org.gradle.api.GradleException("Missing SHA-256 pin file: ${pinFile.path}")
         }
-        val expectedHash = parts[0].lowercase()
-        val relPath = parts[1]
-        val artifactFile = coreDiagnosticsMavenDir.resolve(relPath)
-        if (!artifactFile.isFile) {
-            throw org.gradle.api.GradleException(
-                "Missing pinned artifact for core-diagnostics: $relPath",
-            )
+        val pinLines = pinFile.readLines(Charsets.UTF_8)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.startsWith("#") }
+        if (pinLines.isEmpty()) {
+            throw org.gradle.api.GradleException("SHA-256 pin file is empty: ${pinFile.path}")
         }
-        diagDigest.reset()
-        val actualHash = diagDigest.digest(artifactFile.readBytes())
-            .joinToString("") { "%02x".format(it) }
-        if (actualHash != expectedHash) {
-            throw org.gradle.api.GradleException(
-                "SHA-256 mismatch for $relPath (expected $expectedHash, actual $actualHash)",
-            )
+        for (line in pinLines) {
+            val parts = line.split(Regex("\\s+"), limit = 2)
+            if (parts.size != 2 || !parts[0].matches(Regex("^[0-9a-fA-F]{64}$"))) {
+                throw org.gradle.api.GradleException("Malformed line in ${pinFile.path}: $line")
+            }
+            val expectedHash = parts[0].lowercase()
+            val relPath = parts[1]
+            val artifactFile = vendoredMavenDir.resolve(relPath)
+            if (!artifactFile.isFile) {
+                throw org.gradle.api.GradleException("Missing pinned artifact for $pinSet: $relPath")
+            }
+            vendoredDigest.reset()
+            val actualHash = vendoredDigest.digest(artifactFile.readBytes())
+                .joinToString("") { "%02x".format(it) }
+            if (actualHash != expectedHash) {
+                throw org.gradle.api.GradleException(
+                    "SHA-256 mismatch for $relPath (expected $expectedHash, actual $actualHash)",
+                )
+            }
         }
     }
+    // The committed copies are the default, so a clean clone and CI resolve them; the override serves local iteration.
     val szaCoreMavenDir = providers.gradleProperty("SZA_ANDROID_CORE_MAVEN_DIR")
         .orElse(providers.environmentVariable("SZA_ANDROID_CORE_MAVEN_DIR"))
-        .orElse("P:/ANDROID/sza-android-core/maven-repo")
+        .orElse(vendoredMavenDir.path)
         .get()
     repositories {
         maven {
             name = "szaVendoredCoreDiagnosticsLocal"
-            url = uri(coreDiagnosticsMavenDir)
+            url = uri(vendoredMavenDir)
             content {
                 includeModule("com.sza.core", "core-diagnostics")
             }
         }
         maven {
             name = "szaAndroidCoreLocal"
-            url = uri(szaCoreMavenDir)
+            url = file(szaCoreMavenDir).toURI()
             content {
                 includeGroup("com.sza.core")
                 includeGroup("com.sza.streams")

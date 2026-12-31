@@ -7,6 +7,8 @@
     Takes exactly the parameters of the target script, named below, and ends with its exit code. The help of the
     parameters is in the target script.
 
+    Manual tool: the maintainer of the stream catalog runs it by hand after changing the bank's source data.
+
 .NOTES
     Exit codes:
       0  written.
