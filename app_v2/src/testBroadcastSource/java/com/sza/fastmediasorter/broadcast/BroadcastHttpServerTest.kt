@@ -355,8 +355,19 @@ class BroadcastHttpServerTest {
         ending.join(AWAIT_GUARD_MS)
         assertFalse("end() did not return", ending.isAlive)
         assertFalse("the port is still served after end()", srv.isAlive)
-        val refused = runCatching { Socket(TEST_SERVER_ADDRESS, port).close() }.isFailure
-        assertTrue("a reconnect after the end must be refused", refused)
+        assertTrue("a reconnect after the end must be refused", refusesConnections(port))
+    }
+
+    // On Linux a listening socket closed while its accept thread is blocked is released only when that thread
+    // returns, so the port can take one more connection right after the end.
+    private fun refusesConnections(port: Int): Boolean {
+        val deadline = System.currentTimeMillis() + AWAIT_GUARD_MS
+        var refused = false
+        while (!refused && System.currentTimeMillis() < deadline) {
+            refused = runCatching { Socket(TEST_SERVER_ADDRESS, port).close() }.isFailure
+            if (!refused) Thread.sleep(REFUSAL_POLL_MS)
+        }
+        return refused
     }
 
     /** Returns as soon as the zero-length chunk has arrived, never waiting for the server to close the socket. */
@@ -428,5 +439,6 @@ class BroadcastHttpServerTest {
         private const val STALL_FRAME_BYTES = 1024
         private const val STALL_BUDGET_MS = 5000L
         private const val READ_WAIT_MS = 3000L
+        private const val REFUSAL_POLL_MS = 10L
     }
 }

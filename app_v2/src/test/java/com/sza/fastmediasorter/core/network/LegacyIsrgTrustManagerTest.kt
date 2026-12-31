@@ -105,8 +105,12 @@ class LegacyIsrgTrustManagerTest {
         return describe(root)
     }
 
+    // The tools attributes steer lint only and are stripped from the packaged file, so they are no rule.
     private fun describe(element: Element): String {
-        val attributes = (0 until element.attributes.length).map { element.attributes.item(it).toString() }.sorted()
+        val attributes = (0 until element.attributes.length).map { element.attributes.item(it) }
+            .filterNot { it.nodeName.startsWith(TOOLS_PREFIX) || it.nodeName == TOOLS_NAMESPACE }
+            .map { it.toString() }
+            .sorted()
         val children = childElements(element).map(::describe)
         val content = if (children.isEmpty()) element.textContent.trim() else children.joinToString("\n")
         return "<${element.nodeName} $attributes>$content</${element.nodeName}>"
@@ -126,5 +130,7 @@ class LegacyIsrgTrustManagerTest {
         const val MODERN_CONFIG = "xml-v26/network_security_config.xml"
         const val TRUST_ANCHORS = "trust-anchors"
         const val DEBUG_OVERRIDES = "debug-overrides"
+        const val TOOLS_PREFIX = "tools:"
+        const val TOOLS_NAMESPACE = "xmlns:tools"
     }
 }

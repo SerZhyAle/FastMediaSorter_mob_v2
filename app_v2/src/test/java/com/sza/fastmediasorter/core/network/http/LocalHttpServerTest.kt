@@ -207,12 +207,24 @@ class LocalHttpServerTest {
 
         srv.stop()
         assertFalse(srv.isAlive)
-        val refused = runCatching { Socket(LOOPBACK, port).close() }.isFailure
-        assertTrue(refused)
+        assertTrue(refusesConnections(port))
+    }
+
+    // On Linux a listening socket closed while its accept thread is blocked is released only when that thread
+    // returns, so the port can take one more connection right after stop().
+    private fun refusesConnections(port: Int): Boolean {
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        var refused = false
+        while (!refused && System.currentTimeMillis() < deadline) {
+            refused = runCatching { Socket(LOOPBACK, port).close() }.isFailure
+            if (!refused) Thread.sleep(REFUSAL_POLL_MS)
+        }
+        return refused
     }
 
     private companion object {
         const val LOOPBACK = "127.0.0.1"
         const val TIMEOUT_MS = 3_000
+        const val REFUSAL_POLL_MS = 10L
     }
 }

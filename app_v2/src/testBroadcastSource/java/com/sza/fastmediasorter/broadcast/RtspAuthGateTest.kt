@@ -303,8 +303,19 @@ class RtspAuthGateTest {
         assertEquals(BYE_TYPE, bye[BYE_TYPE_AT].toInt() and BYTE_MASK)
         assertEquals(1, units.count { it[0] == '$'.code.toByte() && it[1].toInt() == 1 })
         assertTrue(units.dropLast(1).drop(1).all { it.size == RTP_FRAME.size })
-        val refused = runCatching { Socket("127.0.0.1", port).close() }.isFailure
-        assertTrue("a reconnect after the end must be refused", refused)
+        assertTrue("a reconnect after the end must be refused", refusesConnections(port))
+    }
+
+    // On Linux a listening socket closed while its accept thread is blocked is released only when that thread
+    // returns, so the port can take one more connection right after the end.
+    private fun refusesConnections(port: Int): Boolean {
+        val deadline = System.currentTimeMillis() + IO_TIMEOUT_MS
+        var refused = false
+        while (!refused && System.currentTimeMillis() < deadline) {
+            refused = runCatching { Socket("127.0.0.1", port).close() }.isFailure
+            if (!refused) Thread.sleep(FRAME_INTERVAL_MS)
+        }
+        return refused
     }
 
     // The fake library server answers SETUP with its interleaved pair, then streams RTP on channel 0.
